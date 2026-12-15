@@ -1,0 +1,45 @@
+# RoModel
+
+Roblox renovation game. Players get a fixer-upper house, a budget and an 8-minute
+renovate timer, then vote blind on each other's results. Going over budget is allowed
+but costs points. The full design doc is the source of truth:
+https://claude.ai/code/artifact/91108e72-b6c6-46b4-b406-d210cd2e490c
+(Ari can paste sections into `docs/design/` when a task needs them.)
+
+## Stack
+
+- Luau, strict mode (`--!strict`) in every new file.
+- Rojo syncs `src/` into Studio. Toolchain is pinned in `rokit.toml`: rojo, stylua, selene, luau-lsp.
+- Blender (headless, `blender --background --python`) builds furniture pieces in `art/`.
+- Studio MCP is connected for reading and testing the open place. Code changes go through files, never by editing scripts inside Studio.
+
+## Layout
+
+```
+src/server/    round state, budget, voting, saving (authoritative)
+src/client/    camera, input, UI
+src/shared/    types, furniture recipes, catalog data, scoring math
+art/           Blender scripts per piece family, exports in art/out/
+docs/plans/    phase plans written by romodel-plan
+```
+
+## Hard rules
+
+1. The server checks every placement, purchase and vote. Never trust the client.
+2. Players see points, never multipliers. Multipliers stay inside scoring code.
+3. No explanatory text in game UI, no emoji, no tooltips with paragraphs. Teach by pulsing the next control.
+4. Every control works by touch first, then mouse and keyboard. Use `UserInputService.PreferredInput`, not device guessing.
+5. Furniture is assembled from pieces by recipe. Never hand-place a finished model.
+6. Each mesh stays under 20,000 triangles; aim for under 3,000 per catalog item.
+7. Nothing for sale helps one player win a vote.
+8. No assets that are not ours or CC0. No branded or recognizable real designs.
+
+## Model tiers
+
+Main session runs on Opus and plans, reviews and handles hard cross-system bugs.
+Helpers have fixed models in `.claude/agents/`. Always dispatch through those agents,
+never as a generic subagent, so nothing silently runs on Opus.
+
+## Writing style
+
+Never use em dashes in code comments, docs or UI strings.
