@@ -13,3 +13,4 @@
 | 8 gestures and input | done | 39730ed | 18c9c4b | sonnet-review CHANGES (per-finger moves made pinch and orbit noisy) then APPROVE; pinch and orbit now come from tick. impl ~89k, sonnet reviewer ~85k |
 | 9 camera | done | 365b1a9 | 47a2bbf | sonnet-review APPROVE; fixes: WASD honours gameProcessed, focus-loss reset. impl ~97k, sonnet reviewer ~41k |
 | 10 cutaway | done | b93c280 | fbb10c0 | sonnet-review APPROVE; fixes: evaluate every pose change, debounced mounted rescan. impl ~85k, sonnet reviewer ~37k |
+| 11 HUD | done | 4f25a43 | 79f5349 | sonnet-review APPROVE; fixes: offset sizes per display size (scale inside AutomaticSize collapsed), right column list. impl ~127k (one usage-limit stop, resumed), sonnet reviewer ~48k |
