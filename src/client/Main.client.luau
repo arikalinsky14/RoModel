@@ -64,6 +64,10 @@ local furniture = plot:WaitForChild("Furniture") :: Folder
 
 -- 4. Start the modules.
 DollhouseCamera.start(TestRoom, origin)
+-- arrow panning and Q/E turning yield to placement, which uses those keys
+DollhouseCamera.setKeysEnabled(function()
+	return not PlacementController.isActive()
+end)
 Cutaway.start(roomModel)
 local hud = Hud.new()
 PlacementController.start({
@@ -119,9 +123,6 @@ PlacementController.onEnded(function()
 	end
 end)
 
-hud.onQuarterTurn.connect(function(dir: number)
-	DollhouseCamera.quarterTurn(dir)
-end)
 hud.onUndo.connect(function()
 	invoke(remotes.Undo)
 end)
@@ -134,13 +135,6 @@ end, { "Control" })
 InputActions.bindKey("redo", { Enum.KeyCode.Y }, function()
 	invoke(remotes.Redo)
 end, { "Control" })
-for _, k in { { "cam_turnL", Enum.KeyCode.Q, -1 }, { "cam_turnR", Enum.KeyCode.E, 1 } } do
-	InputActions.bindKey(k[1] :: string, { k[2] :: Enum.KeyCode }, function()
-		if not PlacementController.isActive() then
-			DollhouseCamera.quarterTurn(k[3] :: number)
-		end
-	end)
-end
 
 -- 7. Input router.
 local gestures = Gestures.new()

@@ -179,16 +179,4 @@ function Icons.catalog(color: Color3?): Frame
 	return f
 end
 
-function Icons.turnLeft(color: Color3?): Frame
-	local f = root()
-	curvedArrow(f, arc(0.5, 0.62, 0.3, 190, 350, 8), true, color or Theme.charcoal)
-	return f
-end
-
-function Icons.turnRight(color: Color3?): Frame
-	local f = root()
-	curvedArrow(f, arc(0.5, 0.62, 0.3, 190, 350, 8), false, color or Theme.charcoal)
-	return f
-end
-
 return Icons

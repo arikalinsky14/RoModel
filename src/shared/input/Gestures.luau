@@ -8,9 +8,11 @@
 --   drag {x, y, dx, dy}              dx, dy since the previous drag event
 --   dragEnd {x, y, dx, dy}           finger lifted or a second finger cancelled it; dx, dy are 0
 --   pinch {scale, cx, cy}            two fingers; scale is the distance ratio since the last pinch event
---   orbit {dx, dy}                   two fingers; midpoint delta since the last orbit event
+--   twist {degrees}                  two fingers; change in the angle of the line between them since the
+--                                    last twist event, wrapped to -180..180; positive is clockwise on screen
+--   tilt {dy}                        two fingers; midpoint vertical movement in px since the last tilt event
 --   hold {x, y}                      one finger still for the hold time
--- Two-finger moves only record positions. Pinch and orbit come from tick(t), at most once per
+-- Two-finger moves only record positions. Pinch, twist and tilt come from tick(t), at most once per
 -- tick and only if a pair finger moved since the last one, so consumers MUST call tick every
 -- frame (RenderStepped). One-finger events come from feed.
 -- When one of two fingers lifts, the survivor never taps or holds; it may start a new drag once
@@ -25,7 +27,8 @@ export type Config = {
 	dragDistance: number,
 	holdTime: number,
 	pinchDeadZone: number, -- minimum |scale - 1| to emit pinch
-	orbitDeadZone: number, -- minimum midpoint movement in px to emit orbit
+	orbitDeadZone: number, -- minimum midpoint vertical movement in px to emit tilt
+	twistDeadZone: number, -- minimum twist in degrees to emit twist
 }
 
 export type Event =
@@ -34,7 +37,8 @@ export type Event =
 	| { type: "drag", x: number, y: number, dx: number, dy: number }
 	| { type: "dragEnd", x: number, y: number, dx: number, dy: number }
 	| { type: "pinch", scale: number, cx: number, cy: number }
-	| { type: "orbit", dx: number, dy: number }
+	| { type: "twist", degrees: number }
+	| { type: "tilt", dy: number }
 	| { type: "hold", x: number, y: number }
 
 type Finger = {
@@ -59,7 +63,7 @@ export type Gestures = {
 	_fingers: { [any]: Finger },
 	_pair: { any }?,
 	_lastDist: number,
-	_lastMidX: number,
+	_lastAngle: number,
 	_lastMidY: number,
 	_pairDirty: boolean,
 }
@@ -74,6 +78,7 @@ Gestures.defaults = {
 	holdTime = 0.4,
 	pinchDeadZone = 0.002,
 	orbitDeadZone = 0.5,
+	twistDeadZone = 0.5,
 } :: Config
 
 local function push(out: { Event }, e: Event)
@@ -98,7 +103,7 @@ function Gestures.new(config: { [string]: number }?): Gestures
 	self._fingers = {}
 	self._pair = nil
 	self._lastDist = 0
-	self._lastMidX = 0
+	self._lastAngle = 0
 	self._lastMidY = 0
 	self._pairDirty = false
 	return self :: Gestures
@@ -123,17 +128,19 @@ local function onlyLive(self: Gestures): (any, Finger?)
 	return nil, nil
 end
 
-local function pairMetrics(self: Gestures): (boolean, number, number, number)
+-- Returns ok, distance, midX, midY, angle (degrees, atan2 of the a to b line in screen space,
+-- so a clockwise turn on screen increases it).
+local function pairMetrics(self: Gestures): (boolean, number, number, number, number)
 	local pair = self._pair
 	if not pair then
-		return false, 0, 0, 0
+		return false, 0, 0, 0, 0
 	end
 	local a, b = self._fingers[pair[1]], self._fingers[pair[2]]
 	if not a or not b then
-		return false, 0, 0, 0
+		return false, 0, 0, 0, 0
 	end
 	local dx, dy = b.x - a.x, b.y - a.y
-	return true, math.sqrt(dx * dx + dy * dy), (a.x + b.x) / 2, (a.y + b.y) / 2
+	return true, math.sqrt(dx * dx + dy * dy), (a.x + b.x) / 2, (a.y + b.y) / 2, math.deg(math.atan2(dy, dx))
 end
 
 local function finishOne(self: Gestures, f: Finger, x: number, y: number, t: number, out: { Event }, lifted: boolean)
@@ -231,10 +238,10 @@ function Gestures.feed(self: Gestures, id: any, phase: string, x: number, y: num
 				self._pair = { firstId, id }
 			end
 			self._fingers[id] = f
-			local _, dist, mx, my = pairMetrics(self)
+			local _, dist, _, my, angle = pairMetrics(self)
 			self._pairDirty = false
 			self._lastDist = dist
-			self._lastMidX = mx
+			self._lastAngle = angle
 			self._lastMidY = my
 		else
 			self._fingers[id] = f
@@ -298,7 +305,7 @@ function Gestures.tick(self: Gestures, t: number): { Event }
 		if self._pairDirty then
 			self._pairDirty = false
 			local cfg = self._config
-			local okPair, dist, mx, my = pairMetrics(self)
+			local okPair, dist, mx, my, angle = pairMetrics(self)
 			if okPair then
 				if dist > 1e-3 then
 					if self._lastDist > 1e-3 then
@@ -311,10 +318,17 @@ function Gestures.tick(self: Gestures, t: number): { Event }
 						self._lastDist = dist
 					end
 				end
-				local dx, dy = mx - self._lastMidX, my - self._lastMidY
-				if math.sqrt(dx * dx + dy * dy) > cfg.orbitDeadZone then
-					self._lastMidX, self._lastMidY = mx, my
-					push(out, { type = "orbit", dx = dx, dy = dy })
+				if dist > 1e-3 then
+					local turn = (angle - self._lastAngle + 180) % 360 - 180
+					if math.abs(turn) > cfg.twistDeadZone then
+						self._lastAngle = angle
+						push(out, { type = "twist", degrees = turn })
+					end
+				end
+				local dy = my - self._lastMidY
+				if math.abs(dy) > cfg.orbitDeadZone then
+					self._lastMidY = my
+					push(out, { type = "tilt", dy = dy })
 				end
 			end
 		end

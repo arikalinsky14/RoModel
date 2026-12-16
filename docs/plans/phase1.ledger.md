@@ -20,3 +20,7 @@
 | 14b handle socket | done | cc13079 | 6d2bfad | main-verified render: handles inside the doors. impl ~21k, asset-builder ~19k |
 | 15 Studio import and PC playtest | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
 | 16 phone test and Gate A | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
+| 17 catalog cards | done | 8a9d208 | 54671cb | branch phase/phase1-fixes. Controller verified in Play: Pick 312x220, drawer top clears chat. Diff read by controller (small). impl ~95k |
+| 18 mouse drag camera | done | 7b4252d | 6675d4a | Controller verified in Play with simulated input: fresh start at pitch 50, right-drag 150px = 45 deg yaw, hold E 1 s = 90 deg, Up pans, cabinet placed with 4 meshes. Diff read by controller. impl ~108k |
+| 19 touch twist and tilt | done | 05aac50 | 407948e | Lune specs for twist (wrap), tilt, pinch alone. Twist sign needs Ari phone feel check. Diff read by controller. impl ~98k |
+| 20 template parts (main) | done | | (place file) | Baseplate and SpawnLocation deleted via MCP, RoModel.rbxlx saved |
