@@ -189,7 +189,8 @@ local function onRotate()
 		if p.id == id then
 			task.spawn(function()
 				local ok, err = pcall(function()
-					return c.remotes.Move:InvokeServer(id, p.cellX, p.cellZ, (p.rot + 6) % 24)
+					-- no wall argument: a rotate clears the wall snap
+					return c.remotes.Move:InvokeServer(id, p.cellX, p.cellZ, (p.rot + 6) % 24, nil)
 				end)
 				if not ok then
 					warn("SelectionController: rotate failed: " .. tostring(err))

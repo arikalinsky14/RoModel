@@ -203,6 +203,18 @@ return function(t: T.Api)
 	local function wp(id: string, item: string, cx: number, cz: number, rot: number, wall: any): Types.Placement
 		return { id = id, itemId = item, swatch = 1, cellX = cx, cellZ = cz, rot = rot, wall = wall }
 	end
+	t.test("spanInFace", function()
+		local fp = { x = 0.6, z = 0.58 }
+		local a, b = { x = 0, z = 4 }, { x = 5, z = 4 }
+		local n = { x = 0, z = 1 }
+		t.ok(Grid.spanInFace({ x = 0.3, z = 3.7 }, fp, a, b, n), "flush at the start")
+		t.ok(not Grid.spanInFace({ x = 0.29, z = 3.7 }, fp, a, b, n), "sticks out the start")
+		t.ok(Grid.spanInFace({ x = 4.7, z = 3.7 }, fp, a, b, n), "flush at the end")
+		t.ok(not Grid.spanInFace({ x = 4.71, z = 3.7 }, fp, a, b, n), "sticks out the end")
+		-- x-facing wall runs along z, and the segment may be given in either order
+		t.ok(Grid.spanInFace({ x = 5, z = 1 }, fp, { x = 5, z = 3 }, { x = 5, z = 0 }, { x = 1, z = 0 }))
+		t.ok(not Grid.spanInFace({ x = 5, z = 2.8 }, fp, { x = 5, z = 3 }, { x = 5, z = 0 }, { x = 1, z = 0 }))
+	end)
 	t.test("facingRot for all four normals", function()
 		t.eq(Grid.facingRot({ x = 0, z = 1 }), 0)
 		t.eq(Grid.facingRot({ x = 0, z = -1 }), 12)

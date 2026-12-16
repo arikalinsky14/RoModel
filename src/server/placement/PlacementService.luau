@@ -12,6 +12,7 @@ local RateLimit = require(Shared.net.RateLimit)
 local PlacementState = require(Shared.placement.PlacementState)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
+local Recipe = require(Shared.furniture.Recipe)
 local TestZone = require(Shared.zones.TestZone)
 
 local BUCKET_CAPACITY = 20
@@ -42,6 +43,16 @@ end
 -- keyed by player then placement id, since ids repeat across players
 local warned: { [Player]: { [string]: boolean } } = {}
 
+local function poseOf(session: Session, p: Placement): CFrame
+	local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
+	return World.placementCFrame(session.origin, p, fp, TestZone)
+end
+
+-- nil or a short string; anything else (wrong type, NaN, inf, long) is bad_args.
+local function validWall(wall: any): boolean
+	return wall == nil or (type(wall) == "string" and #wall <= 32)
+end
+
 local function buildModel(player: Player, session: Session, p: Placement): Model?
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, nil)
 	if not ok then
@@ -62,7 +73,7 @@ local function buildModel(player: Player, session: Session, p: Placement): Model
 	model:SetAttribute("PlacementId", p.id)
 	model:SetAttribute("ItemId", p.itemId)
 	model:SetAttribute("Swatch", p.swatch)
-	model:PivotTo(World.itemCFrame(session.origin, p.cellX, p.cellZ, p.rot))
+	model:PivotTo(poseOf(session, p))
 	model.Parent = session.furniture
 	return model
 end
@@ -90,7 +101,7 @@ local function sync(player: Player, session: Session, snapshot: Types.Snapshot)
 			or current.placement.cellZ ~= p.cellZ
 			or current.placement.rot ~= p.rot
 		then
-			current.model:PivotTo(World.itemCFrame(session.origin, p.cellX, p.cellZ, p.rot))
+			current.model:PivotTo(poseOf(session, p))
 			current.placement = p
 		end
 	end
@@ -175,14 +186,28 @@ function PlacementService.start(remotes: Remotes.Remotes)
 	remotes.PlotAssigned.OnServerEvent:Connect(function() end)
 	remotes.PlacementsChanged.OnServerEvent:Connect(function() end)
 
-	remotes.Place.OnServerInvoke = function(player: Player, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any)
+	remotes.Place.OnServerInvoke = function(
+		player: Player,
+		itemId: any,
+		swatch: any,
+		cellX: any,
+		cellZ: any,
+		rot: any,
+		wall: any
+	)
+		if not validWall(wall) then
+			return fail("bad_args")
+		end
 		return handle(player, function(state)
-			return state:place(itemId, swatch, cellX, cellZ, rot, nil)
+			return state:place(itemId, swatch, cellX, cellZ, rot, wall)
 		end)
 	end
-	remotes.Move.OnServerInvoke = function(player: Player, id: any, cellX: any, cellZ: any, rot: any)
+	remotes.Move.OnServerInvoke = function(player: Player, id: any, cellX: any, cellZ: any, rot: any, wall: any)
+		if not validWall(wall) then
+			return fail("bad_args")
+		end
 		return handle(player, function(state)
-			return state:move(id, cellX, cellZ, rot, nil)
+			return state:move(id, cellX, cellZ, rot, wall)
 		end)
 	end
 	-- stubs until task 13, so a stray client call never hangs

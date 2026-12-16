@@ -70,6 +70,8 @@ local itemId = ""
 local swatch = 1
 local movingId: string? = nil
 local cellX, cellZ, rot = 0, 0, 0
+local wall: string? = nil
+-- Only moveToPoint (drag, tap, mouse move) snaps; nudges and rotates never re-snap.
 local ghost: Model? = nil
 local highlight: Highlight? = nil
 local conns: { () -> () } = {}
@@ -89,7 +91,19 @@ local function footprintOf(id: string): Vec2?
 	return Recipe.footprintOf(id)
 end
 
+local function candidateAt(cx: number, cz: number, r: number, w: string?): Placement
+	return { id = "ghost", itemId = itemId, swatch = swatch, cellX = cx, cellZ = cz, rot = r, wall = w }
+end
+
 local function currentCenter(): Vec2
+	local c = ctx
+	local fp = footprintOf(itemId)
+	if c and fp and wall then
+		local ctr = Grid.center(candidateAt(cellX, cellZ, rot, wall), fp, c.room)
+		if ctr then
+			return ctr
+		end
+	end
 	return Grid.cellCenter(cellX, cellZ)
 end
 
@@ -153,8 +167,7 @@ local function evaluate()
 	if not (c and active) then
 		return
 	end
-	local candidate: Placement =
-		{ id = "ghost", itemId = itemId, swatch = swatch, cellX = cellX, cellZ = cellZ, rot = rot }
+	local candidate = candidateAt(cellX, cellZ, rot, wall)
 	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId)
 	blocked = reason ~= "ok" or refused
 	if reason == "overlap" and otherId then
@@ -171,17 +184,44 @@ end
 local function applyPose()
 	local c, g = ctx, ghost
 	if c and g then
-		g:PivotTo(World.itemCFrame(c.origin, cellX, cellZ, rot))
+		local fp = footprintOf(itemId) or { x = 0, z = 0 }
+		g:PivotTo(World.placementCFrame(c.origin, candidateAt(cellX, cellZ, rot, wall), fp, c.room))
 	end
 end
 
-local function setCell(cx: number, cz: number, r: number)
-	if cx ~= cellX or cz ~= cellZ or r ~= rot then
+local function setCell(cx: number, cz: number, r: number, w: string?)
+	if cx ~= cellX or cz ~= cellZ or r ~= rot or w ~= wall then
 		refused = false
 	end
-	cellX, cellZ, rot = cx, cz, r
+	cellX, cellZ, rot, wall = cx, cz, r, w
 	applyPose()
 	evaluate()
+end
+
+-- The wall and facing rot the ghost snaps to at this cell, or nil and the given rot. A snap
+-- only shows when its snapped placement passes the same local check as the ghost itself.
+local function snapAt(cx: number, cz: number, r: number): (string?, number)
+	local c, fp = ctx, footprintOf(itemId)
+	if not (c and fp) then
+		return nil, r
+	end
+	local id, sr = PlaceMath.wallSnap(Grid.cellCenter(cx, cz), r, fp, c.room)
+	if id then
+		local reason = Grid.check(c.room, footprintOf, snapshot.placements, candidateAt(cx, cz, sr, id), movingId)
+		if reason == "ok" then
+			return id, sr
+		end
+	end
+	return nil, r
+end
+
+-- Leaves the wall: the cell becomes the one nearest the flush centre, rot stays.
+local function unsnap()
+	if wall then
+		local ctr = currentCenter()
+		cellX, cellZ = Grid.snap(ctr)
+		wall = nil
+	end
 end
 
 local function moveToPoint(p: Vec2)
@@ -193,7 +233,11 @@ local function moveToPoint(p: Vec2)
 		x = math.clamp(p.x, 0, c.room.size.x),
 		z = math.clamp(p.z, 0, c.room.size.z),
 	})
-	setCell(cx, cz, rot)
+	local w, r = snapAt(cx, cz, rot)
+	if not w and wall then
+		r = rot
+	end
+	setCell(cx, cz, r, w)
 end
 
 local function finish(placedId: string?)
@@ -230,6 +274,7 @@ local function finish(placedId: string?)
 	refused = false
 	blocked = false
 	movingId = nil
+	wall = nil
 	lastMouse = nil
 	if c then
 		c.hud:setBlocked(false)
@@ -251,13 +296,13 @@ local function confirm()
 	end
 	pending = true
 	local mine = session
-	local id, sw, cx, cz, r, moving = itemId, swatch, cellX, cellZ, rot, movingId
+	local id, sw, cx, cz, r, moving, w = itemId, swatch, cellX, cellZ, rot, movingId, wall
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
 			if moving then
-				return c.remotes.Move:InvokeServer(moving, cx, cz, r)
+				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w)
 			end
-			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r)
+			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w)
 		end)
 		if session ~= mine then
 			return
@@ -275,7 +320,8 @@ end
 
 local function rotateBy(delta: number)
 	if active and not pending then
-		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta))
+		unsnap()
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
 	end
 end
 
@@ -287,9 +333,21 @@ local function nudge(dx: number, dz: number)
 	local eye, look = c.camera.getPose()
 	local f = c.origin:VectorToObjectSpace(look - eye)
 	local ax, az = PlaceMath.nudgeAxis(dx, dz, f.X, f.Z)
-	if ax ~= 0 or az ~= 0 then
-		setCell(cellX + ax, cellZ + az, rot)
+	if ax == 0 and az == 0 then
+		return
 	end
+	if wall then
+		local room = Grid.roomAt(c.room, currentCenter())
+		local _, _, n = Grid.wallFace(c.room, wall, if room then room.id else "")
+		-- along the wall keeps the snap; any step across it leaves the wall
+		local across = if n and n.x ~= 0 then ax else az
+		if n and across == 0 then
+			setCell(cellX + ax, cellZ + az, rot, wall)
+			return
+		end
+		unsnap()
+	end
+	setCell(cellX + ax, cellZ + az, rot, nil)
 end
 
 local function mousePoint(): (number, number)
@@ -339,7 +397,7 @@ local function rayToPlane(ray: Ray, planeY: number): Vec2?
 	)
 end
 
-local function startSession(id: string, sw: number, cx: number, cz: number, r: number, moving: string?)
+local function startSession(id: string, sw: number, cx: number, cz: number, r: number, moving: string?, w: string?)
 	local c = ctx
 	if not c then
 		return
@@ -359,7 +417,7 @@ local function startSession(id: string, sw: number, cx: number, cz: number, r: n
 	session += 1
 	swallowDrag = false
 	itemId, swatch, movingId = id, sw, moving
-	cellX, cellZ, rot = cx, cz, r
+	cellX, cellZ, rot, wall = cx, cz, r, w
 	pending, refused, dragging, blocked = false, false, false, false
 	ghost = model
 	model.Parent = cam
@@ -450,7 +508,7 @@ function PlacementController.begin(id: string, sw: number)
 			})
 		end
 	end
-	startSession(id, sw, cx, cz, 0, nil)
+	startSession(id, sw, cx, cz, 0, nil, nil)
 end
 
 function PlacementController.beginMove(id: string)
@@ -459,7 +517,7 @@ function PlacementController.beginMove(id: string)
 	end
 	for _, p in snapshot.placements do
 		if p.id == id then
-			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id)
+			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall)
 			return
 		end
 	end

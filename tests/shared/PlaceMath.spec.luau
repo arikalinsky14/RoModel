@@ -78,7 +78,7 @@ return function(t: T.Api)
 	t.test("wallSnap picks the nearest wall in a corner", function()
 		local TestZone = require("../../src/shared/zones/TestZone")
 		local fp = { x = 0.6, z = 0.58 }
-		-- rot 3 is 3 steps from K_N (0) and from K_W (rot 18 is 15 away) and K_S (12 is 9 away)
+		-- rot 21 is 3 steps from K_N (0) and 3 from K_W (18), and 9 from K_S (12)
 		local id, rot = PlaceMath.wallSnap({ x = 0.29 + 0.1, z = 4.2 - 0.5 }, 21, fp, TestZone)
 		t.eq(id, "K_W")
 		t.eq(rot, 18)

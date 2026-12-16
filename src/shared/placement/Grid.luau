@@ -157,6 +157,20 @@ function Grid.wallFace(zone: ZoneDef, wallId: string, roomId: string): (Vec2?, V
 	return nil, nil, nil
 end
 
+-- True when the item's width (footprint.x, along the wall) lies inside the face segment (a, b)
+-- of a wall with normal n. center is the item's centre in room meters.
+function Grid.spanInFace(center: Vec2, footprint: Vec2, a: Vec2, b: Vec2, n: Vec2): boolean
+	local along: number = center.x
+	local lo: number = math.min(a.x, b.x)
+	local hi: number = math.max(a.x, b.x)
+	if n.x ~= 0 then
+		along = center.z
+		lo = math.min(a.z, b.z)
+		hi = math.max(a.z, b.z)
+	end
+	return along - footprint.x / 2 >= lo - EPS and along + footprint.x / 2 <= hi + EPS
+end
+
 -- Resolves a wall-flush placement: centre, face segment and normal; or the failing reason.
 local function resolveWall(p: Placement, fp: Vec2, zone: ZoneDef): (Reason, Vec2?, Vec2?, Vec2?, Vec2?)
 	local wallId: any = p.wall
@@ -219,21 +233,14 @@ function Grid.check(
 		if reason ~= "ok" then
 			return reason, nil
 		end
+		-- Never true after "ok"; this only narrows the optional types for the checker.
 		if not (c and a and b and n) then
 			return "bad_args", nil
 		end
 		if candidate.rot ~= Grid.facingRot(n) then
 			return "bad_args", nil
 		end
-		local along: number = c.x
-		local lo: number = math.min(a.x, b.x)
-		local hi: number = math.max(a.x, b.x)
-		if n.x ~= 0 then
-			along = c.z
-			lo = math.min(a.z, b.z)
-			hi = math.max(a.z, b.z)
-		end
-		if along - fp.x / 2 < lo - EPS or along + fp.x / 2 > hi + EPS then
+		if not Grid.spanInFace(c, fp, a, b, n) then
 			return "bad_args", nil
 		end
 		center = c
