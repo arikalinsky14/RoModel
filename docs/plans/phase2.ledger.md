@@ -7,3 +7,4 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 |---|---|---|---|---|
 | 0 | done | 8225956 | (this commit) | roadmap excerpt written by main |
 | 1 | done | b3b3f60 | 8c08f3c | reviewer APPROVE. Plan amended: task 5 makes `Wall.room` required (task 1 left it optional); tasks 7 and 11 say `copy` must carry the new placement fields; RoomDef comment reworded. Nit for later: empty snapshot literal repeated 5 times. |
+| 2 | blocked | 22e98ab | 6b78e0b (report only) | `curl https://api.wally.run/v1/package-metadata/jsdotlua/react` -> `curl: (56) CONNECT tunnel failed, response 403`; proxy: `api.wally.run:443 - connect_rejected, HTTP 403 (this session's network settings don't allow this host)`. Needs api.wally.run allowed or `wally install` on Ari's PC. Tasks 14 to 21 (React UI) wait on it. |
