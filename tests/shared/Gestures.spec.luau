@@ -74,25 +74,23 @@ return function(t: T.Api)
 		t.eq(types(g:tick(1)), {})
 	end)
 
-	t.test("second finger cancels drag; pinch and orbit come from tick", function()
+	t.test("second finger cancels drag; pinch and tilt come from tick", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 0, 0, 0)
 		g:feed(1, "move", 20, 0, 0.05)
 		t.eq(types(g:feed(2, "begin", 120, 0, 0.1)), { "dragEnd" })
 		t.eq(types(g:feed(2, "move", 220, 0, 0.15)), {}, "move only records")
 		local ev = g:tick(0.16)
-		t.eq(types(ev), { "pinch", "orbit" })
-		local p, o = ev[1], ev[2]
-		if p.type == "pinch" and o.type == "orbit" then
+		t.eq(types(ev), { "pinch" })
+		local p = ev[1]
+		if p.type == "pinch" then
 			t.near(p.scale, 2)
 			t.near(p.cx, 120)
-			t.near(o.dx, 50)
-			t.near(o.dy, 0)
 		end
 		t.eq(types(g:tick(0.17)), {}, "nothing new")
 	end)
 
-	t.test("symmetric spread fed per finger gives one pinch and no orbit", function()
+	t.test("symmetric spread fed per finger gives one pinch and no tilt or twist", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 100, 0, 0)
 		g:feed(2, "begin", 200, 0, 0)
@@ -106,22 +104,73 @@ return function(t: T.Api)
 		end
 	end)
 
-	t.test("parallel two-finger move gives one orbit and no pinch", function()
+	t.test("parallel two-finger move gives one tilt and no pinch or twist", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 0, 0, 0)
 		g:feed(2, "begin", 100, 0, 0)
 		g:feed(1, "move", 10, 10, 0.1)
 		g:feed(2, "move", 110, 10, 0.1)
 		local ev = g:tick(0.11)
-		t.eq(types(ev), { "orbit" })
+		t.eq(types(ev), { "tilt" })
 		local o = ev[1]
-		if o.type == "orbit" then
-			t.near(o.dx, 10)
+		if o.type == "tilt" then
 			t.near(o.dy, 10)
+		end
+		g:feed(1, "move", 10, 4, 0.2)
+		g:feed(2, "move", 110, 4, 0.2)
+		local up = g:tick(0.21)[1]
+		if up.type == "tilt" then
+			t.near(up.dy, -6)
 		end
 	end)
 
-	t.test("dead zones suppress pinch and orbit", function()
+	t.test("rotating the pair clockwise gives a positive twist and no pinch or tilt", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", -50, 0, 0)
+		g:feed(2, "begin", 50, 0, 0)
+		-- a at left goes up, b at right goes down: clockwise on screen (y grows downward)
+		g:feed(1, "move", 0, -50, 0.1)
+		g:feed(2, "move", 0, 50, 0.1)
+		local ev = g:tick(0.11)
+		t.eq(types(ev), { "twist" })
+		local w = ev[1]
+		if w.type == "twist" then
+			t.near(w.degrees, 90)
+		end
+	end)
+
+	t.test("twist wraps past 180 the short way", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", 100, 0, 0)
+		g:feed(2, "begin", 0, 0.0, 0) -- line a to b points left: angle 180
+		g:feed(2, "move", 0, -1, 0.1) -- angle moves to about -179.4: a small turn through 180
+		local w = g:tick(0.11)[1]
+		t.eq(w.type, "twist")
+		if w.type == "twist" then
+			t.ok(math.abs(w.degrees) < 1.5, "short way, not 359")
+			t.ok(w.degrees > 0, "continues clockwise")
+		end
+	end)
+
+	t.test("twist dead zone suppresses tiny rotation", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", 0, 0, 0)
+		g:feed(2, "begin", 1000, 0, 0)
+		g:feed(1, "move", 0, -1, 0.1)
+		g:feed(2, "move", 1000, 1, 0.1) -- midpoint still, about 0.11 degrees
+		t.eq(types(g:tick(0.11)), {})
+	end)
+
+	t.test("pinch fires alone when the angle and midpoint barely change", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", 100, 100, 0)
+		g:feed(2, "begin", 200, 100, 0)
+		g:feed(1, "move", 50, 100, 0.1)
+		g:feed(2, "move", 250, 100, 0.1)
+		t.eq(types(g:tick(0.11)), { "pinch" })
+	end)
+
+	t.test("dead zones suppress pinch, twist and tilt", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 0, 0, 0)
 		g:feed(2, "begin", 100, 0, 0)

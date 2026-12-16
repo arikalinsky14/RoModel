@@ -307,8 +307,19 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 			zoomFactor(1 / e.scale) -- fingers apart: scale above 1, distance shrinks
 		end
 		return true
-	elseif e.type == "orbit" then
-		orbitPixels(e.dx, e.dy)
+	elseif e.type == "twist" then
+		-- fingers turning clockwise on screen turn the room clockwise, as if grabbing it, which
+		-- raises yaw (dragging right lowers yaw, see orbitPixels)
+		local t = target
+		if t then
+			setTarget(CameraMath.orbit(t, e.degrees, 0))
+		end
+		return true
+	elseif e.type == "tilt" then
+		local t = target
+		if t then
+			setTarget(CameraMath.orbit(t, 0, e.dy * DEG_PER_PIXEL))
+		end
 		return true
 	end
 	return false
