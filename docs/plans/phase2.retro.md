@@ -10,3 +10,4 @@ One line per problem a skill, agent, brief or the environment caused.
 - Task 2, environment (resolved): Ari allowed api.wally.run on the RoModel environment mid-session; task 2 was rerun after task 13.
 - Task 2, environment: github.com/JohnnyMorganz/wally-package-types is refused by the session's GitHub proxy (repo scope), so React type aliases such as React.Element are unavailable; UI code uses inferred types or any for elements.
 - Task 18: the 5-hour usage limit stopped the implementer mid-task and the worker restart wiped its uncommitted edits; implementers should commit work in progress before long steps.
+- End of phase, process: the Opus whole-branch review found a cross-task gap (client stayed editable after lock across Main, SelectionController and Hud) that no single-task review caught; keep the whole-branch review in romodel-build.
