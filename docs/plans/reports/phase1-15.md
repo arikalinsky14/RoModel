@@ -69,5 +69,7 @@ Taste notes for phase 2 planning:
 - The HUD is too big on a phone. Scale controls down for small screens.
 - The four placement nudge arrows feel redundant: dragging furniture is obvious. Drop them on
   touch, or remove them (keyboard arrows still nudge on PC).
-- Runs and places cabinets on a real phone. Two-finger twist and tilt not yet tried (that
+- Runs and places cabinets on a real phone. Twist "worked but was super unreactive": that build
+  still had the old two-finger midpoint orbit, which barely moves on a twist. Task 19's real
+  twist is untested on a phone; recheck its feel after republishing. (Original note: twist and tilt not yet tried, that
   build predates them).
