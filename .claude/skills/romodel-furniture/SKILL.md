@@ -35,6 +35,9 @@ art/out/<family>/         FBX exports, one file per piece
 
 - Under 3,000 triangles per catalog item, hard cap 20,000 per mesh.
 - Apply transforms, origin at the base center, Y up for Roblox, one material slot per paintable surface, named `paint`, `wood`, `metal`, `stone` so code can recolor them.
+- Model with the front facing Blender -Y. Export FBX with `axis_up='Y'`, `axis_forward='Z'` (not `-Z`: that puts the front on +Z), `bake_space_transform=True`, `apply_unit_scale=True`, `global_scale=0.01/0.28`, which writes vertex values in studs. Verified on bpy 5.3 by parsing the exported file (phase 1, task 14).
+- Sizes and sockets come from `art/out/pieces.json` (`lune run art/tools/dump_pieces`); never hard-code them in the generator.
+- Previews in a cloud container: Workbench at 512 px for working rounds, Cycles CPU at 16 to 32 samples for the final 1024 px. EEVEE runs on software GL there and is very slow.
 - Report the triangle count for every exported piece.
 
 ## Hand-off
