@@ -3,6 +3,8 @@
 --   left edge: catalog drawer (toggle bottom-left); bottom centre: tool belt;
 --   bottom right: commit cluster; mid right: undo and redo.
 -- Top right belongs to the React top bar. No text except swatch names, prices and key caps.
+-- The selected-target belt (Move, Rotate, ladder, Remove) is the React ToolBelt; the Hud only
+-- fires onMove, onRotate and onRemove for it and owns the commit cluster.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,7 +18,7 @@ local InputActions = require("../input/InputActions")
 local Icons = require("./Icons")
 local Theme = require("./Theme")
 
-export type Mode = "idle" | "placing" | "selected"
+export type Mode = "idle" | "placing" | "selected" | "previewing"
 export type Signal<T...> = {
 	connect: ((T...) -> ()) -> () -> (),
 	fire: (T...) -> (),
@@ -35,13 +37,15 @@ export type Hud = {
 	onRedo: Signal<>,
 	onMove: Signal<>,
 	onRemove: Signal<>,
+	-- true while the compare button is held (show the before state), false on release
+	onCompare: Signal<boolean>,
 	setMode: (self: Hud, mode: Mode) -> (),
 	setCanUndo: (self: Hud, b: boolean) -> (),
 	setCanRedo: (self: Hud, b: boolean) -> (),
 	setBlocked: (self: Hud, b: boolean) -> (),
 	-- True when (x, y) in input pixels is over a visible, drawn HUD object.
 	isOver: (self: Hud, x: number, y: number) -> boolean,
-	-- Control names: catalog, confirm, cancel, rotate, undo, redo, move, remove,
+	-- Control names: catalog, confirm, cancel, rotate, compare, undo, redo,
 	-- nudgeUp, nudgeDown, nudgeLeft, nudgeRight.
 	pulse: (self: Hud, control: string) -> (),
 	stopPulse: (self: Hud) -> (),
@@ -127,7 +131,6 @@ local function Hud_new(): Hud
 	local controls: { [string]: { Button } } = {}
 	local keycaps: { { frame: Frame, label: TextLabel? } } = {}
 	local gaps: { UIListLayout } = {}
-	local spacers: { Frame } = {}
 	local rotateStops: { () -> () } = {}
 
 	local gui = Instance.new("ScreenGui")
@@ -148,6 +151,7 @@ local function Hud_new(): Hud
 		onRedo = newSignal(),
 		onMove = newSignal(),
 		onRemove = newSignal(),
+		onCompare = newSignal(),
 	} :: any
 
 	-- Key caps -------------------------------------------------------------------------
@@ -327,18 +331,6 @@ local function Hud_new(): Hud
 	belt.AutomaticSize = Enum.AutomaticSize.XY
 	belt.Size = UDim2.fromOffset(0, 0)
 
-	local selectedBelt = frame("Selected", belt)
-	selectedBelt.AutomaticSize = Enum.AutomaticSize.XY
-	selectedBelt.Size = UDim2.fromOffset(0, 0)
-	table.insert(gaps, list(selectedBelt, true, 8))
-	local moveBtn = addButton("move", selectedBelt, Icons.move, { order = 1 })
-	local rotateToolBtn = addButton("rotate", selectedBelt, Icons.rotate, { order = 2, key = "R" })
-	local spacer = frame("Spacer", selectedBelt)
-	spacer.LayoutOrder = 3
-	table.insert(spacers, spacer)
-	local removeBtn =
-		addButton("remove", selectedBelt, Icons.remove, { order = 4, bg = Theme.brick, iconColor = Theme.plaster })
-
 	local placingBelt = frame("Placing", belt)
 	placingBelt.AutomaticSize = Enum.AutomaticSize.XY
 	placingBelt.Size = UDim2.fromOffset(0, 0)
@@ -359,9 +351,10 @@ local function Hud_new(): Hud
 	clusterList.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	table.insert(gaps, clusterList)
 	local rotateBtn = addButton("rotate", cluster, Icons.rotate, { order = 1, key = "R" })
-	local cancelBtn = addButton("cancel", cluster, Icons.cross, { order = 2, key = "Esc" })
+	local compareBtn = addButton("compare", cluster, Icons.revert, { order = 2 })
+	local cancelBtn = addButton("cancel", cluster, Icons.cross, { order = 3, key = "Esc" })
 	local confirmBtn =
-		addButton("confirm", cluster, Icons.check, { order = 3, bg = Theme.orange, kind = "confirm", key = "Enter" })
+		addButton("confirm", cluster, Icons.check, { order = 4, bg = Theme.orange, kind = "confirm", key = "Enter" })
 
 	-- Right column above the commit cluster: undo and redo. One vertical
 	-- list so the rows stack by real size.
@@ -616,18 +609,41 @@ local function Hud_new(): Hud
 		self.onCancel.fire()
 	end)
 	bindRotate(rotateBtn)
-	bindRotate(rotateToolBtn)
 	onClick(undoBtn, function()
 		self.onUndo.fire()
 	end)
 	onClick(redoBtn, function()
 		self.onRedo.fire()
 	end)
-	onClick(moveBtn, function()
-		self.onMove.fire()
+
+	-- Hold to compare: the before state shows while a finger or the mouse button is down.
+	local comparing = false
+	local function setComparing(down: boolean)
+		if comparing ~= down then
+			comparing = down
+			self.onCompare.fire(down)
+		end
+	end
+	local cmpBegan = compareBtn.root.InputBegan:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			setComparing(true)
+		end
 	end)
-	onClick(removeBtn, function()
-		self.onRemove.fire()
+	local cmpEnded = compareBtn.root.InputEnded:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			setComparing(false)
+		end
+	end)
+	table.insert(cleanups, function()
+		cmpBegan:Disconnect()
+		cmpEnded:Disconnect()
+		setComparing(false)
 	end)
 	onClick(nudgeLeft, function()
 		self.onNudge.fire(-1, 0)
@@ -656,9 +672,6 @@ local function Hud_new(): Hud
 		end
 		for _, l in gaps do
 			l.Padding = UDim.new(0, v.gap)
-		end
-		for _, s in spacers do
-			s.Size = UDim2.fromOffset(v.gap * 2, 1)
 		end
 		for _, k in keycaps do
 			if k.label then
@@ -693,11 +706,14 @@ local function Hud_new(): Hud
 		for _, stop in rotateStops do
 			stop()
 		end
-		selectedBelt.Visible = m == "selected"
+		setComparing(false)
 		placingBelt.Visible = m == "placing"
-		cluster.Visible = m == "placing"
-		toggle.root.Visible = m ~= "placing"
-		if m == "placing" then
+		cluster.Visible = m == "placing" or m == "previewing"
+		-- placing turns the ghost (rotate); previewing compares before and after
+		rotateBtn.root.Visible = m == "placing"
+		compareBtn.root.Visible = m == "previewing"
+		toggle.root.Visible = m ~= "placing" and m ~= "previewing"
+		if m == "placing" or m == "previewing" then
 			setDrawerOpen(false)
 		end
 	end

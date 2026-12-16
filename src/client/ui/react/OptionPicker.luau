@@ -1,0 +1,251 @@
+--!strict
+-- The option row above the belt while a tier with options is previewing: paint dots, finish
+-- chips, front thumbnails, floor and wall material chips. Tapping an option updates
+-- UiStore.preview. Where options cost different amounts, the cost sits under each one. No words.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local React = require(ReplicatedStorage.Packages.React)
+local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
+local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local Money = require(ReplicatedStorage.Shared.ui.Money)
+local Palette = require(ReplicatedStorage.Shared.reno.Palette)
+local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local Types = require(ReplicatedStorage.Shared.Types)
+local Theme = require("../Theme")
+local UiStore = require("../UiStore")
+
+local e = React.createElement
+
+local GAP = 8
+local COST_H = 14
+
+export type Props = {
+	kind: "item" | "wall" | "floor",
+	target: string,
+	snapshot: Types.Snapshot,
+	preview: UiStore.Preview,
+	size: number,
+	maxWidth: number,
+	-- distance from the bottom of the screen safe area to the bottom of the picker, pixels
+	bottomOffset: number,
+}
+
+local function hex(color: string?): Color3
+	if color == nil then
+		return Theme.plasterDark
+	end
+	return Color3.fromHex(color)
+end
+
+-- A small drawn cabinet front: raised or shaker door with a knob or a bar pull.
+local function FrontThumb(props: { front: Palette.Front, size: number })
+	local raised = string.find(props.front.door45, "raised", 1, true) ~= nil
+	local knob = string.find(props.front.handle, "knob", 1, true) ~= nil
+	local pad = math.floor(props.size * 0.2)
+	local inner = props.size - 2 * pad
+	local panel = if raised
+		then e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.55, 0.55),
+			BackgroundColor3 = Theme.muted,
+			BorderSizePixel = 0,
+		})
+		else e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.62, 0.62),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		}, {
+			Outline = e("UIStroke", { Color = Theme.muted, Thickness = 3 }),
+		})
+	local handle = if knob
+		then e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -math.floor(inner * 0.16), 0.5, 0),
+			Size = UDim2.fromOffset(8, 8),
+			BackgroundColor3 = Theme.amber,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+		}, {
+			Round = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		})
+		else e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -math.floor(inner * 0.16), 0.5, 0),
+			Size = UDim2.fromOffset(4, math.floor(inner * 0.4)),
+			BackgroundColor3 = Theme.charcoal,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+		})
+	return e("Frame", {
+		Position = UDim2.fromOffset(pad, pad),
+		Size = UDim2.fromOffset(inner, inner),
+		BackgroundColor3 = Theme.plaster,
+		BorderSizePixel = 0,
+	}, { Panel = panel, Handle = handle, Corner = e("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+end
+
+-- The visual for one option, drawn inside a square chip.
+local function swatch(kind: string, tier: string, id: string, size: number): any
+	if tier == "repaint" then
+		local paint = Palette.paints.byId[id]
+		return e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.64, 0.64),
+			BackgroundColor3 = hex(if paint ~= nil then paint.color else nil),
+			BorderSizePixel = 0,
+		}, { Round = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	elseif tier == "reface" then
+		local front = Palette.fronts.byId[id]
+		return if front ~= nil then e(FrontThumb, { front = front, size = size }) else nil
+	elseif tier == "refinish" and kind == "item" then
+		local finish = Palette.itemFinishes.byId[id]
+		if finish == nil then
+			return nil
+		end
+		return e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.66, 0.66),
+			BackgroundColor3 = hex(finish.wood.color),
+			BorderSizePixel = 0,
+		}, {
+			Round = e("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Top = e("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0),
+				Size = UDim2.fromScale(1, 0.28),
+				BackgroundColor3 = hex(finish.stone.color),
+				BorderSizePixel = 0,
+			}, { Round = e("UICorner", { CornerRadius = UDim.new(0, 6) }) }),
+		})
+	end
+	local color: string? = nil
+	if tier == "refinish" and kind == "wall" then
+		local f = Palette.wallFinishes.byId[id]
+		color = if f ~= nil then f.color else nil
+	elseif tier == "refinish" then
+		local f = Palette.floorFinishes.byId[id]
+		color = if f ~= nil then f.color else nil
+	elseif tier == "replace" then
+		local list = if kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
+		local f = list.byId[id]
+		color = if f ~= nil then f.color else nil
+	end
+	return e("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.66, 0.66),
+		BackgroundColor3 = hex(color),
+		BorderSizePixel = 0,
+	}, { Round = e("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+end
+
+local function OptionPicker(props: Props)
+	local tier = props.preview.tier
+	local options = Ladder.options(props.kind, tier)
+	if #options == 0 then
+		return nil
+	end
+	local costs: { [string]: number } = {}
+	local differ = false
+	local first: number? = nil
+	for _, id in options do
+		local c = LadderModel.optionCost(props.target, props.snapshot, TestZone, tier, id) or 0
+		costs[id] = c
+		if first == nil then
+			first = c
+		elseif first ~= c then
+			differ = true
+		end
+	end
+
+	local chipW = props.size
+	local rowH = props.size + (if differ then COST_H else 0)
+	local contentW = #options * (chipW + GAP) - GAP
+	local width = math.min(contentW + 16, props.maxWidth)
+	local children: { [string]: any } = {
+		Layout = e("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, GAP),
+		}),
+		Pad = e("UIPadding", {
+			PaddingLeft = UDim.new(0, 8),
+			PaddingRight = UDim.new(0, 8),
+			PaddingTop = UDim.new(0, 6),
+		}),
+	}
+	for i, id in options do
+		local chosen = props.preview.option == id
+		local kids: { [string]: any } = {
+			Layout = e("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			}),
+			Chip = e("Frame", {
+				LayoutOrder = 1,
+				Size = UDim2.fromOffset(chipW, chipW),
+				BackgroundColor3 = Theme.plasterDark,
+				BorderSizePixel = 0,
+			}, {
+				Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+				Ring = e("UIStroke", {
+					Color = if chosen then Theme.orange else Theme.charcoal,
+					Thickness = if chosen then 4 else 1,
+					Transparency = if chosen then 0 else 0.7,
+				}),
+				Swatch = swatch(props.kind, tier, id, chipW),
+			}),
+		}
+		if differ then
+			kids.Cost = e("TextLabel", {
+				LayoutOrder = 2,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(chipW + GAP, COST_H),
+				Font = Theme.font,
+				Text = Money.format(costs[id]),
+				TextSize = 12,
+				TextColor3 = Theme.charcoal,
+			})
+		end
+		children["Option_" .. id] = e("TextButton", {
+			LayoutOrder = i,
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(chipW, rowH),
+			[React.Event.Activated] = function()
+				UiStore.set({
+					preview = { tier = tier, option = id, delta = costs[id] },
+					mode = "previewing",
+				})
+			end,
+		}, kids)
+	end
+
+	return e("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0.97, -props.bottomOffset),
+		Size = UDim2.fromOffset(width, rowH + 12),
+		BackgroundColor3 = Theme.plaster,
+		BackgroundTransparency = 0.1,
+		BorderSizePixel = 0,
+	}, {
+		Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+		Scroll = e("ScrollingFrame", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			CanvasSize = UDim2.fromOffset(contentW + 16, 0),
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			ScrollBarThickness = 3,
+		}, children),
+	})
+end
+
+return OptionPicker

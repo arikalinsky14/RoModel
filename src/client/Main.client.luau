@@ -21,6 +21,7 @@ local SelectionController = require("./selection/SelectionController")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
 local Mount = require("./ui/react/Mount")
+local ToolBelt = require("./ui/react/ToolBelt")
 local TopBar = require("./ui/react/TopBar")
 local UiStore = require("./ui/UiStore")
 
@@ -87,18 +88,50 @@ end)
 Cutaway.start(roomModel, origin)
 local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
-local _reactHandle = Mount.mount(React.createElement(TopBar))
+local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
+	TopBar = React.createElement(TopBar),
+	ToolBelt = React.createElement(ToolBelt, {
+		onMove = function()
+			hud.onMove.fire()
+		end,
+		onRotate = function(kind: string)
+			hud.onRotate.fire(kind)
+		end,
+		onRemove = function()
+			hud.onRemove.fire()
+		end,
+	}),
+}))
 Icons.story(player:WaitForChild("PlayerGui"))
--- Mirror every HUD mode change into the store. A locked snapshot overrides the mode.
+-- Mirror every HUD mode change into the store. A locked snapshot overrides the mode. The
+-- selected target id follows the selection; leaving selected or previewing clears it.
 local baseSetMode = hud.setMode
+local hudMode: Hud.Mode = "idle"
 hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
+	hudMode = mode
 	baseSetMode(self, mode)
+	local patch: { [string]: any } = {}
 	if UiStore.get().snapshot.locked then
-		UiStore.set({ mode = "locked" })
+		patch.mode = "locked"
 	elseif mode ~= UiStore.get().mode then
-		UiStore.set({ mode = mode })
+		patch.mode = mode
 	end
+	if mode == "selected" then
+		patch.target = SelectionController.selected() or Store.CLEAR
+		patch.preview = Store.CLEAR
+	elseif mode ~= "previewing" then
+		patch.target = Store.CLEAR
+		patch.preview = Store.CLEAR
+	end
+	UiStore.set(patch)
 end
+-- The belt starts a preview by writing the store; the HUD follows with its previewing cluster.
+UiStore.subscribe(function(state: UiStore.UiState)
+	if state.mode == "previewing" and hudMode ~= "previewing" then
+		hudMode = "previewing"
+		baseSetMode(hud, "previewing")
+	end
+end)
 PlacementController.start({
 	hud = hud,
 	camera = DollhouseCamera,
