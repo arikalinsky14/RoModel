@@ -81,8 +81,8 @@ function Scoring.adjustedStarsByHouse(ballots: Ballots): { [number]: number }
 end
 
 function Scoring.overrun(spent: number, budget: number): number
-	if budget ~= budget or spent ~= spent then
-		error("budget and spent must not be NaN")
+	if budget ~= budget or spent ~= spent or math.abs(budget) == math.huge or math.abs(spent) == math.huge then
+		error("budget and spent must be finite")
 	end
 	if budget <= 0 then
 		error("budget must be positive")
@@ -112,6 +112,9 @@ end
 -- sum to final and final = round(200 * vAdj * M * 0.9^k). Multipliers never
 -- leave this function.
 function Scoring.buildReceipt(vAdj: number, spent: number, budget: number, unfixed: { string }): Receipt
+	if vAdj ~= vAdj or math.abs(vAdj) == math.huge then
+		error("vAdj must be finite")
+	end
 	local r = Scoring.overrun(spent, budget)
 	local m = Scoring.budgetMultiplier(r)
 	local lines: { ReceiptLine } = {}
@@ -132,7 +135,7 @@ function Scoring.buildReceipt(vAdj: number, spent: number, budget: number, unfix
 		local line: ReceiptLine = {
 			kind = kind,
 			points = budgetPoints,
-			percent = roundHalfAway(math.abs(r) * 100),
+			percent = math.max(1, roundHalfAway(math.abs(r) * 100)),
 		}
 		table.insert(lines, line)
 	end
@@ -164,6 +167,7 @@ function Scoring.barState(spent: number, budget: number): BarState
 end
 
 -- Budget line points if the player stopped now, given current design points.
+-- Takes rounded design points, so it may differ by 1 point from the final receipt.
 function Scoring.previewBudgetPoints(designPoints: number, spent: number, budget: number): number
 	local m = Scoring.budgetMultiplier(Scoring.overrun(spent, budget))
 	return roundHalfAway(designPoints * m) - designPoints

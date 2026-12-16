@@ -81,6 +81,10 @@ check("overrun negative budget errors", not pcall(Scoring.overrun, 1, -5))
 check("overrun negative spent errors", not pcall(Scoring.overrun, -1, 100))
 check("overrun NaN budget errors", not pcall(Scoring.overrun, 1, 0 / 0))
 check("overrun NaN spent errors", not pcall(Scoring.overrun, 0 / 0, 100))
+check("overrun inf budget errors", not pcall(Scoring.overrun, 1, math.huge))
+check("overrun inf spent errors", not pcall(Scoring.overrun, math.huge, 100))
+check("receipt NaN vAdj errors", not pcall(Scoring.buildReceipt, 0 / 0, 100, 100, {}))
+check("receipt inf vAdj errors", not pcall(Scoring.buildReceipt, math.huge, 100, 100, {}))
 check("tuning frozen", table.isfrozen(Scoring.Tuning))
 
 -- receipts
@@ -110,11 +114,50 @@ do
 	local grace = Scoring.buildReceipt(4.6, 103, 100, {})
 	check("grace no budget line", #grace.lines == 1 and grace.final == 920)
 
+	local exact = Scoring.buildReceipt(4.6, 105, 100, {})
+	check("grace exactly 105 no budget line", #exact.lines == 1 and exact.final == 920)
+
+	local tiny = Scoring.buildReceipt(4.6, 997, 1000, {})
+	check(
+		"tiny under percent at least 1",
+		#tiny.lines == 2 and tiny.lines[2].kind == "UnderBudget" and tiny.lines[2].percent == 1
+	)
+
+	local zero = Scoring.buildReceipt(1.0, 1000, 100, { "a", "b", "c" })
+	local zeroSum, hasZero, zeroCount = 0, false, 0
+	for _, line in zero.lines do
+		zeroSum += line.points
+		if line.kind == "UnfixedFix" then
+			zeroCount += 1
+			if line.points == 0 then
+				hasZero = true
+			end
+		end
+	end
+	check("zero fix lines kept", zeroCount == 3)
+	check("zero fix line exists", hasZero)
+	check("zero fix lines sum to final", zeroSum == zero.final)
+
+	local small = Scoring.buildReceipt(1.2, 300, 100, { "a", "b", "c" })
+	local smallSum = 0
+	for _, line in small.lines do
+		smallSum += line.points
+	end
+	check("small receipt three fix lines", #small.lines == 5 and smallSum == small.final)
+
 	local three = Scoring.buildReceipt(4.0, 100, 100, { "a", "b", "c" })
 	check("three fixes lines", #three.lines == 4)
 	check(
 		"three fixes ids",
 		three.lines[2].fixId == "a" and three.lines[3].fixId == "b" and three.lines[4].fixId == "c"
+	)
+	check(
+		"three fixes points",
+		three.lines[2].points == -80 and three.lines[3].points == -72 and three.lines[4].points == -65
+	)
+	check(
+		"three fixes points",
+		three.lines[2].points == -80 and three.lines[3].points == -72 and three.lines[4].points == -65
 	)
 	check("three fixes final", three.final == roundHalfAway(800 * 0.9 ^ 3))
 end
