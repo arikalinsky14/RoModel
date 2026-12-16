@@ -15,3 +15,6 @@ Status: done. check.sh: ALL CHECKS PASSED.
 - `previewing` mode and target/preview/ghostCost/reportOpen/info are in the type but nothing sets them yet; later tasks do. Hud.Mode still lacks previewing/locked, so those go straight to the store.
 - Studio icon screenshot not taken (no Studio MCP); collect for task 22 by setting Workspace attribute IconStory = true.
 - useUi untested under Lune (needs React); only the store is.
+
+## Round 1
+- Store.get() state is now frozen (shallow) at new and on every set; spec added that writing to get() errors.

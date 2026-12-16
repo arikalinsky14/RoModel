@@ -36,7 +36,7 @@ end
 Store.CLEAR = {}
 
 function Store.new<T>(initial: T): Store<T>
-	local state: any = initial
+	local state: any = table.freeze(table.clone(initial :: any))
 	local listeners: { [number]: (T) -> () } = {}
 	local nextId = 0
 
@@ -59,6 +59,7 @@ function Store.new<T>(initial: T): Store<T>
 		if not changed then
 			return
 		end
+		table.freeze(nextState)
 		state = nextState
 		local snapshot: { (T) -> () } = {}
 		for _, fn in listeners do
