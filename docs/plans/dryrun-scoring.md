@@ -35,7 +35,10 @@ multipliers" and "Voting and results".
    `final = round(200 * Vadj * M * 0.9^k)`. Rounding is half away from zero.
 3. **One line per undone fix.** The doc's example shows one line per fix. With several,
    each takes 10% of the running total in the order given, which matches `0.9^k`.
-4. **Zero lines are dropped.** Inside the 5% grace the budget line is 0, so it is left off.
+4. **A zero budget line is dropped.** Inside the 5% grace the budget line is 0, so it is
+   left off. Fix lines are always kept, even at 0 points (possible at very high
+   overspend), so the receipt still names every fix the player skipped. (Amended after
+   task 2 review.)
 5. **Flat voters.** A voter is ignored only if they rated 2 or more houses and gave all of
    them the same stars. A voter who could rate only one house counts.
 6. **Bad ballots are dropped, not trusted.** Self-votes, non-integer stars and stars
