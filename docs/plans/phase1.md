@@ -81,6 +81,13 @@ working by touch first and by mouse and keyboard. Gate A at the end.
     path (`require(ReplicatedStorage.Shared.placement.Grid)`) and their own siblings by
     relative string. No `.luaurc` aliases.
 
+25. **Plot hand-off (added during task 6).** On assignment the server sets Player
+    attributes `RoomId` (string), `PlotSlot` (number) and `PlotOrigin` (CFrame, set last), and
+    fires `PlotAssigned` once. Clients read the attributes (waiting on
+    `GetAttributeChangedSignal("PlotOrigin")` if unset) and treat the event as a hint only.
+    The plot's `Room` model is `PersistentPerPlayer` for its owner, so walls never stream out
+    under the camera; client code still `WaitForChild`s each wall's `Full` and `Stub`.
+
 No open question changed what gets built, so nothing was sent to Ari before building.
 
 ## Shared contracts (fixed by task 1, quoted by later tasks)
