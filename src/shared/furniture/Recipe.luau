@@ -1,0 +1,258 @@
+--!strict
+-- Turns a catalog item into positioned parts, a footprint, a height and a price.
+-- Pure: no Roblox globals.
+
+local Types = require("../Types")
+local Pieces = require("./Pieces")
+local Catalog = require("./Catalog")
+
+type CatalogItem = Types.CatalogItem
+type Resolved = Types.Resolved
+type PieceDef = Types.PieceDef
+type PieceMap = { [string]: PieceDef }
+
+local ALLOWED_MATERIALS: { [string]: boolean } = {
+	Wood = true,
+	WoodPlanks = true,
+	SmoothPlastic = true,
+	Plastic = true,
+	Metal = true,
+	Marble = true,
+	Granite = true,
+	Slate = true,
+	Fabric = true,
+}
+
+local Recipe = {}
+
+local cache: { [string]: Resolved } = {}
+
+local function finite(n: any): boolean
+	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+local function isInt(n: any): boolean
+	return finite(n) and n == math.floor(n)
+end
+
+local function vecOk(vec: any, positive: boolean): boolean
+	if type(vec) ~= "table" then
+		return false
+	end
+	for _, key in { "x", "y", "z" } do
+		local c = vec[key]
+		if not finite(c) or (positive and c <= 0) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Returns the problems with one piece definition (used for every piece a recipe touches).
+local function pieceProblems(def: any, label: string, out: { string })
+	if type(def) ~= "table" then
+		table.insert(out, label .. ": piece definition is not a table")
+		return
+	end
+	if not vecOk(def.size, true) then
+		table.insert(out, label .. ": size is not three finite positive numbers")
+	end
+	if type(def.slot) ~= "string" then
+		table.insert(out, label .. ": slot is not a string")
+	end
+	if not finite(def.price) or def.price < 0 then
+		table.insert(out, label .. ": price is not a finite non-negative number")
+	end
+	if type(def.sockets) ~= "table" then
+		table.insert(out, label .. ": sockets is not a table")
+	else
+		for name, offset in def.sockets do
+			if type(name) ~= "string" or not vecOk(offset, false) then
+				table.insert(out, label .. ": socket " .. tostring(name) .. " is not a finite vector")
+			end
+		end
+	end
+end
+
+function Recipe.validate(item: any, pieces: PieceMap?): { string }
+	local defs = pieces or Pieces.byId
+	local problems: { string } = {}
+	local function add(msg: string)
+		table.insert(problems, msg)
+	end
+
+	if type(item) ~= "table" then
+		add("item is not a table")
+		return problems
+	end
+	if type(item.id) ~= "string" or item.id == "" then
+		add("item id is not a non-empty string")
+	end
+	local parts: any = item.parts
+	if type(parts) ~= "table" or #parts == 0 then
+		add("parts is missing or empty")
+		parts = {}
+	end
+
+	local usedSlots: { [string]: boolean } = {}
+	local checkedPieces: { [string]: boolean } = {}
+	for i, rawPart in ipairs(parts) do
+		local label = "part " .. i
+		local part: any = rawPart
+		if type(part) ~= "table" then
+			add(label .. ": not a table")
+			continue
+		end
+		local def: any = nil
+		if type(part.piece) ~= "string" then
+			add(label .. ": piece is not a string")
+		else
+			def = defs[part.piece]
+			if def == nil then
+				add(label .. ": unknown piece " .. part.piece)
+			elseif not checkedPieces[part.piece] then
+				checkedPieces[part.piece] = true
+				pieceProblems(def, label .. " (" .. part.piece .. ")", problems)
+			end
+		end
+		if def ~= nil and type(def) == "table" and type(def.slot) == "string" then
+			usedSlots[def.slot] = true
+		end
+
+		if i == 1 then
+			if part.to ~= nil or part.socket ~= nil then
+				add(label .. ": root must not have to or socket")
+			end
+		else
+			local to = part.to
+			local parentDef: any = nil
+			if not isInt(to) then
+				add(label .. ": to is not an integer")
+			elseif to < 1 or to >= i then
+				add(label .. ": to " .. tostring(to) .. " must point at an earlier part")
+			else
+				local parent = parts[to]
+				if type(parent) == "table" and type(parent.piece) == "string" then
+					parentDef = defs[parent.piece]
+				end
+			end
+			if type(part.socket) ~= "string" then
+				add(label .. ": socket is not a string")
+			elseif parentDef ~= nil then
+				local sockets = if type(parentDef) == "table" then parentDef.sockets else nil
+				if type(sockets) ~= "table" or not vecOk(sockets[part.socket], false) then
+					add(label .. ": socket " .. part.socket .. " missing on parent")
+				end
+			end
+		end
+	end
+
+	local swatches: any = item.swatches
+	if type(swatches) ~= "table" or #swatches == 0 then
+		add("swatches is missing or empty")
+		return problems
+	end
+	for si, rawSwatch in ipairs(swatches) do
+		local label = "swatch " .. si
+		local swatch: any = rawSwatch
+		if type(swatch) ~= "table" then
+			add(label .. ": not a table")
+			continue
+		end
+		if type(swatch.name) ~= "string" or swatch.name == "" then
+			add(label .. ": name is not a non-empty string")
+		end
+		local finishes: any = swatch.finishes
+		if type(finishes) ~= "table" then
+			add(label .. ": finishes is not a table")
+			continue
+		end
+		for slot in usedSlots do
+			if finishes[slot] == nil then
+				add(label .. ": missing slot " .. slot)
+			end
+		end
+		for slot, finish in finishes do
+			local fl = label .. " slot " .. tostring(slot)
+			if type(finish) ~= "table" then
+				add(fl .. ": finish is not a table")
+				continue
+			end
+			if type(finish.color) ~= "string" or string.match(finish.color, "^#%x%x%x%x%x%x$") == nil then
+				add(fl .. ": color is not #RRGGBB")
+			end
+			if type(finish.material) ~= "string" or not ALLOWED_MATERIALS[finish.material] then
+				add(fl .. ": material not allowed")
+			end
+		end
+	end
+	return problems
+end
+
+-- Resolves a recipe. Errors if the item has problems.
+function Recipe.resolve(item: CatalogItem, pieces: PieceMap?): Resolved
+	local defs = pieces or Pieces.byId
+	local problems = Recipe.validate(item, defs)
+	if #problems > 0 then
+		error("recipe " .. tostring((item :: any).id) .. " invalid: " .. problems[1])
+	end
+	local offsets: { Types.Vec3 } = {}
+	local out: { Types.ResolvedPart } = {}
+	local height, price = 0, 0
+	for i, part in item.parts do
+		local def = defs[part.piece]
+		local offset: Types.Vec3 = { x = 0, y = 0, z = 0 }
+		if i > 1 then
+			local to = part.to :: number
+			local parentDef = defs[item.parts[to].piece]
+			local s = parentDef.sockets[part.socket :: string]
+			local base = offsets[to]
+			offset = { x = base.x + s.x, y = base.y + s.y, z = base.z + s.z }
+		end
+		offsets[i] = offset
+		table.insert(out, {
+			piece = def.id,
+			offset = offset,
+			size = { x = def.size.x, y = def.size.y, z = def.size.z },
+			slot = def.slot,
+		})
+		height = math.max(height, offset.y + def.size.y)
+		price += def.price
+	end
+	local root = defs[item.parts[1].piece]
+	return {
+		parts = out,
+		footprint = { x = root.size.x, z = root.size.z },
+		height = height,
+		price = price,
+	}
+end
+
+function Recipe.get(itemId: string): CatalogItem?
+	return Catalog.byId[itemId]
+end
+
+-- Cached resolve by catalog id.
+function Recipe.resolved(itemId: string): Resolved?
+	local hit = cache[itemId]
+	if hit then
+		return hit
+	end
+	local item = Catalog.byId[itemId]
+	if item == nil then
+		return nil
+	end
+	local r = Recipe.resolve(item)
+	cache[itemId] = r
+	return r
+end
+
+function Recipe.footprintOf(itemId: string): Types.Vec2?
+	local r = Recipe.resolved(itemId)
+	if r == nil then
+		return nil
+	end
+	return r.footprint
+end
+
+return Recipe
