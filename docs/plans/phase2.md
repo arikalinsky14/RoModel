@@ -239,7 +239,7 @@ export type ZoneDef = {
 	interiorThickness: number,
 	stubHeight: number,
 }
--- RoomDef is removed by task 5 (kept as an alias of ZoneDef until then).
+-- RoomDef is removed by task 5 (kept unchanged beside ZoneDef until then).
 export type Placement = {
 	id: string, itemId: string, swatch: number, cellX: number, cellZ: number, rot: number,
 	wall: string?,            -- back flush to this wall (decision 6)
@@ -425,7 +425,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Goal:** Replace the one-room `RoomDef` with `ZoneDef` in every pure module and define the
   two-room test zone geometry (decisions 4 and 5).
 - **Files:** `src/shared/zones/TestZone.luau` (geometry only here; task 10 adds content),
-  delete `src/shared/rooms/TestRoom.luau`, `src/shared/Types.luau` (remove `RoomDef`),
+  delete `src/shared/rooms/TestRoom.luau`, `src/shared/Types.luau` (remove `RoomDef`; make
+  `Wall.room` required, task 1 left it optional for the phase 1 walls),
   `src/shared/placement/Grid.luau`, `src/shared/placement/PlacementState.luau`,
   `src/shared/camera/CameraMath.luau`, `src/shared/camera/CutawayMath.luau`, and their specs;
   rename `tests/shared/TestRoom.spec.luau` to `TestZone.spec.luau`. Client and server callers
@@ -511,7 +512,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
     nearest qualifying wall id and its facing rot, or nil and the given rot (thresholds in
     decision 6).
   - `PlacementState.place` and `move` take a trailing `wall: any` (nil or a string; any other
-    type is `bad_args`), store it, and normalize the perpendicular cell as decision 6 says.
+    type is `bad_args`), store it (the `copy` helper and snapshot must carry `wall`), and
+    normalize the perpendicular cell as decision 6 says.
 - **Rules:** `wall` arrives from a remote: reject wrong types, NaN and inf; test it.
 - **Done when:** check passes.
 - **Tests must cover:** facing rot for all four normals; KD_1 snapped from the kitchen
@@ -672,7 +674,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `renovate(targetId, tier, option): Result`, `replace(oldId, itemId, swatch, cellX, cellZ,
   rot, wall): Result` (old item ignored for overlap; new placement gets `replaces` only when
   the old one is a start item, otherwise it inherits the old one's `replaces`), `lock()`,
-  `isLocked(): boolean`. History entries become a list of changes
+  `isLocked(): boolean`. The placement `copy` helper must copy every phase 2 field (`wall`,
+  `start`, `damage`, `reno`, `replaces`), deeply for `damage` and `reno`. History entries become a list of changes
   (`{ kind: "item" | "surface", id, before, after }`) applied together; replace is one entry.
   `keep` on an unchanged target and a renovate that changes nothing return ok with no entry.
   When locked, every mutating method and undo/redo return `time_up`. `snapshot()` fills
