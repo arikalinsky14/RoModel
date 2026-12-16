@@ -38,3 +38,17 @@ example input it said would produce a zero line did not); the implementer caught
    end-of-phase branch review ran as one reviewer dispatch. The small round 1 fix diff was
    re-checked by the controller instead of a third reviewer pass. Suggest writing both
    shortcuts into romodel-build.
+
+## Applied (2026-12-16)
+
+1. romodel-build: agents are dispatched again with the report path, never resumed.
+2. CLAUDE.md, luau-implementer, romodel-plan: Lune tests in `tests/*.spec.luau` are the default for pure modules.
+3. `scripts/check.sh` fetches `globalTypes.d.luau` when missing; README says so.
+4. `scripts/check.sh` accepts `SELENE_CONFIG` for machines that cannot download the Roblox std. No change on the PC.
+5. `scripts/check.sh` checks `tests/` as well as `src/`.
+6. romodel-build: use the session's branch name when one is required, and note it in the ledger.
+7. `scripts/check.sh` runs every check; the checker agent runs it and reports.
+8. romodel-build: the last task's review merges with the end-of-phase review, and small must-fix rounds are re-checked by the controller.
+
+Also added: romodel-plan asks for numbered decisions and a "tests must cover" list per task, since both made the review sharper in this run.
+

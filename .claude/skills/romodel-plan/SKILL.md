@@ -11,7 +11,8 @@ Run this in the main Opus session. The plan is what lets cheaper models succeed,
 
 1. Read `CLAUDE.md`, the phase's lines from the roadmap, and the design doc sections it touches.
 2. List the open design questions. If any would change what gets built, ask Ari before writing tasks. Small ones: pick an answer and note it in the plan.
-3. Define the shared contracts first: types in `src/shared/`, remote event names and payloads, data store keys. These go in task 1 so later tasks build on fixed interfaces.
+3. Write the small decisions you made as a numbered list in the plan, so reviewers can check code against them and you can amend one by number.
+4. Define the shared contracts first: types in `src/shared/`, remote event names and payloads, data store keys. These go in task 1 so later tasks build on fixed interfaces.
 
 ## Each task brief
 
@@ -23,7 +24,8 @@ Write tasks small enough for one implementer session (roughly under 200 lines of
 - **Goal:** one or two sentences.
 - **Files:** exact paths to create or edit.
 - **Interfaces it must use:** types and remotes from earlier tasks, quoted.
-- **Done when:** concrete checks. A test command, an expected output, or "Ari confirms in Studio" for feel.
+- **Done when:** concrete checks. A test command (pure modules: `lune run tests/<Module>.spec.luau`), an expected output, or "Ari confirms in Studio" for feel. Always also `bash scripts/check.sh` passes.
+- **Tests must cover:** the cases to pin, including any worked example from the design doc, edge values at every threshold, and each decision the plan made.
 - **Report path:** `docs/plans/reports/<phase>-<n>.md`.
 
 ## Ordering
