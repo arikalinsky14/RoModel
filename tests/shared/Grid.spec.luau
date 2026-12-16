@@ -90,7 +90,7 @@ return function(t: T.Api)
 	end)
 	t.test("45 degree item clipping a corner", function()
 		local a = Grid.corners({ x = 1, z = 1 }, { x = 0.6, z = 0.6 }, 0)
-		-- diamond half-diagonal is 0.424, so its bounding box reaches 1.176
+		-- diamond half-diagonal is 0.424, so its bounding box reaches 1.076
 		local hit = Grid.corners({ x = 1.5, z = 1.5 }, { x = 0.6, z = 0.6 }, 3)
 		t.ok(Grid.overlaps(a, hit))
 		-- bounding boxes overlap here but the shapes do not, so SAT must say no
@@ -123,6 +123,17 @@ return function(t: T.Api)
 		t.eq(r, "out_of_bounds")
 		r = Grid.check(room, footprintOf, existing, pl("", "sq", 2, 10, 0), nil)
 		t.eq(r, "ok", "flush with wall")
+	end)
+	t.test("check bad args", function()
+		local function bad(c: any)
+			local r = Grid.check(room, footprintOf, {}, c, nil)
+			t.eq(r, "bad_args")
+		end
+		bad(pl("", "sq", 0 / 0, 10, 0))
+		bad(pl("", "sq", 10, 10, 0 / 0))
+		bad(pl("", "sq", 10, 10, math.huge))
+		bad(pl("", "sq", math.huge, 10, 0))
+		bad({ id = "", itemId = 5, swatch = 1, cellX = 10, cellZ = 10, rot = 0 })
 	end)
 	t.test("check ignoreId and rotation", function()
 		local existing = { pl("p1", "wide", 10, 10, 0) }

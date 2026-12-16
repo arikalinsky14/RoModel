@@ -11,3 +11,5 @@ Overlap uses SAT with a 1e-4 m tolerance, so touching edges are fine. Snap is `f
 Tests: all pass, `bash scripts/check.sh --fix` ends ALL CHECKS PASSED (15 tests).
 
 Concerns: none.
+
+Review round 1: check now returns bad_args for invalid cell, rot or non-string itemId; inBounds rejects NaN; comments and spec added (13 cases).

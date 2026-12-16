@@ -76,7 +76,7 @@ end
 
 function Grid.inBounds(corners: { Vec2 }, room: RoomDef): boolean
 	for _, p in corners do
-		if p.x < -EPS or p.x > room.size.x + EPS or p.z < -EPS or p.z > room.size.z + EPS then
+		if not (p.x >= -EPS and p.x <= room.size.x + EPS and p.z >= -EPS and p.z <= room.size.z + EPS) then
 			return false
 		end
 	end
@@ -87,6 +87,7 @@ local function cornersOf(p: Placement, fp: Vec2): { Vec2 }
 	return Grid.corners(Grid.cellCenter(p.cellX, p.cellZ), fp, p.rot)
 end
 
+-- A move must pass its own placement id as ignoreId, or it overlaps itself.
 function Grid.check(
 	room: RoomDef,
 	footprintOf: (itemId: string) -> Vec2?,
@@ -94,6 +95,9 @@ function Grid.check(
 	candidate: Placement,
 	ignoreId: string?
 ): (Reason, string?)
+	if type(candidate.itemId) ~= "string" or not Grid.validArgs(candidate.cellX, candidate.cellZ, candidate.rot) then
+		return "bad_args", nil
+	end
 	local fp = footprintOf(candidate.itemId)
 	if not fp then
 		return "unknown_item", nil
@@ -104,6 +108,7 @@ function Grid.check(
 	end
 	for _, other in placements do
 		if other.id ~= ignoreId then
+			-- Server state only holds validated items, so an unresolvable one is skipped.
 			local ofp = footprintOf(other.itemId)
 			if ofp and Grid.overlaps(mine, cornersOf(other, ofp)) then
 				return "overlap", other.id
