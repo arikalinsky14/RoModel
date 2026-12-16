@@ -28,6 +28,7 @@ local useEffect: any = React.useEffect
 local BAR_CAP = 1.25 -- the track spans this multiple of the budget
 local URGENT_SECONDS = 60
 local DASH, GAP, THICK = 6, 4, 2
+local RECEIPT_WIDTH = 200
 
 local STATE_COLOR = {
 	Under = Theme.sage,
@@ -56,6 +57,7 @@ end
 local function metricsFor(viewport: Vector2)
 	local big = Metrics.isBig(viewport.Y)
 	return {
+		big = big,
 		text = if big then 20 else 14,
 		small = if big then 16 else 12,
 		barWidth = math.clamp(viewport.X * 0.28, 190, 380),
@@ -191,23 +193,33 @@ local function StarWithFour(props: { size: number, color: Color3, order: number 
 	})
 end
 
-local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any })
+-- A compact card with an explicit width and height, so the rows and the rule (scale width) fill
+-- the card and not the screen. Rows are not touch targets, so phones pack them tight enough for
+-- every line to fit under the points chip.
+local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any, order: number })
 	local m = props.m
+	local rowHeight = if m.big then 32 else 20
+	local iconSize = if m.big then m.icon else 18
+	local rowGap = if m.big then 2 else 1
+	local padY = if m.big then 6 else 4
+	-- every line plus the total row, the rule, and the gaps between them
+	local rowCount = #props.receipt.lines + 1
+	local height = rowCount * rowHeight + THICK + rowCount * rowGap + 2 * padY
 	local rows: { [string]: any } = {}
 	local order = 0
 	for _, line in props.receipt.lines do
 		order += 1
 		local glyph
 		if line.kind == "Design" then
-			glyph = e(StarWithFour, { size = m.icon, color = Theme.muted, order = 1 })
+			glyph = e(StarWithFour, { size = iconSize, color = Theme.muted, order = 1 })
 		elseif line.kind == "UnfixedFix" then
 			local name = fixIconById[line.fixId or ""] or "clipboard"
 			local make = (Icons :: any)[name] or Icons.clipboard
-			glyph = e(Icon, { make = make, color = Theme.muted, size = m.icon, order = 1 })
+			glyph = e(Icon, { make = make, color = Theme.muted, size = iconSize, order = 1 })
 		else
 			glyph = e("TextLabel", {
 				BackgroundTransparency = 1,
-				Size = UDim2.fromOffset(m.icon, m.icon),
+				Size = UDim2.fromOffset(iconSize, iconSize),
 				Font = Theme.font,
 				Text = "$",
 				TextSize = m.text,
@@ -215,7 +227,7 @@ local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any })
 				LayoutOrder = 1,
 			})
 		end
-		rows["Line" .. order] = row(order, m.row - 8, {
+		rows["Line" .. order] = row(order, rowHeight, {
 			Glyph = glyph,
 			Points = label(
 				if line.kind == "Design" then tostring(line.points) else signed(line.points),
@@ -231,22 +243,23 @@ local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any })
 		Size = UDim2.new(1, 0, 0, THICK),
 		LayoutOrder = order + 1,
 	})
-	rows.Total = row(order + 2, m.row - 8, {
+	rows.Total = row(order + 2, rowHeight, {
 		Total = label(tostring(props.receipt.final), m.text, Theme.charcoal, 1),
 	})
-	return e("Frame", {
-		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.XY,
-		Size = UDim2.fromOffset(0, 0),
-	}, {
-		Layout = e("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) }),
-		Pad = e("UIPadding", {
-			PaddingLeft = UDim.new(0, 10),
-			PaddingRight = UDim.new(0, 10),
-			PaddingTop = UDim.new(0, 6),
-			PaddingBottom = UDim.new(0, 6),
+	return e(DashedPanel, { size = UDim2.fromOffset(RECEIPT_WIDTH, height), order = props.order }, {
+		Draft = e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+		}, {
+			Layout = e("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, rowGap) }),
+			Pad = e("UIPadding", {
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
+				PaddingTop = UDim.new(0, padY),
+				PaddingBottom = UDim.new(0, padY),
+			}),
+			Rows = e(React.Fragment, nil, rows),
 		}),
-		Rows = e(React.Fragment, nil, rows),
 	})
 end
 
@@ -466,16 +479,7 @@ local function TopBar()
 			}),
 		}),
 		Report = e(InspectorReport.Panel, { m = m, order = 3 }),
-		Receipt = if showReceipt
-			then e("Frame", {
-				BackgroundTransparency = 1,
-				AutomaticSize = Enum.AutomaticSize.XY,
-				Size = UDim2.fromOffset(0, 0),
-				LayoutOrder = 4,
-			}, {
-				Panel = e(DashedPanel, { auto = true }, { Draft = e(DraftReceipt, { receipt = receipt, m = m }) }),
-			})
-			else nil,
+		Receipt = if showReceipt then e(DraftReceipt, { receipt = receipt, m = m, order = 4 }) else nil,
 	})
 	-- tap away closes the draft receipt
 	return e(React.Fragment, nil, {
