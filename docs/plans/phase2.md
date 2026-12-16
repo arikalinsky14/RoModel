@@ -87,7 +87,13 @@ moved again, to phase 4 (decision 27).
    45 degrees of the facing rotation. An interior wall has two faces: its segment line (the
    owning room's face) and that line moved by `interiorThickness` along the normal (the other
    room's face, normal reversed). Snapping, centring and checks use the face on the item's
-   room side. Wall-mounted items (wall cabinets, shelves) are not in phase 2.
+   room side. Wall-mounted items (wall cabinets, shelves) are not in phase 2. Rotating a selected
+   wall-snapped item (amended after task 8 review) clears `wall`, turns it about its derived
+   centre, and if the turned box fails the local `Grid.check`, steps the cell away from the old
+   wall along the face normal's opposite, up to 3 cells, until it passes; only then does it
+   shake. A wide cabinet turned against a wall otherwise always leaves the room. On the ghost,
+   a rotate or a nudge away from the wall suppresses re-snap until the next drag, tap or click;
+   mouse hover never clears it.
 7. **Ladder.** Tiers, in belt order: `keep`, `clean`, `repaint`, `refinish`, `reface`,
    `replace`, then `remove` set apart. `keep` reverts the target to its starting state (free;
    shown only when the target has changes). `reface` exists only for items with fronts
