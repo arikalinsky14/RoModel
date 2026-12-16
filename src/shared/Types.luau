@@ -53,6 +53,7 @@ export type Reason =
 	| "no_plot"
 	| "nothing_to_undo"
 	| "nothing_to_redo"
+-- id is the placement acted on
 export type Result = { ok: boolean, reason: Reason, id: string? }
 export type Snapshot = { placements: { Placement }, canUndo: boolean, canRedo: boolean }
 

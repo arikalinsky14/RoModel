@@ -118,14 +118,14 @@ function Grid.check(
 	return "ok", nil
 end
 
-local function isInt(n: any): boolean
+function Grid.isInt(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge and n == math.floor(n)
 end
 
 function Grid.validArgs(cellX: any, cellZ: any, rot: any): boolean
-	return isInt(cellX)
-		and isInt(cellZ)
-		and isInt(rot)
+	return Grid.isInt(cellX)
+		and Grid.isInt(cellZ)
+		and Grid.isInt(rot)
 		and math.abs(cellX) <= 1000
 		and math.abs(cellZ) <= 1000
 		and rot >= 0

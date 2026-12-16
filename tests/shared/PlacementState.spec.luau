@@ -168,6 +168,35 @@ return function(t: T.Api)
 		t.eq(s:redo().reason, "nothing_to_redo")
 	end)
 
+	t.test("move and remove clear redo", function()
+		local s = fresh()
+		s:place(ITEM, 1, 10, 10, 0)
+		s:place(ITEM, 1, 30, 10, 0)
+		s:undo()
+		t.eq(s:snapshot().canRedo, true)
+		t.eq(s:move("p1", 12, 10, 0).ok, true)
+		t.eq(s:snapshot().canRedo, false)
+		s:undo()
+		t.eq(s:snapshot().canRedo, true)
+		t.eq(s:remove("p1").ok, true)
+		t.eq(s:snapshot().canRedo, false)
+		t.eq(s:redo().reason, "nothing_to_redo")
+	end)
+
+	t.test("room is copied on construction", function()
+		local r: Types.RoomDef = {
+			id = "r",
+			size = { x = 5.4, z = 4.2 },
+			wallHeight = 2.4,
+			wallThickness = 0.12,
+			stubHeight = 0.45,
+			walls = {},
+		}
+		local s = PlacementState.new(r)
+		r.size.x = 100
+		t.eq(s:place(ITEM, 1, 100, 10, 0).reason, "out_of_bounds")
+	end)
+
 	t.test("history is capped at 100", function()
 		local s = fresh()
 		s:place(ITEM, 1, 10, 10, 0)
@@ -179,7 +208,9 @@ return function(t: T.Api)
 			n += 1
 		end
 		t.eq(n, 100)
-		t.ok(s:get("p1") ~= nil, "the place entry was dropped, so the item stays")
+		-- 109 moves alternate 30,10,30...; the last move (i=109) went to 30. 100 undos
+		-- rewind moves 10..109, leaving the state after move 9, which is at cellX 30.
+		t.eq(s:get("p1").cellX, 30, "oldest 9 moves are not undoable")
 	end)
 
 	t.test("snapshot and get return copies", function()

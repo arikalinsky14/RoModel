@@ -14,14 +14,10 @@ type RoomDef = Types.RoomDef
 type Reason = Types.Reason
 
 -- before = nil means the op created the item; after = nil means it removed the item.
-type Entry = { before: Placement?, after: Placement? }
+type Entry = { id: string, before: Placement?, after: Placement? }
 
+-- Public surface: methods only. Internal state is reachable only inside this module.
 export type State = {
-	room: RoomDef,
-	items: { Placement },
-	undoStack: { Entry },
-	redoStack: { Entry },
-	counter: number,
 	place: (self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any) -> Result,
 	move: (self: State, id: any, cellX: any, cellZ: any, rot: any) -> Result,
 	remove: (self: State, id: any) -> Result,
@@ -29,6 +25,14 @@ export type State = {
 	redo: (self: State) -> Result,
 	snapshot: (self: State) -> Snapshot,
 	get: (self: State, id: any) -> Placement?,
+}
+
+type Internal = {
+	room: RoomDef,
+	items: { Placement },
+	undoStack: { Entry },
+	redoStack: { Entry },
+	counter: number,
 }
 
 local HISTORY_CAP = 100
@@ -44,13 +48,16 @@ local function result(reason: Reason, id: string?): Result
 	return { ok = reason == "ok", reason = reason, id = id }
 end
 
-local function isInt(n: any): boolean
-	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge and n == math.floor(n)
-end
-
 function PlacementState.new(room: RoomDef): State
-	local self = {
-		room = room,
+	local self: Internal = {
+		room = {
+			id = room.id,
+			size = { x = room.size.x, z = room.size.z },
+			wallHeight = room.wallHeight,
+			wallThickness = room.wallThickness,
+			stubHeight = room.stubHeight,
+			walls = room.walls,
+		},
 		items = {},
 		undoStack = {},
 		redoStack = {},
@@ -59,7 +66,7 @@ function PlacementState.new(room: RoomDef): State
 	return (setmetatable(self, PlacementState) :: any) :: State
 end
 
-local function indexOf(self: State, id: string): number?
+local function indexOf(self: Internal, id: string): number?
 	for i, p in self.items do
 		if p.id == id then
 			return i
@@ -68,7 +75,7 @@ local function indexOf(self: State, id: string): number?
 	return nil
 end
 
-local function record(self: State, entry: Entry)
+local function record(self: Internal, entry: Entry)
 	table.insert(self.undoStack, entry)
 	if #self.undoStack > HISTORY_CAP then
 		table.remove(self.undoStack, 1)
@@ -77,7 +84,7 @@ local function record(self: State, entry: Entry)
 end
 
 -- Make the world match `p` (nil removes `id`).
-local function apply(self: State, id: string, p: Placement?)
+local function apply(self: Internal, id: string, p: Placement?)
 	local i = indexOf(self, id)
 	if p == nil then
 		if i then
@@ -90,8 +97,8 @@ local function apply(self: State, id: string, p: Placement?)
 	end
 end
 
-function PlacementState.place(self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any): Result
-	if type(itemId) ~= "string" or not isInt(swatch) or not Grid.validArgs(cellX, cellZ, rot) then
+function PlacementState.place(self: Internal, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any): Result
+	if type(itemId) ~= "string" or not Grid.isInt(swatch) or not Grid.validArgs(cellX, cellZ, rot) then
 		return result("bad_args", nil)
 	end
 	local item = Recipe.get(itemId)
@@ -109,11 +116,11 @@ function PlacementState.place(self: State, itemId: any, swatch: any, cellX: any,
 	end
 	self.counter += 1
 	table.insert(self.items, candidate)
-	record(self, { before = nil, after = copy(candidate) })
+	record(self, { id = id, before = nil, after = copy(candidate) })
 	return result("ok", id)
 end
 
-function PlacementState.move(self: State, id: any, cellX: any, cellZ: any, rot: any): Result
+function PlacementState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: any): Result
 	if type(id) ~= "string" or not Grid.validArgs(cellX, cellZ, rot) then
 		return result("bad_args", nil)
 	end
@@ -131,12 +138,12 @@ function PlacementState.move(self: State, id: any, cellX: any, cellZ: any, rot: 
 	if current.cellX == cellX and current.cellZ == cellZ and current.rot == rot then
 		return result("ok", id) -- nothing changed, so no history entry
 	end
-	record(self, { before = copy(current), after = copy(candidate) })
+	record(self, { id = id, before = copy(current), after = copy(candidate) })
 	self.items[i] = candidate
 	return result("ok", id)
 end
 
-function PlacementState.remove(self: State, id: any): Result
+function PlacementState.remove(self: Internal, id: any): Result
 	if type(id) ~= "string" then
 		return result("bad_args", nil)
 	end
@@ -146,33 +153,33 @@ function PlacementState.remove(self: State, id: any): Result
 	end
 	local current = self.items[i]
 	table.remove(self.items, i)
-	record(self, { before = copy(current), after = nil })
+	record(self, { id = id, before = copy(current), after = nil })
 	return result("ok", id)
 end
 
-function PlacementState.undo(self: State): Result
+function PlacementState.undo(self: Internal): Result
 	local entry = table.remove(self.undoStack)
 	if not entry then
 		return result("nothing_to_undo", nil)
 	end
-	local id = (entry.before or entry.after :: Placement).id
+	local id = entry.id
 	apply(self, id, entry.before)
 	table.insert(self.redoStack, entry)
 	return result("ok", id)
 end
 
-function PlacementState.redo(self: State): Result
+function PlacementState.redo(self: Internal): Result
 	local entry = table.remove(self.redoStack)
 	if not entry then
 		return result("nothing_to_redo", nil)
 	end
-	local id = (entry.after or entry.before :: Placement).id
+	local id = entry.id
 	apply(self, id, entry.after)
 	table.insert(self.undoStack, entry)
 	return result("ok", id)
 end
 
-function PlacementState.snapshot(self: State): Snapshot
+function PlacementState.snapshot(self: Internal): Snapshot
 	local list: { Placement } = {}
 	for _, p in self.items do
 		table.insert(list, copy(p))
@@ -180,7 +187,7 @@ function PlacementState.snapshot(self: State): Snapshot
 	return { placements = list, canUndo = #self.undoStack > 0, canRedo = #self.redoStack > 0 }
 end
 
-function PlacementState.get(self: State, id: any): Placement?
+function PlacementState.get(self: Internal, id: any): Placement?
 	if type(id) ~= "string" then
 		return nil
 	end
