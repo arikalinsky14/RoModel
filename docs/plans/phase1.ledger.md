@@ -20,3 +20,7 @@
 | 14b handle socket | done | cc13079 | 6d2bfad | main-verified render: handles inside the doors. impl ~21k, asset-builder ~19k |
 | 15 Studio import and PC playtest | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
 | 16 phone test and Gate A | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
+| 17 catalog cards | todo | | | branch phase/phase1-fixes |
+| 18 mouse drag camera | todo | | | |
+| 19 touch twist and tilt | todo | | | |
+| 20 template parts (main) | todo | | | |

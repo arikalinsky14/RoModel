@@ -491,3 +491,79 @@ touches `game` at load, even indirectly, or its Lune tests crash.
 - **Gate A:** does placing furniture feel good on a phone?
 - **Done when:** Ari answers yes, or lists what feels wrong (that becomes the first work of
   phase 2, before anything else).
+
+## Playtest fixes (tasks 17 to 20)
+
+Found in Ari's PC playtest (task 15) and confirmed through the Studio MCP in Play. Branch
+`phase/phase1-fixes`. Ari's rule from here on: functional checks are automated (Lune plus MCP
+checks in Play); Ari only does taste checks.
+
+### Task 17: Catalog cards show no cabinet
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (verified in Play):** each card's `Pick` TextButton in `src/client/ui/Hud.luau` has
+  `Size = UDim2.fromScale(1, 0)` plus a `UIAspectRatioConstraint` inside an
+  `AutomaticSize.Y` card, and its AbsoluteSize is 0 x 0. The thumbnail models build fine, so
+  the drawer shows only swatch names and dots and nothing can be picked. Task 11 hit the same
+  trap (scale inside AutomaticSize collapses).
+- **Files:** `src/client/ui/Hud.luau` only.
+- **Do:** give `Pick` a real height without scale-inside-AutomaticSize (for example an
+  offset height computed from the drawer width on layout change, or a fixed offset height
+  per display size, as task 11 did for other controls). Keep the swatch-name label and dots.
+  Keep the drawer clear of the top-left chat window: its top edge must sit below
+  `GuiService.TopbarInset` plus the chat window's height, or the drawer must be shorter;
+  choose and say why in the report. No new text labels (hard rule 3).
+- **Done when:** check passes. Add a note in the report of the AbsoluteSize you expect for
+  `Pick` at 1920x1080 and 667x375; the controller verifies in Play.
+- **Report:** `docs/plans/reports/phase1-17.md`.
+
+### Task 18: Mouse drag camera does nothing
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (verified in Play):** `DollhouseCamera.onInputChanged` drives right-drag orbit and
+  middle-drag pan from `InputObject.Delta`, which is 0,0 for MouseMovement while
+  `MouseBehavior` is `Default`. Left-drag works because it goes through Gestures, which
+  uses positions. WASD and the wheel do work.
+- **Files:** `src/client/camera/DollhouseCamera.luau`, `src/shared/camera/CameraMath.luau`,
+  `tests/shared/CameraMath.spec.luau`, `src/client/Main.client.luau`,
+  `src/client/ui/Hud.luau`, `src/client/ui/Icons.luau` if an icon is dropped.
+- **New PC scheme (city-builder style):**
+  - Drag deltas come from `input.Position` minus the last position seen (reset on button
+    down), never from `Delta`.
+  - Right-drag and middle-drag both orbit freely: yaw and pitch (pitch keeps its clamp).
+    Left-drag on empty floor keeps panning (Gestures path, unchanged).
+  - WASD and the arrow keys pan. Arrow keys pan only while placement is not active
+    (placement uses them to nudge). Text box focus still blocks keys.
+  - Holding Q or E rotates yaw smoothly (about 90 degrees per second, a constant in the
+    module), only while placement is not active (placement uses Q and E). Remove the 90
+    degree quarter-turn: the HUD turn buttons, `onQuarterTurn`, the Q/E bindings in Main,
+    and `CameraMath.quarterTurn` plus its tests (CutawayMath's quarter-view tests stay; they
+    test walls, not this function).
+  - Wheel zoom unchanged.
+- **Done when:** CameraMath spec covers any new pure helper (for example continuous yaw);
+  check passes; the controller verifies in Play with simulated input.
+- **Report:** `docs/plans/reports/phase1-18.md`.
+
+### Task 19: Touch twist and tilt
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** two fingers rotate the camera by twisting, and tilt it by moving up or down
+  together, instead of the current midpoint-drag orbit.
+- **Files:** `src/shared/input/Gestures.luau`, `tests/shared/Gestures.spec.luau`,
+  `src/client/camera/DollhouseCamera.luau`.
+- **Gestures:** replace the `orbit {dx, dy}` event with `twist {degrees}` (change in the
+  angle of the line between the two fingers since the last twist event, wrapped to
+  -180..180, with a dead zone in the config) and `tilt {dy}` (midpoint vertical movement in
+  pixels since the last tilt event, with the existing orbit dead zone). Both come from
+  `tick`, like pinch. One finger pan and pinch zoom are unchanged.
+- **Camera:** twist turns yaw by the twist angle (fingers turning clockwise on screen turns
+  the view the same way the room appears to turn: say which sign you chose and why);
+  tilt changes pitch with the existing degrees-per-pixel.
+- **Done when:** Gestures spec covers twist (including wrap past 180), tilt, and that pinch
+  still fires alone; check passes.
+- **Report:** `docs/plans/reports/phase1-19.md`.
+
+### Task 20 (main): Template parts under the plot
+- **Owner:** main (controller, through the Studio MCP).
+- **Cause (verified in Play):** the Baseplate template leaves `Workspace.Baseplate` (top at
+  y 0) and `Workspace.SpawnLocation` at the origin, where plot slot 0 builds its floor (top
+  at y 0). They z-fight and the spawn pad pokes through.
+- **Do:** delete both from Ari's place in Edit mode and save. No code change: plots and spawns
+  are fully code-driven.
