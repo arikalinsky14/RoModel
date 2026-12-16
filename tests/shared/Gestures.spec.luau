@@ -26,7 +26,7 @@ return function(t: T.Api)
 		t.eq(types(g:feed(1, "begin", 100, 100, 0)), {})
 		local ev = g:feed(1, "end", 102, 101, 0.1)
 		t.eq(types(ev), { "tap" })
-		t.eq(ev[1].x, 102)
+		t.eq((ev[1] :: any).x, 102)
 	end)
 
 	t.test("tap time and distance thresholds", function()
@@ -45,12 +45,12 @@ return function(t: T.Api)
 		local g = Gestures.new()
 		g:feed(1, "begin", 0, 0, 0)
 		local s = g:feed(1, "move", 12, 5, 0.05)
-		t.eq(s[1].dx, 12)
-		t.eq(s[1].dy, 5)
+		t.eq((s[1] :: any).dx, 12)
+		t.eq((s[1] :: any).dy, 5)
 		local d = g:feed(1, "move", 20, 9, 0.1)
 		t.eq(types(d), { "drag" })
-		t.eq(d[1].dx, 8)
-		t.eq(d[1].dy, 4)
+		t.eq((d[1] :: any).dx, 8)
+		t.eq((d[1] :: any).dy, 4)
 		t.eq(types(g:feed(1, "end", 20, 9, 0.2)), { "dragEnd" })
 	end)
 
@@ -60,7 +60,7 @@ return function(t: T.Api)
 		t.eq(types(g:tick(0.39)), {})
 		local h = g:tick(0.4)
 		t.eq(types(h), { "hold" })
-		t.eq(h[1].x, 5)
+		t.eq((h[1] :: any).x, 5)
 		t.eq(types(g:tick(0.9)), {})
 		t.eq(types(g:feed(1, "end", 5, 5, 0.95)), {})
 		g:feed(2, "begin", 5, 5, 2)
@@ -74,49 +74,106 @@ return function(t: T.Api)
 		t.eq(types(g:tick(1)), {})
 	end)
 
-	t.test("second finger cancels drag and emits pinch and orbit", function()
+	t.test("second finger cancels drag; pinch and orbit come from tick", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 0, 0, 0)
 		g:feed(1, "move", 20, 0, 0.05)
 		t.eq(types(g:feed(2, "begin", 120, 0, 0.1)), { "dragEnd" })
-		-- spread the second finger and shift the midpoint
-		local ev = g:feed(2, "move", 220, 0, 0.15)
+		t.eq(types(g:feed(2, "move", 220, 0, 0.15)), {}, "move only records")
+		local ev = g:tick(0.16)
 		t.eq(types(ev), { "pinch", "orbit" })
-		t.near(ev[1].scale :: number, 2)
-		t.near(ev[1].cx :: number, 120)
-		t.near(ev[2].dx :: number, 50)
-		t.near(ev[2].dy :: number, 0)
+		local p, o = ev[1], ev[2]
+		if p.type == "pinch" and o.type == "orbit" then
+			t.near(p.scale, 2)
+			t.near(p.cx, 120)
+			t.near(o.dx, 50)
+			t.near(o.dy, 0)
+		end
+		t.eq(types(g:tick(0.17)), {}, "nothing new")
+	end)
+
+	t.test("symmetric spread fed per finger gives one pinch and no orbit", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", 100, 0, 0)
+		g:feed(2, "begin", 200, 0, 0)
+		g:feed(1, "move", 50, 0, 0.1)
+		g:feed(2, "move", 250, 0, 0.1)
+		local ev = g:tick(0.11)
+		t.eq(types(ev), { "pinch" })
+		local p = ev[1]
+		if p.type == "pinch" then
+			t.near(p.scale, 2)
+		end
+	end)
+
+	t.test("parallel two-finger move gives one orbit and no pinch", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", 0, 0, 0)
+		g:feed(2, "begin", 100, 0, 0)
+		g:feed(1, "move", 10, 10, 0.1)
+		g:feed(2, "move", 110, 10, 0.1)
+		local ev = g:tick(0.11)
+		t.eq(types(ev), { "orbit" })
+		local o = ev[1]
+		if o.type == "orbit" then
+			t.near(o.dx, 10)
+			t.near(o.dy, 10)
+		end
 	end)
 
 	t.test("dead zones suppress pinch and orbit", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 0, 0, 0)
 		g:feed(2, "begin", 100, 0, 0)
-		t.eq(types(g:feed(2, "move", 100.01, 0, 0.1)), {})
-		-- pure rotation of one finger around the other: distance stays, midpoint moves
-		local ev = g:feed(1, "move", 0, 40, 0.2)
-		t.eq(types(ev), { "pinch", "orbit" })
-		t.eq(types(g:feed(1, "move", 0, 40, 0.3)), {})
+		g:feed(2, "move", 100.01, 0, 0.1)
+		t.eq(types(g:tick(0.1)), {})
 	end)
 
-	t.test("both fingers moving together net to orbit without net pinch", function()
+	t.test("near-zero finger distance skips pinch and keeps the reference", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 0, 0, 0)
 		g:feed(2, "begin", 100, 0, 0)
-		local product, ox, oy = 1, 0, 0
-		for _, e in g:feed(1, "move", 10, 10, 0.1) do
-			product *= e.scale or 1
-			ox += e.dx or 0
-			oy += e.dy or 0
+		g:feed(2, "move", 0.0005, 0, 0.1)
+		for _, e in g:tick(0.1) do
+			t.ok(e.type ~= "pinch")
 		end
-		for _, e in g:feed(2, "move", 110, 10, 0.1) do
-			product *= e.scale or 1
-			ox += e.dx or 0
-			oy += e.dy or 0
+		g:feed(2, "move", 200, 0, 0.2)
+		local ev = g:tick(0.2)
+		local p = ev[1]
+		t.eq(p.type, "pinch")
+		if p.type == "pinch" then
+			t.near(p.scale, 2)
 		end
-		t.near(product, 1, 1e-9)
-		t.near(ox, 10)
-		t.near(oy, 10)
+	end)
+
+	t.test("cancel closes a tap candidate without tap and a drag with dragEnd", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", 0, 0, 0)
+		t.eq(types(g:feed(1, "cancel", 0, 0, 0.1)), {})
+		g:feed(1, "begin", 0, 0, 1)
+		g:feed(1, "move", 30, 0, 1.1)
+		local ev = g:feed(1, "cancel", 99, 99, 1.2)
+		t.eq(types(ev), { "dragEnd" })
+		local e = ev[1]
+		if e.type == "dragEnd" then
+			t.eq(e.x, 30)
+		end
+	end)
+
+	t.test("survivor can start a new drag but never taps or holds", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", 0, 0, 0)
+		g:feed(2, "begin", 100, 0, 0)
+		g:feed(2, "end", 100, 0, 0.1)
+		t.eq(types(g:feed(1, "move", 5, 0, 0.2)), {}, "inside drag distance")
+		t.eq(types(g:feed(1, "move", 12, 0, 0.3)), { "dragStart" })
+		t.eq(types(g:feed(1, "move", 20, 0, 0.4)), { "drag" })
+		t.eq(types(g:feed(1, "end", 20, 0, 0.5)), { "dragEnd" })
+		g:feed(1, "begin", 0, 0, 1)
+		g:feed(2, "begin", 100, 0, 1)
+		g:feed(2, "end", 100, 0, 1.1)
+		t.eq(types(g:tick(5)), {}, "no hold")
+		t.eq(types(g:feed(1, "end", 0, 0, 5)), {}, "no tap")
 	end)
 
 	t.test("remaining finger after a pair does nothing until it lifts and touches again", function()
@@ -124,9 +181,9 @@ return function(t: T.Api)
 		g:feed(1, "begin", 0, 0, 0)
 		g:feed(2, "begin", 100, 0, 0)
 		g:feed(2, "end", 100, 0, 0.1)
-		t.eq(types(g:feed(1, "move", 80, 0, 0.2)), {}, "no drag")
+		t.eq(types(g:feed(1, "move", 3, 0, 0.2)), {}, "no drag")
 		t.eq(types(g:tick(5)), {}, "no hold")
-		t.eq(types(g:feed(1, "end", 80, 0, 0.3)), {}, "no tap")
+		t.eq(types(g:feed(1, "end", 3, 0, 0.3)), {}, "no tap")
 		g:feed(1, "begin", 0, 0, 1)
 		t.eq(types(g:feed(1, "end", 0, 0, 1.1)), { "tap" })
 	end)
@@ -135,6 +192,7 @@ return function(t: T.Api)
 		local g = Gestures.new()
 		t.eq(types(g:feed(1, "wiggle", 0, 0, 0)), {})
 		t.eq(types(g:feed(1, "begin", 0 / 0, 0, 0)), {})
+		t.eq(types(g:feed(0 / 0, "begin", 0, 0, 0)), {})
 		t.eq(types(g:feed(1, "begin", 0, 0, 0 / 0)), {})
 		t.eq(types(g:feed(9, "end", 0, 0, 0)), {})
 		t.eq(types(g:feed(9, "move", 0, 0, 0)), {})

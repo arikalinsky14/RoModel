@@ -10,9 +10,14 @@
 --   pinch {scale, cx, cy}            two fingers; scale is the distance ratio since the last pinch event
 --   orbit {dx, dy}                   two fingers; midpoint delta since the last orbit event
 --   hold {x, y}                      one finger still for the hold time
--- When one of two fingers lifts, the other is ignored until it lifts and touches again.
+-- Two-finger moves only record positions. Pinch and orbit come from tick(t), at most once per
+-- tick and only if a pair finger moved since the last one, so consumers MUST call tick every
+-- frame (RenderStepped). One-finger events come from feed.
+-- When one of two fingers lifts, the survivor never taps or holds; it may start a new drag once
+-- it moves past the drag distance from where it was when the other finger lifted.
+-- Phase "cancel" closes a finger with no tap (a drag gets dragEnd at its last position).
 
-export type Phase = "begin" | "move" | "end"
+export type Phase = "begin" | "move" | "end" | "cancel"
 
 export type Config = {
 	tapMaxTime: number,
@@ -23,16 +28,14 @@ export type Config = {
 	orbitDeadZone: number, -- minimum midpoint movement in px to emit orbit
 }
 
-export type Event = {
-	type: string,
-	x: number?,
-	y: number?,
-	dx: number?,
-	dy: number?,
-	scale: number?,
-	cx: number?,
-	cy: number?,
-}
+export type Event =
+	{ type: "tap", x: number, y: number }
+	| { type: "dragStart", x: number, y: number, dx: number, dy: number }
+	| { type: "drag", x: number, y: number, dx: number, dy: number }
+	| { type: "dragEnd", x: number, y: number, dx: number, dy: number }
+	| { type: "pinch", scale: number, cx: number, cy: number }
+	| { type: "orbit", dx: number, dy: number }
+	| { type: "hold", x: number, y: number }
 
 type Finger = {
 	x: number,
@@ -41,6 +44,7 @@ type Finger = {
 	startY: number,
 	startT: number,
 	live: boolean, -- false once ignored (third finger, or survivor of a pair)
+	survivor: boolean, -- ignored survivor that may start a drag
 	dragging: boolean,
 	held: boolean,
 	lastDragX: number,
@@ -57,6 +61,7 @@ export type Gestures = {
 	_lastDist: number,
 	_lastMidX: number,
 	_lastMidY: number,
+	_pairDirty: boolean,
 }
 
 local Gestures = {}
@@ -70,6 +75,10 @@ Gestures.defaults = {
 	pinchDeadZone = 0.002,
 	orbitDeadZone = 0.5,
 } :: Config
+
+local function push(out: { Event }, e: Event)
+	table.insert(out, e)
+end
 
 local function isNum(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
@@ -91,6 +100,7 @@ function Gestures.new(config: { [string]: number }?): Gestures
 	self._lastDist = 0
 	self._lastMidX = 0
 	self._lastMidY = 0
+	self._pairDirty = false
 	return self :: Gestures
 end
 
@@ -129,12 +139,12 @@ end
 local function finishOne(self: Gestures, f: Finger, x: number, y: number, t: number, out: { Event }, lifted: boolean)
 	if f.dragging then
 		f.dragging = false
-		table.insert(out, { type = "dragEnd", x = x, y = y, dx = 0, dy = 0 })
+		push(out, { type = "dragEnd", x = x, y = y, dx = 0, dy = 0 })
 	elseif lifted and not f.held then
 		local cfg = self._config
 		local dx, dy = x - f.startX, y - f.startY
 		if t - f.startT < cfg.tapMaxTime and math.sqrt(dx * dx + dy * dy) < cfg.tapMaxDistance then
-			table.insert(out, { type = "tap", x = x, y = y })
+			push(out, { type = "tap", x = x, y = y })
 		end
 	end
 end
@@ -142,11 +152,19 @@ end
 local function holdCheck(self: Gestures, f: Finger, t: number, out: { Event })
 	if f.live and not f.dragging and not f.held and not self._pair and t - f.startT >= self._config.holdTime then
 		f.held = true
-		table.insert(out, { type = "hold", x = f.x, y = f.y })
+		push(out, { type = "hold", x = f.x, y = f.y })
 	end
 end
 
-local function removeFinger(self: Gestures, id: any, x: number, y: number, t: number, out: { Event })
+local function removeFinger(
+	self: Gestures,
+	id: any,
+	x: number,
+	y: number,
+	t: number,
+	out: { Event },
+	cancelled: boolean?
+)
 	local f = self._fingers[id]
 	if not f then
 		return
@@ -158,23 +176,30 @@ local function removeFinger(self: Gestures, id: any, x: number, y: number, t: nu
 		local otherId = if pair[1] == id then pair[2] else pair[1]
 		local other = self._fingers[otherId]
 		if other then
-			other.live = false -- must lift and touch again
+			other.live = false
+			other.survivor = true
+			other.startX, other.startY = other.x, other.y
+			other.held = true
 		end
 		return
 	end
 	self._fingers[id] = nil
 	if f.live then
-		f.x, f.y = x, y
-		finishOne(self, f, x, y, t, out, true)
+		if cancelled then
+			finishOne(self, f, f.x, f.y, t, out, false)
+		else
+			f.x, f.y = x, y
+			finishOne(self, f, x, y, t, out, true)
+		end
 	end
 end
 
 function Gestures.feed(self: Gestures, id: any, phase: string, x: number, y: number, t: number): { Event }
 	local out: { Event } = {}
-	if id == nil or not isNum(x) or not isNum(y) or not isNum(t) then
+	if id == nil or id ~= id or not isNum(x) or not isNum(y) or not isNum(t) then
 		return out
 	end
-	if phase ~= "begin" and phase ~= "move" and phase ~= "end" then
+	if phase ~= "begin" and phase ~= "move" and phase ~= "end" and phase ~= "cancel" then
 		return out
 	end
 	local cfg = self._config
@@ -192,6 +217,7 @@ function Gestures.feed(self: Gestures, id: any, phase: string, x: number, y: num
 			startY = y,
 			startT = t,
 			live = n < 2,
+			survivor = false,
 			dragging = false,
 			held = false,
 			lastDragX = x,
@@ -206,6 +232,7 @@ function Gestures.feed(self: Gestures, id: any, phase: string, x: number, y: num
 			end
 			self._fingers[id] = f
 			local _, dist, mx, my = pairMetrics(self)
+			self._pairDirty = false
 			self._lastDist = dist
 			self._lastMidX = mx
 			self._lastMidY = my
@@ -220,40 +247,33 @@ function Gestures.feed(self: Gestures, id: any, phase: string, x: number, y: num
 		return out
 	end
 
-	if phase == "end" then
-		removeFinger(self, id, x, y, t, out)
+	if phase == "end" or phase == "cancel" then
+		removeFinger(self, id, x, y, t, out, phase == "cancel")
 		return out
 	end
 
 	-- move
 	f.x, f.y = x, y
 	if not f.live then
-		return out
-	end
-	local pair = self._pair
-	if pair then
-		local okPair, dist, mx, my = pairMetrics(self)
-		if okPair then
-			if self._lastDist > 0 then
-				local scale = dist / self._lastDist
-				if math.abs(scale - 1) > cfg.pinchDeadZone then
-					self._lastDist = dist
-					table.insert(out, { type = "pinch", scale = scale, cx = mx, cy = my })
-				end
-			else
-				self._lastDist = dist
-			end
-			local dx, dy = mx - self._lastMidX, my - self._lastMidY
-			if math.sqrt(dx * dx + dy * dy) > cfg.orbitDeadZone then
-				self._lastMidX, self._lastMidY = mx, my
-				table.insert(out, { type = "orbit", dx = dx, dy = dy })
+		if f.survivor then
+			local sdx, sdy = x - f.startX, y - f.startY
+			if math.sqrt(sdx * sdx + sdy * sdy) >= cfg.dragDistance then
+				f.survivor = false
+				f.live = true
+				f.dragging = true
+				f.lastDragX, f.lastDragY = x, y
+				push(out, { type = "dragStart", x = x, y = y, dx = sdx, dy = sdy })
 			end
 		end
 		return out
 	end
-
+	local pair = self._pair
+	if pair then
+		self._pairDirty = true
+		return out
+	end
 	if f.dragging then
-		table.insert(out, { type = "drag", x = x, y = y, dx = x - f.lastDragX, dy = y - f.lastDragY })
+		push(out, { type = "drag", x = x, y = y, dx = x - f.lastDragX, dy = y - f.lastDragY })
 		f.lastDragX, f.lastDragY = x, y
 		return out
 	end
@@ -261,7 +281,7 @@ function Gestures.feed(self: Gestures, id: any, phase: string, x: number, y: num
 	if math.sqrt(dx * dx + dy * dy) >= cfg.dragDistance then
 		f.dragging = true
 		f.lastDragX, f.lastDragY = x, y
-		table.insert(out, { type = "dragStart", x = x, y = y, dx = dx, dy = dy })
+		push(out, { type = "dragStart", x = x, y = y, dx = dx, dy = dy })
 		return out
 	end
 	holdCheck(self, f, t, out)
@@ -271,7 +291,33 @@ end
 -- Call every frame (or any time) so a held finger that is not moving still fires hold.
 function Gestures.tick(self: Gestures, t: number): { Event }
 	local out: { Event } = {}
-	if not isNum(t) or self._pair then
+	if not isNum(t) then
+		return out
+	end
+	if self._pair then
+		if self._pairDirty then
+			self._pairDirty = false
+			local cfg = self._config
+			local okPair, dist, mx, my = pairMetrics(self)
+			if okPair then
+				if dist > 1e-3 then
+					if self._lastDist > 1e-3 then
+						local scale = dist / self._lastDist
+						if math.abs(scale - 1) > cfg.pinchDeadZone then
+							self._lastDist = dist
+							push(out, { type = "pinch", scale = scale, cx = mx, cy = my })
+						end
+					else
+						self._lastDist = dist
+					end
+				end
+				local dx, dy = mx - self._lastMidX, my - self._lastMidY
+				if math.sqrt(dx * dx + dy * dy) > cfg.orbitDeadZone then
+					self._lastMidX, self._lastMidY = mx, my
+					push(out, { type = "orbit", dx = dx, dy = dy })
+				end
+			end
+		end
 		return out
 	end
 	local _, f = onlyLive(self)
@@ -284,6 +330,7 @@ end
 function Gestures.reset(self: Gestures)
 	self._fingers = {}
 	self._pair = nil
+	self._pairDirty = false
 end
 
 return Gestures

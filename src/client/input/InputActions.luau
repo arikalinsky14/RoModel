@@ -4,10 +4,26 @@
 local UserInputService = game:GetService("UserInputService")
 
 export type Preferred = "Touch" | "KeyboardAndMouse" | "Gamepad"
+export type Modifier = "Control" | "Shift" | "Alt"
+
+local MODIFIER_KEYS: { [Modifier]: { Enum.KeyCode } } = {
+	Control = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl },
+	Shift = { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift },
+	Alt = { Enum.KeyCode.LeftAlt, Enum.KeyCode.RightAlt },
+}
 
 local InputActions = {}
 
 local bindings: { [string]: RBXScriptConnection } = {}
+
+local function modifierDown(m: Modifier): boolean
+	for _, k in MODIFIER_KEYS[m] do
+		if UserInputService:IsKeyDown(k) then
+			return true
+		end
+	end
+	return false
+end
 
 local function map(p: Enum.PreferredInput): Preferred
 	if p == Enum.PreferredInput.Touch then
@@ -32,9 +48,10 @@ function InputActions.onPreferredChanged(fn: (Preferred) -> ()): () -> ()
 	end
 end
 
--- Fires fn when any of `keys` goes down while every key in `modifiers` is held. Ignored when a
+-- Fires fn when any of `keys` goes down while every logical modifier ("Control", "Shift", "Alt";
+-- left or right key) in `modifiers` is held. With no modifiers it does not fire if any is held. Ignored when a
 -- TextBox (or other GUI) already handled the input. Rebinding an action replaces the old binding.
-function InputActions.bindKey(action: string, keys: { Enum.KeyCode }, fn: () -> (), modifiers: { Enum.KeyCode }?)
+function InputActions.bindKey(action: string, keys: { Enum.KeyCode }, fn: () -> (), modifiers: { Modifier }?)
 	InputActions.unbind(action)
 	local keySet: { [Enum.KeyCode]: boolean } = {}
 	for _, k in keys do
@@ -45,9 +62,18 @@ function InputActions.bindKey(action: string, keys: { Enum.KeyCode }, fn: () -> 
 		if gameProcessed or not keySet[input.KeyCode] then
 			return
 		end
-		for _, m in mods do
-			if not UserInputService:IsKeyDown(m) then
-				return
+		if #mods == 0 then
+			-- A bare binding must not fire on Ctrl+Z, Shift+Z or Alt+Z.
+			for m in MODIFIER_KEYS do
+				if modifierDown(m) then
+					return
+				end
+			end
+		else
+			for _, m in mods do
+				if not modifierDown(m) then
+					return
+				end
 			end
 		end
 		fn()

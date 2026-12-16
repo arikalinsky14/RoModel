@@ -19,3 +19,11 @@ InputActions
 - No shared modules required, so no instance-path requires. Not unit tested (needs Roblox); analyzed clean with luau-lsp.
 
 Unsure: modifiers are exact keys (pass LeftControl; RightControl is a separate key). A bare key binding also fires while modifiers are held (Z fires on Ctrl+Z); task 13 may want to guard that.
+
+Review round 1 fixes
+- Pair moves only record positions; pinch and orbit are emitted from `tick(t)` once per tick when a pair finger moved. Consumers must call tick every frame (RenderStepped). This removes the pinch-then-reverse-pinch noise noted above.
+- Pinch skipped when distance <= 1e-3 px, reference kept.
+- New "cancel" phase: no tap; a drag gets dragEnd at its last known position.
+- Survivor of a pair may start a new drag past the drag distance from where it was when the other finger lifted; never taps or holds.
+- NaN id ignored. `Event` is a tagged union on `type`.
+- InputActions: modifiers are logical ("Control" | "Shift" | "Alt", either side); a bare binding does not fire while any is held. This supersedes the earlier "Unsure" note.
