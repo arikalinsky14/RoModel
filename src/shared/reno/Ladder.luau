@@ -192,7 +192,9 @@ end
 
 -- Reason a tier cannot be applied, plus the locking piece's effective condition (for the belt
 -- glyph) when locked by a condition. tier and option come from a remote, so they are untrusted.
-function Ladder.check(target: any, tier: any, option: any): (Reason, Condition?)
+-- Item replace and remove only report whether they are offered; they change placements, so
+-- HouseState.replace and HouseState.remove carry them out.
+function Ladder.check(target: Target, tier: any, option: any): (Reason, Condition?)
 	if type(target) ~= "table" or not isString(tier) or TIERS[tier] ~= true then
 		return "bad_args", nil
 	end
@@ -204,7 +206,7 @@ function Ladder.check(target: any, tier: any, option: any): (Reason, Condition?)
 		if not isString(target.itemId) then
 			return "bad_args", nil
 		end
-		local built = itemRows(target.itemId, target.damage, reno)
+		local built = itemRows(target.itemId :: string, target.damage, reno)
 		if built == nil then
 			return "bad_args", nil
 		end
@@ -214,15 +216,16 @@ function Ladder.check(target: any, tier: any, option: any): (Reason, Condition?)
 		if target.kind ~= "wall" and target.kind ~= "floor" then
 			return "bad_args", nil
 		end
-		if RANK[target.cond] == nil then
+		local startCond = target.cond
+		if startCond == nil or RANK[startCond] == nil then
 			return "bad_args", nil
 		end
 		kind = target.kind
-		local cond, over = Ladder.surfaceEffective(target.cond, reno)
+		local cond, over = Ladder.surfaceEffective(startCond, reno)
 		rows = { { kind = "surface", state = { part = 1, cond = cond, paintedOver = over } } }
 	end
 
-	local hasFronts = kind == "item" and Recipe.hasFronts(Catalog.byId[target.itemId])
+	local hasFronts = kind == "item" and Recipe.hasFronts(Catalog.byId[target.itemId :: string])
 	local offered = false
 	for _, o in Ladder.tiers(kind :: any, hasFronts) do
 		if o == t then
@@ -233,6 +236,9 @@ function Ladder.check(target: any, tier: any, option: any): (Reason, Condition?)
 		return "locked", nil
 	end
 	if not optionOk(kind, t, option) then
+		return "bad_args", nil
+	end
+	if t == "reface" and Recipe.applyFront(Catalog.byId[target.itemId :: string], option) == nil then
 		return "bad_args", nil
 	end
 
@@ -257,7 +263,8 @@ function Ladder.check(target: any, tier: any, option: any): (Reason, Condition?)
 	return "ok", nil
 end
 
--- Returns a new Reno with the tier applied (decision 10). Assumes check passed.
+-- Returns a new Reno with the tier applied (decision 10). Assumes check passed. Item replace and
+-- remove are not handled here (they change placements).
 function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 	local out: Reno = {}
 	if tier == "keep" then

@@ -1,5 +1,5 @@
 --!strict
--- Wires the placement remotes to each player's PlacementState, keeps the plot's furniture
+-- Wires the placement remotes to each player's HouseState, keeps the plot's furniture
 -- models in step with that state, and pushes full snapshots to the owning player only.
 
 local Players = game:GetService("Players")
@@ -9,11 +9,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local Remotes = require(Shared.Remotes)
 local RateLimit = require(Shared.net.RateLimit)
-local PlacementState = require(Shared.placement.PlacementState)
+local HouseState = require(Shared.house.HouseState)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
 local Recipe = require(Shared.furniture.Recipe)
 local TestZone = require(Shared.zones.TestZone)
+local TestZoneSurprises = require("../zones/TestZoneSurprises")
 
 local BUCKET_CAPACITY = 20
 local BUCKET_PER_SECOND = 10
@@ -23,7 +24,7 @@ type Result = Types.Result
 
 type Shown = { placement: Placement, model: Model }
 type Session = {
-	state: PlacementState.State,
+	state: HouseState.State,
 	origin: CFrame,
 	furniture: Instance,
 	shown: { [string]: Shown },
@@ -123,7 +124,7 @@ end
 -- Shared handler body: rate limit, plot lookup, then the state call.
 -- The room is hard-coded to TestZone until phase 3 (round state and room choice).
 -- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
-local function handle(player: Player, run: (state: PlacementState.State) -> Result): Result
+local function handle(player: Player, run: (state: HouseState.State) -> Result): Result
 	local ok, found = pcall(function(): Session | Result
 		if not limiter:take(player) then
 			return fail("rate_limited")
@@ -170,7 +171,7 @@ function PlacementService.onAssigned(player: Player, plot: Model, origin: CFrame
 		return
 	end
 	local session: Session = {
-		state = PlacementState.new(TestZone),
+		state = HouseState.new(TestZone, TestZone, TestZoneSurprises),
 		origin = origin,
 		furniture = furniture,
 		shown = {},
