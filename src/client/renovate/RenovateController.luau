@@ -180,7 +180,8 @@ local function surfaceParts(id: string): ({ BasePart }, Vector3?)
 			if normal == nil and parent then
 				local nx, nz = parent:GetAttribute("NormalX"), parent:GetAttribute("NormalZ")
 				if type(nx) == "number" and type(nz) == "number" then
-					normal = Vector3.new(nx, 0, nz)
+					-- the wall model's normal points away from its room; the painter wants into the room
+					normal = -Vector3.new(nx, 0, nz)
 				end
 			end
 		end
