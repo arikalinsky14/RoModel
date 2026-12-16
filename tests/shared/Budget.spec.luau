@@ -143,24 +143,37 @@ return function(t: T.Api)
 
 	t.test("spend is a diff", function()
 		local snap = startSnap()
-		item(snap, "s1").reno = { paint = "sage" }
-		item(snap, "s1").reno = { paint = "navy" }
-		item(snap, "s1").reno = { paint = "clay" }
-		t.eq(spent(snap), 176)
-		item(snap, "s1").reno = { paint = "clay", finish = "walnut" }
-		t.eq(spent(snap), 176 + 0 + Budget.itemCost("cab_base90_oak", { finish = "walnut" }) - 0)
-		-- repaint then refinish costs the refinish only (refinish clears paint)
 		local Ladder = require("../../src/shared/reno/Ladder")
-		local r = Ladder.apply(Ladder.apply(nil, "repaint", "sage"), "refinish", "walnut")
+		local walnut = Budget.itemCost("cab_base90_oak", { finish = "walnut" })
+		local r: Types.Reno = {}
+		for _, colour in { "chalk", "greige", "sage", "clay", "navy" } do
+			r = Ladder.apply(r, "repaint", colour)
+			item(snap, "s1").reno = r
+		end
+		t.eq(spent(snap), 176)
+		-- repaint then refinish costs the refinish only (refinish clears paint)
+		r = Ladder.apply(Ladder.apply(nil, "repaint", "sage"), "refinish", "walnut")
 		item(snap, "s1").reno = r
-		t.eq(spent(snap), Budget.itemCost("cab_base90_oak", { finish = "walnut" }))
+		t.eq(spent(snap), walnut)
 		-- refinish then repaint costs both
 		r = Ladder.apply(Ladder.apply(nil, "refinish", "walnut"), "repaint", "sage")
 		item(snap, "s1").reno = r
-		t.eq(spent(snap), 176 + Budget.itemCost("cab_base90_oak", { finish = "walnut" }))
+		t.eq(spent(snap), 176 + walnut)
 		-- keep reverts to zero
 		item(snap, "s1").reno = Ladder.apply(r, "keep", nil)
 		t.eq(spent(snap), 0)
+		-- keep after a reface
+		item(snap, "s3").reno = Ladder.apply(nil, "reface", "shaker_bar")
+		t.eq(spent(snap), 460)
+		item(snap, "s3").reno = Ladder.apply(item(snap, "s3").reno, "keep", nil)
+		t.eq(spent(snap), 0)
+		-- keep after replacing wall_K_W (mold un-reveals)
+		surf(snap, "wall_K_W").reno = Ladder.apply(nil, "replace", "drywall")
+		t.eq(spent(snap), 1802)
+		t.eq(#Budget.revealed(snap, Surprises), 1)
+		surf(snap, "wall_K_W").reno = Ladder.apply(surf(snap, "wall_K_W").reno, "keep", nil)
+		t.eq(spent(snap), 0)
+		t.eq(#Budget.revealed(snap, Surprises), 0)
 	end)
 
 	t.test("removed start item pays demolition, replaced one does not", function()
@@ -214,8 +227,7 @@ return function(t: T.Api)
 		item(snap, "s3").reno = { front = "raised_oak" }
 		t.ok(done(snap, "door"))
 		item(snap, "s3").reno = nil
-		remove(snap, "s3")
-		t.ok(done(snap, "door"))
+		t.eq(done(snap, "door"), false)
 		table.insert(snap.placements, {
 			id = "p1",
 			itemId = "cab_base60_shaker",

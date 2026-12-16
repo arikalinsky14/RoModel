@@ -24,3 +24,11 @@ Status: done. All worked numbers reproduced from decision 12 and the catalog pri
 
 ## Results
 check.sh: ALL CHECKS PASSED. Scenario A 2972, B 4698, previewPoints -62 / -136 as specified.
+
+## Round 1
+- Spend-is-a-diff test now chains `Ladder.apply` over five different paints (spent 176), compares
+  against `176 + walnut` directly, and adds keep after reface (0) and keep after replacing
+  `wall_K_W` (0, no revealed).
+- Replacement test no longer removes `s3` first, so the `replaces` branch runs (the replacement is
+  added while `s3` is still present, and the fix check reads the `replaces` link).
+- `Budget.luau`: `surfaceArea` helper shared by `surfaceBasis` and replace cost.

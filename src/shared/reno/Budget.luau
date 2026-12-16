@@ -92,23 +92,27 @@ function Budget.demolition(itemId: string): number
 	return pct(Budget.itemPrice(itemId), Tuning.removePct)
 end
 
--- Area times rate: walls use length x wall height at wallRate, floors the room area at floorRate.
-function Budget.surfaceBasis(zone: ZoneDef, surface: Surface): number
+local function surfaceArea(zone: ZoneDef, surface: Surface): number
 	if surface.kind == "wall" then
 		for _, w in zone.walls do
 			if w.id == surface.ref then
 				local len = math.sqrt((w.b.x - w.a.x) ^ 2 + (w.b.z - w.a.z) ^ 2)
-				return len * zone.wallHeight * Tuning.wallRate
+				return len * zone.wallHeight
 			end
 		end
 		return 0
 	end
 	for _, r in zone.rooms do
 		if r.id == surface.ref then
-			return r.size.x * r.size.z * Tuning.floorRate
+			return r.size.x * r.size.z
 		end
 	end
 	return 0
+end
+
+-- Area times rate: walls use length x wall height at wallRate, floors the room area at floorRate.
+function Budget.surfaceBasis(zone: ZoneDef, surface: Surface): number
+	return surfaceArea(zone, surface) * (if surface.kind == "wall" then Tuning.wallRate else Tuning.floorRate)
 end
 
 function Budget.surfaceCost(zone: ZoneDef, surface: Surface): number
@@ -122,8 +126,7 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface): number
 		local list = if surface.kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
 		local option = list.byId[reno.replaced]
 		if option ~= nil then
-			local area = if surface.kind == "wall" then basis / Tuning.wallRate else basis / Tuning.floorRate
-			total += pct(area * option.rate, 100)
+			total += pct(surfaceArea(zone, surface) * option.rate, 100)
 		end
 	end
 	if reno.cleaned then
