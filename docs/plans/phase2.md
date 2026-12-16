@@ -750,6 +750,12 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `time_up`; Output has no errors.
 - **Tests must cover:** timer remaining, expiry exactly at the deadline, clamping of the
   override; argument checks for each remote.
+- **Folded from the task 11 review** (extra files `src/shared/house/HouseState.luau` and its
+  spec): the history-cap test mixes item renovates, place, move and replace with surface
+  entries and checks 100 undos leave a consistent state; type `Change.before/after` as
+  `Placement | Surface | nil` (or split variants); copy `zone.walls` like `rooms`; look up
+  surfaces by id in the spec (not `surfaces[2]`); say which reason the case at
+  HouseState.spec ~line 412 expects.
 - **Report:** `docs/plans/reports/phase2-13.md`.
 
 ### Task 14: Icons and UI store
