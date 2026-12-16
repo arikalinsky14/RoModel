@@ -50,7 +50,17 @@ local ARROWS = {
 local PlacementController = {}
 
 local ctx: Context? = nil
-local snapshot: Snapshot = { placements = {}, canUndo = false, canRedo = false }
+local snapshot: Snapshot = {
+	placements = {},
+	surfaces = {},
+	canUndo = false,
+	canRedo = false,
+	spent = 0,
+	budget = 0,
+	fixes = {},
+	revealed = {},
+	locked = false,
+}
 local listeners: { [number]: (string?) -> () } = {}
 local nextListenerId = 0
 

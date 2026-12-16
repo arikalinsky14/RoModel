@@ -184,7 +184,17 @@ function PlacementState.snapshot(self: Internal): Snapshot
 	for _, p in self.items do
 		table.insert(list, copy(p))
 	end
-	return { placements = list, canUndo = #self.undoStack > 0, canRedo = #self.redoStack > 0 }
+	return {
+		placements = list,
+		surfaces = {},
+		canUndo = #self.undoStack > 0,
+		canRedo = #self.redoStack > 0,
+		spent = 0,
+		budget = 0,
+		fixes = {},
+		revealed = {},
+		locked = false,
+	}
 end
 
 function PlacementState.get(self: Internal, id: any): Placement?

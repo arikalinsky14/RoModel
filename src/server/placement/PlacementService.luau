@@ -185,6 +185,13 @@ function PlacementService.start(remotes: Remotes.Remotes)
 			return state:move(id, cellX, cellZ, rot)
 		end)
 	end
+	-- stubs until task 13, so a stray client call never hangs
+	remotes.Renovate.OnServerInvoke = function(_player: Player)
+		return { ok = false, reason = "bad_args" }
+	end
+	remotes.Replace.OnServerInvoke = function(_player: Player)
+		return { ok = false, reason = "bad_args" }
+	end
 	remotes.Remove.OnServerInvoke = function(player: Player, id: any)
 		return handle(player, function(state)
 			return state:remove(id)

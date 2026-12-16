@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 export type Remotes = {
 	Place: RemoteFunction,
 	Move: RemoteFunction,
+	Renovate: RemoteFunction,
+	Replace: RemoteFunction,
 	Remove: RemoteFunction,
 	Undo: RemoteFunction,
 	Redo: RemoteFunction,
@@ -16,8 +18,13 @@ export type Remotes = {
 local FOLDER_NAME = "Remotes"
 local WAIT_SECONDS = 10
 
-local FUNCTIONS = { "Place", "Move", "Remove", "Undo", "Redo" }
+local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo" }
 local EVENTS = { "PlotAssigned", "PlacementsChanged" }
+
+-- Place(itemId, swatch, cellX, cellZ, rot, wall: string?) -> Result
+-- Move(id, cellX, cellZ, rot, wall: string?) -> Result
+-- Renovate(targetId: string, tier: Types.Tier, option: string?) -> Result
+-- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?) -> Result
 
 local Remotes = {}
 

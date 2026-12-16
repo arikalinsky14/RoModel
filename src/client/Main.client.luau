@@ -36,7 +36,17 @@ end)
 
 -- 2. Remotes, and the snapshot listener before the plot wait so no push is missed.
 local remotes = Remotes.get()
-local snapshot: Types.Snapshot = { placements = {}, canUndo = false, canRedo = false }
+local snapshot: Types.Snapshot = {
+	placements = {},
+	surfaces = {},
+	canUndo = false,
+	canRedo = false,
+	spent = 0,
+	budget = 0,
+	fixes = {},
+	revealed = {},
+	locked = false,
+}
 local applySnapshot: ((Types.Snapshot) -> ())? = nil
 remotes.PlacementsChanged.OnClientEvent:Connect(function(s: Types.Snapshot)
 	if type(s) ~= "table" or type(s.placements) ~= "table" then

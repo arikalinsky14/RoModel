@@ -29,7 +29,17 @@ local ctx: Context? = nil
 local conns: { () -> () } = {}
 local selectedId: string? = nil
 local highlight: Highlight? = nil
-local snapshot: Types.Snapshot = { placements = {}, canUndo = false, canRedo = false }
+local snapshot: Types.Snapshot = {
+	placements = {},
+	surfaces = {},
+	canUndo = false,
+	canRedo = false,
+	spent = 0,
+	budget = 0,
+	fixes = {},
+	revealed = {},
+	locked = false,
+}
 
 -- Drops the selection. setIdle is false when another controller owns the HUD mode now.
 local function deselect(setIdle: boolean)
@@ -197,7 +207,17 @@ function SelectionController.stop()
 	conns = {}
 	deselect(false)
 	ctx = nil
-	snapshot = { placements = {}, canUndo = false, canRedo = false }
+	snapshot = {
+		placements = {},
+		surfaces = {},
+		canUndo = false,
+		canRedo = false,
+		spent = 0,
+		budget = 0,
+		fixes = {},
+		revealed = {},
+		locked = false,
+	}
 end
 
 function SelectionController.start(context: Context)
