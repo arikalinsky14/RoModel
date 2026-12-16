@@ -880,6 +880,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   view; show an R key cap on the belt's Rotate when PreferredInput is KeyboardAndMouse and bind R
   to rotate the selected item; add a few px of canvas padding so pulse and shake do not clip;
   drop the unused `name` prop.
+- **From the task 17 review:** any tap while previewing restores the preview first, then acts as
+  in selected mode (another target selects it; empty floor deselects to idle).
 - **Done when:** check passes; Studio check: reface s3, refinish s5, refinish the dining floor,
   replace K_W (mold effect and spend jump), replace s2 with a shaker cabinet, undo each; spend
   in the top bar matches `Budget` after every step; time-up during a preview ends it cleanly.
