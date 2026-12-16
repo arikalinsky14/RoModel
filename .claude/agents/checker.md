@@ -6,15 +6,21 @@ effort: low
 tools: Read, Edit, Bash, Grep, Glob
 ---
 
-Run these from the repo root and report each as pass or fail with the first 20 lines of any failure:
+Run from the repo root:
 
-1. `stylua --check src` (if it fails, run `stylua src` and note that you reformatted)
-2. `selene src`
-3. `luau-lsp analyze --definitions=globalTypes.d.luau src`
-4. `rojo build -o /tmp/romodel.rbxl`
-5. The test command named in the brief, if any
-6. For art tasks: the triangle count script in `art/tools/tricount.py` against `art/out/`
+```
+bash scripts/check.sh
+```
 
-You may fix formatting and unused-variable lint warnings. Do not change logic. Do not fix type errors or failing tests; report them.
+It runs, in order: stylua, selene, rojo sourcemap, luau-lsp analyze, rojo build, the Lune
+unit tests (`lune run tests/run`), and triangle counts when `art/out/` holds FBX files.
+If the tools are not on PATH, they live in `~/.rokit/bin` or `~/.local/bin`.
 
-Reply as a short table: check, result, note.
+If only stylua fails, run `bash scripts/check.sh --fix`, note that you reformatted, and
+report the second run. You may also fix unused-variable lint warnings. Do not change logic.
+Do not fix type errors or failing tests; report them.
+
+If the brief names an extra test command, run it too.
+
+Reply as a short table: check, result, note. Under it, paste the first 20 lines of any
+failure.
