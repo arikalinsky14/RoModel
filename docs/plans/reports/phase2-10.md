@@ -32,3 +32,4 @@ check.sh: ALL CHECKS PASSED. Scenario A 2972, B 4698, previewPoints -62 / -136 a
 - Replacement test no longer removes `s3` first, so the `replaces` branch runs (the replacement is
   added while `s3` is still present, and the fix check reads the `replaces` link).
 - `Budget.luau`: `surfaceArea` helper shared by `surfaceBasis` and replace cost.
+- Removal of s3 restored as its own case (fresh snap, remove s3, door done).

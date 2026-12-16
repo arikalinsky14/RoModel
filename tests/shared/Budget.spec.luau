@@ -220,6 +220,13 @@ return function(t: T.Api)
 		t.eq(ids, { "top", "stain" })
 	end)
 
+	t.test("door fix is done by removing s3", function()
+		local snap = startSnap()
+		t.eq(done(snap, "door"), false)
+		remove(snap, "s3")
+		t.ok(done(snap, "door"))
+	end)
+
 	t.test("fix status rules", function()
 		local snap = startSnap()
 		item(snap, "s3").reno = { cleaned = true }
