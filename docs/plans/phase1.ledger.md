@@ -15,3 +15,8 @@
 | 10 cutaway | done | b93c280 | fbb10c0 | sonnet-review APPROVE; fixes: evaluate every pose change, debounced mounted rescan. impl ~85k, sonnet reviewer ~37k |
 | 11 HUD | done | 4f25a43 | 79f5349 | sonnet-review APPROVE; fixes: offset sizes per display size (scale inside AutomaticSize collapsed), right column list. impl ~127k (one usage-limit stop, resumed), sonnet reviewer ~48k |
 | 12 placement controller | done | 5f1b264 | 7314038 | reviewer CHANGES (PC ghost chased cursor onto HUD; nudge axis flipped at diagonal yaws) then APPROVE; Assembler now resizes meshes to piece size. impl ~114k, reviewer ~167k |
+| 13 selection and client entry | done | 2cfadc9 | 4cda510 | reviewer CHANGES (selection went stale when placement started; could force idle mode mid-placement) then fixed; also focus-loss cancel, Q/E camera turns, selected rotate, Scriptable movement modes. impl ~56k + ~64k fixes, reviewer ~106k |
+| 14 cabinet art | done | 2f9b809 | c79cbc4 | sonnet-review APPROVE; should-fix: committed __pycache__ removed (main). Export axis 'Z' verified by the builder. asset-builder ~58k, sonnet reviewer ~35k |
+| 14b handle socket | done | cc13079 | 6d2bfad | main-verified render: handles inside the doors. impl ~21k, asset-builder ~19k |
+| 15 Studio import and PC playtest | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
+| 16 phone test and Gate A | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
