@@ -51,8 +51,11 @@ Work top to bottom; note anything that fails next to its number.
 
 ## Phone test and Gate A (task 16)
 
-19. Publish to a private place (or use Team Test with a phone signed in), set it to
-    landscape, and play on a real phone.
+19. Open `RoModel.rbxlx`, then File > Publish to Roblox As > Untitled Bigred Project
+    (place 82250033676337). Saving to Roblox is not publishing: the dashboard must stop
+    showing "Your game has not been published". Fill in the content rating questionnaire
+    if asked, keep the audience private to Ari, then play on a real phone signed into the
+    same account, in landscape.
 20. One-finger drag pans, two-finger twist orbits, pinch zooms. Resting a second finger by
     accident does not jump the camera. A single tap selects (if every tap acts like a
     pinch, a touch is also raising a mouse event: report it).
