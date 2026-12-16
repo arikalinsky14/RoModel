@@ -562,8 +562,10 @@ function PlacementController.beginReplace(oldId: string, newItemId: string, sw: 
 	end
 end
 
-function PlacementController.cancel()
-	if pending then
+-- force ends the session even with a confirm in flight (a locked snapshot); the late reply is
+-- dropped because finish bumps the session.
+function PlacementController.cancel(force: boolean?)
+	if pending and force ~= true then
 		return
 	end
 	finish(nil)
@@ -584,6 +586,11 @@ function PlacementController.setSnapshot(s: Snapshot)
 			end
 		end
 		if not found then
+			-- A replace in flight: the server publishes before it replies and the old id is gone.
+			-- The reply finishes the session with the new id.
+			if pending and replacing then
+				return
+			end
 			finish(nil)
 			return
 		end

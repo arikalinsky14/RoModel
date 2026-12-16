@@ -182,7 +182,7 @@ applySnapshot = function(s: Types.Snapshot)
 	if s.locked then
 		-- locked: placement and preview cancelled, selection cleared (camera, info and report stay)
 		RenovateController.endQuiet()
-		PlacementController.cancel()
+		PlacementController.cancel(true)
 		SelectionController.clear()
 		pendingReplace = nil
 		hud:setMode("idle")
@@ -222,6 +222,9 @@ end
 -- 6. Teaching: pulse the next control, no text.
 local firstPlacingDone = false
 hud:pulse("catalog")
+hud.onDrawerClosed.connect(function()
+	pendingReplace = nil
+end)
 hud.onCatalogPick.connect(function(itemId: string, swatch: number)
 	hud:stopPulse()
 	local replaceId = pendingReplace
@@ -262,11 +265,11 @@ end)
 
 -- undo and redo restore a live preview first (previewing -> selected), then go to the server
 local function undo()
-	RenovateController.cancel()
+	RenovateController.forceRestore()
 	invoke(remotes.Undo)
 end
 local function redo()
-	RenovateController.cancel()
+	RenovateController.forceRestore()
 	invoke(remotes.Redo)
 end
 hud.onUndo.connect(undo)
@@ -283,7 +286,7 @@ local function dispatch(events: { Gestures.Event })
 	for _, e in events do
 		-- any tap while previewing restores the preview first, then acts as in selected mode
 		if e.type == "tap" then
-			RenovateController.cancel()
+			RenovateController.forceRestore()
 		end
 		if PlacementController.handleGesture(e) then
 			continue

@@ -59,6 +59,10 @@ local session = 0
 local previewModel: Model? = nil
 local previewHighlight: Highlight? = nil
 local hidden: { [BasePart]: number } = {}
+-- surfaces: server Flaw parts hidden locally, and the client-owned holder of preview marks
+local flawHidden: { [BasePart]: number } = {}
+local markHolder: Folder? = nil
+local builtKey = ""
 
 local function findPlacement(id: string): Types.Placement?
 	for _, p in snapshot.placements do
@@ -150,6 +154,7 @@ local function buildItemPreview()
 	hl.Parent = model
 	previewHighlight = hl
 	previewModel = model
+	builtKey = tostring(tier) .. "|" .. tostring(option)
 	hideReal()
 	if not comparing then
 		model.Parent = cam
@@ -195,7 +200,25 @@ local function startOf(id: string): Types.StartSurface?
 	return nil
 end
 
--- Paints the surface as `reno` would look (nil: its real state in the snapshot).
+local function unhideFlaws()
+	for part, prev in flawHidden do
+		if part.Parent then
+			part.LocalTransparencyModifier = prev
+		end
+	end
+	flawHidden = {}
+end
+
+local function clearMarks()
+	if markHolder then
+		markHolder:Destroy()
+		markHolder = nil
+	end
+end
+
+-- Shows the surface as `reno` would look, or as it really is (nil). Only Color and Material change
+-- on the server's parts, locally. The server's Flaw parts are hidden with LocalTransparencyModifier
+-- while a preview shows, and the preview's own marks live in a client-owned holder.
 local function paintSurface(reno: Types.Reno?)
 	local s, start = findSurface(targetId), startOf(targetId)
 	if not (s and start) then
@@ -210,7 +233,40 @@ local function paintSurface(reno: Types.Reno?)
 		material = start.material,
 	})
 	local parts, normal = surfaceParts(targetId)
-	SurfacePainter.apply(parts, look, { normal = normal })
+	local color = Color3.fromHex(look.color)
+	local material = (Enum.Material :: any)[look.material] or Enum.Material.SmoothPlastic
+	for _, part in parts do
+		part.Color = color
+		part.Material = material
+	end
+	clearMarks()
+	if reno == nil then
+		unhideFlaws()
+		return
+	end
+	for _, part in parts do
+		for _, child in part:GetChildren() do
+			if child:IsA("BasePart") and child.Name == "Flaw" and flawHidden[child] == nil then
+				flawHidden[child] = child.LocalTransparencyModifier
+				child.LocalTransparencyModifier = 1
+			end
+		end
+	end
+	local cam = workspace.CurrentCamera
+	if parts[1] and cam then
+		-- SurfacePainter builds the mark on a scratch copy, so no real part is touched
+		local scratch = parts[1]:Clone()
+		scratch:ClearAllChildren()
+		SurfacePainter.apply({ scratch }, look, { normal = normal })
+		local holder = Instance.new("Folder")
+		holder.Name = "RenovateMarks"
+		for _, child in scratch:GetChildren() do
+			child.Parent = holder
+		end
+		scratch:Destroy()
+		holder.Parent = cam
+		markHolder = holder
+	end
 end
 
 -- Shared ---------------------------------------------------------------------------------------
@@ -243,11 +299,15 @@ local function showBefore()
 	end
 end
 
-local function render()
+local function render(force: boolean?)
 	if comparing then
 		showBefore()
 	elseif isItem then
-		buildItemPreview()
+		if force ~= true and previewModel and builtKey == tostring(tier) .. "|" .. tostring(option) then
+			showAfter()
+		else
+			buildItemPreview()
+		end
 	else
 		showAfter()
 	end
@@ -350,6 +410,7 @@ local function confirm()
 	end)
 end
 
+-- The cancel button and Esc: ignored while a confirm is in flight, so its reply decides.
 local function cancel()
 	if not active or pending then
 		return
@@ -363,8 +424,9 @@ function RenovateController.isPreviewing(): boolean
 	return active
 end
 
--- Restores the preview and returns to the selected mode (cancel, Esc, undo, redo, a tap).
-function RenovateController.cancel()
+-- Restores the preview and returns to the selected mode even with a confirm in flight (undo,
+-- redo, a tap); the late reply is dropped because restore bumps the session.
+function RenovateController.forceRestore()
 	if active then
 		pending = false
 		finish("selected")
@@ -392,7 +454,7 @@ function RenovateController.setSnapshot(s: Types.Snapshot)
 		return
 	end
 	-- the server just rebuilt or repainted the target; show the preview over the new state
-	render()
+	render(true)
 	local delta = deltaFor()
 	local cur = UiStore.get().preview
 	if cur and cur.delta ~= delta then
@@ -411,6 +473,7 @@ function RenovateController.stop()
 	end
 	rconns = {}
 	InputActions.unbind("preview_cancel")
+	InputActions.unbind("preview_confirm")
 	ctx = nil
 end
 
@@ -436,11 +499,12 @@ function RenovateController.start(context: Context)
 		rconns,
 		context.furniture.ChildAdded:Connect(function(child: Instance)
 			if active and isItem and child.Name == targetId then
-				render()
+				render(true)
 			end
 		end)
 	)
 	InputActions.bindKey("preview_cancel", { Enum.KeyCode.Escape }, cancel)
+	InputActions.bindKey("preview_confirm", { Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter }, confirm)
 end
 
 return RenovateController

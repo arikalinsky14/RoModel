@@ -28,6 +28,8 @@ export type Signal<T...> = {
 export type Hud = {
 	gui: ScreenGui,
 	onCatalogPick: Signal<string, number>,
+	-- fires when the catalog drawer goes from open to closed
+	onDrawerClosed: Signal<>,
 	onConfirm: Signal<>,
 	onCancel: Signal<>,
 	-- "tap" fires on release of a short press. "hold" fires repeatedly while held past the delay.
@@ -147,6 +149,7 @@ local function Hud_new(): Hud
 	local self: Hud = {
 		gui = gui,
 		onCatalogPick = newSignal(),
+		onDrawerClosed = newSignal(),
 		onConfirm = newSignal(),
 		onCancel = newSignal(),
 		onRotate = newSignal(),
@@ -464,7 +467,11 @@ local function Hud_new(): Hud
 	end
 
 	local function setDrawerOpen(open: boolean)
+		local wasOpen = drawer.Visible
 		drawer.Visible = open
+		if wasOpen and not open then
+			self.onDrawerClosed.fire()
+		end
 		if open and not thumbsBuilt then
 			thumbsBuilt = true
 			for index, item in Catalog.items do
@@ -588,8 +595,9 @@ local function Hud_new(): Hud
 					end)
 				end
 				local pc = pick.Activated:Connect(function()
-					setDrawerOpen(false)
+					-- pick first: a close handler must not clear state the pick still needs
 					self.onCatalogPick.fire(item.id, chosen[item.id])
+					setDrawerOpen(false)
 				end)
 				table.insert(cleanups, function()
 					pc:Disconnect()
