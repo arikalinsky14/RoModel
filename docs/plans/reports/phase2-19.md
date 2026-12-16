@@ -34,3 +34,10 @@
 - Which face reads as interior is covered by marking both faces; mirrored x on the back face.
 - The panel plus the draft receipt could be tall at 375 px (rows are at least 34 px); needs a Studio look.
 - Reveal for a surprise already present in the first snapshot plays once on join.
+
+## Round 1
+- RevealEffect blots only the part named Full (no Stub z-fight) and mirrors its LocalTransparencyModifier onto the blotches every Heartbeat while they live.
+- Blotches go on the interior face only: sign chosen from the wall model's NormalX/NormalZ (interior is at the opposite side of the normal).
+- Main seeds `seenReveals` from the first real snapshot without playing, so a rejoin does not replay.
+- TopBar: opening the report closes the draft receipt, and tapping the points chip closes the report; the receipt is hidden while the report is open.
+- Report labels have a fixed width (6 times text size) so the tick column lines up.

@@ -14,6 +14,7 @@ local InputActions = require("../../input/InputActions")
 local Icons = require("../Icons")
 local InspectorReport = require("./InspectorReport")
 local Theme = require("../Theme")
+local UiStore = require("../UiStore")
 local useUi = require("./useUi")
 
 local e = React.createElement
@@ -298,6 +299,7 @@ local function TopBar()
 			delta = if s.preview then s.preview.delta else nil,
 			ghostCost = s.ghostCost,
 			endsAt = s.endsAt,
+			reportOpen = s.reportOpen,
 		}
 	end)
 	local viewport = useViewport()
@@ -334,6 +336,13 @@ local function TopBar()
 		end
 	end, { ui.spent, ui.budget } :: { any })
 
+	-- opening the report closes the draft receipt
+	useEffect(function()
+		if ui.reportOpen then
+			setOpen(false)
+		end
+	end, { ui.reportOpen } :: { any })
+
 	if not hasBudget then
 		return nil
 	end
@@ -342,7 +351,7 @@ local function TopBar()
 	local landRatio = math.min(math.max(landing, 0) / ui.budget, BAR_CAP) / BAR_CAP
 	local lo, hi = math.min(fillRatio, landRatio), math.max(fillRatio, landRatio)
 	local urgent = remaining <= URGENT_SECONDS and not ui.locked
-	local showReceipt = open or hovering
+	local showReceipt = (open or hovering) and not ui.reportOpen
 
 	local pointsText = signed(points)
 
@@ -433,6 +442,8 @@ local function TopBar()
 				Size = UDim2.fromOffset(0, m.row),
 				LayoutOrder = 1,
 				[React.Event.Activated] = function()
+					-- the report and the draft receipt never show together
+					UiStore.set({ reportOpen = false })
 					setOpen(not open)
 				end,
 				[React.Event.MouseEnter] = if hoverOk

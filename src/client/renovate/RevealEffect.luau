@@ -3,6 +3,7 @@
 -- seconds, then fade out to show the new drywall underneath. Nothing here is replicated, and the
 -- caller decides when it plays (once per revealed id, see src/shared/ui/Report.luau). Uses Roblox
 -- globals.
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local RevealEffect = {}
@@ -26,23 +27,34 @@ local BLOTCHES: { { number } } = {
 	{ 0.88, 0.8, 0.14, 0.2, 0 },
 }
 
-local function wallParts(roomModel: Instance, surfaceId: string): { BasePart }
-	local out: { BasePart } = {}
+-- Only the part named Full: Stub shares the SurfaceId and would z-fight with it.
+local function fullPart(roomModel: Instance, surfaceId: string): BasePart?
 	for _, d in roomModel:GetDescendants() do
-		if d:IsA("BasePart") and d:GetAttribute("SurfaceId") == surfaceId then
-			table.insert(out, d)
+		if d:IsA("BasePart") and d.Name == "Full" and d:GetAttribute("SurfaceId") == surfaceId then
+			return d
 		end
 	end
-	return out
+	return nil
 end
 
--- Adds the blotches to one wall part, on both faces so either side of the cutaway shows them.
+-- Adds the blotches to the interior face. The wall model's normal points away from its room,
+-- so the interior face is at -normal.
 local function blotch(part: BasePart, made: { BasePart })
 	local size = part.Size
 	local alongX = size.X >= size.Z
 	local run = if alongX then size.X else size.Z
 	local thick = if alongX then size.Z else size.X
-	for _, sign in { 1, -1 } do
+	local sign = 1
+	local model = part.Parent
+	if model then
+		local nx, nz = model:GetAttribute("NormalX"), model:GetAttribute("NormalZ")
+		if type(nx) == "number" and type(nz) == "number" then
+			local axis = if alongX then Vector3.zAxis else Vector3.xAxis
+			local worldAxis = part.CFrame:VectorToWorldSpace(axis)
+			sign = if worldAxis:Dot(Vector3.new(nx, 0, nz)) > 0 then -1 else 1
+		end
+	end
+	do
 		for _, b in BLOTCHES do
 			local w = math.min(run * b[3], run * 0.4)
 			local h = size.Y * b[4]
@@ -60,7 +72,7 @@ local function blotch(part: BasePart, made: { BasePart })
 			p.CanQuery = false
 			p.CastShadow = false
 			local face = sign * (thick / 2 + FACE_OFFSET)
-			local offset = if alongX then Vector3.new(x * sign, y, face) else Vector3.new(face, y, x * sign)
+			local offset = if alongX then Vector3.new(x, y, face) else Vector3.new(face, y, x)
 			p.CFrame = part.CFrame * CFrame.new(offset)
 			p.Parent = part
 			table.insert(made, p)
@@ -71,14 +83,18 @@ end
 -- Plays the reveal on the wall carrying `surfaceId` (for example "wall_K_W"). Returns false when
 -- the room has no such wall.
 function RevealEffect.play(roomModel: Instance, surfaceId: string): boolean
-	local parts = wallParts(roomModel, surfaceId)
-	if #parts == 0 then
+	local full = fullPart(roomModel, surfaceId)
+	if full == nil then
 		return false
 	end
 	local made: { BasePart } = {}
-	for _, part in parts do
-		blotch(part, made)
-	end
+	blotch(full, made)
+	-- follow the cutaway: it fades Full through LocalTransparencyModifier, which children ignore
+	local follow = RunService.Heartbeat:Connect(function()
+		for _, p in made do
+			p.LocalTransparencyModifier = full.LocalTransparencyModifier
+		end
+	end)
 	task.delay(RevealEffect.HOLD, function()
 		local info = TweenInfo.new(RevealEffect.FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		for _, p in made do
@@ -87,6 +103,7 @@ function RevealEffect.play(roomModel: Instance, surfaceId: string): boolean
 			end
 		end
 		task.delay(RevealEffect.FADE + 0.1, function()
+			follow:Disconnect()
 			for _, p in made do
 				p:Destroy()
 			end

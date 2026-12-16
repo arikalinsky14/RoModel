@@ -58,11 +58,13 @@ local snapshot: Types.Snapshot = {
 	locked = false,
 }
 local applySnapshot: ((Types.Snapshot) -> ())? = nil
+local gotSnapshot = false
 remotes.PlacementsChanged.OnClientEvent:Connect(function(s: Types.Snapshot)
 	if type(s) ~= "table" or type(s.placements) ~= "table" then
 		return
 	end
 	snapshot = s
+	gotSnapshot = true
 	if applySnapshot then
 		applySnapshot(s)
 	end
@@ -203,7 +205,16 @@ applySnapshot = function(s: Types.Snapshot)
 end
 applySnapshot(snapshot)
 -- the snapshot already carries the replaced wall; the blotches cover it for 1.5 s then fade
+local seeded = false
 local function playReveals(s: Types.Snapshot)
+	if not seeded then
+		-- the first real snapshot (a rejoin may already hold the mold) only seeds, never plays
+		if gotSnapshot then
+			seeded = true
+			Report.takeNew(seenReveals, s.revealed)
+		end
+		return
+	end
 	for _, r in Report.takeNew(seenReveals, s.revealed) do
 		RevealEffect.play(roomModel, r.target)
 	end
