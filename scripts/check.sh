@@ -48,7 +48,9 @@ else
 	step "selene" selene "${lua_dirs[@]}"
 fi
 step "rojo sourcemap" rojo sourcemap default.project.json -o sourcemap.json
-step "luau-lsp analyze" luau-lsp analyze --platform=roblox --definitions="$defs" --sourcemap=sourcemap.json src
+# Packages/ is vendored (wally install only to upgrade). It stays in the sourcemap so React types
+# resolve, but is excluded from diagnostics.
+step "luau-lsp analyze" luau-lsp analyze --platform=roblox --definitions="$defs" --sourcemap=sourcemap.json --ignore="Packages/**" --ignore="**/Packages/**" src
 step "rojo build" rojo build default.project.json -o .cache/romodel.rbxl
 step "unit tests" lune run tests/run
 

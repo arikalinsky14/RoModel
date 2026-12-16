@@ -17,6 +17,7 @@ local InputActions = require("./input/InputActions")
 local PlacementController = require("./placement/PlacementController")
 local SelectionController = require("./selection/SelectionController")
 local Hud = require("./ui/Hud")
+local Mount = require("./ui/react/Mount")
 
 local MOUSE_ID = "mouse"
 
@@ -80,6 +81,7 @@ DollhouseCamera.setKeysEnabled(function()
 end)
 Cutaway.start(roomModel, origin)
 local hud = Hud.new()
+Mount.mount()
 PlacementController.start({
 	hud = hud,
 	camera = DollhouseCamera,

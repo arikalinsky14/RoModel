@@ -44,3 +44,4 @@ bash scripts/check.sh
 It runs stylua, selene, luau-lsp, the Rojo build and every Lune test in `tests/`, and
 downloads `globalTypes.d.luau` (luau-lsp's Roblox types, gitignored) the first time.
 
+Packages (React) are vendored under `Packages/`; run `wally install` only to upgrade them.

@@ -1,14 +1,23 @@
-# Phase 2 task 2 report: BLOCKED
+# Phase 2 task 2 report: Wally and React-lua
 
-The Wally registry is unreachable from this session. No package code was written or fetched another way.
+Status: done (Studio check deferred to task 22; no Studio MCP in this session).
 
-- Wally CLI release downloaded fine from github.com (v0.3.2 linux zip, 6.2 MB, HTTP 200).
-- Registry call failed:
-  `curl -sS -m 20 https://api.wally.run/v1/package-metadata/jsdotlua/react`
-  `curl: (56) CONNECT tunnel failed, response 403`
-  `[agent-proxy] api.wally.run:443 - connect_rejected, HTTP 403 (this session's network settings don't allow this host)`
-- Also: `gh release list -R UpliftGames/wally` and the GitHub API for that repo returned 403 (repo access not enabled), so the latest wally version was not confirmed (v0.3.2 assumed).
+## Pinned versions
+- wally CLI 0.3.2 (pinned in `rokit.toml`; binary not committed, used from a scratch dir).
+- `jsdotlua/react@=17.2.1` and `jsdotlua/react-roblox@=17.2.1` in `wally.toml` (aliases `React`, `ReactRoblox`), realm shared, private package `arikalinsky14/romodel`. `wally.lock` committed; 17 packages vendored into `Packages/` (2.9 MB).
+- `wally-package-types` NOT used: its GitHub repo was refused by the proxy (403), and it proved unnecessary.
 
-Needed to unblock: allow api.wally.run (and github.com access to UpliftGames/wally-index, which wally clones), or run `wally install` on Ari's PC session.
+## How types resolve
+`Packages/React.lua` and `ReactRoblox.lua` are wally redirect stubs (`return require(script.Parent._Index[...])`). `default.project.json` maps `Packages` to `ReplicatedStorage.Packages`, so the sourcemap includes it and luau-lsp follows the require chain to the real modules. Verified by injecting `local bad: number = React.createElement` in a strict client file: luau-lsp reports a TypeError showing the real `createElement` signature (then reverted). Type aliases re-exported by wally-package-types (`React.Element` etc.) are not available, so use inferred types or `any` for element types.
 
-No repo files changed except this report. Tasks 3 to 13 do not need React.
+## Changes
+- `wally.toml`, `wally.lock`, `Packages/`, `rokit.toml` (wally pin), `default.project.json` (Packages mapping), `README.md` (one line).
+- `scripts/check.sh`: luau-lsp analyze gets `--ignore` for Packages. stylua and selene already only scan `src`, `tests`, `art/tools`, so Packages is skipped by construction. No install step; works with the network off (only the cached globalTypes download needs network on first run).
+- `src/client/ui/react/Mount.luau`: `Mount.mount(tree?)` creates ScreenGui `ReactHud` (ResetOnSpawn false, ScreenInsets CoreUISafeInsets, ZIndexBehavior Sibling) and renders an empty fragment via `ReactRoblox.createRoot`.
+- `src/client/Main.client.luau`: `require` of Mount and one `Mount.mount()` call after `Hud.new()`.
+
+## Tests
+`bash scripts/check.sh --fix`: ALL CHECKS PASSED (stylua, selene, sourcemap, luau-lsp, rojo build, unit tests, triangle counts).
+
+## Notes
+Studio check outstanding (task 22): Play shows no require errors and `ReactHud` exists under PlayerGui.
