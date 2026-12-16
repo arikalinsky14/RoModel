@@ -20,7 +20,7 @@
 | 14b handle socket | done | cc13079 | 6d2bfad | main-verified render: handles inside the doors. impl ~21k, asset-builder ~19k |
 | 15 Studio import and PC playtest | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
 | 16 phone test and Gate A | needs-ari | | | steps in docs/plans/reports/phase1-15.md |
-| 17 catalog cards | todo | | | branch phase/phase1-fixes |
+| 17 catalog cards | done | 8a9d208 | 54671cb | branch phase/phase1-fixes. Controller verified in Play: Pick 312x220, drawer top clears chat. Diff read by controller (small). impl ~95k |
 | 18 mouse drag camera | todo | | | |
 | 19 touch twist and tilt | todo | | | |
-| 20 template parts (main) | todo | | | |
+| 20 template parts (main) | done | | (place file) | Baseplate and SpawnLocation deleted via MCP, RoModel.rbxlx saved |

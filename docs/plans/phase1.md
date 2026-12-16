@@ -567,3 +567,10 @@ checks in Play); Ari only does taste checks.
   at y 0). They z-fight and the spawn pad pokes through.
 - **Do:** delete both from Ari's place in Edit mode and save. No code change: plots and spawns
   are fully code-driven.
+
+Task 18 addendum (found while verifying task 17): on a fresh Play the camera sat at pitch 15
+(outside the 25 to 75 clamp) until the first input, then snapped to the dollhouse pose.
+`step()` only calls `applyPose()` when the eased pose changes, so anything that resets the
+camera after `start()` (character spawn) wins until the player moves. Fix it so the pose is
+reapplied when the camera's CFrame no longer matches it, and verify a fresh Play opens in the
+dollhouse pose with no input.
