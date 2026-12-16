@@ -33,4 +33,5 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 | 25 | done | 02d97fd | bedb268 | Belt covers undo, redo and commit controls on phone. |
 | 26 | done | 51fdd4c | ccbedc7 | Belt press handlers, wrong React signature. |
 | 27 | done | eeee87d | e0863de | Draft receipt full screen width. |
-| 28 | todo | | | Wall flaw mark on the outside face. |
+| 28 | done | b0a2a70 | 00a5fbd | Wall flaw mark on the outside face. |
+| 29 | todo | | | Paint flaw marks float on a cut wall. |

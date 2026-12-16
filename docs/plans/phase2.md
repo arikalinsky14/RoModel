@@ -1031,3 +1031,17 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   correct and must stay as they are.
 - **Done when:** check passes; Studio recheck (the `Flaw` part is on the room side and visible).
 - **Report:** `docs/plans/reports/phase2-28.md`.
+
+### Task 29: Paint flaw marks float when their wall is cut away
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (seen in Play):** after repainting `wall_K_W` the painted-over `Flaw` mark sits at
+  y = 4.3 studs, a child of `Full`. `Cutaway` fades `Full` with `LocalTransparencyModifier`,
+  which children ignore, so the mark hangs in the air above the 1.6 stud stub.
+- **Files:** `src/client/camera/Cutaway.luau`; `RevealEffect.luau` shows how the mold blotches
+  already follow the wall. `RenovateController.luau` only if its preview hiding (`flawHidden`)
+  writes the same property and needs to be respected.
+- **Change:** every `Flaw` child of a wall's `Full` follows that wall's cutaway alpha, including
+  marks created or recreated later by a repaint or undo. A mark hidden by a preview stays hidden.
+- **Done when:** check passes; Studio recheck (no mark visible above a cut wall, mark visible
+  when the wall is up).
+- **Report:** `docs/plans/reports/phase2-29.md`.
