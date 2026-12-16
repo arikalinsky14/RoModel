@@ -62,3 +62,12 @@ Work top to bottom; note anything that fails next to its number.
 21. Place, rotate, nudge, undo, select and delete three cabinets using touch only.
 22. Gate A: does placing furniture feel good on a phone? Answer yes, or list what feels
     wrong. Those items become the first work of phase 2.
+
+## Ari's first phone look (2026-12-16, older build without tasks 18 and 19)
+
+Taste notes for phase 2 planning:
+- The HUD is too big on a phone. Scale controls down for small screens.
+- The four placement nudge arrows feel redundant: dragging furniture is obvious. Drop them on
+  touch, or remove them (keyboard arrows still nudge on PC).
+- Runs and places cabinets on a real phone. Two-finger twist and tilt not yet tried (that
+  build predates them).
