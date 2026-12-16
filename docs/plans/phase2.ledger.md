@@ -34,4 +34,4 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 | 26 | done | 51fdd4c | ccbedc7 | Belt press handlers, wrong React signature. |
 | 27 | done | eeee87d | e0863de | Draft receipt full screen width. |
 | 28 | done | b0a2a70 | 00a5fbd | Wall flaw mark on the outside face. |
-| 29 | todo | | | Paint flaw marks float on a cut wall. |
+| 29 | done | 63382ac | 62d1ecb | Paint flaw marks float on a cut wall. |
