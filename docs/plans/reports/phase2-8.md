@@ -22,3 +22,7 @@ Notes
 - N1: dead `if not w and wall` branch removed.
 - check.sh: ALL CHECKS PASSED.
 - The locked-tier shake planned for task 16 can be reused later for a rotate that finds no fit (now silent).
+
+## Round 2
+- M1: removed the `snapSuppressed = false` line from setCell, so rotate and nudge keep the flag. Only moveToPoint(explicit) and session begin/finish clear it.
+- Nits: split the World.placementCFrame comment; fixed the K_N comment in PlaceMath.spec.

@@ -196,7 +196,6 @@ local function setCell(cx: number, cz: number, r: number, w: string?)
 		refused = false
 	end
 	cellX, cellZ, rot, wall = cx, cz, r, w
-	snapSuppressed = false
 	applyPose()
 	evaluate()
 end

@@ -11,7 +11,7 @@ return function(t: T.Api)
 		local function mk(cx: number, cz: number, rot: number, wall: string): any
 			return { id = "p1", itemId = "c90", swatch = 1, cellX = cx, cellZ = cz, rot = rot, wall = wall }
 		end
-		-- K_N: back face z = 4.2 - 0.12 ... flush centre from Grid.center
+		-- start from the flush centre of a K_N placement
 		local Grid = require("../../src/shared/placement/Grid")
 		local p = mk(20, 10, 0, "K_N")
 		local c = Grid.center(p, { x = 0.9, z = 0.58 }, TestZone) :: any
