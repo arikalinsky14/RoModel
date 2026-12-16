@@ -395,7 +395,9 @@ local function Hud_new(): Hud
 	drawer.Name = "Drawer"
 	drawer.AnchorPoint = Vector2.new(0, 1)
 	drawer.Position = UDim2.fromScale(0.015, 0.8)
-	drawer.Size = UDim2.fromScale(0.3, 0.62)
+	-- Top edge lands at 0.28 of the safe area, just under the chat window (0.25 tall).
+	-- The Hud's ScreenInsets already exclude the topbar, so no TopbarInset term is needed.
+	drawer.Size = UDim2.fromScale(0.3, 0.52)
 	drawer.BackgroundColor3 = Theme.plaster
 	drawer.Visible = false
 	corner(drawer)
@@ -426,6 +428,24 @@ local function Hud_new(): Hud
 	local thumbs: { [string]: Thumb } = {}
 	local chosen: { [string]: number } = {}
 	local thumbsBuilt = false
+	local picks: { TextButton } = {}
+
+	-- Pick height is an offset (scale inside an AutomaticSize card collapses to 0):
+	-- card content width (scroll width, scrollbar, 12px card padding) over 1.4.
+	local function pickHeight(): number
+		local w = scroll.AbsoluteSize.X - scroll.ScrollBarThickness - 12
+		return math.max(math.floor(w / 1.4), 60)
+	end
+	local function resizePicks()
+		local h = pickHeight()
+		for _, p in picks do
+			p.Size = UDim2.new(1, 0, 0, h)
+		end
+	end
+	local scrollSizeConn = scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizePicks)
+	table.insert(cleanups, function()
+		scrollSizeConn:Disconnect()
+	end)
 
 	local function renderThumb(itemId: string, swatchIndex: number)
 		local thumb = thumbs[itemId]
@@ -480,14 +500,11 @@ local function Hud_new(): Hud
 				pick.Text = ""
 				pick.AutoButtonColor = false
 				pick.LayoutOrder = 1
-				pick.Size = UDim2.fromScale(1, 0)
+				pick.Size = UDim2.new(1, 0, 0, pickHeight())
+				table.insert(picks, pick)
 				pick.BackgroundColor3 = Theme.plaster
 				pick.BorderSizePixel = 0
 				corner(pick)
-				local ratio = Instance.new("UIAspectRatioConstraint")
-				ratio.AspectRatio = 1.4
-				ratio.DominantAxis = Enum.DominantAxis.Width
-				ratio.Parent = pick
 				local viewport = Instance.new("ViewportFrame")
 				viewport.Size = UDim2.fromScale(1, 1)
 				viewport.BackgroundTransparency = 1
