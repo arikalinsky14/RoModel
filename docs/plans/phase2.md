@@ -830,8 +830,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   with the drawer closed the belt must fit; if it cannot at 44-point buttons, it scrolls
   horizontally. Move, Rotate and Remove fire the existing `Hud` signals `onMove`, `onRotate`
   and `onRemove`, so `SelectionController` keeps handling them.
-- **Done when:** check passes; Studio check: screenshots of the belt for s3 (broken: clean,
-  repaint, refinish locked), s1 (worn), `floor_dining` and `wall_K_W`, at 667x375 and
+- **Done when:** check passes; Studio check: screenshots of the belt for s3 (broken door:
+  repaint and refinish locked; clean stays open because its frame is worn, amended after task 16), s1 (worn), `floor_dining` and `wall_K_W`, at 667x375 and
   1920x1080.
 - **Tests must cover:** button order per target kind; locks and lock glyphs match
   `Ladder.check`; costs match task 10's worked numbers; keep absent when unchanged and
