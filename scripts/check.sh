@@ -2,7 +2,12 @@
 # RoModel mechanical checks: format, lint, types, Rojo build, unit tests, triangle counts.
 # Usage: bash scripts/check.sh            (everything; art counts run when art/out has FBX files)
 #        bash scripts/check.sh --fix      (reformat with StyLua first)
-# Exit code is non-zero if any check fails.
+# Exit code is non-zero if any check fails. Works in Git Bash on Windows and in Linux or macOS shells.
+#
+# Optional env vars:
+#   SELENE_CONFIG  path to another selene config (for machines that cannot
+#                  download the Roblox std, use one with std = "luau")
+#   SKIP_ART=1     skip the triangle count check
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.rokit/bin:$HOME/.local/bin:$PATH"
@@ -37,13 +42,17 @@ if [ "${1:-}" = "--fix" ]; then
 fi
 
 step "stylua" stylua --check "${lua_dirs[@]}"
-step "selene" selene "${lua_dirs[@]}"
+if [ -n "${SELENE_CONFIG:-}" ]; then
+	step "selene" selene --config "$SELENE_CONFIG" "${lua_dirs[@]}"
+else
+	step "selene" selene "${lua_dirs[@]}"
+fi
 step "rojo sourcemap" rojo sourcemap default.project.json -o sourcemap.json
 step "luau-lsp analyze" luau-lsp analyze --platform=roblox --definitions="$defs" --sourcemap=sourcemap.json src
 step "rojo build" rojo build default.project.json -o .cache/romodel.rbxl
 step "unit tests" lune run tests/run
 
-if ls art/out/*/*.fbx >/dev/null 2>&1; then
+if [ "${SKIP_ART:-0}" != "1" ] && ls art/out/*/*.fbx >/dev/null 2>&1; then
 	step "triangle counts" blender --background --python art/tools/tricount.py -- art/out
 fi
 

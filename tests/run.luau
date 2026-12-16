@@ -28,10 +28,18 @@ local passed, failed = 0, 0
 for _, path in specs do
 	if filter == nil or string.find(path, filter, 1, true) then
 		local modulePath = "./" .. string.sub(string.sub(path, 7), 1, -6) -- strip "tests/" and ".luau"
-		local spec = (require :: any)(modulePath)
-		local p, f = T.runSpec(path, spec)
-		passed += p
-		failed += f
+		-- A spec either returns function(t) or is a script that errors on failure when required.
+		local ok, spec = pcall(require :: any, modulePath)
+		if not ok then
+			print("FAIL " .. path .. ": " .. tostring(spec))
+			failed += 1
+		elseif type(spec) == "function" then
+			local p, f = T.runSpec(path, spec)
+			passed += p
+			failed += f
+		else
+			passed += 1
+		end
 	end
 end
 

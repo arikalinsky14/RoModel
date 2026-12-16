@@ -1,16 +1,22 @@
-# Roadmap phase 1: Foundation (weeks 1 to 3)
+# Alpha roadmap: Phase 1, core sandbox (weeks 2 to 4)
 
-Copied from the design doc's "Scope, roadmap and open questions" section and the
-sections it touches, on 2026-12-16. The design doc stays the source of truth.
+Copied from the alpha roadmap (https://claude.ai/artifact/AQtf3Td4UggVHt7eMukQuG).
 
-## Roadmap lines
+- Dollhouse camera with free orbit and Sims-style smart wall cutaway.
+- Tap, then choose placement with a Confirm button; the server checks every placement.
+- Furniture assembler built from recipes; one room with placeholder pieces.
 
-- Rojo, Git and Studio link; dollhouse camera with wall cutaway.
-- Tap to select, placement with undo, furniture assembler; phone and PC.
-- **Gate A: placing furniture feels good on a phone.** If placement doesn't feel good on a
-  phone by week 3, fix controls before anything else.
+**Gate A:** placing and rotating furniture feels good on an iPhone.
 
-## Design doc sections this phase touches
+How every phase runs: Opus turns the phase into task briefs, Sonnet builds one brief at a
+time, Haiku runs the checks, Opus reviews before anything merges, and Ari playtests at the
+end and makes the gate call. Art comes late on purpose, so placeholder pieces are enough
+for Phase 1.
+
+Related design doc sections: "Camera: build in a dollhouse, not on foot", the touch and
+mouse controls under it, and the build-mode UI layout.
+
+## Design doc excerpts used to build phase 1
 
 ### Camera: build in a dollhouse, not on foot
 
