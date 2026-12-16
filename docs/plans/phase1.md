@@ -444,6 +444,10 @@ touches `game` at load, even indirectly, or its Lune tests crash.
   `art/out/cabinet/*.fbx`, `art/out/cabinet/preview.png`.
 - **Interfaces:** `art/out/pieces.json` from task 3 (sizes and sockets are binding: a mesh's
   bounding box must match its piece size within 2 mm and its origin must be the base centre).
+- **Export frame (added after task 5):** export at stud scale (meters divided by 0.28),
+  Y up, one mesh per piece. The assembler pivots a cloned mesh at the bottom centre of its
+  bounding box, so each piece's bounding box must be centred on the piece origin in x and z
+  (handles too: model them centred on their socket point).
 - **Rules:** follow the romodel-furniture skill; lean previews (decision 22): one 512 px
   family preview per round, 1024 px only for the final render; one material slot named by
   the piece's slot; `tricount.py` takes a folder, prints a table, exits non-zero above
