@@ -2,7 +2,9 @@
 -- Pure wall cutaway math. A wall is cut when its outward normal faces the eye:
 -- dot(normal, eye - wallMidpoint) > 0. Mid points, normals and the eye must share one space
 -- (world or room-local, the caller picks). Interior walls are cut instead when the eye and the
--- camera focus lie strictly on opposite sides of the wall's line. No Roblox globals, so Lune
+-- camera focus lie strictly on opposite sides of the wall's line. That line is the face line of
+-- the wall's owning room (the inner face, where the wall's a and b lie), so callers pass the face
+-- midpoint, not the centre of the thick part. No Roblox globals, so Lune
 -- tests cover it.
 
 export type WallInfo = {

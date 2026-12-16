@@ -116,4 +116,16 @@ return function(t: T.Api)
 		-- eye far east faces the KD normal, focus also east: not cut
 		t.eq(names(CutawayMath.cutSet(z, 12, 2, 8, 2)), "D_E")
 	end)
+
+	t.test("TestZone at yaw 45 cuts the south and west faces, and the interior wall from the dining focus", function()
+		local z = infos(TestZone)
+		local s = CameraMath.default(TestZone)
+		local e = CameraMath.pose(s)
+		-- zone centre focus, eye south-west of the kitchen: eye and focus both west of x = 5.4
+		t.eq(names(CutawayMath.cutSet(z, e.x, e.z, s.focus.x, s.focus.z)), "D_S,K_S,K_W", "zone view")
+		-- fitted to the dining room (yaw 45 kept): focus east of the wall line, eye west of it
+		local d = CameraMath.fitRoom(s, TestZone.rooms[2])
+		local de = CameraMath.pose(d)
+		t.eq(names(CutawayMath.cutSet(z, de.x, de.z, d.focus.x, d.focus.z)), "D_S,KD_1,KD_2,K_S", "dining view")
+	end)
 end

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CutawayMath = require(ReplicatedStorage.Shared.camera.CutawayMath)
+local Units = require(ReplicatedStorage.Shared.Units)
 local DollhouseCamera = require("./DollhouseCamera")
 
 local FADE_SECONDS = 0.15
@@ -19,6 +20,7 @@ type WallState = {
 	midZ: number,
 	normalX: number,
 	normalZ: number,
+	interior: boolean,
 	castShadow: boolean,
 	alpha: number, -- 0 = full wall shown, 1 = cut down to the stub
 	goal: number,
@@ -34,6 +36,7 @@ local connections: { RBXScriptConnection } = {}
 local fadeConn: RBXScriptConnection? = nil
 local rescanPending = false
 local generation = 0
+local origin: CFrame = CFrame.new()
 
 local function apply(w: WallState)
 	w.full.LocalTransparencyModifier = w.alpha
@@ -105,13 +108,25 @@ local function startFade()
 	end
 end
 
+-- Everything below is room-local meters: the eye, the focus, wall face midpoints and normals.
+-- Runs on every pose change, which covers yaw changes and every focus move (including those under
+-- 0.25 m); the pose changes whenever the eye can change, so nothing is skipped.
 local function evaluate(snap: boolean)
-	local eye = DollhouseCamera.getPose()
+	local eyeWorld = DollhouseCamera.getPose()
+	local eye = origin:PointToObjectSpace(eyeWorld)
+	local focus = DollhouseCamera.getFocus()
 	local infos: { CutawayMath.WallInfo } = {}
 	for _, w in walls do
-		table.insert(infos, { id = w.id, midX = w.midX, midZ = w.midZ, normalX = w.normalX, normalZ = w.normalZ })
+		table.insert(infos, {
+			id = w.id,
+			midX = w.midX,
+			midZ = w.midZ,
+			normalX = w.normalX,
+			normalZ = w.normalZ,
+			interior = w.interior,
+		})
 	end
-	local set = CutawayMath.cutSet(infos, eye.X, eye.Z, 0 / 0, 0 / 0)
+	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus.x, focus.z)
 	local animate = false
 	for _, w in walls do
 		local goal = if set[w.id] then 1 else 0
@@ -189,9 +204,10 @@ function Cutaway.stop()
 end
 
 -- Waits for each Wall_<id> to have its Full and Stub, hides every stub at once, then follows the
--- camera. Call after DollhouseCamera.start.
-function Cutaway.start(roomModel: Model)
+-- camera. Call after DollhouseCamera.start. origin is the PlotOrigin CFrame.
+function Cutaway.start(roomModel: Model, origin_: CFrame)
 	Cutaway.stop()
+	origin = origin_
 	local gen = generation
 	local plot = roomModel.Parent
 	furnitureFolder = if plot then plot:FindFirstChild("Furniture") else nil
@@ -208,14 +224,20 @@ function Cutaway.start(roomModel: Model)
 				local nx = child:GetAttribute("NormalX")
 				local nz = child:GetAttribute("NormalZ")
 				if type(nx) == "number" and type(nz) == "number" then
+					-- the wall's face line: the part centre pulled back by half its thickness
+					local localN = origin:VectorToObjectSpace(Vector3.new(nx, 0, nz))
+					local c = origin:PointToObjectSpace(full.Position)
+					local half = Units.toMeters(full.Size.Z) / 2
+					local lnx, lnz = localN.X, localN.Z
 					table.insert(found, {
 						id = string.sub(child.Name, 6),
 						full = full,
 						stub = stub,
-						midX = full.Position.X,
-						midZ = full.Position.Z,
-						normalX = nx,
-						normalZ = nz,
+						midX = Units.toMeters(c.X) - lnx * half,
+						midZ = Units.toMeters(c.Z) - lnz * half,
+						normalX = lnx,
+						normalZ = lnz,
+						interior = child:GetAttribute("Interior") == true,
 						castShadow = full.CastShadow,
 						alpha = 0,
 						goal = 0,

@@ -9,7 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local TestRoom = require(ReplicatedStorage.Shared.zones.TestZone)
+local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Cutaway = require("./camera/Cutaway")
 local DollhouseCamera = require("./camera/DollhouseCamera")
@@ -65,26 +65,26 @@ end
 local origin = player:GetAttribute("PlotOrigin") :: CFrame
 local roomId = player:GetAttribute("RoomId")
 local slot = player:GetAttribute("PlotSlot")
-if roomId ~= TestRoom.id then
-	warn("Main: unknown room " .. tostring(roomId) .. ", using the test room")
+if roomId ~= TestZone.id then
+	warn("Main: unknown room " .. tostring(roomId) .. ", using the test zone")
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 
 -- 4. Start the modules.
-DollhouseCamera.start(TestRoom, origin)
+DollhouseCamera.start(TestZone, origin)
 -- arrow panning and Q/E turning yield to placement, which uses those keys
 DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
-Cutaway.start(roomModel)
+Cutaway.start(roomModel, origin)
 local hud = Hud.new()
 PlacementController.start({
 	hud = hud,
 	camera = DollhouseCamera,
 	remotes = remotes,
-	room = TestRoom,
+	room = TestZone,
 	origin = origin,
 	furniture = furniture,
 })

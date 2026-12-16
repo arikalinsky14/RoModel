@@ -358,6 +358,29 @@ function DollhouseCamera.getPose(): (Vector3, Vector3)
 	return toWorld(eye), toWorld(look)
 end
 
+-- Camera focus in room-local meters (the current, eased pose).
+function DollhouseCamera.getFocus(): Types.Vec2
+	local s = current
+	if not s then
+		return { x = 0, z = 0 }
+	end
+	return { x = s.focus.x, z = s.focus.z }
+end
+
+-- Eases to a view that fits the named room, keeping yaw and pitch. Unknown ids do nothing.
+function DollhouseCamera.focusRoom(roomId: string)
+	local z, t = room, target
+	if not z or not t then
+		return
+	end
+	for _, rect in z.rooms do
+		if rect.id == roomId then
+			setTarget(CameraMath.fitRoom(t, rect))
+			return
+		end
+	end
+end
+
 -- x, y are screen pixels in the same space as the Gestures events (UserInputService positions,
 -- GUI inset not included). Returns room-local meters on the floor, or nil if the ray misses.
 function DollhouseCamera.screenToRoom(x: number, y: number): Types.Vec2?

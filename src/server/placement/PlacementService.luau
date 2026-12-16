@@ -12,7 +12,7 @@ local RateLimit = require(Shared.net.RateLimit)
 local PlacementState = require(Shared.placement.PlacementState)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
-local TestRoom = require(Shared.zones.TestZone)
+local TestZone = require(Shared.zones.TestZone)
 
 local BUCKET_CAPACITY = 20
 local BUCKET_PER_SECOND = 10
@@ -109,7 +109,7 @@ local function push(player: Player, snapshot: Types.Snapshot)
 end
 
 -- Shared handler body: rate limit, plot lookup, then the state call.
--- The room is hard-coded to TestRoom until phase 3 (round state and room choice).
+-- The room is hard-coded to TestZone until phase 3 (round state and room choice).
 -- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
 local function handle(player: Player, run: (state: PlacementState.State) -> Result): Result
 	local ok, found = pcall(function(): Session | Result
@@ -158,7 +158,7 @@ function PlacementService.onAssigned(player: Player, plot: Model, origin: CFrame
 		return
 	end
 	local session: Session = {
-		state = PlacementState.new(TestRoom),
+		state = PlacementState.new(TestZone),
 		origin = origin,
 		furniture = furniture,
 		shown = {},
