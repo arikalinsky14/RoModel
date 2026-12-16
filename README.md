@@ -32,3 +32,15 @@ with fixed model tiers and Roblox checks. When both could apply, use the RoModel
 
 "Use romodel-plan for one task: the budget scoring module and points receipt from the
 design doc. Then romodel-build it." No Studio work needed, so it tests the agent loop alone.
+
+## Checks
+
+After cloning on a new machine, run `rokit install`. Then, from Git Bash or any shell:
+
+```
+bash scripts/check.sh
+```
+
+It runs stylua, selene, luau-lsp, the Rojo build and every Lune test in `tests/`, and
+downloads `globalTypes.d.luau` (luau-lsp's Roblox types, gitignored) the first time.
+
