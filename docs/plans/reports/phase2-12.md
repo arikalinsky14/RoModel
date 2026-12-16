@@ -29,3 +29,6 @@
 - Part Assembler pieces are not yet wired to pass damage/reno (task 13).
 - Wall mark orientation assumes the thin axis of the wall part is its local X or Z; pass `normal` to
   pick the room side. Unverified in Studio.
+
+## Round 1
+- SurfacePainter: a painted-over stain now draws the off-shade patch, not the dark blotch (`wantsStain` requires `paintedOver ~= true`).

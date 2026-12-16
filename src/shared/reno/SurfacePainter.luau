@@ -34,7 +34,7 @@ end
 
 -- Adds a flat Part on the wall's face: bottom blotch for a stain, mid-height patch when painted over.
 local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
-	local wantsStain = look.flaw == "stain"
+	local wantsStain = look.flaw == "stain" and look.paintedOver ~= true
 	if not wantsStain and look.paintedOver ~= true then
 		return
 	end
