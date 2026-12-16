@@ -1,0 +1,763 @@
+--!strict
+-- Phase 1 HUD. Plain Instances built in code. Landscape layout:
+--   left edge: catalog drawer (toggle bottom-left); bottom centre: tool belt;
+--   bottom right: commit cluster; mid right: undo and redo, quarter-turn buttons above them.
+-- Top corners stay empty. No text except swatch names and key caps.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
+local InputActions = require("../input/InputActions")
+local Icons = require("./Icons")
+local Theme = require("./Theme")
+
+export type Mode = "idle" | "placing" | "selected"
+export type Signal<T...> = {
+	connect: ((T...) -> ()) -> () -> (),
+	fire: (T...) -> (),
+}
+
+export type Hud = {
+	gui: ScreenGui,
+	onCatalogPick: Signal<string, number>,
+	onConfirm: Signal<>,
+	onCancel: Signal<>,
+	-- "tap" fires on release of a short press. "hold" fires repeatedly while held past the delay.
+	onRotate: Signal<string>,
+	-- Direction in room axes: dx = -1 left, +1 right; dz = -1 up the screen (away), +1 down.
+	onNudge: Signal<number, number>,
+	onUndo: Signal<>,
+	onRedo: Signal<>,
+	-- -1 turns the view left, +1 right.
+	onQuarterTurn: Signal<number>,
+	onMove: Signal<>,
+	onRemove: Signal<>,
+	setMode: (self: Hud, mode: Mode) -> (),
+	setCanUndo: (self: Hud, b: boolean) -> (),
+	setCanRedo: (self: Hud, b: boolean) -> (),
+	setBlocked: (self: Hud, b: boolean) -> (),
+	-- Control names: catalog, confirm, cancel, rotate, undo, redo, move, remove, turnLeft,
+	-- turnRight, nudgeUp, nudgeDown, nudgeLeft, nudgeRight.
+	pulse: (self: Hud, control: string) -> (),
+	stopPulse: (self: Hud) -> (),
+	destroy: (self: Hud) -> (),
+}
+
+local HOLD_DELAY = 0.4
+local HOLD_REPEAT = 0.12
+
+type Variant = { btn: number, min: number, confirmMin: number, gap: number, cap: number }
+local VARIANTS: { [string]: Variant } = {
+	Small = { btn = 0.13, min = 44, confirmMin = 72, gap = 8, cap = 11 },
+	Medium = { btn = 0.11, min = 48, confirmMin = 80, gap = 10, cap = 12 },
+	Large = { btn = 0.095, min = 56, confirmMin = 88, gap = 14, cap = 14 },
+}
+
+local function newSignal<T...>(): Signal<T...>
+	local fns: { (T...) -> () } = {}
+	local function connect(fn: (T...) -> ()): () -> ()
+		table.insert(fns, fn)
+		return function()
+			local i = table.find(fns, fn)
+			if i then
+				table.remove(fns, i)
+			end
+		end
+	end
+	local function fire(...: T...)
+		for _, fn in table.clone(fns) do
+			fn(...)
+		end
+	end
+	return { connect = connect, fire = fire }
+end
+
+local function variantNow(): Variant
+	local size = GuiService.ViewportDisplaySize
+	if size == Enum.DisplaySize.Large then
+		return VARIANTS.Large
+	elseif size == Enum.DisplaySize.Medium then
+		return VARIANTS.Medium
+	end
+	return VARIANTS.Small
+end
+
+local function corner(parent: Instance)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = Theme.cornerRadius
+	c.Parent = parent
+end
+
+local function frame(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function list(parent: Instance, horizontal: boolean, padding: number): UIListLayout
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = if horizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Padding = UDim.new(0, padding)
+	l.Parent = parent
+	return l
+end
+
+type ButtonOpts = { bg: Color3?, iconColor: Color3?, kind: string?, key: string?, order: number? }
+
+type Button = {
+	root: TextButton,
+	face: CanvasGroup,
+	size: UISizeConstraint,
+	kind: string, -- "normal" or "confirm"
+}
+
+local function Hud_new(): Hud
+	local variant = variantNow()
+	local cleanups: { () -> () } = {}
+	local buttons: { Button } = {}
+	local controls: { [string]: { Button } } = {}
+	local keycaps: { { frame: Frame, label: TextLabel? } } = {}
+	local gaps: { UIListLayout } = {}
+	local spacers: { Frame } = {}
+	local dynamic: { () -> () } = {} -- extra relayout work
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Hud"
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.IgnoreGuiInset = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local self: Hud = {
+		gui = gui,
+		onCatalogPick = newSignal(),
+		onConfirm = newSignal(),
+		onCancel = newSignal(),
+		onRotate = newSignal(),
+		onNudge = newSignal(),
+		onUndo = newSignal(),
+		onRedo = newSignal(),
+		onQuarterTurn = newSignal(),
+		onMove = newSignal(),
+		onRemove = newSignal(),
+	} :: any
+
+	-- Key caps -------------------------------------------------------------------------
+
+	-- spec is text, or the name of an arrow icon ("arrowUp" ...).
+	local function addKeycap(button: Button, spec: string)
+		local cap = Instance.new("Frame")
+		cap.Name = "KeyCap"
+		cap.AnchorPoint = Vector2.new(1, 1)
+		cap.Position = UDim2.fromScale(1.05, 1.05)
+		cap.AutomaticSize = Enum.AutomaticSize.XY
+		cap.Size = UDim2.fromOffset(0, 0)
+		cap.BackgroundColor3 = Theme.plasterDark
+		cap.ZIndex = 5
+		corner(cap)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Theme.charcoal
+		stroke.Thickness = 1
+		stroke.Parent = cap
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 4)
+		pad.PaddingRight = UDim.new(0, 4)
+		pad.PaddingTop = UDim.new(0, 1)
+		pad.PaddingBottom = UDim.new(0, 1)
+		pad.Parent = cap
+		local entry: { frame: Frame, label: TextLabel? } = { frame = cap, label = nil }
+		local iconFn = (Icons :: any)[spec]
+		if type(iconFn) == "function" then
+			local holder = frame("Glyph", cap)
+			holder.Size = UDim2.fromOffset(12, 12)
+			local icon = (iconFn :: (Color3?) -> Frame)(Theme.charcoal)
+			icon.Parent = holder
+		else
+			local label = Instance.new("TextLabel")
+			label.BackgroundTransparency = 1
+			label.AutomaticSize = Enum.AutomaticSize.XY
+			label.Size = UDim2.fromOffset(0, 0)
+			label.Font = Theme.font
+			label.Text = spec
+			label.TextSize = variant.cap
+			label.TextColor3 = Theme.charcoal
+			local limit = Instance.new("UITextSizeConstraint")
+			limit.MinTextSize = 9
+			limit.MaxTextSize = 16
+			limit.Parent = label
+			label.Parent = cap
+			entry.label = label
+		end
+		cap.Visible = InputActions.preferred() == "KeyboardAndMouse"
+		cap.Parent = button.root
+		table.insert(keycaps, entry)
+	end
+
+	-- Buttons --------------------------------------------------------------------------
+
+	local function addButton(name: string, parent: Instance, iconFn: (Color3?) -> Frame, opts: ButtonOpts?): Button
+		local o: ButtonOpts = opts or {}
+		local kind = o.kind or "normal"
+		local rootBtn = Instance.new("TextButton")
+		rootBtn.Name = name
+		rootBtn.Text = ""
+		rootBtn.AutoButtonColor = false
+		rootBtn.BackgroundTransparency = 1
+		rootBtn.BorderSizePixel = 0
+		rootBtn.LayoutOrder = o.order or 0
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1
+		aspect.DominantAxis = Enum.DominantAxis.Height
+		aspect.Parent = rootBtn
+		local constraint = Instance.new("UISizeConstraint")
+		constraint.Parent = rootBtn
+
+		local face = Instance.new("CanvasGroup")
+		face.Name = "Face"
+		face.Size = UDim2.fromScale(1, 1)
+		face.BackgroundColor3 = o.bg or Theme.plaster
+		face.BorderSizePixel = 0
+		corner(face)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Theme.charcoal
+		stroke.Thickness = 2
+		stroke.Transparency = 0.6
+		stroke.Parent = face
+		local iconHolder = frame("IconHolder", face)
+		iconHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+		iconHolder.Position = UDim2.fromScale(0.5, 0.5)
+		iconHolder.Size = UDim2.fromScale(0.6, 0.6)
+		iconFn(o.iconColor or Theme.charcoal).Parent = iconHolder
+		face.Parent = rootBtn
+
+		local button: Button = { root = rootBtn, face = face, size = constraint, kind = kind }
+		table.insert(buttons, button)
+		controls[name] = controls[name] or {}
+		table.insert(controls[name], button)
+		if o.key then
+			addKeycap(button, o.key)
+		end
+		rootBtn.Parent = parent
+		return button
+	end
+
+	local function setEnabled(button: Button, enabled: boolean)
+		button.face.GroupTransparency = if enabled then 0 else 0.6
+		button.root.Interactable = enabled
+	end
+
+	local function onClick(button: Button, fn: () -> ())
+		local conn = button.root.Activated:Connect(function()
+			fn()
+		end)
+		table.insert(cleanups, function()
+			conn:Disconnect()
+		end)
+	end
+
+	-- Press shorter than HOLD_DELAY fires "tap" on release; longer fires "hold" repeatedly.
+	local function bindRotate(button: Button)
+		local token = 0
+		local held = false
+		local conn1 = button.root.InputBegan:Connect(function(input: InputObject)
+			if
+				input.UserInputType ~= Enum.UserInputType.Touch
+				and input.UserInputType ~= Enum.UserInputType.MouseButton1
+			then
+				return
+			end
+			token += 1
+			local mine = token
+			held = false
+			task.delay(HOLD_DELAY, function()
+				while token == mine do
+					held = true
+					self.onRotate.fire("hold")
+					task.wait(HOLD_REPEAT)
+				end
+			end)
+		end)
+		local conn2 = button.root.InputEnded:Connect(function(input: InputObject)
+			if
+				input.UserInputType ~= Enum.UserInputType.Touch
+				and input.UserInputType ~= Enum.UserInputType.MouseButton1
+			then
+				return
+			end
+			local wasHeld = held
+			token += 1
+			held = false
+			if not wasHeld then
+				self.onRotate.fire("tap")
+			end
+		end)
+		table.insert(cleanups, function()
+			token += 1
+			conn1:Disconnect()
+			conn2:Disconnect()
+		end)
+	end
+
+	-- Containers -----------------------------------------------------------------------
+
+	-- Catalog toggle and drawer, bottom left.
+	local toggle = addButton("catalog", gui, Icons.catalog, {})
+	toggle.root.AnchorPoint = Vector2.new(0, 1)
+	toggle.root.Position = UDim2.fromScale(0.015, 0.97)
+
+	-- Tool belt, bottom centre.
+	local belt = frame("ToolBelt", gui)
+	belt.AnchorPoint = Vector2.new(0.5, 1)
+	belt.Position = UDim2.fromScale(0.5, 0.97)
+	belt.AutomaticSize = Enum.AutomaticSize.XY
+	belt.Size = UDim2.fromOffset(0, 0)
+
+	local selectedBelt = frame("Selected", belt)
+	selectedBelt.AutomaticSize = Enum.AutomaticSize.XY
+	selectedBelt.Size = UDim2.fromOffset(0, 0)
+	table.insert(gaps, list(selectedBelt, true, 8))
+	local moveBtn = addButton("move", selectedBelt, Icons.move, { order = 1 })
+	local rotateToolBtn = addButton("rotate", selectedBelt, Icons.rotate, { order = 2, key = "R" })
+	local spacer = frame("Spacer", selectedBelt)
+	spacer.LayoutOrder = 3
+	table.insert(spacers, spacer)
+	local removeBtn =
+		addButton("remove", selectedBelt, Icons.remove, { order = 4, bg = Theme.brick, iconColor = Theme.plaster })
+
+	local placingBelt = frame("Placing", belt)
+	placingBelt.AutomaticSize = Enum.AutomaticSize.XY
+	placingBelt.Size = UDim2.fromOffset(0, 0)
+	table.insert(gaps, list(placingBelt, true, 8))
+	local nudgeLeft = addButton("nudgeLeft", placingBelt, Icons.arrowLeft, { order = 1, key = "arrowLeft" })
+	local nudgeDown = addButton("nudgeDown", placingBelt, Icons.arrowDown, { order = 2, key = "arrowDown" })
+	local nudgeUp = addButton("nudgeUp", placingBelt, Icons.arrowUp, { order = 3, key = "arrowUp" })
+	local nudgeRight = addButton("nudgeRight", placingBelt, Icons.arrowRight, { order = 4, key = "arrowRight" })
+
+	-- Commit cluster, bottom right.
+	local cluster = frame("Commit", gui)
+	cluster.AnchorPoint = Vector2.new(1, 1)
+	cluster.Position = UDim2.fromScale(0.985, 0.97)
+	cluster.AutomaticSize = Enum.AutomaticSize.XY
+	cluster.Size = UDim2.fromOffset(0, 0)
+	local clusterList = list(cluster, true, 8)
+	clusterList.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	table.insert(gaps, clusterList)
+	local rotateBtn = addButton("rotate", cluster, Icons.rotate, { order = 1, key = "R" })
+	local cancelBtn = addButton("cancel", cluster, Icons.cross, { order = 2, key = "Esc" })
+	local confirmBtn =
+		addButton("confirm", cluster, Icons.check, { order = 3, bg = Theme.orange, kind = "confirm", key = "Enter" })
+
+	-- Undo and redo, mid right above the cluster.
+	local history = frame("History", gui)
+	history.AnchorPoint = Vector2.new(1, 1)
+	history.AutomaticSize = Enum.AutomaticSize.XY
+	history.Size = UDim2.fromOffset(0, 0)
+	table.insert(gaps, list(history, true, 8))
+	local undoBtn = addButton("undo", history, Icons.undo, { order = 1, key = "Ctrl Z" })
+	local redoBtn = addButton("redo", history, Icons.redo, { order = 2, key = "Ctrl Y" })
+
+	-- Quarter turns, right edge above them.
+	local turns = frame("Turns", gui)
+	turns.AnchorPoint = Vector2.new(1, 1)
+	turns.AutomaticSize = Enum.AutomaticSize.XY
+	turns.Size = UDim2.fromOffset(0, 0)
+	table.insert(gaps, list(turns, true, 8))
+	local turnLeftBtn = addButton("turnLeft", turns, Icons.turnLeft, { order = 1, key = "Q" })
+	local turnRightBtn = addButton("turnRight", turns, Icons.turnRight, { order = 2, key = "E" })
+
+	-- Drawer ---------------------------------------------------------------------------
+
+	local drawer = Instance.new("Frame")
+	drawer.Name = "Drawer"
+	drawer.AnchorPoint = Vector2.new(0, 1)
+	drawer.Position = UDim2.fromScale(0.015, 0.8)
+	drawer.Size = UDim2.fromScale(0.3, 0.62)
+	drawer.BackgroundColor3 = Theme.plaster
+	drawer.Visible = false
+	corner(drawer)
+	local drawerLimit = Instance.new("UISizeConstraint")
+	drawerLimit.MinSize = Vector2.new(170, 0)
+	drawerLimit.MaxSize = Vector2.new(340, math.huge)
+	drawerLimit.Parent = drawer
+	local drawerPad = Instance.new("UIPadding")
+	drawerPad.PaddingLeft = UDim.new(0, 8)
+	drawerPad.PaddingRight = UDim.new(0, 8)
+	drawerPad.PaddingTop = UDim.new(0, 8)
+	drawerPad.PaddingBottom = UDim.new(0, 8)
+	drawerPad.Parent = drawer
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Items"
+	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 4
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.fromOffset(0, 0)
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	list(scroll, false, 10)
+	scroll.Parent = drawer
+	drawer.Parent = gui
+
+	type Thumb = { viewport: ViewportFrame, camera: Camera, model: Model? }
+	local thumbs: { [string]: Thumb } = {}
+	local chosen: { [string]: number } = {}
+	local thumbsBuilt = false
+
+	local function renderThumb(itemId: string, swatchIndex: number)
+		local thumb = thumbs[itemId]
+		if thumb == nil then
+			return
+		end
+		if thumb.model then
+			thumb.model:Destroy()
+			thumb.model = nil
+		end
+		local ok, model = pcall(function(): Model
+			return Assembler.build(itemId, swatchIndex, { ghost = false })
+		end)
+		if not ok then
+			return
+		end
+		local built = model :: Model
+		built.Parent = thumb.viewport
+		local cf, size = built:GetBoundingBox()
+		local radius = size.Magnitude / 2
+		local fov = thumb.camera.FieldOfView
+		local dist = radius / math.sin(math.rad(fov / 2)) * 1.05
+		local dir = Vector3.new(0.7, 0.55, -1).Unit
+		thumb.camera.CFrame = CFrame.lookAt(cf.Position + dir * dist, cf.Position)
+		thumb.model = built
+	end
+
+	local function setDrawerOpen(open: boolean)
+		drawer.Visible = open
+		if open and not thumbsBuilt then
+			thumbsBuilt = true
+			for index, item in Catalog.items do
+				chosen[item.id] = 1
+				local card = Instance.new("Frame")
+				card.Name = item.id
+				card.LayoutOrder = index
+				card.AutomaticSize = Enum.AutomaticSize.Y
+				card.Size = UDim2.fromScale(1, 0)
+				card.BackgroundColor3 = Theme.plasterDark
+				corner(card)
+				local cardPad = Instance.new("UIPadding")
+				cardPad.PaddingLeft = UDim.new(0, 6)
+				cardPad.PaddingRight = UDim.new(0, 6)
+				cardPad.PaddingTop = UDim.new(0, 6)
+				cardPad.PaddingBottom = UDim.new(0, 6)
+				cardPad.Parent = card
+				local cardList = list(card, false, 4)
+				cardList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+				local pick = Instance.new("TextButton")
+				pick.Name = "Pick"
+				pick.Text = ""
+				pick.AutoButtonColor = false
+				pick.LayoutOrder = 1
+				pick.Size = UDim2.fromScale(1, 0)
+				pick.BackgroundColor3 = Theme.plaster
+				pick.BorderSizePixel = 0
+				corner(pick)
+				local ratio = Instance.new("UIAspectRatioConstraint")
+				ratio.AspectRatio = 1.4
+				ratio.DominantAxis = Enum.DominantAxis.Width
+				ratio.Parent = pick
+				local viewport = Instance.new("ViewportFrame")
+				viewport.Size = UDim2.fromScale(1, 1)
+				viewport.BackgroundTransparency = 1
+				viewport.Ambient = Color3.fromRGB(150, 150, 150)
+				viewport.LightColor = Color3.fromRGB(255, 255, 255)
+				viewport.LightDirection = Vector3.new(-0.6, -1, 0.5)
+				local camera = Instance.new("Camera")
+				camera.FieldOfView = 30
+				camera.Parent = viewport
+				viewport.CurrentCamera = camera
+				viewport.Active = false
+				viewport.Parent = pick
+				pick.Parent = card
+				thumbs[item.id] = { viewport = viewport, camera = camera, model = nil }
+
+				local nameLabel = Instance.new("TextLabel")
+				nameLabel.Name = "SwatchName"
+				nameLabel.LayoutOrder = 2
+				nameLabel.BackgroundTransparency = 1
+				nameLabel.Size = UDim2.new(1, 0, 0, 18)
+				nameLabel.Font = Theme.font
+				nameLabel.TextSize = 14
+				nameLabel.TextColor3 = Theme.charcoal
+				nameLabel.Text = item.swatches[1].name
+				local nameLimit = Instance.new("UITextSizeConstraint")
+				nameLimit.MinTextSize = 10
+				nameLimit.MaxTextSize = 18
+				nameLimit.Parent = nameLabel
+				nameLabel.Parent = card
+
+				local dots = frame("Swatches", card)
+				dots.LayoutOrder = 3
+				dots.AutomaticSize = Enum.AutomaticSize.XY
+				dots.Size = UDim2.fromOffset(0, 0)
+				local dotList = list(dots, true, 4)
+				dotList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+				local dotStrokes: { UIStroke } = {}
+				for si, swatch in item.swatches do
+					local dot = Instance.new("TextButton")
+					dot.Name = "Dot" .. si
+					dot.Text = ""
+					dot.AutoButtonColor = false
+					dot.BackgroundTransparency = 1
+					dot.LayoutOrder = si
+					dot.Size = UDim2.fromOffset(Theme.minTouch, Theme.minTouch)
+					local dotLimit = Instance.new("UISizeConstraint")
+					dotLimit.MinSize = Vector2.new(Theme.minTouch, Theme.minTouch)
+					dotLimit.Parent = dot
+					local disc = Instance.new("Frame")
+					disc.AnchorPoint = Vector2.new(0.5, 0.5)
+					disc.Position = UDim2.fromScale(0.5, 0.5)
+					disc.Size = UDim2.fromScale(0.6, 0.6)
+					disc.BorderSizePixel = 0
+					disc.BackgroundColor3 = Color3.fromHex(swatch.finishes.paint.color)
+					local round = Instance.new("UICorner")
+					round.CornerRadius = UDim.new(0.5, 0)
+					round.Parent = disc
+					local ring = Instance.new("UIStroke")
+					ring.Thickness = 3
+					ring.Color = Theme.blueprint
+					ring.Enabled = si == 1
+					ring.Parent = disc
+					dotStrokes[si] = ring
+					disc.Parent = dot
+					dot.Parent = dots
+					local c = dot.Activated:Connect(function()
+						chosen[item.id] = si
+						for i, s in dotStrokes do
+							s.Enabled = i == si
+						end
+						nameLabel.Text = swatch.name
+						renderThumb(item.id, si)
+					end)
+					table.insert(cleanups, function()
+						c:Disconnect()
+					end)
+				end
+				local pc = pick.Activated:Connect(function()
+					setDrawerOpen(false)
+					self.onCatalogPick.fire(item.id, chosen[item.id])
+				end)
+				table.insert(cleanups, function()
+					pc:Disconnect()
+				end)
+				card.Parent = scroll
+				renderThumb(item.id, 1)
+			end
+		end
+	end
+
+	onClick(toggle, function()
+		setDrawerOpen(not drawer.Visible)
+	end)
+
+	-- Wiring ---------------------------------------------------------------------------
+
+	onClick(confirmBtn, function()
+		self.onConfirm.fire()
+	end)
+	onClick(cancelBtn, function()
+		self.onCancel.fire()
+	end)
+	bindRotate(rotateBtn)
+	bindRotate(rotateToolBtn)
+	onClick(undoBtn, function()
+		self.onUndo.fire()
+	end)
+	onClick(redoBtn, function()
+		self.onRedo.fire()
+	end)
+	onClick(turnLeftBtn, function()
+		self.onQuarterTurn.fire(-1)
+	end)
+	onClick(turnRightBtn, function()
+		self.onQuarterTurn.fire(1)
+	end)
+	onClick(moveBtn, function()
+		self.onMove.fire()
+	end)
+	onClick(removeBtn, function()
+		self.onRemove.fire()
+	end)
+	onClick(nudgeLeft, function()
+		self.onNudge.fire(-1, 0)
+	end)
+	onClick(nudgeRight, function()
+		self.onNudge.fire(1, 0)
+	end)
+	onClick(nudgeUp, function()
+		self.onNudge.fire(0, -1)
+	end)
+	onClick(nudgeDown, function()
+		self.onNudge.fire(0, 1)
+	end)
+
+	-- Layout variants ------------------------------------------------------------------
+
+	local function relayout()
+		local v = variantNow()
+		variant = v
+		for _, b in buttons do
+			if b.kind == "confirm" then
+				b.root.Size = UDim2.fromScale(0, v.btn * 1.5)
+				b.size.MinSize = Vector2.new(v.confirmMin, v.confirmMin)
+			else
+				b.root.Size = UDim2.fromScale(0, v.btn)
+				b.size.MinSize = Vector2.new(v.min, v.min)
+			end
+		end
+		for _, l in gaps do
+			l.Padding = UDim.new(0, v.gap)
+		end
+		for _, s in spacers do
+			s.Size = UDim2.fromOffset(v.gap * 2, 1)
+		end
+		for _, k in keycaps do
+			if k.label then
+				k.label.TextSize = v.cap
+			end
+		end
+		local confirmH = v.btn * 1.5
+		local historyBottom = 0.97 - confirmH - 0.03
+		history.Position = UDim2.fromScale(0.985, historyBottom)
+		turns.Position = UDim2.fromScale(0.985, historyBottom - v.btn - 0.03)
+		for _, fn in dynamic do
+			fn()
+		end
+	end
+	relayout()
+	local displayConn = GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(relayout)
+	table.insert(cleanups, function()
+		displayConn:Disconnect()
+	end)
+
+	-- Key hints swap live with the preferred input.
+	local function applyHints(p: InputActions.Preferred)
+		for _, k in keycaps do
+			k.frame.Visible = p == "KeyboardAndMouse"
+		end
+	end
+	applyHints(InputActions.preferred())
+	table.insert(cleanups, InputActions.onPreferredChanged(applyHints))
+
+	-- Setters --------------------------------------------------------------------------
+
+	self.setMode = function(_: Hud, m: Mode)
+		selectedBelt.Visible = m == "selected"
+		placingBelt.Visible = m == "placing"
+		cluster.Visible = m == "placing"
+		toggle.root.Visible = m ~= "placing"
+		if m == "placing" then
+			setDrawerOpen(false)
+		end
+	end
+	self.setCanUndo = function(_: Hud, b: boolean)
+		setEnabled(undoBtn, b)
+	end
+	self.setCanRedo = function(_: Hud, b: boolean)
+		setEnabled(redoBtn, b)
+	end
+	self.setBlocked = function(_: Hud, b: boolean)
+		setEnabled(confirmBtn, not b)
+	end
+
+	-- Pulse ----------------------------------------------------------------------------
+
+	local pulseTweens: { Tween } = {}
+	local pulseObjects: { Instance } = {}
+	local pulseScales: { UIScale } = {}
+
+	self.stopPulse = function(_: Hud)
+		for _, t in pulseTweens do
+			t:Cancel()
+			t:Destroy()
+		end
+		for _, s in pulseScales do
+			s.Scale = 1
+		end
+		for _, o in pulseObjects do
+			o:Destroy()
+		end
+		table.clear(pulseTweens)
+		table.clear(pulseObjects)
+		table.clear(pulseScales)
+	end
+
+	self.pulse = function(hud: Hud, control: string)
+		hud:stopPulse()
+		local group = controls[control]
+		if group == nil then
+			return
+		end
+		local info = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+		for _, b in group do
+			local scale = Instance.new("UIScale")
+			scale.Name = "PulseScale"
+			scale.Parent = b.root
+			local ring = Instance.new("Frame")
+			ring.Name = "PulseRing"
+			ring.AnchorPoint = Vector2.new(0.5, 0.5)
+			ring.Position = UDim2.fromScale(0.5, 0.5)
+			ring.Size = UDim2.new(1, 10, 1, 10)
+			ring.BackgroundTransparency = 1
+			ring.ZIndex = 0
+			corner(ring)
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Theme.orange
+			stroke.Thickness = 4
+			stroke.Transparency = 0.8
+			stroke.Parent = ring
+			ring.Parent = b.root
+			table.insert(pulseObjects, scale)
+			table.insert(pulseObjects, ring)
+			table.insert(pulseScales, scale)
+			local t1 = TweenService:Create(scale, info, { Scale = 1.1 })
+			local t2 = TweenService:Create(stroke, info, { Transparency = 0.2 })
+			table.insert(pulseTweens, t1)
+			table.insert(pulseTweens, t2)
+			t1:Play()
+			t2:Play()
+		end
+	end
+
+	self.destroy = function(hud: Hud)
+		hud:stopPulse()
+		for _, fn in cleanups do
+			fn()
+		end
+		table.clear(cleanups)
+		gui:Destroy()
+	end
+
+	self:setMode("idle")
+	self:setCanUndo(false)
+	self:setCanRedo(false)
+
+	local player = Players.LocalPlayer
+	if player then
+		gui.Parent = player:WaitForChild("PlayerGui")
+	end
+	return self
+end
+
+local HudModule = {}
+
+function HudModule.new(): Hud
+	return Hud_new()
+end
+
+return HudModule
