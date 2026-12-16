@@ -30,7 +30,7 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 | 21 | done | 024782c | 09c7b41 | Combined with the end-of-phase review (Opus). Task 21 APPROVE. Whole branch CHANGES: client still editable after lock (catalog pick, tap-select then R, undo/redo lit); fixed in 52cc2af with Hud.setLocked, tap guard and gated undo/redo. Same round: GuiHit for placing hover, shared react Icon, shared Viewport cut (Metrics.isBig), Theme.blueprint, Remove haptic, chip tap closes receipt (UiStore.receiptOpen). Read by controller. Checker on the whole branch: all pass, no em dashes, all new files strict. Studio checks (chips vs budget bar at 667x375, chip flip and cutaway, post-lock inputs, haptics on device) collected for task 22 and 23. |
 | 22 | in progress | 68d1fea | | Studio pass on Ari's PC (main session on Sonnet). Fix tasks 24 and up. |
 | 24 | done | 68d1fea | 64cc061 | React HUD does not mount (found by task 22). |
-| 25 | todo | | | Belt covers undo, redo and commit controls on phone. |
+| 25 | done | 02d97fd | bedb268 | Belt covers undo, redo and commit controls on phone. |
 | 26 | todo | | | Belt press handlers, wrong React signature. |
 | 27 | todo | | | Draft receipt full screen width. |
 | 28 | todo | | | Wall flaw mark on the outside face. |
