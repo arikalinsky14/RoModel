@@ -8,17 +8,16 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Hud = require("../ui/Hud")
 
-export type Placement = {
+export type PlacementApi = {
 	beginMove: (id: string) -> (),
 	isActive: () -> boolean,
 }
 
 export type Context = {
 	hud: Hud.Hud,
-	camera: any,
 	remotes: Remotes.Remotes,
 	furniture: Folder,
-	placement: Placement,
+	placement: PlacementApi,
 }
 
 local BLUEPRINT = Color3.fromHex("#2F5D8C")
@@ -84,6 +83,11 @@ function SelectionController.select(id: string?)
 	c.hud:setMode("selected")
 end
 
+-- Drops the selection without touching the HUD mode (the caller is about to change it).
+function SelectionController.clear()
+	deselect(false)
+end
+
 function SelectionController.selected(): string?
 	return selectedId
 end
@@ -132,7 +136,8 @@ function SelectionController.setSnapshot(s: Types.Snapshot)
 	snapshot = s
 	local id = selectedId
 	if id and not exists(id) then
-		deselect(true)
+		local c = ctx
+		deselect(not (c and c.placement.isActive()))
 	end
 end
 
@@ -152,14 +157,37 @@ local function onRemove()
 		return
 	end
 	task.spawn(function()
-		local ok, err = pcall(function()
+		local ok, result = pcall(function(): Types.Result
 			return c.remotes.Remove:InvokeServer(id)
 		end)
-		if not ok then
-			warn("SelectionController: Remove failed: " .. tostring(err))
+		if ok and type(result) == "table" and result.ok then
+			return
+		end
+		if ctx == c and selectedId == nil and not c.placement.isActive() and exists(id) then
+			SelectionController.select(id)
 		end
 	end)
 	deselect(true)
+end
+
+local function onRotate()
+	local c, id = ctx, selectedId
+	if not (c and id) or c.placement.isActive() then
+		return
+	end
+	for _, p in snapshot.placements do
+		if p.id == id then
+			task.spawn(function()
+				local ok, err = pcall(function()
+					return c.remotes.Move:InvokeServer(id, p.cellX, p.cellZ, (p.rot + 6) % 24)
+				end)
+				if not ok then
+					warn("SelectionController: rotate failed: " .. tostring(err))
+				end
+			end)
+			return
+		end
+	end
 end
 
 function SelectionController.stop()
@@ -177,6 +205,7 @@ function SelectionController.start(context: Context)
 	ctx = context
 	table.insert(conns, context.hud.onMove.connect(onMove))
 	table.insert(conns, context.hud.onRemove.connect(onRemove))
+	table.insert(conns, context.hud.onRotate.connect(onRotate))
 end
 
 return SelectionController

@@ -688,7 +688,7 @@ local function Hud_new(): Hud
 	end
 	self.isOver = function(_: Hud, x: number, y: number): boolean
 		local pg = gui.Parent
-		if not (pg and pg:IsA("PlayerGui")) then
+		if not gui.Enabled or not (pg and pg:IsA("PlayerGui")) then
 			return false
 		end
 		for _, o in pg:GetGuiObjectsAtPosition(x, y) do

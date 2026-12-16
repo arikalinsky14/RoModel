@@ -59,7 +59,9 @@ working by touch first and by mouse and keyboard. Gate A at the end.
     `UserInputService.PreferredInput`. Moving it onto the Input Action System later only
     changes that module. Gamepad is out of scope.
 19. **Character.** On spawn the avatar is moved beside the plot and its movement controls are
-    disabled on the client, so WASD pans the camera instead of walking.
+    disabled on the client, so WASD pans the camera instead of walking. `StarterPlayer`
+    `DevComputerMovementMode` and `DevTouchMovementMode` are `Scriptable` in the Rojo project;
+    `GetControls():Disable()` stays as a backup.
 20. **Not in phase 1:** tall-furniture see-through (only walls and wall-mounted items cut),
     long-press condition info (conditions are phase 2), room chips (one room), haptics,
     multi-room zones, saving.
