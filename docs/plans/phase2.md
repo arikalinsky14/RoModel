@@ -873,6 +873,13 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `beginReplace`. A snapshot arriving during preview rebuilds the preview from the new state
   if the target still exists, otherwise ends preview and deselects. A `locked` snapshot ends
   everything (mode `locked`).
+- **Folded from the task 16 review** (extra file `src/client/ui/react/ToolBelt.luau`): wire the
+  Hud's previewing confirm, cancel and `onCompare(down)`; while previewing, the belt's Move,
+  Rotate and Remove do nothing (or end the preview first, per the mode table); wire ToolBelt's
+  `onReplace`; when a locked tap pulses `works` buttons, scroll the belt so the first one is in
+  view; show an R key cap on the belt's Rotate when PreferredInput is KeyboardAndMouse and bind R
+  to rotate the selected item; add a few px of canvas padding so pulse and shake do not clip;
+  drop the unused `name` prop.
 - **Done when:** check passes; Studio check: reface s3, refinish s5, refinish the dining floor,
   replace K_W (mold effect and spend jump), replace s2 with a shaker cabinet, undo each; spend
   in the top bar matches `Budget` after every step; time-up during a preview ends it cleanly.
