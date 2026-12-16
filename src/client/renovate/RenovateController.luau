@@ -206,6 +206,8 @@ local function unhideFlaws()
 	for part, prev in flawHidden do
 		if part.Parent then
 			part.LocalTransparencyModifier = prev
+			-- Cutaway listens for this and reapplies the wall's current alpha over `prev`
+			part:SetAttribute("PreviewHidden", nil)
 		end
 	end
 	flawHidden = {}
@@ -250,6 +252,7 @@ local function paintSurface(reno: Types.Reno?)
 		for _, child in part:GetChildren() do
 			if child:IsA("BasePart") and child.Name == "Flaw" and flawHidden[child] == nil then
 				flawHidden[child] = child.LocalTransparencyModifier
+				child:SetAttribute("PreviewHidden", true)
 				child.LocalTransparencyModifier = 1
 			end
 		end

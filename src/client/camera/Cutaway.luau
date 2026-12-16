@@ -11,6 +11,10 @@ local DollhouseCamera = require("./DollhouseCamera")
 
 local FADE_SECONDS = 0.15
 local WAIT_TIMEOUT = 10
+-- SurfacePainter's mark on a wall's Full. RenovateController sets the attribute, on this client
+-- only, while a preview hides the server's mark.
+local FLAW_NAME = "Flaw"
+local PREVIEW_HIDDEN = "PreviewHidden"
 
 type WallState = {
 	id: string,
@@ -38,7 +42,17 @@ local rescanPending = false
 local generation = 0
 local origin: CFrame = CFrame.new()
 
+-- Children ignore their parent's LocalTransparencyModifier, so each mark gets the wall's alpha.
+local function applyFlaw(w: WallState, child: Instance)
+	if child:IsA("BasePart") and child.Name == FLAW_NAME then
+		child.LocalTransparencyModifier = if child:GetAttribute(PREVIEW_HIDDEN) == true then 1 else w.alpha
+	end
+end
+
 local function apply(w: WallState)
+	for _, child in w.full:GetChildren() do
+		applyFlaw(w, child)
+	end
 	w.full.LocalTransparencyModifier = w.alpha
 	w.stub.LocalTransparencyModifier = 1 - w.alpha
 	for i = #w.mounted, 1, -1 do
@@ -178,6 +192,32 @@ local function hookFurniture(folder: Instance)
 	)
 end
 
+local function watchFlaw(w: WallState, child: Instance)
+	if not (child:IsA("BasePart") and child.Name == FLAW_NAME) then
+		return
+	end
+	table.insert(
+		connections,
+		child:GetAttributeChangedSignal(PREVIEW_HIDDEN):Connect(function()
+			applyFlaw(w, child)
+		end)
+	)
+	applyFlaw(w, child)
+end
+
+-- Covers marks already on the wall and ones a later repaint or undo adds.
+local function hookFlaws(w: WallState)
+	table.insert(
+		connections,
+		w.full.ChildAdded:Connect(function(child)
+			watchFlaw(w, child)
+		end)
+	)
+	for _, child in w.full:GetChildren() do
+		watchFlaw(w, child)
+	end
+end
+
 -- True while the wall is cut (or fading toward the stub), so its Full part must not be tapped.
 function Cutaway.isCut(wallId: string): boolean
 	for _, w in walls do
@@ -201,6 +241,9 @@ function Cutaway.stop()
 	stopFade()
 	for _, w in walls do
 		w.alpha, w.goal = 0, 0
+		for _, child in w.full:GetChildren() do
+			applyFlaw(w, child)
+		end
 		w.full.CastShadow = w.castShadow
 		w.full.LocalTransparencyModifier = 0
 		w.stub.LocalTransparencyModifier = 1
@@ -264,6 +307,7 @@ function Cutaway.start(roomModel: Model, origin_: CFrame)
 	walls = found
 	for _, w in walls do
 		w.stub.LocalTransparencyModifier = 1
+		hookFlaws(w)
 	end
 	local plotInst = plot
 	if furnitureFolder then
