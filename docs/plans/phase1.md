@@ -110,7 +110,7 @@ export type Placement = { id: string, itemId: string, swatch: number, cellX: num
 export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2 }   -- inner-face segment, outward normal
 export type RoomDef = { id: string, size: Vec2, wallHeight: number, wallThickness: number, stubHeight: number, walls: { Wall } }
 export type Reason = "ok" | "bad_args" | "unknown_item" | "out_of_bounds" | "overlap"
-	| "not_found" | "rate_limited" | "nothing_to_undo" | "nothing_to_redo"
+	| "not_found" | "rate_limited" | "nothing_to_undo" | "nothing_to_redo" | "no_plot"
 export type Result = { ok: boolean, reason: Reason, id: string? }
 export type Snapshot = { placements: { Placement }, canUndo: boolean, canRedo: boolean }
 
@@ -142,6 +142,10 @@ Instance conventions (task 6 and 7 create them, client tasks read them):
 
 Order: contracts, pure logic with tests, Roblox adapters, server, client, art, then the
 needs-ari batch. Tasks 1 to 14 need no Studio.
+
+Every pure module (Grid, Recipe, Pieces, Catalog, PlacementState, RateLimit, CameraMath,
+Gestures, CutawayMath) must never require `Remotes`, `Assembler`, `World` or anything that
+touches `game` at load, even indirectly, or its Lune tests crash.
 
 ### Task 1: Shared contracts
 - **Owner:** luau-implementer. **Review:** reviewer.
