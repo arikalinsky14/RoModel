@@ -11,8 +11,14 @@
 --   twist {degrees}                  two fingers; change in the angle of the line between them since the
 --                                    last twist event, wrapped to -180..180; positive is clockwise on screen
 --   tilt {dy}                        two fingers; midpoint vertical movement in px since the last tilt event
+--   slide {dx}                       two fingers; midpoint horizontal movement in px since the last slide event
 --   hold {x, y}                      one finger still for the hold time
--- Two-finger moves only record positions. Pinch, twist and tilt come from tick(t), at most once per
+-- Two-finger axis lock: from the moment a pair forms, |twist arc| (radians times half the finger
+-- distance, in px), |pinch distance change|, |midpoint dx| and |midpoint dy| accumulate. Nothing is
+-- emitted until their sum passes lockDistance; then the largest wins and locks until the pair
+-- breaks. A twist or pinch lock allows both twist and pinch; slide and tilt locks emit only
+-- themselves. Each event keeps its own dead zone.
+-- Two-finger moves only record positions. Pinch, twist, tilt and slide come from tick(t), at most once per
 -- tick and only if a pair finger moved since the last one, so consumers MUST call tick every
 -- frame (RenderStepped). One-finger events come from feed.
 -- When one of two fingers lifts, the survivor never taps or holds; it may start a new drag once
@@ -29,6 +35,7 @@ export type Config = {
 	pinchDeadZone: number, -- minimum |scale - 1| to emit pinch
 	orbitDeadZone: number, -- minimum midpoint vertical movement in px to emit tilt
 	twistDeadZone: number, -- minimum twist in degrees to emit twist
+	lockDistance: number, -- combined two-finger movement in px before an axis locks
 }
 
 export type Event =
@@ -39,6 +46,7 @@ export type Event =
 	| { type: "pinch", scale: number, cx: number, cy: number }
 	| { type: "twist", degrees: number }
 	| { type: "tilt", dy: number }
+	| { type: "slide", dx: number }
 	| { type: "hold", x: number, y: number }
 
 type Finger = {
@@ -65,6 +73,16 @@ export type Gestures = {
 	_lastDist: number,
 	_lastAngle: number,
 	_lastMidY: number,
+	_lastMidX: number,
+	_prevDist: number,
+	_prevAngle: number,
+	_prevMidX: number,
+	_prevMidY: number,
+	_accTwist: number,
+	_accPinch: number,
+	_accDx: number,
+	_accDy: number,
+	_lock: string?, -- "twist" | "pinch" | "tilt" | "slide" once locked
 	_pairDirty: boolean,
 }
 
@@ -79,6 +97,7 @@ Gestures.defaults = {
 	pinchDeadZone = 0.002,
 	orbitDeadZone = 0.5,
 	twistDeadZone = 0.5,
+	lockDistance = 15,
 } :: Config
 
 local function push(out: { Event }, e: Event)
@@ -105,6 +124,10 @@ function Gestures.new(config: { [string]: number }?): Gestures
 	self._lastDist = 0
 	self._lastAngle = 0
 	self._lastMidY = 0
+	self._lastMidX = 0
+	self._prevDist, self._prevAngle, self._prevMidX, self._prevMidY = 0, 0, 0, 0
+	self._accTwist, self._accPinch, self._accDx, self._accDy = 0, 0, 0, 0
+	self._lock = nil
 	self._pairDirty = false
 	return self :: Gestures
 end
@@ -179,6 +202,7 @@ local function removeFinger(
 	local pair = self._pair
 	if pair and (pair[1] == id or pair[2] == id) then
 		self._pair = nil
+		self._lock = nil
 		self._fingers[id] = nil
 		local otherId = if pair[1] == id then pair[2] else pair[1]
 		local other = self._fingers[otherId]
@@ -238,11 +262,15 @@ function Gestures.feed(self: Gestures, id: any, phase: string, x: number, y: num
 				self._pair = { firstId, id }
 			end
 			self._fingers[id] = f
-			local _, dist, _, my, angle = pairMetrics(self)
+			local _, dist, mx, my, angle = pairMetrics(self)
 			self._pairDirty = false
 			self._lastDist = dist
 			self._lastAngle = angle
 			self._lastMidY = my
+			self._lastMidX = mx
+			self._prevDist, self._prevAngle, self._prevMidX, self._prevMidY = dist, angle, mx, my
+			self._accTwist, self._accPinch, self._accDx, self._accDy = 0, 0, 0, 0
+			self._lock = nil
 		else
 			self._fingers[id] = f
 		end
@@ -307,28 +335,59 @@ function Gestures.tick(self: Gestures, t: number): { Event }
 			local cfg = self._config
 			local okPair, dist, mx, my, angle = pairMetrics(self)
 			if okPair then
-				if dist > 1e-3 then
-					if self._lastDist > 1e-3 then
-						local scale = dist / self._lastDist
-						if math.abs(scale - 1) > cfg.pinchDeadZone then
+				if self._lock == nil then
+					local turn = (angle - self._prevAngle + 180) % 360 - 180
+					self._accTwist += math.abs(math.rad(turn)) * (dist + self._prevDist) / 4
+					self._accPinch += math.abs(dist - self._prevDist)
+					self._accDx += math.abs(mx - self._prevMidX)
+					self._accDy += math.abs(my - self._prevMidY)
+					self._prevDist, self._prevAngle, self._prevMidX, self._prevMidY = dist, angle, mx, my
+					local sum = self._accTwist + self._accPinch + self._accDx + self._accDy
+					if sum <= cfg.lockDistance then
+						return out
+					end
+					local best, bestV = "twist", self._accTwist
+					if self._accPinch > bestV then
+						best, bestV = "pinch", self._accPinch
+					end
+					if self._accDy > bestV then
+						best, bestV = "tilt", self._accDy
+					end
+					if self._accDx > bestV then
+						best, bestV = "slide", self._accDx
+					end
+					self._lock = best
+				end
+				local lock = self._lock
+				if lock == "twist" or lock == "pinch" then
+					if dist > 1e-3 then
+						if self._lastDist > 1e-3 then
+							local scale = dist / self._lastDist
+							if math.abs(scale - 1) > cfg.pinchDeadZone then
+								self._lastDist = dist
+								push(out, { type = "pinch", scale = scale, cx = mx, cy = my })
+							end
+						else
 							self._lastDist = dist
-							push(out, { type = "pinch", scale = scale, cx = mx, cy = my })
 						end
-					else
-						self._lastDist = dist
+						local turn = (angle - self._lastAngle + 180) % 360 - 180
+						if math.abs(turn) > cfg.twistDeadZone then
+							self._lastAngle = angle
+							push(out, { type = "twist", degrees = turn })
+						end
 					end
-				end
-				if dist > 1e-3 then
-					local turn = (angle - self._lastAngle + 180) % 360 - 180
-					if math.abs(turn) > cfg.twistDeadZone then
-						self._lastAngle = angle
-						push(out, { type = "twist", degrees = turn })
+				elseif lock == "tilt" then
+					local dy = my - self._lastMidY
+					if math.abs(dy) > cfg.orbitDeadZone then
+						self._lastMidY = my
+						push(out, { type = "tilt", dy = dy })
 					end
-				end
-				local dy = my - self._lastMidY
-				if math.abs(dy) > cfg.orbitDeadZone then
-					self._lastMidY = my
-					push(out, { type = "tilt", dy = dy })
+				elseif lock == "slide" then
+					local dx = mx - self._lastMidX
+					if math.abs(dx) > cfg.orbitDeadZone then
+						self._lastMidX = mx
+						push(out, { type = "slide", dx = dx })
+					end
 				end
 			end
 		end
@@ -344,6 +403,7 @@ end
 function Gestures.reset(self: Gestures)
 	self._fingers = {}
 	self._pair = nil
+	self._lock = nil
 	self._pairDirty = false
 end
 

@@ -315,6 +315,13 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 			setTarget(CameraMath.orbit(t, e.degrees, 0))
 		end
 		return true
+	elseif e.type == "slide" then
+		-- fingers sliding right turn the room right, same sign as orbitPixels (dx right lowers yaw)
+		local t = target
+		if t then
+			setTarget(CameraMath.orbit(t, -e.dx * DEG_PER_PIXEL, 0))
+		end
+		return true
 	elseif e.type == "tilt" then
 		local t = target
 		if t then
