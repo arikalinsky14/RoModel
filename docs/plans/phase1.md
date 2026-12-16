@@ -67,8 +67,9 @@ working by touch first and by mouse and keyboard. Gate A at the end.
     `ModelStreamingMode = Atomic`, each player's `ReplicationFocus` is their plot, and catalog
     thumbnails are built lazily when the drawer first opens. Pieces are cloned from one shared
     asset folder so meshes load once.
-22. **Lean Blender previews.** One preview per family (not per piece), 512 px, Workbench or
-    EEVEE at low samples, Standard view transform. The 1024 px render is only for Ari's
+22. **Lean Blender previews.** One preview per family (not per piece), 512 px, Workbench
+    (material colour, studio light) or Cycles CPU at 16 samples, Standard view transform.
+    EEVEE runs on software GL in the cloud container and takes 40 s even for a cube; avoid it. The 1024 px render is only for Ari's
     review in the last art round.
 23. **Studio MCP is not connected in this cloud session**, so every Studio and device step is
     batched into tasks 15 and 16 as `needs-ari`.
