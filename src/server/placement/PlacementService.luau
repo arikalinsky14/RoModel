@@ -100,6 +100,7 @@ local function sync(player: Player, session: Session, snapshot: Types.Snapshot)
 			current.placement.cellX ~= p.cellX
 			or current.placement.cellZ ~= p.cellZ
 			or current.placement.rot ~= p.rot
+			or current.placement.wall ~= p.wall
 		then
 			current.model:PivotTo(poseOf(session, p))
 			current.placement = p
