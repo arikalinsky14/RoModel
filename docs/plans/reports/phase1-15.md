@@ -1,0 +1,54 @@
+# Phase 1, tasks 15 and 16: steps for Ari
+
+Nothing below could be checked in the cloud session (no Studio, no device).
+Work top to bottom; note anything that fails next to its number.
+
+## Setup (once)
+
+1. `git fetch origin && git checkout phase/phase1`, then `rokit install`.
+2. `rojo serve`, open a new Baseplate in Studio, connect the Rojo plugin.
+3. Game Settings > Security: leave defaults. Players > MaxPlayers: set to 8 (Rojo cannot set it).
+4. Confirm require-by-string works: Play, and the Output shows no "require" errors from
+   ReplicatedStorage.Shared. If it does, report the exact line.
+
+## Import the cabinet meshes
+
+5. Create `ReplicatedStorage.Assets.Pieces` (a Folder inside a Folder) if it is missing.
+6. 3D Importer: import each of the 12 files in `art/out/cabinet/*.fbx` with default settings
+   (file units are studs, Y up). Each import gives a Model with one MeshPart.
+7. Move every MeshPart into `Assets.Pieces` and rename it to its file name without `.fbx`
+   (for example `cab_door90_oak`). Delete the empty import Models.
+8. Check one door: its front faces -Z, its bottom is at y 0 of its bounds. If the front faces
+   +Z, the FBX axis setting is wrong: report it, do not rotate by hand.
+
+## PC playtest (task 15)
+
+9. Play. You spawn at your plot; the camera is a dollhouse view of the test room.
+10. Walls nearest the camera fade out as you orbit; the far walls stay. Faded walls cast
+    no shadow on the floor.
+11. Camera: right-drag orbits (drag right turns the view right), middle-drag or WASD pans,
+    wheel zooms. Clicking a chat box and pressing W does not pan.
+12. HUD layout: check in the Device emulator at 667x375 (phone) and at 1920x1080.
+    Nothing overlaps or is cut off; buttons stay a thumb size on the phone.
+13. Pick a cabinet from the catalog. A ghost follows the cursor over the floor, but freezes
+    when the cursor moves over a HUD button (it must not jump under the button).
+14. Rotate (Q and E in 15 degree steps, R or the rotate button for 90), nudge (arrow keys,
+    they follow the camera's facing), place by clicking the ghost or pressing Enter. The
+    quarter-turn buttons turn the camera 90 degrees. Try overlapping another cabinet or
+    going outside the room: it turns red and will not place.
+15. Undo and redo (Ctrl+Z, Ctrl+Y and the buttons), including undo of a delete.
+16. Tap or click a placed cabinet to select it; move, rotate and delete it. Click empty floor
+    to deselect. Escape cancels placement and still opens the Roblox menu when idle.
+17. The placed cabinet shows real meshes (from step 7), not grey boxes, with no gap at the
+    floor. Handles sit on the doors, not above them.
+18. Leave and rejoin: you get a plot again with no errors in Output.
+
+## Phone test and Gate A (task 16)
+
+19. Publish to a private place (or use Team Test with a phone signed in), set it to
+    landscape, and play on a real phone.
+20. One-finger drag pans, two-finger twist orbits, pinch zooms. Resting a second finger by
+    accident does not jump the camera.
+21. Place, rotate, nudge, undo, select and delete three cabinets using touch only.
+22. Gate A: does placing furniture feel good on a phone? Answer yes, or list what feels
+    wrong. Those items become the first work of phase 2.
