@@ -10,3 +10,4 @@ sourcemap.json
 # Check caches
 /.cache/
 /roblox.yml
+__pycache__/
