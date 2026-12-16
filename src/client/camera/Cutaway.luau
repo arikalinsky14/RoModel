@@ -29,6 +29,7 @@ type WallState = {
 	alpha: number, -- 0 = full wall shown, 1 = cut down to the stub
 	goal: number,
 	mounted: { BasePart },
+	marks: { [Instance]: RBXScriptConnection }, -- one per Flaw child of full
 }
 
 local Cutaway = {}
@@ -196,13 +197,20 @@ local function watchFlaw(w: WallState, child: Instance)
 	if not (child:IsA("BasePart") and child.Name == FLAW_NAME) then
 		return
 	end
-	table.insert(
-		connections,
-		child:GetAttributeChangedSignal(PREVIEW_HIDDEN):Connect(function()
+	if w.marks[child] == nil then
+		w.marks[child] = child:GetAttributeChangedSignal(PREVIEW_HIDDEN):Connect(function()
 			applyFlaw(w, child)
 		end)
-	)
+	end
 	applyFlaw(w, child)
+end
+
+local function unwatchFlaw(w: WallState, child: Instance)
+	local conn = w.marks[child]
+	if conn then
+		conn:Disconnect()
+		w.marks[child] = nil
+	end
 end
 
 -- Covers marks already on the wall and ones a later repaint or undo adds.
@@ -211,6 +219,12 @@ local function hookFlaws(w: WallState)
 		connections,
 		w.full.ChildAdded:Connect(function(child)
 			watchFlaw(w, child)
+		end)
+	)
+	table.insert(
+		connections,
+		w.full.ChildRemoved:Connect(function(child)
+			unwatchFlaw(w, child)
 		end)
 	)
 	for _, child in w.full:GetChildren() do
@@ -241,6 +255,10 @@ function Cutaway.stop()
 	stopFade()
 	for _, w in walls do
 		w.alpha, w.goal = 0, 0
+		for _, conn in w.marks do
+			conn:Disconnect()
+		end
+		table.clear(w.marks)
 		for _, child in w.full:GetChildren() do
 			applyFlaw(w, child)
 		end
@@ -295,6 +313,7 @@ function Cutaway.start(roomModel: Model, origin_: CFrame)
 						alpha = 0,
 						goal = 0,
 						mounted = {} :: { BasePart },
+						marks = {} :: { [Instance]: RBXScriptConnection },
 					})
 				else
 					warn("Cutaway: " .. child.Name .. " has no NormalX or NormalZ")

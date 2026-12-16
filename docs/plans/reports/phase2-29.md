@@ -24,3 +24,13 @@ the brief lists no testable pure behavior.
   `Full` and do not follow the cutaway. Previewing a paint change on a cut wall should therefore
   still show a floating mark until cancel or confirm. This is from reading the code and is
   outside this task's change.
+
+## Round 2
+
+- `Cutaway.luau`: each mark's attribute connection is now kept per wall and disconnected when the
+  mark leaves its `Full` (`ChildRemoved`), as well as on `stop`.
+- `RenovateController.luau`: the preview marks under the camera now copy their wall's `Full`
+  cutaway alpha every frame, from creation until the marks are cleared. This closes the preview
+  gap listed under "Not verified" above.
+- `bash scripts/check.sh --fix`: all checks passed.
+- The Studio recheck is still not run, including a paint preview on a cut wall.

@@ -6,6 +6,7 @@
 -- repainted by SurfacePainter on the client and put back by painting the snapshot's own look,
 -- which is exactly what the server applied. Main owns the HUD mode (mode table in the plan).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
@@ -63,6 +64,7 @@ local hidden: { [BasePart]: number } = {}
 -- surfaces: server Flaw parts hidden locally, and the client-owned holder of preview marks
 local flawHidden: { [BasePart]: number } = {}
 local markHolder: Folder? = nil
+local markFollow: RBXScriptConnection? = nil
 local builtKey = ""
 
 local function findPlacement(id: string): Types.Placement?
@@ -214,6 +216,10 @@ local function unhideFlaws()
 end
 
 local function clearMarks()
+	if markFollow then
+		markFollow:Disconnect()
+		markFollow = nil
+	end
 	if markHolder then
 		markHolder:Destroy()
 		markHolder = nil
@@ -271,6 +277,17 @@ local function paintSurface(reno: Types.Reno?)
 		scratch:Destroy()
 		holder.Parent = cam
 		markHolder = holder
+		-- the marks are not children of the wall's Full, so copy its cutaway alpha each frame
+		local full = parts[1]
+		local function follow()
+			for _, mark in holder:GetChildren() do
+				if mark:IsA("BasePart") then
+					mark.LocalTransparencyModifier = full.LocalTransparencyModifier
+				end
+			end
+		end
+		follow()
+		markFollow = RunService.RenderStepped:Connect(follow)
 	end
 end
 
