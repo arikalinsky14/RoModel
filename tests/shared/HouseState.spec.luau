@@ -683,15 +683,26 @@ return function(t: T.Api)
 			return out
 		end
 		local startPlacements = #s:snapshot().placements
-		-- 120 entries of mixed kinds: surface repaint and keep, item clean, move, place, replace
+		-- mixed entries: place, item clean and reface, item replace, move, surface repaint,
+		-- surface keep and surface replace
 		local made = 0
 		local function count(r: Types.Result)
 			if r.ok then
 				made += 1
 			end
 		end
-		count(s:place(ITEM, 1, 40, 5, 0, nil))
+		local placed = s:place(ITEM, 1, 40, 5, 0, nil)
+		count(placed)
+		local lastId = placed.id :: string
+		local replaces = 0
 		for i = 1, 20 do
+			local rep = s:replace(lastId, ITEM, 1 + (i % 2), 40, 5, 0, nil)
+			if rep.ok then
+				replaces += 1
+				lastId = rep.id :: string
+			end
+			count(rep)
+			count(s:renovate("s1", "clean", nil))
 			count(s:renovate("wall_K_N", "repaint", if i % 2 == 0 then "sage" else "clay"))
 			count(s:renovate("wall_K_N", "keep", nil))
 			count(s:renovate("s3", "reface", "shaker_bar"))
@@ -701,6 +712,7 @@ return function(t: T.Api)
 		end
 		local snapBefore = s:snapshot()
 		t.ok(made >= 100, "made " .. made)
+		t.ok(replaces >= 1, "replaces " .. replaces)
 		local n = 0
 		while s:undo().ok do
 			n += 1

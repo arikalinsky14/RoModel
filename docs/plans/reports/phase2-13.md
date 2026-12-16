@@ -15,3 +15,7 @@ New: `tests/shared/ArgCheck.spec.luau`, `tests/shared/RenovateTimer.spec.luau`; 
 ## Notes
 - Brief listed `RenovateTimer` under `src/shared/house/`; kept there. Extra files touched beyond the brief list: HouseState.luau and its spec (folded items, as the brief says).
 - Studio check for task 22: set `RenovateSeconds = 30` on Workspace, renovate, replace and undo from a test client, after 30 s every remote returns `time_up`, Output clean. Also eyeball that starting surfaces show the TestZone colours and that a surface repaint appears.
+
+## Round 1
+- History-cap test now calls item replace (tracking the new id) and item clean on s1 inside the loop, comment lists only called operations, asserts at least one replace succeeded.
+- `renoEqual` commented as covering every `Types.Reno` field; one warn per surface with no start entry; lazy expiry check wrapped in pcall.

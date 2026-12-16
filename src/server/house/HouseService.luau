@@ -38,6 +38,7 @@ type Session = {
 	furniture: Instance,
 	shown: { [string]: Shown },
 	surfaces: { [string]: SurfaceShown },
+	warnedSurfaces: { [string]: boolean },
 }
 
 local HouseService = {}
@@ -64,6 +65,7 @@ local function poseOf(session: Session, p: Placement): CFrame
 	return World.placementCFrame(session.origin, p, fp, TestZone)
 end
 
+-- Compares every field of Types.Reno; add a line here when Reno gains a field.
 local function renoEqual(a: Reno?, b: Reno?): boolean
 	local x: Reno = a or {}
 	local y: Reno = b or {}
@@ -145,6 +147,10 @@ local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 	for _, sf in snapshot.surfaces do
 		local shown = session.surfaces[sf.id]
 		local start = startSurfaceById[sf.id]
+		if shown ~= nil and start == nil and not session.warnedSurfaces[sf.id] then
+			session.warnedSurfaces[sf.id] = true
+			warn("HouseService: surface " .. sf.id .. " has no start entry, not painted")
+		end
 		if shown ~= nil and start ~= nil and (shown.reno == nil or not renoEqual(shown.reno, sf.reno)) then
 			local look = Look.surface({
 				kind = sf.kind,
@@ -255,7 +261,11 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 		return found :: Result
 	end
 	local session = found :: Session
-	lockIfExpired(player, session) -- the once-a-second check can lag by up to a second
+	-- the once-a-second check can lag by up to a second
+	local lockOk, lockErr = pcall(lockIfExpired, player, session)
+	if not lockOk then
+		warn("HouseService: expiry check error: " .. tostring(lockErr))
+	end
 
 	local stateOk, result = pcall(run, session.state)
 	if not stateOk then
@@ -298,6 +308,7 @@ function HouseService.onAssigned(player: Player, plot: Model, origin: CFrame)
 		furniture = furniture,
 		shown = {},
 		surfaces = collectSurfaces(plot),
+		warnedSurfaces = {},
 	}
 	sessions[player] = session
 	player:SetAttribute("RenovateEndsAt", timer:endsAt())
