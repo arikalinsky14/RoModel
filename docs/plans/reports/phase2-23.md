@@ -42,3 +42,6 @@ wrong. Those items become the first tasks of phase 3.
 ## Taste question (no gate)
 
 Does fixing versus replacing feel like a real choice?
+
+## Phone notes so far
+- `phase2-23/phone-idle.png` (idle HUD on the phone): avatar stands outside the house, blue patches on the floor, points card shows -249 at $0 spent, wall stain is a barely visible sliver. Ari's comments to follow.
