@@ -92,8 +92,10 @@ GUI changes wait on the branding and palette choice (drafted in a separate threa
    `phone-ghost-no-snap.png`. The task 22 pass only moved a piece along the west wall with the arrow
    keys, so touch drag snapping was never checked there.
 2. Dragging does not auto-rotate the cabinet to face out from the wall.
-3. The wall between the kitchen and the dining room is "no clip". Read as: placement does not
-   collide with it. Confirm the meaning when reproducing.
+3. Furniture can partly overlap walls when placed, on all walls (confirmed by Ari). Ari's words:
+   "true for all walls actually, they there seemed to be a small htibox inside the furntiture, but
+   snap didnt work and partial overlap with the wall". So the collision box looks smaller than the
+   model.
 4. The timer counting down makes the displays beside it (star card, checklist) jitter.
 
 ### Design changes, later
