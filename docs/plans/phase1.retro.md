@@ -9,3 +9,4 @@ One line per problem a skill, agent or brief caused. "Fixed" lines name the kit 
 - Task 0, Studio MCP: not connected in cloud sessions, so every Studio check becomes needs-ari here.
 - Task 1, checker agent: it still ran the old per-tool list after 9111c45. Agent definitions load at session start, so kit edits to `.claude/agents/` take effect next session. For this session the dispatch prompt names `scripts/check.sh` explicitly.
 - Task 1, check script: `luau-lsp analyze` covers `src` only; specs under `tests/` are not type-checked because they require `@lune/*`. Small and clear but needs Lune type definitions (`lune setup`), so listed for Ari rather than fixed.
+- Task 2, brief: did not say validators must fail closed on NaN and inf, so `Grid.check` returned ok for NaN. Reviewer caught it. For future plans: every validation brief states "reject NaN, inf and wrong types, test it".
