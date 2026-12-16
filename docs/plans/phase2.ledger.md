@@ -32,5 +32,5 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 | 24 | done | 68d1fea | 64cc061 | React HUD does not mount (found by task 22). |
 | 25 | done | 02d97fd | bedb268 | Belt covers undo, redo and commit controls on phone. |
 | 26 | done | 51fdd4c | ccbedc7 | Belt press handlers, wrong React signature. |
-| 27 | todo | | | Draft receipt full screen width. |
+| 27 | done | eeee87d | e0863de | Draft receipt full screen width. |
 | 28 | todo | | | Wall flaw mark on the outside face. |
