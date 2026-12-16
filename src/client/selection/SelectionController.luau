@@ -26,6 +26,8 @@ export type Context = {
 	cutaway: { isCut: (wallId: string) -> boolean },
 	-- true while a renovation preview is up; Move, Rotate and Remove do nothing then
 	isPreviewing: () -> boolean,
+	-- a hold landed on this target (the card shows it; Main hides it on finger up)
+	onHold: ((id: string) -> ())?,
 }
 
 local BLUEPRINT = Color3.fromHex("#2F5D8C")
@@ -180,9 +182,42 @@ local function pick(x: number, y: number): Pick?
 	return nil
 end
 
+-- The target id under a screen point (inset-free, as InputObject.Position), or nil. Used by the
+-- hover poll; it never changes the selection.
+function SelectionController.idAt(x: number, y: number): string?
+	local c = ctx
+	if not c or c.placement.isActive() then
+		return nil
+	end
+	local hit = pick(x, y)
+	return if hit then hit.id else nil
+end
+
+-- A hold selects the target (so the same info is reachable by tapping) and reports it to the
+-- card. A locked house keeps the card but not the selection.
+local function handleHold(c: Context, x: number, y: number): boolean
+	local hit = pick(x, y)
+	if not hit then
+		return false
+	end
+	if not snapshot.locked then
+		SelectionController.select(hit.id)
+	end
+	if c.onHold then
+		c.onHold(hit.id)
+	end
+	return true
+end
+
 function SelectionController.handleGesture(e: Gestures.Event): boolean
 	local c = ctx
-	if not c or e.type ~= "tap" or c.placement.isActive() then
+	if not c or c.placement.isActive() then
+		return false
+	end
+	if e.type == "hold" then
+		return handleHold(c, e.x, e.y)
+	end
+	if e.type ~= "tap" then
 		return false
 	end
 	local hit = pick(e.x, e.y)

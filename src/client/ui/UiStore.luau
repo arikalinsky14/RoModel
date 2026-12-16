@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Store = require(ReplicatedStorage.Shared.ui.Store)
+local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Mode = "idle" | "placing" | "selected" | "previewing" | "locked"
@@ -16,7 +17,7 @@ export type UiState = {
 	endsAt: number?,
 	reportOpen: boolean,
 	reportSeen: boolean,
-	info: string?,
+	info: InfoRows.Info?,
 }
 
 local initial: UiState = {

@@ -375,6 +375,34 @@ function Icons.floor(color: Color3?): Frame
 	return f
 end
 
+-- Piece glyphs for the info card. Frame: a cabinet box. Handle: a knob on a short stem.
+function Icons.frame(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.2, 0.18, 0.6, 0.64, c)
+	line(f, 0.2, 0.34, 0.8, 0.34, c)
+	return f
+end
+
+function Icons.handle(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	ring(f, 0.5, 0.4, 0.16, c)
+	line(f, 0.5, 0.56, 0.5, 0.84, c)
+	return f
+end
+
+-- Wall: a brick pattern.
+function Icons.wall(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.14, 0.2, 0.72, 0.6, c)
+	line(f, 0.14, 0.5, 0.86, 0.5, c)
+	line(f, 0.4, 0.2, 0.4, 0.5, c)
+	line(f, 0.64, 0.5, 0.64, 0.8, c)
+	return f
+end
+
 -- Star outline (five points), drawn with the shared stroke.
 function Icons.star(color: Color3?): Frame
 	local c = color or Theme.charcoal
@@ -445,6 +473,9 @@ local STORY_NAMES = {
 	"room",
 	"star",
 	"stain",
+	"frame",
+	"handle",
+	"wall",
 }
 
 function Icons.story(parent: Instance): ScreenGui?

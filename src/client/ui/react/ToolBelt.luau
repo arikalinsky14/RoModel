@@ -10,6 +10,7 @@ local React = require(ReplicatedStorage.Packages.React)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
+local Store = require(ReplicatedStorage.Shared.ui.Store)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
@@ -28,6 +29,7 @@ local useMemo: any = React.useMemo
 
 local HOLD_DELAY = 0.4
 local HOLD_REPEAT = 0.2
+local LOCK_HIDE = 0.3
 local PULSE_SECONDS = 1
 local GAP = 6
 local LABEL_H = 28
@@ -129,6 +131,8 @@ type ToolButtonProps = {
 	onActivated: (button: GuiObject) -> (),
 	onInputBegan: ((input: InputObject) -> ())?,
 	onInputEnded: ((input: InputObject) -> ())?,
+	onMouseEnter: (() -> ())?,
+	onMouseLeave: (() -> ())?,
 }
 
 local function ToolButton(props: ToolButtonProps)
@@ -242,6 +246,8 @@ local function ToolButton(props: ToolButtonProps)
 		end,
 		[React.Event.InputBegan] = props.onInputBegan,
 		[React.Event.InputEnded] = props.onInputEnded,
+		[React.Event.MouseEnter] = props.onMouseEnter,
+		[React.Event.MouseLeave] = props.onMouseLeave,
 	}, children)
 end
 
@@ -269,6 +275,11 @@ local function ToolBelt(props: Props)
 	local held = useRef(false)
 	local scrollRef = useRef(nil :: ScrollingFrame?)
 	local preferred = usePreferred()
+	-- info card for a locked button: touch hold shows it until finger up, mouse hover until 0.3 s
+	-- after the cursor leaves. lockToken invalidates pending timers; lockHeld swallows the tap
+	-- that follows a hold.
+	local lockToken = useRef(0)
+	local lockHeld = useRef(false)
 
 	local active = (ui.mode == "selected" or ui.mode == "previewing") and ui.target ~= nil
 	local model: LadderModel.Model? = useMemo(function(): LadderModel.Model?
@@ -294,12 +305,24 @@ local function ToolBelt(props: Props)
 			end
 		end)
 	end
+	local function hideLockInfo()
+		lockToken.current += 1
+		local info = UiStore.get().info
+		if info ~= nil and info.kind == "lock" then
+			UiStore.set({ info = Store.CLEAR })
+		end
+	end
 	useEffect(function()
 		return function()
 			pulseToken.current += 1
 			holdToken.current += 1
+			hideLockInfo()
 		end
 	end, {})
+	-- a new target or a closed belt drops a lock card that was left up
+	useEffect(function()
+		hideLockInfo()
+	end, { ui.target } :: { any })
 
 	if not active or model == nil or #model.buttons == 0 then
 		return nil
@@ -356,7 +379,18 @@ local function ToolBelt(props: Props)
 		})
 	end
 
+	local function showLockInfo(b: LadderModel.Button)
+		if b.locked and b.lockIcon ~= nil then
+			UiStore.set({ info = { kind = "lock", tier = b.tier, cond = b.lockIcon } })
+		end
+	end
+
 	local function onTier(b: LadderModel.Button, button: GuiObject)
+		if lockHeld.current then
+			-- the release after a long press already showed the card; no shake
+			lockHeld.current = false
+			return
+		end
 		if b.locked then
 			Shake.play(button)
 			pulseWorking()
@@ -381,6 +415,44 @@ local function ToolBelt(props: Props)
 		else
 			startPreview(b.tier, nil, b.cost)
 		end
+	end
+
+	local function onLockPress(b: LadderModel.Button, input: InputObject)
+		if not b.locked or input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		lockToken.current += 1
+		local mine = lockToken.current
+		lockHeld.current = false
+		task.delay(HOLD_DELAY, function()
+			if lockToken.current == mine then
+				lockHeld.current = true
+				showLockInfo(b)
+			end
+		end)
+	end
+	local function onLockRelease(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			hideLockInfo()
+		end
+	end
+	local function onLockEnter(b: LadderModel.Button)
+		if b.locked and preferred == "KeyboardAndMouse" then
+			lockToken.current += 1
+			showLockInfo(b)
+		end
+	end
+	local function onLockLeave()
+		if preferred ~= "KeyboardAndMouse" then
+			return
+		end
+		lockToken.current += 1
+		local mine = lockToken.current
+		task.delay(LOCK_HIDE, function()
+			if lockToken.current == mine then
+				hideLockInfo()
+			end
+		end)
 	end
 
 	local children: { [string]: any } = {
@@ -482,6 +554,16 @@ local function ToolBelt(props: Props)
 			onActivated = function(button: GuiObject)
 				onTier(b, button)
 			end,
+			onInputBegan = function(input: InputObject)
+				onLockPress(b, input)
+			end,
+			onInputEnded = function(input: InputObject)
+				onLockRelease(input)
+			end,
+			onMouseEnter = function()
+				onLockEnter(b)
+			end,
+			onMouseLeave = onLockLeave,
 		})
 		contentW += width + GAP
 	end
@@ -507,6 +589,16 @@ local function ToolBelt(props: Props)
 			onActivated = function(button: GuiObject)
 				onTier(rb, button)
 			end,
+			onInputBegan = function(input: InputObject)
+				onLockPress(rb, input)
+			end,
+			onInputEnded = function(input: InputObject)
+				onLockRelease(input)
+			end,
+			onMouseEnter = function()
+				onLockEnter(rb)
+			end,
+			onMouseLeave = onLockLeave,
 		})
 		contentW += width + GAP
 	end

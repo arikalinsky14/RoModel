@@ -2,6 +2,7 @@
 -- Client entry. Disables character controls, waits for the plot, starts every client module and
 -- runs the one input router (decision 26): touch and mouse button 1 go through one Gestures
 -- instance, and each gesture is offered to placement, then selection, then the camera.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,6 +24,7 @@ local SelectionController = require("./selection/SelectionController")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
 local Report = require(ReplicatedStorage.Shared.ui.Report)
+local InfoCard = require("./ui/react/InfoCard")
 local Mount = require("./ui/react/Mount")
 local ToolBelt = require("./ui/react/ToolBelt")
 local TopBar = require("./ui/react/TopBar")
@@ -84,6 +86,31 @@ local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(sl
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 
+-- Info card source: "hold" (touch, hides on finger up) or "hover" (mouse, hides 0.3 s after the
+-- cursor leaves). The belt shows its own lock info and is not tracked here.
+local HOVER_INTERVAL = 0.1
+local HOVER_HIDE = 0.3
+local tracked: { [any]: Vector2 } = {}
+local infoSource: string? = nil
+local hoverLastSeen = 0
+local function clearInfo()
+	infoSource = nil
+	UiStore.set({ info = Store.CLEAR })
+end
+local function showHoverInfo(id: string)
+	hoverLastSeen = os.clock()
+	local current = UiStore.get().info
+	if current ~= nil and current.kind == "lock" then
+		return
+	end
+	if current ~= nil and current.kind == "target" and current.id == id then
+		infoSource = "hover"
+		return
+	end
+	infoSource = "hover"
+	UiStore.set({ info = { kind = "target", id = id } })
+end
+
 -- 4. Start the modules.
 DollhouseCamera.start(TestZone, origin)
 -- arrow panning and Q/E turning yield to placement, which uses those keys
@@ -97,6 +124,7 @@ local hud = Hud.new()
 local pendingReplace: string? = nil
 local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
 	TopBar = React.createElement(TopBar),
+	InfoCard = React.createElement(InfoCard.Card),
 	ToolBelt = React.createElement(ToolBelt, {
 		onMove = function()
 			hud.onMove.fire()
@@ -167,6 +195,15 @@ SelectionController.start({
 	roomModel = roomModel,
 	cutaway = Cutaway,
 	isPreviewing = RenovateController.isPreviewing,
+	onHold = function(id: string)
+		-- a mouse hold is already covered by hover; a touch hold shows the card until finger up
+		if tracked[MOUSE_ID] ~= nil then
+			showHoverInfo(id)
+		else
+			infoSource = "hold"
+			UiStore.set({ info = { kind = "target", id = id } })
+		end
+	end,
 })
 RenovateController.start({
 	hud = hud,
@@ -325,13 +362,12 @@ InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 
 -- 7. Input router.
 local gestures = Gestures.new()
-local tracked: { [any]: Vector2 } = {}
 local mouseDown = false
 
 local function dispatch(events: { Gestures.Event })
 	for _, e in events do
 		-- any tap while previewing restores the preview first, then acts as in selected mode
-		if e.type == "tap" then
+		if e.type == "tap" or e.type == "hold" then
 			RenovateController.forceRestore()
 		end
 		if PlacementController.handleGesture(e) then
@@ -356,6 +392,10 @@ end
 local function feed(id: any, phase: string, input: InputObject)
 	if phase == "end" or phase == "cancel" then
 		tracked[id] = nil
+		-- a touch hold's card hides on finger up
+		if id ~= MOUSE_ID and infoSource == "hold" then
+			clearInfo()
+		end
 	else
 		tracked[id] = Vector2.new(input.Position.X, input.Position.Y)
 	end
@@ -410,10 +450,42 @@ RunService.RenderStepped:Connect(function()
 end)
 
 UserInputService.WindowFocusReleased:Connect(function()
+	if infoSource ~= nil then
+		clearInfo()
+	end
 	local pending: { [any]: Vector2 } = table.clone(tracked)
 	tracked = {}
 	mouseDown = false
 	for id, pos in pending do
 		dispatch(gestures:feed(id, "cancel", pos.X, pos.Y, os.clock()))
+	end
+end)
+
+-- Hover info, mouse only: polls at most 10 rays per second while the preferred input is keyboard
+-- and mouse. The card hides 0.3 s after the cursor leaves the target. No information is
+-- hover-only: a touch hold or a tap reaches the same card.
+local hoverClock = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	if InputActions.preferred() ~= "KeyboardAndMouse" then
+		if infoSource == "hover" then
+			clearInfo()
+		end
+		return
+	end
+	hoverClock += dt
+	local now = os.clock()
+	if hoverClock >= HOVER_INTERVAL then
+		hoverClock = 0
+		local loc = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
+		local id: string? = nil
+		if not hud:isOver(loc.X, loc.Y) then
+			id = SelectionController.idAt(loc.X, loc.Y)
+		end
+		if id ~= nil then
+			showHoverInfo(id)
+		end
+	end
+	if infoSource == "hover" and now - hoverLastSeen >= HOVER_HIDE then
+		clearInfo()
 	end
 end)
