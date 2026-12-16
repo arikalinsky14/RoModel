@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Cutaway = require("./camera/Cutaway")
 local DollhouseCamera = require("./camera/DollhouseCamera")
@@ -17,7 +18,9 @@ local InputActions = require("./input/InputActions")
 local PlacementController = require("./placement/PlacementController")
 local SelectionController = require("./selection/SelectionController")
 local Hud = require("./ui/Hud")
+local Icons = require("./ui/Icons")
 local Mount = require("./ui/react/Mount")
+local UiStore = require("./ui/UiStore")
 
 local MOUSE_ID = "mouse"
 
@@ -81,7 +84,19 @@ DollhouseCamera.setKeysEnabled(function()
 end)
 Cutaway.start(roomModel, origin)
 local hud = Hud.new()
-Mount.mount()
+-- keep the handle so later tasks can render into it and unmount it
+local _reactHandle = Mount.mount()
+Icons.story(player:WaitForChild("PlayerGui"))
+-- Mirror every HUD mode change into the store. A locked snapshot overrides the mode.
+local baseSetMode = hud.setMode
+hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
+	baseSetMode(self, mode)
+	if UiStore.get().snapshot.locked then
+		UiStore.set({ mode = "locked" })
+	elseif mode ~= UiStore.get().mode then
+		UiStore.set({ mode = mode })
+	end
+end
 PlacementController.start({
 	hud = hud,
 	camera = DollhouseCamera,
@@ -103,8 +118,27 @@ applySnapshot = function(s: Types.Snapshot)
 	SelectionController.setSnapshot(s)
 	hud:setCanUndo(s.canUndo)
 	hud:setCanRedo(s.canRedo)
+	if s.locked then
+		UiStore.set({
+			snapshot = s,
+			mode = "locked",
+			target = Store.CLEAR,
+			preview = Store.CLEAR,
+			ghostCost = Store.CLEAR,
+		})
+	else
+		UiStore.set({ snapshot = s, mode = if UiStore.get().mode == "locked" then "idle" else UiStore.get().mode })
+	end
 end
 applySnapshot(snapshot)
+
+-- RenovateEndsAt is a server time (workspace:GetServerTimeNow base), set once the round starts.
+local function readEndsAt()
+	local v = player:GetAttribute("RenovateEndsAt")
+	UiStore.set({ endsAt = if type(v) == "number" then v else Store.CLEAR })
+end
+readEndsAt()
+player:GetAttributeChangedSignal("RenovateEndsAt"):Connect(readEndsAt)
 
 -- 5. HUD wiring.
 local function invoke(remote: RemoteFunction)

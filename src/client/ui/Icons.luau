@@ -179,4 +179,282 @@ function Icons.catalog(color: Color3?): Frame
 	return f
 end
 
+-- Outlined circle at (cx, cy) with radius r (fraction of the icon square).
+local function ring(parent: Instance, cx: number, cy: number, r: number, color: Color3)
+	local f = Instance.new("Frame")
+	f.Name = "Ring"
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(cx, cy)
+	f.Size = UDim2.fromScale(r * 2, r * 2)
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = W
+	stroke.Color = color
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = f
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = f
+	f.Parent = parent
+end
+
+-- Sponge: rounded block with pores.
+function Icons.sponge(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.14, 0.32, 0.72, 0.38, c)
+	ring(f, 0.34, 0.46, 0.05, c)
+	ring(f, 0.58, 0.58, 0.05, c)
+	ring(f, 0.7, 0.42, 0.04, c)
+	return f
+end
+
+-- Paint roller: wide drum, arm and handle.
+function Icons.roller(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.14, 0.16, 0.66, 0.24, c)
+	line(f, 0.8, 0.28, 0.88, 0.28, c)
+	line(f, 0.88, 0.28, 0.88, 0.5, c)
+	line(f, 0.88, 0.5, 0.5, 0.5, c)
+	line(f, 0.5, 0.5, 0.5, 0.64, c)
+	box(f, 0.44, 0.64, 0.12, 0.22, c)
+	return f
+end
+
+-- Sander: flat block with a handle knob on top and grit marks underneath.
+function Icons.sander(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.16, 0.5, 0.68, 0.18, c)
+	line(f, 0.32, 0.5, 0.4, 0.3, c)
+	line(f, 0.68, 0.5, 0.6, 0.3, c)
+	line(f, 0.38, 0.3, 0.62, 0.3, c)
+	line(f, 0.22, 0.8, 0.3, 0.8, c)
+	line(f, 0.46, 0.8, 0.54, 0.8, c)
+	line(f, 0.7, 0.8, 0.78, 0.8, c)
+	return f
+end
+
+-- Cabinet door: panel with an inset and a pull.
+function Icons.cabinetDoor(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.22, 0.14, 0.56, 0.72, c)
+	box(f, 0.32, 0.24, 0.36, 0.52, c)
+	line(f, 0.64, 0.46, 0.64, 0.58, c)
+	return f
+end
+
+-- Crate: box with a lid line and a cross brace.
+function Icons.crate(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.16, 0.22, 0.68, 0.58, c)
+	line(f, 0.16, 0.38, 0.84, 0.38, c)
+	line(f, 0.26, 0.48, 0.74, 0.72, c)
+	return f
+end
+
+-- Sledgehammer: long handle with a heavy head, tilted.
+function Icons.sledgehammer(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	line(f, 0.22, 0.84, 0.62, 0.36, c)
+	line(f, 0.44, 0.2, 0.84, 0.5, c)
+	line(f, 0.44, 0.2, 0.36, 0.34, c)
+	line(f, 0.84, 0.5, 0.76, 0.62, c)
+	line(f, 0.36, 0.34, 0.76, 0.62, c)
+	return f
+end
+
+-- Revert arrow: short hook turning back to the left.
+function Icons.revert(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	line(f, 0.3, 0.36, 0.64, 0.36, c)
+	line(f, 0.64, 0.36, 0.78, 0.5, c)
+	line(f, 0.78, 0.5, 0.64, 0.7, c)
+	line(f, 0.64, 0.7, 0.3, 0.7, c)
+	head(f, 0.2, 0.36, -1, 0, 0.2, c)
+	return f
+end
+
+-- Clipboard: board, clip and text lines.
+function Icons.clipboard(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.22, 0.16, 0.56, 0.7, c)
+	box(f, 0.38, 0.1, 0.24, 0.12, c)
+	line(f, 0.34, 0.44, 0.66, 0.44, c)
+	line(f, 0.34, 0.58, 0.66, 0.58, c)
+	line(f, 0.34, 0.72, 0.54, 0.72, c)
+	return f
+end
+
+function Icons.clock(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	ring(f, 0.5, 0.5, 0.34, c)
+	line(f, 0.5, 0.5, 0.5, 0.28, c)
+	line(f, 0.5, 0.5, 0.66, 0.58, c)
+	return f
+end
+
+-- Condition glyphs. Good is the check mark.
+function Icons.good(color: Color3?): Frame
+	return Icons.check(color)
+end
+
+-- Worn: a scuffed plank with short wear marks.
+function Icons.worn(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.14, 0.3, 0.72, 0.4, c)
+	line(f, 0.28, 0.42, 0.44, 0.42, c)
+	line(f, 0.5, 0.56, 0.72, 0.56, c)
+	return f
+end
+
+-- Damaged: a plank with a jagged crack.
+function Icons.damaged(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.14, 0.26, 0.72, 0.48, c)
+	line(f, 0.52, 0.26, 0.44, 0.44, c)
+	line(f, 0.44, 0.44, 0.58, 0.54, c)
+	line(f, 0.58, 0.54, 0.5, 0.74, c)
+	return f
+end
+
+-- Broken: two halves pulled apart with a gap.
+function Icons.broken(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	line(f, 0.14, 0.3, 0.44, 0.3, c)
+	line(f, 0.14, 0.3, 0.14, 0.7, c)
+	line(f, 0.14, 0.7, 0.34, 0.7, c)
+	line(f, 0.44, 0.3, 0.36, 0.5, c)
+	line(f, 0.36, 0.5, 0.34, 0.7, c)
+	line(f, 0.86, 0.3, 0.6, 0.3, c)
+	line(f, 0.86, 0.3, 0.86, 0.7, c)
+	line(f, 0.86, 0.7, 0.68, 0.7, c)
+	line(f, 0.6, 0.3, 0.66, 0.52, c)
+	line(f, 0.66, 0.52, 0.68, 0.7, c)
+	return f
+end
+
+-- Target glyphs.
+function Icons.door(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.28, 0.12, 0.44, 0.76, c)
+	ring(f, 0.6, 0.5, 0.03, c)
+	return f
+end
+
+function Icons.counter(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	line(f, 0.12, 0.36, 0.88, 0.36, c)
+	box(f, 0.18, 0.4, 0.64, 0.42, c)
+	line(f, 0.5, 0.4, 0.5, 0.82, c)
+	return f
+end
+
+function Icons.floor(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	line(f, 0.1, 0.5, 0.5, 0.3, c)
+	line(f, 0.5, 0.3, 0.9, 0.5, c)
+	line(f, 0.9, 0.5, 0.5, 0.7, c)
+	line(f, 0.5, 0.7, 0.1, 0.5, c)
+	line(f, 0.3, 0.4, 0.7, 0.6, c)
+	line(f, 0.7, 0.4, 0.3, 0.6, c)
+	return f
+end
+
+-- Room: walls and a floor line, open at the front.
+function Icons.room(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	box(f, 0.16, 0.16, 0.68, 0.56, c)
+	line(f, 0.1, 0.84, 0.9, 0.84, c)
+	return f
+end
+
+-- Story: every icon in a grid, for eyeballing in Studio. Studio only, off unless the Workspace
+-- attribute IconStory is true. Returns nil otherwise.
+local STORY_NAMES = {
+	"check",
+	"cross",
+	"arrowUp",
+	"arrowDown",
+	"arrowLeft",
+	"arrowRight",
+	"rotate",
+	"undo",
+	"redo",
+	"move",
+	"remove",
+	"catalog",
+	"sponge",
+	"roller",
+	"sander",
+	"cabinetDoor",
+	"crate",
+	"sledgehammer",
+	"revert",
+	"clipboard",
+	"clock",
+	"good",
+	"worn",
+	"damaged",
+	"broken",
+	"door",
+	"counter",
+	"floor",
+	"room",
+}
+
+function Icons.story(parent: Instance): ScreenGui?
+	if not (game:GetService("RunService"):IsStudio() and workspace:GetAttribute("IconStory") == true) then
+		return nil
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "IconStory"
+	gui.ResetOnSpawn = false
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Theme.plaster
+	back.BorderSizePixel = 0
+	back.Parent = gui
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(72, 72)
+	grid.CellPadding = UDim2.fromOffset(12, 12)
+	grid.Parent = back
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 24)
+	pad.PaddingLeft = UDim.new(0, 24)
+	pad.Parent = back
+	local set: any = Icons
+	for i, name in STORY_NAMES do
+		local cell = Instance.new("Frame")
+		cell.LayoutOrder = i
+		cell.BackgroundColor3 = Theme.plasterDark
+		cell.BorderSizePixel = 0
+		local inset = Instance.new("UIPadding")
+		inset.PaddingTop = UDim.new(0, 12)
+		inset.PaddingBottom = UDim.new(0, 12)
+		inset.PaddingLeft = UDim.new(0, 12)
+		inset.PaddingRight = UDim.new(0, 12)
+		inset.Parent = cell
+		set[name]().Parent = cell
+		cell.Parent = back
+	end
+	gui.Parent = parent
+	return gui
+end
+
 return Icons
