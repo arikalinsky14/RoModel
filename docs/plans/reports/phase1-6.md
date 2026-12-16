@@ -18,3 +18,11 @@ Status: done.
 - `onAssigned` fires once per plot on assignment, not per respawn.
 - `Stub` is inflated by 0.02 studs to avoid z-fighting with `Full`; the client sets its LocalTransparencyModifier to 1.
 - Studio look-check is in task 15 (not run here).
+
+## Review round 1 (decision 25)
+- `assign()` sets Player attributes RoomId, PlotSlot, then PlotOrigin last, and fires `PlotAssigned` once there. CharacterAdded only moves the character. The earlier concern about missed `PlotAssigned` is resolved by the attributes.
+- Room has `ModelStreamingMode = PersistentPerPlayer` and `AddPersistentPlayer(player)`; Furniture and Ground stay default.
+- `RequestStreamAroundAsync` (pcall) before PivotTo, with `records[player] == record` and character rechecks.
+- Slot claimed after `buildPlot` returns; CharacterAdded connected before `onAssigned`, which runs via `task.spawn`; connection stored in the record and disconnected on leave; warn on WaitForChild timeout; Floor lookup asserted.
+- RoomBuilder: only N and S walls extend by 2*thickness; Stub inflates outward and upward only (0.02 studs), same length as Full.
+- Checks: ALL CHECKS PASSED.

@@ -16,13 +16,14 @@ local GROUND_MARGIN = 3 -- meters of walkable ground around the room
 local GROUND_DROP = 0.1 -- meters below the floor surface
 local SPAWN_OFFSET = 1.5 -- meters outside the west wall
 
-type Record = { slot: number, plot: Model, origin: CFrame, floor: Part }
+type Record = { slot: number, plot: Model, origin: CFrame, floor: Part, conn: RBXScriptConnection? }
 
 local PlotService = {}
 
 local records: { [Player]: Record } = {}
 local slots: { [number]: Player } = {}
 local started = false
+local remotesRef: Remotes.Remotes? = nil
 
 local function freeSlot(): number?
 	for i = 0, MAX_SLOTS - 1 do
@@ -33,14 +34,17 @@ local function freeSlot(): number?
 	return nil
 end
 
-local function buildPlot(slot: number, player: Player, origin: CFrame): (Model, Part)
+local function buildPlot(slot: number, player: Player, origin: CFrame): (Model, Part, Model)
 	local plot = Instance.new("Model")
 	plot.Name = "Plot_" .. slot
 	plot:SetAttribute("OwnerUserId", player.UserId)
 	plot:SetAttribute("Slot", slot)
 
 	local room = RoomBuilder.build(TestRoom, origin)
-	local floor = room:FindFirstChild("Floor") :: Part
+	local floorInst = room:FindFirstChild("Floor")
+	assert(floorInst and floorInst:IsA("Part"), "PlotService: RoomBuilder produced no Floor part")
+	local floor = floorInst
+	room.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 
 	local groundSize = Vector3.new(
 		Units.toStuds(TestRoom.size.x + 2 * GROUND_MARGIN + 2 * SPAWN_OFFSET),
@@ -66,7 +70,7 @@ local function buildPlot(slot: number, player: Player, origin: CFrame): (Model, 
 	furniture.Name = "Furniture"
 	furniture.Parent = plot
 	plot.Parent = workspace:FindFirstChild("Plots") or error("PlotService: workspace.Plots missing")
-	return plot, floor
+	return plot, floor, room
 end
 
 local function assign(player: Player): Record?
@@ -79,11 +83,19 @@ local function assign(player: Player): Record?
 		return nil
 	end
 	local origin = CFrame.new(slot * SLOT_SPACING, 0, 0)
+	local plot, floor, room = buildPlot(slot, player, origin)
 	slots[slot] = player
-	local plot, floor = buildPlot(slot, player, origin)
 	local record: Record = { slot = slot, plot = plot, origin = origin, floor = floor }
 	records[player] = record
+	room:AddPersistentPlayer(player)
 	player.ReplicationFocus = floor
+	-- the client reads its plot from these attributes; PlotOrigin goes last
+	player:SetAttribute("RoomId", TestRoom.id)
+	player:SetAttribute("PlotSlot", slot)
+	player:SetAttribute("PlotOrigin", origin)
+	if remotesRef then
+		remotesRef.PlotAssigned:FireClient(player, TestRoom.id, origin)
+	end
 	return record
 end
 
@@ -99,6 +111,7 @@ function PlotService.start(onAssigned: (player: Player, plot: Model, origin: CFr
 	assert(not started, "PlotService.start called twice")
 	started = true
 	local remotes = Remotes.setupServer()
+	remotesRef = remotes
 
 	if not workspace:FindFirstChild("Plots") then
 		local folder = Instance.new("Folder")
@@ -112,12 +125,24 @@ function PlotService.start(onAssigned: (player: Player, plot: Model, origin: CFr
 			return
 		end
 		local root = character:WaitForChild("HumanoidRootPart", 10)
-		if not root or records[player] ~= record then
+		if not root then
+			warn(string.format("PlotService: %s has no HumanoidRootPart after 10 s", player.Name))
 			return
 		end
-		local pos = CFrame.new(Units.toStuds(-SPAWN_OFFSET), 4, Units.toStuds(TestRoom.size.z / 2))
-		character:PivotTo(record.origin * pos)
-		remotes.PlotAssigned:FireClient(player, TestRoom.id, record.origin)
+		if records[player] ~= record then
+			return
+		end
+		local target = record.origin * CFrame.new(Units.toStuds(-SPAWN_OFFSET), 4, Units.toStuds(TestRoom.size.z / 2))
+		local ok, err = pcall(function()
+			player:RequestStreamAroundAsync(target.Position)
+		end)
+		if not ok then
+			warn("PlotService: RequestStreamAroundAsync failed: " .. tostring(err))
+		end
+		if records[player] ~= record or character.Parent == nil then
+			return
+		end
+		character:PivotTo(target)
 	end
 
 	local function onPlayer(player: Player)
@@ -128,10 +153,10 @@ function PlotService.start(onAssigned: (player: Player, plot: Model, origin: CFr
 		if not record then
 			return
 		end
-		onAssigned(player, record.plot, record.origin)
-		player.CharacterAdded:Connect(function(character)
+		record.conn = player.CharacterAdded:Connect(function(character)
 			onCharacter(player, character)
 		end)
+		task.spawn(onAssigned, player, record.plot, record.origin)
 		if player.Character then
 			task.spawn(onCharacter, player, player.Character)
 		end
@@ -147,6 +172,9 @@ function PlotService.start(onAssigned: (player: Player, plot: Model, origin: CFr
 		if record then
 			records[player] = nil
 			slots[record.slot] = nil
+			if record.conn then
+				record.conn:Disconnect()
+			end
 			record.plot:Destroy()
 		end
 	end)

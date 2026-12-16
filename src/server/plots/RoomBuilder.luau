@@ -45,7 +45,9 @@ function RoomBuilder.build(room: Types.RoomDef, origin: CFrame): Model
 		local mx = (wall.a.x + wall.b.x) / 2 + wall.normal.x * t / 2
 		local mz = (wall.a.z + wall.b.z) / 2 + wall.normal.z * t / 2
 		local basis = CFrame.fromMatrix(Vector3.new(Units.toStuds(mx), 0, Units.toStuds(mz)), tangent, Vector3.yAxis)
-		local lengthStuds = Units.toStuds(length + 2 * t)
+		-- only N and S run past the ends, so the corners close without overlapping
+		local extend = if wall.normal.x == 0 then 2 * t else 0
+		local lengthStuds = Units.toStuds(length + extend)
 		local thickStuds = Units.toStuds(t)
 
 		local wallModel = Instance.new("Model")
@@ -63,10 +65,12 @@ function RoomBuilder.build(room: Types.RoomDef, origin: CFrame): Model
 			WALL_COLOR,
 			Enum.Material.SmoothPlastic
 		)
+		-- inflate outward and upward only, never into the room
+		local outSign = if Vector3.new(wall.normal.x, 0, wall.normal.z):Dot(basis.ZVector) >= 0 then 1 else -1
 		local stub = makePart(
 			"Stub",
-			Vector3.new(lengthStuds + STUB_INFLATE, stubH, thickStuds + STUB_INFLATE),
-			origin * basis * CFrame.new(0, stubH / 2, 0),
+			Vector3.new(lengthStuds, stubH + STUB_INFLATE, thickStuds + STUB_INFLATE),
+			origin * basis * CFrame.new(0, (stubH + STUB_INFLATE) / 2, outSign * STUB_INFLATE / 2),
 			WALL_COLOR,
 			Enum.Material.SmoothPlastic
 		)
