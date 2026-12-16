@@ -1,0 +1,236 @@
+--!strict
+-- Pure dollhouse camera math. Room-local meters, Y up, (0, 0) at the inner floor's minimum corner.
+-- No Roblox globals, so Lune tests cover it.
+--
+-- Conventions (agree with decision 4, rotation about +Y):
+--   yaw and pitch are in degrees. Yaw 0 looks along +Z. Yaw grows by rotating the view direction
+--   about +Y the same way Units/Grid rotate an item: forward = (sin yaw, cos yaw) on (x, z),
+--   right = (-cos yaw, sin yaw). (Looking along +Z, the camera's right is -X.)
+--   Pitch is the angle of the view above the floor plane, 90 looks straight down.
+--   The camera looks at the floor point `focus`, from `distance` meters away.
+--   A state is never mutated; every function returns a new state, or the same one when an input
+--   is NaN or infinite.
+
+local Types = require("../Types")
+
+export type State = { yaw: number, pitch: number, distance: number, focus: Types.Vec2 }
+
+local CameraMath = {}
+
+CameraMath.DEFAULT_YAW = 45
+CameraMath.DEFAULT_PITCH = 50
+CameraMath.MIN_PITCH = 25
+CameraMath.MAX_PITCH = 75
+CameraMath.MIN_DISTANCE = 3
+CameraMath.MAX_DISTANCE = 14
+CameraMath.PAN_MARGIN = 1
+
+local function finite(n: any): boolean
+	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+local function clamp(v: number, lo: number, hi: number): number
+	return math.max(lo, math.min(hi, v))
+end
+
+local function wrap(deg: number): number
+	local r = deg % 360
+	if r >= 360 then
+		r = 0
+	end
+	return r
+end
+
+local function validState(s: any): boolean
+	return type(s) == "table"
+		and finite(s.yaw)
+		and finite(s.pitch)
+		and finite(s.distance)
+		and type(s.focus) == "table"
+		and finite(s.focus.x)
+		and finite(s.focus.z)
+end
+
+local function validRoom(room: any): boolean
+	return type(room) == "table" and type(room.size) == "table" and finite(room.size.x) and finite(room.size.z)
+end
+
+local function clampFocus(room: Types.RoomDef, x: number, z: number): Types.Vec2
+	local m = CameraMath.PAN_MARGIN
+	return {
+		x = clamp(x, -m, room.size.x + m),
+		z = clamp(z, -m, room.size.z + m),
+	}
+end
+
+-- Default view: yaw 45, pitch 50, focus on the room centre, distance that fits the room.
+function CameraMath.default(room: Types.RoomDef): State
+	local w, d = room.size.x, room.size.z
+	if not (finite(w) and finite(d)) then
+		w, d = 5, 5
+	end
+	local diag = math.sqrt(w * w + d * d)
+	return {
+		yaw = CameraMath.DEFAULT_YAW,
+		pitch = CameraMath.DEFAULT_PITCH,
+		distance = clamp(diag * 1.25, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE),
+		focus = { x = w / 2, z = d / 2 },
+	}
+end
+
+function CameraMath.orbit(s: State, dYaw: number, dPitch: number): State
+	if not (validState(s) and finite(dYaw) and finite(dPitch)) then
+		return s
+	end
+	return {
+		yaw = wrap(s.yaw + dYaw),
+		pitch = clamp(s.pitch + dPitch, CameraMath.MIN_PITCH, CameraMath.MAX_PITCH),
+		distance = s.distance,
+		focus = s.focus,
+	}
+end
+
+-- factor multiplies the distance: below 1 zooms in, above 1 zooms out. Factor must be positive.
+function CameraMath.zoom(s: State, factor: number): State
+	if not (validState(s) and finite(factor)) or factor <= 0 then
+		return s
+	end
+	return {
+		yaw = s.yaw,
+		pitch = s.pitch,
+		distance = clamp(s.distance * factor, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE),
+		focus = s.focus,
+	}
+end
+
+-- Moves the focus dRight meters along the camera's right and dForward meters along its forward,
+-- on the floor plane. The focus stays inside the room rect plus PAN_MARGIN.
+function CameraMath.pan(s: State, room: Types.RoomDef, dRight: number, dForward: number): State
+	if not (validState(s) and validRoom(room) and finite(dRight) and finite(dForward)) then
+		return s
+	end
+	local a = math.rad(s.yaw)
+	local sn, cs = math.sin(a), math.cos(a)
+	-- forward = (sn, cs), right = (-cs, sn)
+	local x = s.focus.x + dForward * sn - dRight * cs
+	local z = s.focus.z + dForward * cs + dRight * sn
+	return {
+		yaw = s.yaw,
+		pitch = s.pitch,
+		distance = s.distance,
+		focus = clampFocus(room, x, z),
+	}
+end
+
+-- Snaps yaw to the next 45 + 90k degrees: dir > 0 goes to the next larger yaw, dir < 0 to the
+-- next smaller one. A yaw already on a snap angle moves a full quarter turn.
+function CameraMath.quarterTurn(s: State, dir: number): State
+	if not (validState(s) and finite(dir)) or dir == 0 then
+		return s
+	end
+	local k = (wrap(s.yaw) - 45) / 90
+	local eps = 1e-6
+	local target
+	if dir > 0 then
+		target = (math.floor(k + eps) + 1) * 90 + 45
+	else
+		target = (math.ceil(k - eps) - 1) * 90 + 45
+	end
+	return {
+		yaw = wrap(target),
+		pitch = s.pitch,
+		distance = s.distance,
+		focus = s.focus,
+	}
+end
+
+-- Eye and look-at target in room-local meters. The target is the focus point on the floor.
+function CameraMath.pose(s: State): (Types.Vec3, Types.Vec3)
+	local a, p = math.rad(s.yaw), math.rad(s.pitch)
+	local horizontal = s.distance * math.cos(p)
+	local eye = {
+		x = s.focus.x - math.sin(a) * horizontal,
+		y = s.distance * math.sin(p),
+		z = s.focus.z - math.cos(a) * horizontal,
+	}
+	return eye, { x = s.focus.x, y = 0, z = s.focus.z }
+end
+
+-- Moves `from` toward `to` by alpha (0..1). Yaw takes the short way round.
+function CameraMath.ease(from: State, to: State, alpha: number): State
+	if not (validState(from) and validState(to) and finite(alpha)) then
+		return from
+	end
+	local t = clamp(alpha, 0, 1)
+	local dyaw = (to.yaw - from.yaw + 180) % 360 - 180
+	return {
+		yaw = wrap(from.yaw + dyaw * t),
+		pitch = from.pitch + (to.pitch - from.pitch) * t,
+		distance = from.distance + (to.distance - from.distance) * t,
+		focus = {
+			x = from.focus.x + (to.focus.x - from.focus.x) * t,
+			z = from.focus.z + (to.focus.z - from.focus.z) * t,
+		},
+	}
+end
+
+-- True when two states are close enough that easing can stop.
+function CameraMath.settled(a: State, b: State): boolean
+	local dyaw = math.abs((b.yaw - a.yaw + 180) % 360 - 180)
+	return dyaw < 0.01
+		and math.abs(b.pitch - a.pitch) < 0.01
+		and math.abs(b.distance - a.distance) < 0.0005
+		and math.abs(b.focus.x - a.focus.x) < 0.0005
+		and math.abs(b.focus.z - a.focus.z) < 0.0005
+end
+
+-- Floor meters under one screen pixel at the focus point, for a camera with a vertical field of
+-- view of fovDeg degrees on a viewport viewportHeight pixels tall. Returns 0 on bad input.
+function CameraMath.metersPerPixel(distance: number, fovDeg: number, viewportHeight: number): number
+	if not (finite(distance) and finite(fovDeg) and finite(viewportHeight)) then
+		return 0
+	end
+	if distance <= 0 or viewportHeight <= 0 or fovDeg <= 0 or fovDeg >= 180 then
+		return 0
+	end
+	return 2 * distance * math.tan(math.rad(fovDeg) / 2) / viewportHeight
+end
+
+-- Converts a drag in pixels into a pan (dRight, dForward) in meters so the floor point under the
+-- finger stays under the finger: content follows the finger, so the focus moves the other way.
+-- Vertical movement is stretched by 1 / sin(pitch) because the floor is foreshortened.
+function CameraMath.dragToPan(
+	s: State,
+	fovDeg: number,
+	viewportHeight: number,
+	dx: number,
+	dy: number
+): (number, number)
+	if not (validState(s) and finite(dx) and finite(dy)) then
+		return 0, 0
+	end
+	local mpp = CameraMath.metersPerPixel(s.distance, fovDeg, viewportHeight)
+	local sinP = math.max(math.sin(math.rad(s.pitch)), 0.2)
+	return -dx * mpp, dy * mpp / sinP
+end
+
+-- Intersects a ray (room-local meters) with the floor plane y = 0. Nil if it points level or up,
+-- or the input is not finite.
+function CameraMath.rayToFloor(origin: Types.Vec3, dir: Types.Vec3): Types.Vec2?
+	if not (finite(origin.x) and finite(origin.y) and finite(origin.z)) then
+		return nil
+	end
+	if not (finite(dir.x) and finite(dir.y) and finite(dir.z)) then
+		return nil
+	end
+	if dir.y >= -1e-6 then
+		return nil
+	end
+	local t = -origin.y / dir.y
+	if t < 0 then
+		return nil
+	end
+	return { x = origin.x + dir.x * t, z = origin.z + dir.z * t }
+end
+
+return CameraMath
