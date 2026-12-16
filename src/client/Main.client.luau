@@ -146,6 +146,8 @@ SelectionController.start({
 	furniture = furniture,
 	room = TestZone,
 	placement = PlacementController,
+	roomModel = roomModel,
+	cutaway = Cutaway,
 })
 
 applySnapshot = function(s: Types.Snapshot)

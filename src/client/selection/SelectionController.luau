@@ -21,6 +21,8 @@ export type Context = {
 	furniture: Folder,
 	room: Types.ZoneDef,
 	placement: PlacementApi,
+	roomModel: Instance,
+	cutaway: { isCut: (wallId: string) -> boolean },
 }
 
 local BLUEPRINT = Color3.fromHex("#2F5D8C")
@@ -32,6 +34,7 @@ local ctx: Context? = nil
 local conns: { () -> () } = {}
 local selectedId: string? = nil
 local highlight: Highlight? = nil
+local selectedIsSurface = false
 local snapshot: Types.Snapshot = {
 	placements = {},
 	surfaces = {},
@@ -52,6 +55,7 @@ local function deselect(setIdle: boolean)
 	end
 	local had = selectedId ~= nil
 	selectedId = nil
+	selectedIsSurface = false
 	local c = ctx
 	if c and had and setIdle then
 		c.hud:setMode("idle")
@@ -67,6 +71,23 @@ local function exists(id: string): boolean
 	return false
 end
 
+-- The Wall_ model or floor part carrying this SurfaceId, nil when the room has none.
+local function findSurface(id: string): Instance?
+	local c = ctx
+	if not c then
+		return nil
+	end
+	for _, d in c.roomModel:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("SurfaceId") == id then
+			if string.sub(id, 1, 5) == "wall_" and d.Parent and d.Parent:IsA("Model") then
+				return d.Parent
+			end
+			return d
+		end
+	end
+	return nil
+end
+
 function SelectionController.select(id: string?)
 	local c = ctx
 	if not c then
@@ -79,11 +100,17 @@ function SelectionController.select(id: string?)
 	if id == selectedId then
 		return
 	end
-	local model = c.furniture:FindFirstChild(id)
+	local model: Instance? = c.furniture:FindFirstChild(id)
+	local isSurface = false
 	if not (model and model:IsA("Model")) then
-		return
+		model = findSurface(id)
+		isSurface = model ~= nil
+		if not model then
+			return
+		end
 	end
 	deselect(false)
+	selectedIsSurface = isSurface
 	local hl = Instance.new("Highlight")
 	hl.Name = "SelectionHighlight"
 	hl.OutlineColor = BLUEPRINT
@@ -105,25 +132,47 @@ function SelectionController.selected(): string?
 	return selectedId
 end
 
-local function pick(x: number, y: number): string?
+type Pick = { id: string, surface: boolean, floor: boolean }
+
+-- One ray against the furniture and the room. Parts that may be hit: all furniture, floors, stubs
+-- and the Full part of walls that are not cut. The list is rebuilt per tap (a dozen parts).
+local function pick(x: number, y: number): Pick?
 	local c, cam = ctx, workspace.CurrentCamera
 	if not (c and cam) then
 		return nil
 	end
 	local ray = cam:ScreenPointToRay(x, y)
+	local include: { Instance } = { c.furniture }
+	for _, d in c.roomModel:GetDescendants() do
+		if d:IsA("BasePart") then
+			local sid = d:GetAttribute("SurfaceId")
+			if type(sid) == "string" then
+				local cutFull = d.Name == "Full"
+					and string.sub(sid, 1, 5) == "wall_"
+					and c.cutaway.isCut(string.sub(sid, 6))
+				if not cutFull then
+					table.insert(include, d)
+				end
+			end
+		end
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { c.furniture }
+	params.FilterDescendantsInstances = include
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * RAY_LENGTH, params)
 	if not hit then
 		return nil
+	end
+	local sid = hit.Instance:GetAttribute("SurfaceId")
+	if type(sid) == "string" and not hit.Instance:IsDescendantOf(c.furniture) then
+		return { id = sid, surface = true, floor = string.sub(sid, 1, 6) == "floor_" }
 	end
 	local node: Instance? = hit.Instance
 	while node and node.Parent ~= c.furniture do
 		node = node.Parent
 	end
 	if node and node:IsA("Model") then
-		return node.Name
+		return { id = node.Name, surface = false, floor = false }
 	end
 	return nil
 end
@@ -133,9 +182,14 @@ function SelectionController.handleGesture(e: Gestures.Event): boolean
 	if not c or e.type ~= "tap" or c.placement.isActive() then
 		return false
 	end
-	local id = pick(e.x, e.y)
-	if id then
-		SelectionController.select(id)
+	local hit = pick(e.x, e.y)
+	if hit then
+		-- decision 22: a floor tap with something selected deselects
+		if hit.floor and selectedId ~= nil then
+			deselect(true)
+		else
+			SelectionController.select(hit.id)
+		end
 		return true
 	end
 	if selectedId ~= nil then
@@ -148,7 +202,7 @@ end
 function SelectionController.setSnapshot(s: Types.Snapshot)
 	snapshot = s
 	local id = selectedId
-	if id and not exists(id) then
+	if id and not selectedIsSurface and not exists(id) then
 		local c = ctx
 		deselect(not (c and c.placement.isActive()))
 	end
@@ -156,7 +210,7 @@ end
 
 local function onMove()
 	local c, id = ctx, selectedId
-	if not (c and id) then
+	if not (c and id) or selectedIsSurface then
 		return
 	end
 	c.placement.beginMove(id)
@@ -166,7 +220,7 @@ end
 
 local function onRemove()
 	local c, id = ctx, selectedId
-	if not (c and id) then
+	if not (c and id) or selectedIsSurface then
 		return
 	end
 	task.spawn(function()
@@ -185,7 +239,7 @@ end
 
 local function onRotate()
 	local c, id = ctx, selectedId
-	if not (c and id) or c.placement.isActive() then
+	if not (c and id) or selectedIsSurface or c.placement.isActive() then
 		return
 	end
 	for _, p in snapshot.placements do

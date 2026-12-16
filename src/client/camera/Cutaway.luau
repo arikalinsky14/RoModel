@@ -178,6 +178,16 @@ local function hookFurniture(folder: Instance)
 	)
 end
 
+-- True while the wall is cut (or fading toward the stub), so its Full part must not be tapped.
+function Cutaway.isCut(wallId: string): boolean
+	for _, w in walls do
+		if w.id == wallId then
+			return w.goal == 1
+		end
+	end
+	return false
+end
+
 function Cutaway.stop()
 	generation += 1
 	if disconnectPose then
