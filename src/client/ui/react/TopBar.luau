@@ -12,6 +12,7 @@ local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Haptics = require("../Haptics")
 local InputActions = require("../../input/InputActions")
 local Icons = require("../Icons")
+local InspectorReport = require("./InspectorReport")
 local Theme = require("../Theme")
 local useUi = require("./useUi")
 
@@ -466,11 +467,12 @@ local function TopBar()
 					}),
 				}),
 			}),
+			Clipboard = e(InspectorReport.Button, { m = m, order = 2 }),
 			Timer = e("Frame", {
 				BackgroundTransparency = 1,
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, m.row),
-				LayoutOrder = 2,
+				LayoutOrder = 3,
 			}, {
 				Layout = e("UIListLayout", {
 					FillDirection = Enum.FillDirection.Horizontal,
@@ -487,12 +489,13 @@ local function TopBar()
 				Time = label(clock(remaining), m.text, if urgent then Theme.brick else Theme.charcoal, 2),
 			}),
 		}),
+		Report = e(InspectorReport.Panel, { m = m, order = 3 }),
 		Receipt = if showReceipt
 			then e("Frame", {
 				BackgroundTransparency = 1,
 				AutomaticSize = Enum.AutomaticSize.XY,
 				Size = UDim2.fromOffset(0, 0),
-				LayoutOrder = 3,
+				LayoutOrder = 4,
 			}, {
 				Panel = e(DashedPanel, { auto = true }, { Draft = e(DraftReceipt, { receipt = receipt, m = m }) }),
 			})

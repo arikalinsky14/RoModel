@@ -18,9 +18,11 @@ local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
 local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
+local RevealEffect = require("./renovate/RevealEffect")
 local SelectionController = require("./selection/SelectionController")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
+local Report = require(ReplicatedStorage.Shared.ui.Report)
 local Mount = require("./ui/react/Mount")
 local ToolBelt = require("./ui/react/ToolBelt")
 local TopBar = require("./ui/react/TopBar")
@@ -172,6 +174,8 @@ RenovateController.start({
 	selection = SelectionController,
 })
 
+-- surprise ids already shown this session: a reveal plays once, never again on undo and redo
+local seenReveals: { [string]: boolean } = {}
 applySnapshot = function(s: Types.Snapshot)
 	PlacementController.setSnapshot(s)
 	-- before selection: a preview whose target vanished clears the selection itself
@@ -198,6 +202,16 @@ applySnapshot = function(s: Types.Snapshot)
 	end
 end
 applySnapshot(snapshot)
+-- the snapshot already carries the replaced wall; the blotches cover it for 1.5 s then fade
+local function playReveals(s: Types.Snapshot)
+	for _, r in Report.takeNew(seenReveals, s.revealed) do
+		RevealEffect.play(roomModel, r.target)
+	end
+end
+playReveals(snapshot)
+UiStore.subscribe(function(state: UiStore.UiState)
+	playReveals(state.snapshot)
+end)
 
 -- RenovateEndsAt is a server time (workspace:GetServerTimeNow base), set once the round starts.
 local function readEndsAt()
@@ -220,12 +234,33 @@ local function invoke(remote: RemoteFunction)
 end
 
 -- 6. Teaching: pulse the next control, no text.
+-- Session start: the clipboard pulses (TopBar) until the report is first opened; then the phase 1
+-- catalog pulse takes over, unless the player already picked something from the catalog.
 local firstPlacingDone = false
-hud:pulse("catalog")
+local catalogPicked = false
+local function pulseCatalogAfterReport()
+	if not catalogPicked and not firstPlacingDone then
+		hud:pulse("catalog")
+	end
+end
+if UiStore.get().reportSeen then
+	pulseCatalogAfterReport()
+else
+	local off: (() -> ())? = nil
+	off = UiStore.subscribe(function(state: UiStore.UiState)
+		if state.reportSeen then
+			if off then
+				off()
+			end
+			pulseCatalogAfterReport()
+		end
+	end)
+end
 hud.onDrawerClosed.connect(function()
 	pendingReplace = nil
 end)
 hud.onCatalogPick.connect(function(itemId: string, swatch: number)
+	catalogPicked = true
 	hud:stopPulse()
 	local replaceId = pendingReplace
 	pendingReplace = nil

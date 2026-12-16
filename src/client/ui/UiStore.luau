@@ -15,6 +15,7 @@ export type UiState = {
 	ghostCost: number?,
 	endsAt: number?,
 	reportOpen: boolean,
+	reportSeen: boolean,
 	info: string?,
 }
 
@@ -32,6 +33,7 @@ local initial: UiState = {
 	},
 	mode = "idle",
 	reportOpen = false,
+	reportSeen = false,
 }
 
 local UiStore: Store.Store<UiState> = Store.new(initial)
