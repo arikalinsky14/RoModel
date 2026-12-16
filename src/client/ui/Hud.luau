@@ -51,8 +51,8 @@ local HOLD_REPEAT = 0.2
 
 type Variant = { btn: number, confirm: number, gap: number, cap: number }
 local VARIANTS: { [string]: Variant } = {
-	Small = { btn = 48, confirm = 76, gap = 8, cap = 11 },
-	Medium = { btn = 56, confirm = 84, gap = 10, cap = 12 },
+	Small = { btn = 44, confirm = 60, gap = 6, cap = 10 },
+	Medium = { btn = 50, confirm = 72, gap = 10, cap = 12 },
 	Large = { btn = 64, confirm = 92, gap = 12, cap = 14 },
 }
 
@@ -345,6 +345,7 @@ local function Hud_new(): Hud
 	local nudgeDown = addButton("nudgeDown", placingBelt, Icons.arrowDown, { order = 2, key = "arrowDown" })
 	local nudgeUp = addButton("nudgeUp", placingBelt, Icons.arrowUp, { order = 3, key = "arrowUp" })
 	local nudgeRight = addButton("nudgeRight", placingBelt, Icons.arrowRight, { order = 4, key = "arrowRight" })
+	local nudgeButtons: { Button } = { nudgeLeft, nudgeDown, nudgeUp, nudgeRight }
 
 	-- Commit cluster, bottom right.
 	local cluster = frame("Commit", gui)
@@ -391,6 +392,7 @@ local function Hud_new(): Hud
 	drawer.Visible = false
 	corner(drawer)
 	local drawerLimit = Instance.new("UISizeConstraint")
+	-- The 170 floor is dropped on Small (see relayout) so the drawer never exceeds 30% of the width.
 	drawerLimit.MinSize = Vector2.new(170, 0)
 	drawerLimit.MaxSize = Vector2.new(340, math.huge)
 	drawerLimit.Parent = drawer
@@ -647,6 +649,7 @@ local function Hud_new(): Hud
 			end
 		end
 		column.Position = UDim2.new(0.985, 0, 0.97, -(v.confirm + v.gap))
+		drawerLimit.MinSize = Vector2.new(if v == VARIANTS.Small then 0 else 170, 0)
 	end
 	relayout()
 	local displayConn = GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(relayout)
@@ -658,6 +661,10 @@ local function Hud_new(): Hud
 	local function applyHints(p: InputActions.Preferred)
 		for _, k in keycaps do
 			k.frame.Visible = p == "KeyboardAndMouse"
+		end
+		-- Hidden buttons drop out of the belt's list layout, so the belt closes the gap.
+		for _, b in nudgeButtons do
+			b.root.Visible = p == "KeyboardAndMouse"
 		end
 	end
 	applyHints(InputActions.preferred())
