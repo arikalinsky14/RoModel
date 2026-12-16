@@ -25,3 +25,10 @@ The `ReactHud` ScreenGui (Mount.luau) already uses `ScreenInsets = CoreUISafeIns
 
 ## Checks
 `bash scripts/check.sh --fix`: ALL CHECKS PASSED.
+
+## Round 1
+- Early `budget <= 0` return moved below every hook (hook order is now fixed); math uses a safe budget of 1 until the real one arrives, and the Over watcher effect is guarded by `budget > 0`.
+- Over watcher is seeded: the first committed state seen with a real budget only seeds it (`Haptics.newOverWatcher(fire, initial)`), so joining already Over does not buzz.
+- `setNow` is guarded by `alive` after the wait.
+- Chip MouseEnter/MouseLeave are only attached when `InputActions.preferred()` is KeyboardAndMouse; touch taps only toggle via Activated.
+- barState word kept (decision 13). check.sh: ALL CHECKS PASSED.

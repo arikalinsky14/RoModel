@@ -10,6 +10,7 @@ local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Scoring = require(ReplicatedStorage.Shared.Scoring)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Haptics = require("../Haptics")
+local InputActions = require("../../input/InputActions")
 local Icons = require("../Icons")
 local Theme = require("../Theme")
 local useUi = require("./useUi")
@@ -88,8 +89,10 @@ local function useRemaining(endsAt: number?, locked: boolean): number
 		local alive = true
 		task.spawn(function()
 			while alive do
-				setNow(workspace:GetServerTimeNow())
 				task.wait(0.25)
+				if alive then
+					setNow(workspace:GetServerTimeNow())
+				end
 			end
 		end)
 		return function()
@@ -302,30 +305,37 @@ local function TopBar()
 	local hovering, setHovering = useState(false)
 	local remaining = useRemaining(ui.endsAt, ui.locked)
 
-	if ui.budget <= 0 then
-		return nil
-	end
+	local hoverOk = InputActions.preferred() == "KeyboardAndMouse"
+	local hasBudget = ui.budget > 0
 
 	local extra = ui.delta or ui.ghostCost or 0
 	local landing = ui.spent + extra
 	local shown = if extra ~= 0 then landing else ui.spent
-	local state = Scoring.barState(shown, ui.budget)
+	local safeBudget = if hasBudget then ui.budget else 1
+	local state = Scoring.barState(shown, safeBudget)
 	local color = STATE_COLOR[state]
-	local points = Budget.previewPoints(shown, ui.budget, ui.fixes)
-	local receipt = Budget.draftReceipt(shown, ui.budget, ui.fixes)
+	local points = Budget.previewPoints(shown, safeBudget, ui.fixes)
+	local receipt = Budget.draftReceipt(shown, safeBudget, ui.fixes)
 
-	-- one haptic pulse per crossing into Over, none again until it leaves Over
+	-- one haptic pulse per crossing into Over, none again until it leaves Over.
+	-- The first state seen with a real budget only seeds the watcher.
 	local watcherRef = React.useRef(nil :: ((string) -> ())?)
-	if watcherRef.current == nil then
-		watcherRef.current = Haptics.newOverWatcher(Haptics.over)
-	end
 	useEffect(function()
+		if not hasBudget then
+			return
+		end
 		-- only the committed spend counts, not a preview of it
 		local committed = Scoring.barState(ui.spent, ui.budget)
-		if watcherRef.current then
+		if watcherRef.current == nil then
+			watcherRef.current = Haptics.newOverWatcher(Haptics.over, committed)
+		else
 			watcherRef.current(committed)
 		end
 	end, { ui.spent, ui.budget } :: { any })
+
+	if not hasBudget then
+		return nil
+	end
 
 	local fillRatio = math.min(ui.spent / ui.budget, BAR_CAP) / BAR_CAP
 	local landRatio = math.min(math.max(landing, 0) / ui.budget, BAR_CAP) / BAR_CAP
@@ -424,12 +434,16 @@ local function TopBar()
 				[React.Event.Activated] = function()
 					setOpen(not open)
 				end,
-				[React.Event.MouseEnter] = function()
-					setHovering(true)
-				end,
-				[React.Event.MouseLeave] = function()
-					setHovering(false)
-				end,
+				[React.Event.MouseEnter] = if hoverOk
+					then function()
+						setHovering(true)
+					end
+					else nil,
+				[React.Event.MouseLeave] = if hoverOk
+					then function()
+						setHovering(false)
+					end
+					else nil,
 			}, {
 				Panel = e(DashedPanel, { auto = true }, {
 					Row = e("Frame", {

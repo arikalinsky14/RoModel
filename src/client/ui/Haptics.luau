@@ -29,8 +29,9 @@ function Haptics.over()
 end
 
 -- Fires `fire` once per crossing into Over; arms again after the state leaves Over.
-function Haptics.newOverWatcher(fire: () -> ()): (state: string) -> ()
-	local wasOver = false
+-- `initial` seeds the watcher so a house that is already Over on join does not buzz.
+function Haptics.newOverWatcher(fire: () -> (), initial: string?): (state: string) -> ()
+	local wasOver = initial == "Over"
 	return function(state: string)
 		local isOver = state == "Over"
 		if isOver and not wasOver then
