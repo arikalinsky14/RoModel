@@ -763,7 +763,9 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Goal:** The icon set phase 2 needs and the client state store React panels read.
 - **Files:** `src/client/ui/Icons.luau`, `src/client/ui/UiStore.luau`,
   `src/client/ui/react/useUi.luau`, `src/client/Main.client.luau` (feeds the store from
-  snapshots, mode changes and `RenovateEndsAt`).
+  snapshots, mode changes and `RenovateEndsAt`; keep the `Mount.mount()` handle instead of
+  dropping it, from the task 2 review). React element types: `React.Element` is unavailable
+  (no wally-package-types), so use inferred types or `any` for elements.
 - **Icons** (same Frame and UIStroke style, one stroke weight, decision 16 of phase 1):
   sponge (clean), roller (repaint), sander (refinish), cabinet door (reface), crate (replace),
   sledgehammer (remove), revert arrow (keep), clipboard (report), clock, condition glyphs for
