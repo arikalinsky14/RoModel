@@ -31,8 +31,9 @@ deferred from phase 1.
 
 The plan's seven open questions, as answered in chat. Each is folded into the decision named.
 
-1. **React-lua now:** recommended yes; awaiting Ari's answer. (Decision 3.)
-2. **Two-room test zone:** recommended yes; awaiting Ari's answer. (Decision 4.)
+1. **React-lua now:** yes. Ari left this dev choice to the planner; React-lua with vendored
+   packages, as recommended. (Decision 3.)
+2. **Two-room test zone:** yes, kitchen and dining room. (Decision 4.)
 3. **Condition is per piece**, so damage and fixes are modular: a cabinet can have a sagging
    door, a loose knob and a cracked top at once, each fixed its own way. (Decisions 8 and 9.)
 4. **Spend is the difference between the current house and the starting house**, not the sum
