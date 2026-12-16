@@ -88,6 +88,14 @@ working by touch first and by mouse and keyboard. Gate A at the end.
     The plot's `Room` model is `PersistentPerPlayer` for its owner, so walls never stream out
     under the camera; client code still `WaitForChild`s each wall's `Full` and `Stub`.
 
+26. **One input router (added after task 8).** Only the client entry (task 13) reads touch
+    and mouse button 1 from `UserInputService`. It feeds one `Gestures` instance, calls
+    `tick` every RenderStepped, and offers each event in order to the placement controller,
+    then the selection controller, then the camera; the first one that returns true consumes
+    it. So the camera exposes `handleGesture(e): boolean` instead of reading touches itself,
+    and `setDragClaimed` is dropped. Right-drag, middle-drag, wheel and WASD stay inside the
+    camera module, since nothing else uses them.
+
 No open question changed what gets built, so nothing was sent to Ari before building.
 
 ## Shared contracts (fixed by task 1, quoted by later tasks)
@@ -359,8 +367,12 @@ touches `game` at load, even indirectly, or its Lune tests crash.
   orbits; mouse right-drag orbits, middle-drag and WASD pan, wheel zooms. Quarter-turn
   buttons come from the HUD (task 11) through `DollhouseCamera.quarterTurn(dir)`. The camera
   eases toward its target pose (about 0.12 s) instead of snapping. Camera type Scriptable.
-  Expose `DollhouseCamera.setDragClaimed(claimed)` so the placement controller can stop
-  floor drags from panning while a ghost is being dragged.
+  Per decision 26: `DollhouseCamera.start(room: RoomDef, origin: CFrame)`,
+  `handleGesture(e: Gestures.Event): boolean` (drag pans, pinch zooms, orbit orbits; returns
+  true when used), `quarterTurn(dir)`, `onChanged(fn): () -> ()` (fires after the pose
+  changes, for the cutaway), `getPose(): (Vector3, Vector3)` in world space, and
+  `screenToRoom(x, y): Vec2?` (ray from the camera through the screen point onto the room's
+  floor plane, in room-local meters; nil if it misses).
 - **Done when:** CameraMath spec covers clamps, quarter-turn from odd yaws and pose;
   check passes.
 - **Report:** `docs/plans/reports/phase1-9.md`.
@@ -411,10 +423,10 @@ touches `game` at load, even indirectly, or its Lune tests crash.
 - **Files:** `src/client/placement/PlacementController.luau`.
 - **Interfaces:** `Remotes.Place`, `Remotes.Move`, `Grid.check`, `Grid.snap`,
   `Recipe.footprintOf`, `Assembler.build({ ghost = true })`, `World`, `Hud` signals,
-  `Gestures` events, `DollhouseCamera.setDragClaimed`, latest `Snapshot`.
+  `Gestures` events, `DollhouseCamera.screenToRoom`, latest `Snapshot`.
 - **Rules:** `begin(itemId, swatch)` places a ghost at the cell under the screen centre
-  (ray to the floor plane). A drag that starts on the ghost moves it (snapped per frame,
-  claims the drag from the camera); a tap on empty floor moves the ghost there; nudge moves
+  (ray to the floor plane). A drag that starts on the ghost moves it (snapped per frame; it
+  returns true from `handleGesture`, so the camera never sees that drag); a tap on empty floor moves the ghost there; nudge moves
   one cell; rotate tap is +6 steps, hold repeats +1 step every 0.2 s; R rotates 90, Q/E 15;
   Esc cancels; Enter or a left click on the ghost confirms. Preview runs `Grid.check`
   against the last snapshot; blocked turns the ghost brick and pulses the item it overlaps.
