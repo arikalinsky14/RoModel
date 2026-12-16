@@ -191,4 +191,85 @@ return function(t: T.Api)
 		t.ok(not Grid.validArgs(0, 0, 24))
 		t.ok(not Grid.validArgs("1", 0, 0))
 	end)
+
+	local function fpw(id: string): Types.Vec2?
+		if id == "c60" then
+			return { x = 0.6, z = 0.58 }
+		elseif id == "c90" then
+			return { x = 0.9, z = 0.58 }
+		end
+		return nil
+	end
+	local function wp(id: string, item: string, cx: number, cz: number, rot: number, wall: any): Types.Placement
+		return { id = id, itemId = item, swatch = 1, cellX = cx, cellZ = cz, rot = rot, wall = wall }
+	end
+	t.test("facingRot for all four normals", function()
+		t.eq(Grid.facingRot({ x = 0, z = 1 }), 0)
+		t.eq(Grid.facingRot({ x = 0, z = -1 }), 12)
+		t.eq(Grid.facingRot({ x = 1, z = 0 }), 6)
+		t.eq(Grid.facingRot({ x = -1, z = 0 }), 18)
+		t.fails(function()
+			Grid.facingRot({ x = 0.7, z = 0.7 })
+		end)
+	end)
+	t.test("wallFace sides", function()
+		local a, b, n = Grid.wallFace(TestZone, "KD_1", "kitchen")
+		t.near((a :: Types.Vec2).x, 5.4)
+		t.eq((n :: Types.Vec2).x, 1)
+		a, b, n = Grid.wallFace(TestZone, "KD_1", "dining")
+		t.near((a :: Types.Vec2).x, 5.55)
+		t.near((b :: Types.Vec2).z, 1.65)
+		t.eq((n :: Types.Vec2).x, -1)
+		t.eq(Grid.wallFace(TestZone, "K_N", "dining"), nil)
+		t.eq(Grid.wallFace(TestZone, "nope", "kitchen"), nil)
+	end)
+	t.test("center flush to K_N and K_W", function()
+		local c = Grid.center(wp("a", "c60", 20, 0, 0, "K_N"), { x = 0.6, z = 0.58 }, TestZone) :: Types.Vec2
+		t.near(c.z, 3.91)
+		t.near(c.x, 3.0)
+		c = Grid.center(wp("a", "c90", 0, 20, 18, "K_W"), { x = 0.9, z = 0.58 }, TestZone) :: Types.Vec2
+		t.near(c.x, 0.29)
+		t.near(c.z, 3.0)
+		t.eq(Grid.center(wp("a", "c60", 20, 0, 0, "zzz"), { x = 0.6, z = 0.58 }, TestZone), nil)
+		local plain = Grid.center(wp("a", "c60", 20, 4, 3, nil), { x = 0.6, z = 0.58 }, TestZone) :: Types.Vec2
+		t.near(plain.x, 3.0)
+		t.near(plain.z, 0.6)
+	end)
+	t.test("KD_1 from kitchen and dining", function()
+		local k = Grid.center(wp("a", "c60", 20, 10, 6, "KD_1"), { x = 0.6, z = 0.58 }, TestZone) :: Types.Vec2
+		t.near(k.x, 5.4 - 0.29)
+		local d = Grid.center(wp("a", "c60", 40, 10, 18, "KD_1"), { x = 0.6, z = 0.58 }, TestZone) :: Types.Vec2
+		t.near(d.x, 5.55 + 0.29)
+		-- the kitchen face is at x 5.4, so the 0.6 item at z 0.3 spans 0 to 0.6 and passes
+		t.eq((Grid.check(TestZone, fpw, {}, wp("a", "c60", 34, 2, 6, "KD_1"), nil)), "ok")
+		t.eq((Grid.check(TestZone, fpw, {}, wp("a", "c60", 39, 2, 18, "KD_1"), nil)), "ok")
+	end)
+	t.test("flush cabinets side by side touch and pass", function()
+		local list = { wp("a", "c60", 20, 26, 0, "K_N") }
+		t.eq((Grid.check(TestZone, fpw, list, wp("b", "c90", 25, 26, 0, "K_N"), nil)), "ok")
+		list = { wp("a", "c60", 20, 26, 0, "K_N") }
+		t.eq((Grid.check(TestZone, fpw, list, wp("b", "c90", 22, 26, 0, "K_N"), nil)), "overlap")
+	end)
+	t.test("wall placements reject bad input", function()
+		local function r(p: Types.Placement): string
+			return (Grid.check(TestZone, fpw, {}, p, nil))
+		end
+		t.eq(r(wp("a", "c60", 20, 26, 12, "K_N")), "bad_args")
+		t.eq(r(wp("a", "c60", 20, 26, 0, "ZZZ")), "bad_args")
+		t.eq(r(wp("a", "c60", 20, 26, 0, 5)), "bad_args")
+		t.eq(r(wp("a", "c60", 20, 26, 0, 0 / 0)), "bad_args")
+		t.eq(r(wp("a", "c60", 20, 26, 0, math.huge)), "bad_args")
+		t.eq(r(wp("a", "c60", 20, 26, 0, "")), "bad_args")
+		t.eq(r(wp("a", "c60", 0 / 0, 26, 0, "K_N")), "bad_args")
+		-- cell centre in the gap between rooms
+		t.eq(r(wp("a", "c60", 36, 2, 6, "KD_1")), "ok") -- 5.4 is kitchen
+		t.eq(r(wp("a", "c60", 36, 26, 0, "D_N")), "out_of_bounds") -- kitchen cell, dining wall
+	end)
+	t.test("span crossing the doorway gap is rejected", function()
+		-- KD_1 runs z 0 to 1.65; a 0.9 item centred at z 1.35 spans 0.9 to 1.8
+		t.eq((Grid.check(TestZone, fpw, {}, wp("a", "c90", 34, 9, 6, "KD_1"), nil)), "bad_args")
+		-- KD_2 runs z 2.55 to 4.2; centred at 2.7 spans 2.25 to 3.15
+		t.eq((Grid.check(TestZone, fpw, {}, wp("a", "c90", 34, 18, 6, "KD_2"), nil)), "bad_args")
+		t.eq((Grid.check(TestZone, fpw, {}, wp("a", "c90", 34, 22, 6, "KD_2"), nil)), "ok")
+	end)
 end

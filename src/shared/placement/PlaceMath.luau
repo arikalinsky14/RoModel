@@ -3,8 +3,14 @@
 
 local Types = require("../Types")
 local Units = require("../Units")
+local Grid = require("./Grid")
 
 type Vec2 = Types.Vec2
+type ZoneDef = Types.ZoneDef
+
+local SNAP_DIST = 0.25
+local SNAP_STEPS = 3 -- 45 degrees
+local EPS = 1e-4
 
 local PlaceMath = {}
 
@@ -67,6 +73,47 @@ end
 
 function PlaceMath.stepRot(rot: number, delta: number): number
 	return (rot + delta) % Units.ROT_STEPS
+end
+
+-- The nearest wall face of the ghost's room that its back edge is within 0.25 m of, with the
+-- rotation within 45 degrees of the facing rot and its span inside the face. Returns the wall id
+-- and its facing rot, or nil and the given rot.
+function PlaceMath.wallSnap(center: Vec2, rot: number, footprint: Vec2, zone: ZoneDef): (string?, number)
+	local room = Grid.roomAt(zone, center)
+	if not room then
+		return nil, rot
+	end
+	local bestId: string? = nil
+	local bestRot = rot
+	local bestGap = math.huge
+	for _, w in zone.walls do
+		local a, b, n = Grid.wallFace(zone, w.id, room.id)
+		if a and b and n then
+			local fr = Grid.facingRot(n)
+			local diff = math.abs(rot - fr) % Units.ROT_STEPS
+			diff = math.min(diff, Units.ROT_STEPS - diff)
+			if diff <= SNAP_STEPS then
+				local extent = -math.huge
+				for _, c in Grid.corners(center, footprint, rot) do
+					extent = math.max(extent, c.x * n.x + c.z * n.z)
+				end
+				local gap = math.abs(a.x * n.x + a.z * n.z - extent)
+				local along: number = center.x
+				local lo: number = math.min(a.x, b.x)
+				local hi: number = math.max(a.x, b.x)
+				if n.x ~= 0 then
+					along = center.z
+					lo = math.min(a.z, b.z)
+					hi = math.max(a.z, b.z)
+				end
+				local inSpan = along - footprint.x / 2 >= lo - EPS and along + footprint.x / 2 <= hi + EPS
+				if gap <= SNAP_DIST and inSpan and gap < bestGap then
+					bestId, bestRot, bestGap = w.id, fr, gap
+				end
+			end
+		end
+	end
+	return bestId, bestRot
 end
 
 return PlaceMath

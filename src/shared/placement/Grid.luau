@@ -109,8 +109,93 @@ function Grid.inBounds(corners: { Vec2 }, zone: ZoneDef): boolean
 	return false
 end
 
-local function cornersOf(p: Placement, fp: Vec2): { Vec2 }
-	return Grid.corners(Grid.cellCenter(p.cellX, p.cellZ), fp, p.rot)
+-- The rot whose front (local -Z rotated per Grid.rotate) equals -normal.
+function Grid.facingRot(normal: Vec2): number
+	if normal.z == 1 and normal.x == 0 then
+		return 0
+	elseif normal.x == 1 and normal.z == 0 then
+		return 6
+	elseif normal.z == -1 and normal.x == 0 then
+		return 12
+	elseif normal.x == -1 and normal.z == 0 then
+		return 18
+	end
+	error("wall normal is not axis aligned")
+end
+
+local function findWall(zone: ZoneDef, wallId: string): Types.Wall?
+	for _, w in zone.walls do
+		if w.id == wallId then
+			return w
+		end
+	end
+	return nil
+end
+
+-- The face segment (a, b) and normal (pointing away from the room, into the wall) of a wall as
+-- seen from a room. An interior wall's other face is offset by interiorThickness, normal reversed.
+function Grid.wallFace(zone: ZoneDef, wallId: string, roomId: string): (Vec2?, Vec2?, Vec2?)
+	local w = findWall(zone, wallId)
+	if not w then
+		return nil, nil, nil
+	end
+	if w.room == roomId then
+		return w.a, w.b, w.normal
+	end
+	if not w.interior then
+		return nil, nil, nil
+	end
+	local t = zone.interiorThickness
+	local a = { x = w.a.x + w.normal.x * t, z = w.a.z + w.normal.z * t }
+	local b = { x = w.b.x + w.normal.x * t, z = w.b.z + w.normal.z * t }
+	local mid = { x = (a.x + b.x) / 2, z = (a.z + b.z) / 2 }
+	for _, r in zone.rooms do
+		if r.id == roomId and inRect(mid, r) then
+			return a, b, { x = -w.normal.x, z = -w.normal.z }
+		end
+	end
+	return nil, nil, nil
+end
+
+-- Resolves a wall-flush placement: centre, face segment and normal; or the failing reason.
+local function resolveWall(p: Placement, fp: Vec2, zone: ZoneDef): (Reason, Vec2?, Vec2?, Vec2?, Vec2?)
+	local wallId: any = p.wall
+	if type(wallId) ~= "string" or not findWall(zone, wallId) then
+		return "bad_args", nil, nil, nil, nil
+	end
+	local cell = Grid.cellCenter(p.cellX, p.cellZ)
+	local room = Grid.roomAt(zone, cell)
+	if not room then
+		return "out_of_bounds", nil, nil, nil, nil
+	end
+	local a, b, n = Grid.wallFace(zone, wallId, room.id)
+	if not a or not b or not n then
+		return "out_of_bounds", nil, nil, nil, nil
+	end
+	local c: Vec2
+	if n.x ~= 0 then
+		c = { x = a.x - n.x * fp.z / 2, z = cell.z }
+	else
+		c = { x = cell.x, z = a.z - n.z * fp.z / 2 }
+	end
+	return "ok", c, a, b, n
+end
+
+-- Centre of a placement: the cell centre, or the wall-flush centre when p.wall is set.
+function Grid.center(p: Placement, footprint: Vec2, zone: ZoneDef): Vec2?
+	if p.wall == nil then
+		return Grid.cellCenter(p.cellX, p.cellZ)
+	end
+	local reason, c = resolveWall(p, footprint, zone)
+	if reason ~= "ok" then
+		return nil
+	end
+	return c
+end
+
+local function cornersOf(p: Placement, fp: Vec2, zone: ZoneDef): { Vec2 }
+	local c = Grid.center(p, fp, zone) or Grid.cellCenter(p.cellX, p.cellZ)
+	return Grid.corners(c, fp, p.rot)
 end
 
 -- A move must pass its own placement id as ignoreId, or it overlaps itself.
@@ -128,7 +213,32 @@ function Grid.check(
 	if not fp then
 		return "unknown_item", nil
 	end
-	local mine = cornersOf(candidate, fp)
+	local center = Grid.cellCenter(candidate.cellX, candidate.cellZ)
+	if candidate.wall ~= nil then
+		local reason, c, a, b, n = resolveWall(candidate, fp, zone)
+		if reason ~= "ok" then
+			return reason, nil
+		end
+		if not (c and a and b and n) then
+			return "bad_args", nil
+		end
+		if candidate.rot ~= Grid.facingRot(n) then
+			return "bad_args", nil
+		end
+		local along: number = c.x
+		local lo: number = math.min(a.x, b.x)
+		local hi: number = math.max(a.x, b.x)
+		if n.x ~= 0 then
+			along = c.z
+			lo = math.min(a.z, b.z)
+			hi = math.max(a.z, b.z)
+		end
+		if along - fp.x / 2 < lo - EPS or along + fp.x / 2 > hi + EPS then
+			return "bad_args", nil
+		end
+		center = c
+	end
+	local mine = Grid.corners(center, fp, candidate.rot)
 	if not Grid.inBounds(mine, zone) then
 		return "out_of_bounds", nil
 	end
@@ -136,7 +246,7 @@ function Grid.check(
 		if other.id ~= ignoreId then
 			-- Server state only holds validated items, so an unresolvable one is skipped.
 			local ofp = footprintOf(other.itemId)
-			if ofp and Grid.overlaps(mine, cornersOf(other, ofp)) then
+			if ofp and Grid.overlaps(mine, cornersOf(other, ofp, zone)) then
 				return "overlap", other.id
 			end
 		end

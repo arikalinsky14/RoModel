@@ -18,8 +18,8 @@ type Entry = { id: string, before: Placement?, after: Placement? }
 
 -- Public surface: methods only. Internal state is reachable only inside this module.
 export type State = {
-	place: (self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any) -> Result,
-	move: (self: State, id: any, cellX: any, cellZ: any, rot: any) -> Result,
+	place: (self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any) -> Result,
+	move: (self: State, id: any, cellX: any, cellZ: any, rot: any, wall: any) -> Result,
 	remove: (self: State, id: any) -> Result,
 	undo: (self: State) -> Result,
 	redo: (self: State) -> Result,
@@ -41,7 +41,15 @@ local PlacementState = {}
 PlacementState.__index = PlacementState
 
 local function copy(p: Placement): Placement
-	return { id = p.id, itemId = p.itemId, swatch = p.swatch, cellX = p.cellX, cellZ = p.cellZ, rot = p.rot }
+	return {
+		id = p.id,
+		itemId = p.itemId,
+		swatch = p.swatch,
+		cellX = p.cellX,
+		cellZ = p.cellZ,
+		rot = p.rot,
+		wall = p.wall,
+	}
 end
 
 local function result(reason: Reason, id: string?): Result
@@ -112,7 +120,33 @@ local function apply(self: Internal, id: string, p: Placement?)
 	end
 end
 
-function PlacementState.place(self: Internal, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any): Result
+-- A wall-flush placement stores the perpendicular cell nearest the derived centre.
+local function normalized(self: Internal, c: Placement): Placement
+	if c.wall == nil then
+		return c
+	end
+	local fp = Recipe.footprintOf(c.itemId)
+	local ctr = if fp then Grid.center(c, fp, self.room) else nil
+	if not ctr then
+		return c
+	end
+	local n = copy(c)
+	n.cellX, n.cellZ = Grid.snap(ctr) -- the along-wall coordinate is already on a cell
+	return n
+end
+
+function PlacementState.place(
+	self: Internal,
+	itemId: any,
+	swatch: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any
+): Result
+	if wall ~= nil and type(wall) ~= "string" then
+		return result("bad_args", nil)
+	end
 	if type(itemId) ~= "string" or not Grid.isInt(swatch) or not Grid.validArgs(cellX, cellZ, rot) then
 		return result("bad_args", nil)
 	end
@@ -124,19 +158,21 @@ function PlacementState.place(self: Internal, itemId: any, swatch: any, cellX: a
 		return result("bad_args", nil)
 	end
 	local id = "p" .. (self.counter + 1)
-	local candidate: Placement = { id = id, itemId = itemId, swatch = swatch, cellX = cellX, cellZ = cellZ, rot = rot }
+	local candidate: Placement =
+		{ id = id, itemId = itemId, swatch = swatch, cellX = cellX, cellZ = cellZ, rot = rot, wall = wall }
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, nil)
 	if reason ~= "ok" then
 		return result(reason, nil)
 	end
+	candidate = normalized(self, candidate)
 	self.counter += 1
 	table.insert(self.items, candidate)
 	record(self, { id = id, before = nil, after = copy(candidate) })
 	return result("ok", id)
 end
 
-function PlacementState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: any): Result
-	if type(id) ~= "string" or not Grid.validArgs(cellX, cellZ, rot) then
+function PlacementState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: any, wall: any): Result
+	if (wall ~= nil and type(wall) ~= "string") or type(id) ~= "string" or not Grid.validArgs(cellX, cellZ, rot) then
 		return result("bad_args", nil)
 	end
 	local i = indexOf(self, id)
@@ -144,13 +180,26 @@ function PlacementState.move(self: Internal, id: any, cellX: any, cellZ: any, ro
 		return result("not_found", nil)
 	end
 	local current = self.items[i]
-	local candidate: Placement =
-		{ id = id, itemId = current.itemId, swatch = current.swatch, cellX = cellX, cellZ = cellZ, rot = rot }
+	local candidate: Placement = {
+		id = id,
+		itemId = current.itemId,
+		swatch = current.swatch,
+		cellX = cellX,
+		cellZ = cellZ,
+		rot = rot,
+		wall = wall,
+	}
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, id)
 	if reason ~= "ok" then
 		return result(reason, id)
 	end
-	if current.cellX == cellX and current.cellZ == cellZ and current.rot == rot then
+	candidate = normalized(self, candidate)
+	if
+		current.cellX == candidate.cellX
+		and current.cellZ == candidate.cellZ
+		and current.rot == rot
+		and current.wall == candidate.wall
+	then
 		return result("ok", id) -- nothing changed, so no history entry
 	end
 	record(self, { id = id, before = copy(current), after = copy(candidate) })

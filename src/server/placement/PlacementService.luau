@@ -177,12 +177,12 @@ function PlacementService.start(remotes: Remotes.Remotes)
 
 	remotes.Place.OnServerInvoke = function(player: Player, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any)
 		return handle(player, function(state)
-			return state:place(itemId, swatch, cellX, cellZ, rot)
+			return state:place(itemId, swatch, cellX, cellZ, rot, nil)
 		end)
 	end
 	remotes.Move.OnServerInvoke = function(player: Player, id: any, cellX: any, cellZ: any, rot: any)
 		return handle(player, function(state)
-			return state:move(id, cellX, cellZ, rot)
+			return state:move(id, cellX, cellZ, rot, nil)
 		end)
 	end
 	-- stubs until task 13, so a stray client call never hangs
