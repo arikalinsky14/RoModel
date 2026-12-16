@@ -15,7 +15,7 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local DEG_PER_PIXEL = 0.3
 local WHEEL_STEP = 0.9 -- distance factor per wheel notch
 local EASE_TAU = 0.04 -- seconds; about 95 percent of the way in 0.12 s
-local KEY_SPEED = 0.9 -- distances (meters) per second per meter of camera distance, scaled below
+local KEY_SPEED = 0.9 -- pan speed in meters per second for each meter of camera distance
 
 local DollhouseCamera = {}
 
@@ -29,6 +29,13 @@ local connections: { RBXScriptConnection } = {}
 local rightDown = false
 local middleDown = false
 local dragPanning = false
+local keysDown: { [Enum.KeyCode]: boolean } = {}
+local PAN_KEYS: { [Enum.KeyCode]: boolean } = {
+	[Enum.KeyCode.W] = true,
+	[Enum.KeyCode.A] = true,
+	[Enum.KeyCode.S] = true,
+	[Enum.KeyCode.D] = true,
+}
 
 local function camera(): Camera?
 	return workspace.CurrentCamera
@@ -47,9 +54,14 @@ local function applyPose()
 	cam.CFrame = CFrame.lookAt(toWorld(eye), toWorld(look))
 end
 
+-- Listeners survive stop() on purpose, so a HUD or cutaway subscribed once keeps working when the
+-- camera restarts. Callers unsubscribe with the function onChanged returns.
 local function fire()
 	for _, fn in listeners do
-		task.spawn(fn)
+		local ok, err = pcall(fn)
+		if not ok then
+			warn("DollhouseCamera listener failed: " .. tostring(err))
+		end
 	end
 end
 
@@ -95,16 +107,16 @@ local function step(dt: number)
 	end
 	if UserInputService:GetFocusedTextBox() == nil then
 		local f, r = 0, 0
-		if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+		if keysDown[Enum.KeyCode.W] then
 			f += 1
 		end
-		if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+		if keysDown[Enum.KeyCode.S] then
 			f -= 1
 		end
-		if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+		if keysDown[Enum.KeyCode.D] then
 			r += 1
 		end
-		if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+		if keysDown[Enum.KeyCode.A] then
 			r -= 1
 		end
 		if f ~= 0 or r ~= 0 then
@@ -131,6 +143,9 @@ local function onInputBegan(input: InputObject, processed: boolean)
 	if processed then
 		return
 	end
+	if PAN_KEYS[input.KeyCode] then
+		keysDown[input.KeyCode] = true
+	end
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		rightDown = true
 	elseif input.UserInputType == Enum.UserInputType.MouseButton3 then
@@ -139,6 +154,7 @@ local function onInputBegan(input: InputObject, processed: boolean)
 end
 
 local function onInputEnded(input: InputObject, _processed: boolean)
+	keysDown[input.KeyCode] = nil
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		rightDown = false
 	elseif input.UserInputType == Enum.UserInputType.MouseButton3 then
@@ -165,6 +181,7 @@ function DollhouseCamera.stop()
 	end
 	table.clear(connections)
 	rightDown, middleDown, dragPanning = false, false, false
+	table.clear(keysDown)
 	room, target, current = nil, nil, nil
 end
 
@@ -175,11 +192,30 @@ function DollhouseCamera.start(room_: Types.RoomDef, origin_: CFrame)
 	origin = origin_
 	local s = CameraMath.default(room_)
 	target, current = s, s
-	local cam = camera()
-	if cam then
-		cam.CameraType = Enum.CameraType.Scriptable
+	local function attachCamera()
+		local cam = camera()
+		if cam then
+			cam.CameraType = Enum.CameraType.Scriptable
+			applyPose()
+		end
 	end
-	applyPose()
+	attachCamera()
+	if camera() == nil then
+		-- wait for the camera to exist, then take it over
+		table.insert(
+			connections,
+			workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+				attachCamera()
+			end)
+		)
+	end
+	table.insert(
+		connections,
+		UserInputService.WindowFocusReleased:Connect(function()
+			rightDown, middleDown, dragPanning = false, false, false
+			table.clear(keysDown)
+		end)
+	)
 	table.insert(connections, RunService.RenderStepped:Connect(step))
 	table.insert(connections, UserInputService.InputBegan:Connect(onInputBegan))
 	table.insert(connections, UserInputService.InputEnded:Connect(onInputEnded))
