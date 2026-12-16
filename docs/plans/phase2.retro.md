@@ -1,0 +1,7 @@
+# Phase 2 retro: kit friction
+
+One line per problem a skill, agent, brief or the environment caused.
+
+- Task 0, environment: the session must use branch `claude/nice-gates-szlgef`, not `phase/phase2`; noted at the top of the ledger.
+- Task 0, roadmap: the phase lines live in an embedded SVG chart node inside the roadmap Claude Doc, not in its text, so they had to be read from the chart's source code. A plain-text phase list in the roadmap doc would make this a one-call copy.
+- Task 0, design doc: the doc reads back as 75 KB of XML (over the tool result limit), so sections had to be extracted from the saved file with a script. One bold-run typo ("s****how why") came through from the doc's formatting.
