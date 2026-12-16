@@ -73,3 +73,9 @@ Taste notes for phase 2 planning:
   still had the old two-finger midpoint orbit, which barely moves on a twist. Task 19's real
   twist is untested on a phone; recheck its feel after republishing. (Original note: twist and tilt not yet tried, that
   build predates them).
+- Ari wants two-finger rotate to accept both styles, whichever feels natural: a twist, or
+  both fingers sliding sideways together. Proposed design for phase 2 (Gestures): both fingers
+  sliding sideways also turns yaw; sliding up or down stays tilt. Decide per gesture which
+  motion leads in the first ~15 px (twist angle, pinch distance, sideways slide, vertical
+  slide) and lock that axis, except pinch and twist may combine as in map apps. Lune specs for
+  each style and for the lock.
