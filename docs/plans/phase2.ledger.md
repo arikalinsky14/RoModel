@@ -12,3 +12,4 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 | 4 | done | 2a54bc0 | cc60650 | sonnet-review APPROVE. Studio check (667x375 touch, 1920x1080 mouse, HUD area under 25%) collected for task 22. |
 | 5 | done | a68e792 | a858351 | reviewer APPROVE. Nits folded into task 6: rename TestRoom locals and CameraMath 'room' params to zone, CutawayMath header notes the interior line is the owning room's face, one TestZone yaw-45 cutaway case. |
 | 6 | done | d9f6d0f | aff8e4c | sonnet-review APPROVE. Cutaway re-evaluates on every pose change (superset of the brief's trigger, writes only on goal change). RoomBuilder assumes two rooms (revisit in phase 3). Studio check collected for task 22. |
+| 7 | done | e6ebb97 | 29a9bcd | reviewer APPROVE. Folded into task 8: one shared span helper (Grid.spanInFace) for Grid and PlaceMath, comment fixes (Grid:222, PlaceMath.spec:81), client runs Grid.check on the snapped placement before showing a snap. |
