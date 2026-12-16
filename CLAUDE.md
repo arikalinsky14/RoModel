@@ -32,7 +32,7 @@ tests/         Lune specs for pure modules
 2. Players see points, never multipliers. Multipliers stay inside scoring code.
 3. No explanatory text in game UI, no emoji, no tooltips with paragraphs. Teach by pulsing the next control.
 4. Every control works by touch first, then mouse and keyboard. Use `UserInputService.PreferredInput`, not device guessing.
-5. Furniture is assembled from pieces by recipe. Never hand-place a finished model.
+5. Furniture is assembled from pieces by recipe (see Load speed 2 for the part cap). Never hand-place a finished model.
 6. Each mesh stays under 20,000 triangles; catalog items stay under 3,000 (see Load speed).
 7. Nothing for sale helps one player win a vote.
 8. No assets that are not ours or CC0. No branded or recognizable real designs.
@@ -40,7 +40,7 @@ tests/         Lune specs for pure modules
 ## Load speed (phones first)
 
 1. Each catalog item exports under 3,000 triangles. The export script fails above that.
-2. One mesh per catalog item, not a stack of parts.
+2. Few parts per catalog item: at most 6 MeshParts (one per material), all reused from the shared piece set, plus one invisible hitbox. Pieces keep mix and match cheap, and identical meshes are drawn together. `scripts/check.sh` should fail an item above 6 (not yet enforced).
 3. Furniture never runs physics, but never overlaps either:
    - Every placed item is `Anchored`, with `CanTouch` off and box or hull collision fidelity.
    - Overlap is blocked by placement, not by physics. The server checks each item's bounding box against what is already placed and rejects overlaps (rule 1 above).
