@@ -86,9 +86,9 @@ type ToolButtonProps = {
 	lockIcon: string?,
 	pulse: boolean?,
 	onActivated: (button: GuiObject) -> (),
-	onInputBegan: ((input: InputObject) -> ())?,
-	onInputEnded: ((input: InputObject) -> ())?,
-	onInputChanged: ((input: InputObject) -> ())?,
+	onInputBegan: ((_rbx: GuiObject, input: InputObject) -> ())?,
+	onInputEnded: ((_rbx: GuiObject, input: InputObject) -> ())?,
+	onInputChanged: ((_rbx: GuiObject, input: InputObject) -> ())?,
 	onMouseEnter: (() -> ())?,
 	onMouseLeave: (() -> ())?,
 }
@@ -400,7 +400,7 @@ local function ToolBelt(props: Props)
 		end)
 	end
 	-- a finger that slides off (belt scroll) is not a long press
-	local function onLockMove(input: InputObject)
+	local function onLockMove(_rbx: GuiObject, input: InputObject)
 		if input.UserInputType ~= Enum.UserInputType.Touch or lockHeld.current then
 			return
 		end
@@ -481,7 +481,7 @@ local function ToolBelt(props: Props)
 				end
 				held.current = false
 			end,
-			onInputBegan = function(input: InputObject)
+			onInputBegan = function(_rbx: GuiObject, input: InputObject)
 				if not isPress(input) then
 					return
 				end
@@ -496,7 +496,7 @@ local function ToolBelt(props: Props)
 					end
 				end)
 			end,
-			onInputEnded = function(input: InputObject)
+			onInputEnded = function(_rbx: GuiObject, input: InputObject)
 				if isPress(input) then
 					holdToken.current += 1
 				end
@@ -532,10 +532,10 @@ local function ToolBelt(props: Props)
 			onActivated = function(button: GuiObject)
 				onTier(b, button)
 			end,
-			onInputBegan = function(input: InputObject)
+			onInputBegan = function(_rbx: GuiObject, input: InputObject)
 				onLockPress(b, input)
 			end,
-			onInputEnded = function(input: InputObject)
+			onInputEnded = function(_rbx: GuiObject, input: InputObject)
 				onLockRelease(input)
 			end,
 			onInputChanged = onLockMove,
@@ -568,10 +568,10 @@ local function ToolBelt(props: Props)
 			onActivated = function(button: GuiObject)
 				onTier(rb, button)
 			end,
-			onInputBegan = function(input: InputObject)
+			onInputBegan = function(_rbx: GuiObject, input: InputObject)
 				onLockPress(rb, input)
 			end,
-			onInputEnded = function(input: InputObject)
+			onInputEnded = function(_rbx: GuiObject, input: InputObject)
 				onLockRelease(input)
 			end,
 			onInputChanged = onLockMove,
