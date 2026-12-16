@@ -122,28 +122,6 @@ function CameraMath.pan(s: State, room: Types.RoomDef, dRight: number, dForward:
 	}
 end
 
--- Snaps yaw to the next 45 + 90k degrees: dir > 0 goes to the next larger yaw, dir < 0 to the
--- next smaller one. A yaw already on a snap angle moves a full quarter turn.
-function CameraMath.quarterTurn(s: State, dir: number): State
-	if not (validState(s) and finite(dir)) or dir == 0 then
-		return s
-	end
-	local k = (wrap(s.yaw) - 45) / 90
-	local eps = 1e-6
-	local target
-	if dir > 0 then
-		target = (math.floor(k + eps) + 1) * 90 + 45
-	else
-		target = (math.ceil(k - eps) - 1) * 90 + 45
-	end
-	return {
-		yaw = wrap(target),
-		pitch = s.pitch,
-		distance = s.distance,
-		focus = s.focus,
-	}
-end
-
 -- Eye and look-at target in room-local meters. The target is the focus point on the floor.
 function CameraMath.pose(s: State): (Types.Vec3, Types.Vec3)
 	local a, p = math.rad(s.yaw), math.rad(s.pitch)

@@ -1,7 +1,8 @@
 --!strict
 -- Dollhouse orbit camera. Touch and mouse button 1 come in through handleGesture (the client
--- input router owns them). Right-drag orbit, middle-drag pan, wheel zoom and WASD pan are read
--- here. The pose eases toward its target in about 0.12 s. Room-local meters convert to world
+-- input router owns them). Right-drag and middle-drag orbit, wheel zoom, WASD and arrow pan and
+-- held Q or E yaw are read here. Drag amounts come from InputObject.Position differences, because
+-- Delta stays 0,0 for MouseMovement while MouseBehavior is Default. The pose eases toward its target in about 0.12 s. Room-local meters convert to world
 -- through the plot origin and Units.toStuds.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,8 @@ local DEG_PER_PIXEL = 0.3
 local WHEEL_STEP = 0.9 -- distance factor per wheel notch
 local EASE_TAU = 0.04 -- seconds; about 95 percent of the way in 0.12 s
 local KEY_SPEED = 0.9 -- pan speed in meters per second for each meter of camera distance
+local KEY_TURN_SPEED = 90 -- degrees per second while Q or E is held
+local POSE_EPS = 0.001 -- studs; a camera CFrame further from the pose than this gets reapplied
 
 local DollhouseCamera = {}
 
@@ -29,12 +32,22 @@ local connections: { RBXScriptConnection } = {}
 local rightDown = false
 local middleDown = false
 local dragPanning = false
+local lastMouse: Vector2? = nil
+local keysEnabled: () -> boolean = function()
+	return true
+end
 local keysDown: { [Enum.KeyCode]: boolean } = {}
 local PAN_KEYS: { [Enum.KeyCode]: boolean } = {
 	[Enum.KeyCode.W] = true,
 	[Enum.KeyCode.A] = true,
 	[Enum.KeyCode.S] = true,
 	[Enum.KeyCode.D] = true,
+	[Enum.KeyCode.Q] = true,
+	[Enum.KeyCode.E] = true,
+	[Enum.KeyCode.Up] = true,
+	[Enum.KeyCode.Down] = true,
+	[Enum.KeyCode.Left] = true,
+	[Enum.KeyCode.Right] = true,
 }
 
 local function camera(): Camera?
@@ -45,13 +58,24 @@ local function toWorld(p: Types.Vec3): Vector3
 	return origin * Vector3.new(Units.toStuds(p.x), Units.toStuds(p.y), Units.toStuds(p.z))
 end
 
+local function poseCFrame(s: CameraMath.State): CFrame
+	local eye, look = CameraMath.pose(s)
+	return CFrame.lookAt(toWorld(eye), toWorld(look))
+end
+
 local function applyPose()
 	local cam, s = camera(), current
 	if not cam or not s then
 		return
 	end
-	local eye, look = CameraMath.pose(s)
-	cam.CFrame = CFrame.lookAt(toWorld(eye), toWorld(look))
+	cam.CFrame = poseCFrame(s)
+end
+
+-- True when something else (a character spawn, a respawn) moved the camera off our pose.
+local function poseDrifted(cam: Camera, s: CameraMath.State): boolean
+	local want = poseCFrame(s)
+	local have = cam.CFrame
+	return (have.Position - want.Position).Magnitude > POSE_EPS or have.LookVector:Dot(want.LookVector) < 0.99999
 end
 
 -- Listeners survive stop() on purpose, so a HUD or cutaway subscribed once keeps working when the
@@ -109,6 +133,7 @@ local function step(dt: number)
 	if cam and cam.CameraType ~= Enum.CameraType.Scriptable then
 		cam.CameraType = Enum.CameraType.Scriptable -- respawn can reset it
 	end
+	local reapply = cam ~= nil and poseDrifted(cam, c)
 	if UserInputService:GetFocusedTextBox() == nil then
 		local f, r = 0, 0
 		if keysDown[Enum.KeyCode.W] then
@@ -123,11 +148,39 @@ local function step(dt: number)
 		if keysDown[Enum.KeyCode.A] then
 			r -= 1
 		end
+		local free = keysEnabled()
+		if free then
+			if keysDown[Enum.KeyCode.Up] then
+				f += 1
+			end
+			if keysDown[Enum.KeyCode.Down] then
+				f -= 1
+			end
+			if keysDown[Enum.KeyCode.Right] then
+				r += 1
+			end
+			if keysDown[Enum.KeyCode.Left] then
+				r -= 1
+			end
+		end
 		if f ~= 0 or r ~= 0 then
 			local len = math.sqrt(f * f + r * r)
 			local speed = t.distance * KEY_SPEED * dt / len
 			pan(r * speed, f * speed)
 			t = target :: CameraMath.State
+		end
+		if free then
+			local turn = 0
+			if keysDown[Enum.KeyCode.E] then
+				turn += 1
+			end
+			if keysDown[Enum.KeyCode.Q] then
+				turn -= 1
+			end
+			if turn ~= 0 then
+				setTarget(CameraMath.orbit(t, turn * KEY_TURN_SPEED * dt, 0))
+				t = target :: CameraMath.State
+			end
 		end
 	end
 	if CameraMath.settled(c, t) then
@@ -135,6 +188,8 @@ local function step(dt: number)
 			current = t
 			applyPose()
 			fire()
+		elseif reapply then
+			applyPose()
 		end
 		return
 	end
@@ -152,8 +207,10 @@ local function onInputBegan(input: InputObject, processed: boolean)
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		rightDown = true
+		lastMouse = Vector2.new(input.Position.X, input.Position.Y)
 	elseif input.UserInputType == Enum.UserInputType.MouseButton3 then
 		middleDown = true
+		lastMouse = Vector2.new(input.Position.X, input.Position.Y)
 	end
 end
 
@@ -164,14 +221,19 @@ local function onInputEnded(input: InputObject, _processed: boolean)
 	elseif input.UserInputType == Enum.UserInputType.MouseButton3 then
 		middleDown = false
 	end
+	if not rightDown and not middleDown then
+		lastMouse = nil
+	end
 end
 
 local function onInputChanged(input: InputObject, processed: boolean)
 	if input.UserInputType == Enum.UserInputType.MouseMovement then
-		if rightDown then
-			orbitPixels(input.Delta.X, input.Delta.Y)
-		elseif middleDown then
-			panPixels(input.Delta.X, input.Delta.Y)
+		local pos = Vector2.new(input.Position.X, input.Position.Y)
+		local last = lastMouse
+		lastMouse = pos
+		if last and (rightDown or middleDown) then
+			local d = pos - last
+			orbitPixels(d.X, d.Y)
 		end
 	elseif input.UserInputType == Enum.UserInputType.MouseWheel and not processed then
 		-- Position.Z is positive when the wheel rolls away from the user: zoom in
@@ -185,6 +247,7 @@ function DollhouseCamera.stop()
 	end
 	table.clear(connections)
 	rightDown, middleDown, dragPanning = false, false, false
+	lastMouse = nil
 	table.clear(keysDown)
 	room, target, current = nil, nil, nil
 end
@@ -215,6 +278,7 @@ function DollhouseCamera.start(room_: Types.RoomDef, origin_: CFrame)
 		connections,
 		UserInputService.WindowFocusReleased:Connect(function()
 			rightDown, middleDown, dragPanning = false, false, false
+			lastMouse = nil
 			table.clear(keysDown)
 		end)
 	)
@@ -250,12 +314,10 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 	return false
 end
 
--- dir is 1 or -1. Snaps the yaw to the next 45 + 90k degrees.
-function DollhouseCamera.quarterTurn(dir: number)
-	local t = target
-	if t then
-		setTarget(CameraMath.quarterTurn(t, dir))
-	end
+-- Arrow panning and Q/E turning run only while fn returns true (placement uses those keys when
+-- it is active). WASD is never gated. The default always returns true.
+function DollhouseCamera.setKeysEnabled(fn: () -> boolean)
+	keysEnabled = fn
 end
 
 -- Returns a function that disconnects the listener. Fires after every pose change.

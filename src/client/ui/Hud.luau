@@ -1,7 +1,7 @@
 --!strict
 -- Phase 1 HUD. Plain Instances built in code. Landscape layout:
 --   left edge: catalog drawer (toggle bottom-left); bottom centre: tool belt;
---   bottom right: commit cluster; mid right: undo and redo, quarter-turn buttons above them.
+--   bottom right: commit cluster; mid right: undo and redo.
 -- Top corners stay empty. No text except swatch names and key caps.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -31,8 +31,6 @@ export type Hud = {
 	onNudge: Signal<number, number>,
 	onUndo: Signal<>,
 	onRedo: Signal<>,
-	-- -1 turns the view left, +1 right.
-	onQuarterTurn: Signal<number>,
 	onMove: Signal<>,
 	onRemove: Signal<>,
 	setMode: (self: Hud, mode: Mode) -> (),
@@ -41,8 +39,8 @@ export type Hud = {
 	setBlocked: (self: Hud, b: boolean) -> (),
 	-- True when (x, y) in input pixels is over a visible, drawn HUD object.
 	isOver: (self: Hud, x: number, y: number) -> boolean,
-	-- Control names: catalog, confirm, cancel, rotate, undo, redo, move, remove, turnLeft,
-	-- turnRight, nudgeUp, nudgeDown, nudgeLeft, nudgeRight.
+	-- Control names: catalog, confirm, cancel, rotate, undo, redo, move, remove,
+	-- nudgeUp, nudgeDown, nudgeLeft, nudgeRight.
 	pulse: (self: Hud, control: string) -> (),
 	stopPulse: (self: Hud) -> (),
 	destroy: (self: Hud) -> (),
@@ -146,7 +144,6 @@ local function Hud_new(): Hud
 		onNudge = newSignal(),
 		onUndo = newSignal(),
 		onRedo = newSignal(),
-		onQuarterTurn = newSignal(),
 		onMove = newSignal(),
 		onRemove = newSignal(),
 	} :: any
@@ -363,7 +360,7 @@ local function Hud_new(): Hud
 	local confirmBtn =
 		addButton("confirm", cluster, Icons.check, { order = 3, bg = Theme.orange, kind = "confirm", key = "Enter" })
 
-	-- Right column above the commit cluster: quarter turns, then undo and redo. One vertical
+	-- Right column above the commit cluster: undo and redo. One vertical
 	-- list so the rows stack by real size.
 	local column = frame("RightColumn", gui)
 	column.AnchorPoint = Vector2.new(1, 1)
@@ -373,16 +370,8 @@ local function Hud_new(): Hud
 	columnList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	table.insert(gaps, columnList)
 
-	local turns = frame("Turns", column)
-	turns.LayoutOrder = 1
-	turns.AutomaticSize = Enum.AutomaticSize.XY
-	turns.Size = UDim2.fromOffset(0, 0)
-	table.insert(gaps, list(turns, true, 8))
-	local turnLeftBtn = addButton("turnLeft", turns, Icons.turnLeft, { order = 1, key = "Q" })
-	local turnRightBtn = addButton("turnRight", turns, Icons.turnRight, { order = 2, key = "E" })
-
 	local history = frame("History", column)
-	history.LayoutOrder = 2
+	history.LayoutOrder = 1
 	history.AutomaticSize = Enum.AutomaticSize.XY
 	history.Size = UDim2.fromOffset(0, 0)
 	table.insert(gaps, list(history, true, 8))
@@ -614,12 +603,6 @@ local function Hud_new(): Hud
 	end)
 	onClick(redoBtn, function()
 		self.onRedo.fire()
-	end)
-	onClick(turnLeftBtn, function()
-		self.onQuarterTurn.fire(-1)
-	end)
-	onClick(turnRightBtn, function()
-		self.onQuarterTurn.fire(1)
 	end)
 	onClick(moveBtn, function()
 		self.onMove.fire()

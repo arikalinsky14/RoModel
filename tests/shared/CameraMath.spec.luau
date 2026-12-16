@@ -61,23 +61,20 @@ return function(t: T.Api)
 		t.near(p.focus.z, -1)
 	end)
 
-	t.test("quarterTurn from odd yaws", function()
-		local function turn(yaw: number, dir: number): number
-			local s = base()
-			s.yaw = yaw
-			return CameraMath.quarterTurn(s, dir).yaw
+	t.test("continuous yaw wraps and keeps pitch", function()
+		local s = base()
+		s.yaw = 350
+		local a = CameraMath.orbit(s, 20, 0)
+		t.near(a.yaw, 10)
+		t.near(a.pitch, s.pitch)
+		local b = CameraMath.orbit(s, -400, 0)
+		t.near(b.yaw, 310)
+		local frame = 90 / 60
+		local c = s
+		for _ = 1, 60 do
+			c = CameraMath.orbit(c, frame, 0)
 		end
-		t.near(turn(45, 1), 135)
-		t.near(turn(45, -1), 315)
-		t.near(turn(100, 1), 135)
-		t.near(turn(100, -1), 45)
-		t.near(turn(0, 1), 45)
-		t.near(turn(0, -1), 315)
-		t.near(turn(310, 1), 315)
-		t.near(turn(320, 1), 45)
-		t.near(turn(315, 1), 45)
-		t.near(turn(200, -1), 135)
-		t.near(turn(135.0000001, -1), 45)
+		t.near(c.yaw, 80)
 	end)
 
 	t.test("pose looks at the focus and agrees with yaw", function()
@@ -94,13 +91,6 @@ return function(t: T.Api)
 		eye, target = CameraMath.pose(s)
 		t.ok(target.x - eye.x > 0)
 		t.near(target.z - eye.z, 0)
-		-- quarterTurn then pose: eye rotates a quarter turn about the focus
-		local a = CameraMath.quarterTurn({ yaw = 45, pitch = 50, distance = 8, focus = { x = 0, z = 0 } }, 1)
-		local e0 = CameraMath.pose({ yaw = 45, pitch = 50, distance = 8, focus = { x = 0, z = 0 } })
-		local e1 = CameraMath.pose(a)
-		t.near(e0.x * e0.x + e0.z * e0.z, e1.x * e1.x + e1.z * e1.z)
-		t.near(e1.x, e0.z, 1e-9)
-		t.near(e1.z, -e0.x, 1e-9)
 	end)
 
 	t.test("NaN and infinity keep the old state", function()
@@ -112,7 +102,6 @@ return function(t: T.Api)
 		t.eq(CameraMath.zoom(s, -1), s)
 		t.eq(CameraMath.pan(s, room, nan, 0), s)
 		t.eq(CameraMath.pan(s, room, 0, -math.huge), s)
-		t.eq(CameraMath.quarterTurn(s, nan), s)
 		local bad = { yaw = nan, pitch = 50, distance = 8, focus = { x = 0, z = 0 } }
 		t.ok(CameraMath.orbit(bad, 1, 1) == bad)
 		local r, f = CameraMath.dragToPan(s, 70, 800, nan, 1)
