@@ -3,6 +3,7 @@
 -- Blender reads these numbers through art/tools/dump_pieces, so this is the one source.
 
 local Types = require("../Types")
+local deepFreeze = require("./Freeze")
 
 type PieceDef = Types.PieceDef
 type Vec3 = Types.Vec3
@@ -56,7 +57,7 @@ for _, p in list do
 	byId[p.id] = p
 end
 
-return {
+return deepFreeze({
 	list = list,
 	byId = byId,
-}
+})

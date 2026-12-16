@@ -5,6 +5,7 @@
 local Types = require("../Types")
 local Pieces = require("./Pieces")
 local Catalog = require("./Catalog")
+local deepFreeze = require("./Freeze")
 
 type CatalogItem = Types.CatalogItem
 type Resolved = Types.Resolved
@@ -33,6 +34,21 @@ end
 
 local function isInt(n: any): boolean
 	return finite(n) and n == math.floor(n)
+end
+
+-- True when t is a table whose keys are exactly 1..#t.
+local function isArray(t: any): boolean
+	if type(t) ~= "table" then
+		return false
+	end
+	local n = 0
+	for k in pairs(t) do
+		if type(k) ~= "number" or not isInt(k) or k < 1 then
+			return false
+		end
+		n += 1
+	end
+	return n == #t
 end
 
 local function vecOk(vec: any, positive: boolean): boolean
@@ -89,8 +105,8 @@ function Recipe.validate(item: any, pieces: PieceMap?): { string }
 		add("item id is not a non-empty string")
 	end
 	local parts: any = item.parts
-	if type(parts) ~= "table" or #parts == 0 then
-		add("parts is missing or empty")
+	if not isArray(parts) or #parts == 0 then
+		add("parts is not a non-empty array")
 		parts = {}
 	end
 
@@ -148,8 +164,8 @@ function Recipe.validate(item: any, pieces: PieceMap?): { string }
 	end
 
 	local swatches: any = item.swatches
-	if type(swatches) ~= "table" or #swatches == 0 then
-		add("swatches is missing or empty")
+	if not isArray(swatches) or #swatches == 0 then
+		add("swatches is not a non-empty array")
 		return problems
 	end
 	for si, rawSwatch in ipairs(swatches) do
@@ -242,7 +258,7 @@ function Recipe.resolved(itemId: string): Resolved?
 	if item == nil then
 		return nil
 	end
-	local r = Recipe.resolve(item)
+	local r = deepFreeze(Recipe.resolve(item))
 	cache[itemId] = r
 	return r
 end

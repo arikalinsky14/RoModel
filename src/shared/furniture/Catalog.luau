@@ -3,6 +3,7 @@
 -- Materials are Enum.Material names kept as strings so this module stays pure.
 
 local Types = require("../Types")
+local deepFreeze = require("./Freeze")
 
 type CatalogItem = Types.CatalogItem
 type Swatch = Types.Swatch
@@ -86,7 +87,7 @@ for _, item in items do
 	byId[item.id] = item
 end
 
-return {
+return deepFreeze({
 	items = items,
 	byId = byId,
-}
+})

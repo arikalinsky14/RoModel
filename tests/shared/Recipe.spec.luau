@@ -164,4 +164,41 @@ return function(t: T.Api)
 		t.eq(Pieces.byId["door_shaker_45"].price, 330)
 		t.eq(Pieces.byId["frame_base90"].sockets.DoorSocketR, { x = 0.225, y = 0.10, z = -0.30 })
 	end)
+
+	t.test("parts and swatches must be pure arrays", function()
+		local function item(parts: any, swatches: any): any
+			return { id = "i", parts = parts, swatches = swatches }
+		end
+		local f = { piece = "frame_base60" }
+		t.eq(Recipe.validate(item({ f }, { swatch() })), {})
+		local mixed: any = { f }
+		mixed.extra = f
+		t.ok(#Recipe.validate(item(mixed, { swatch() })) > 0)
+		t.ok(#Recipe.validate(item({ [1] = f, [3] = f }, { swatch() })) > 0)
+		t.ok(#Recipe.validate(item({ f }, { [1] = swatch(), [4] = swatch() })) > 0)
+		t.ok(#Recipe.validate(item({ f }, { a = swatch() })) > 0)
+		t.ok(#Recipe.validate(item({ [1.5] = f }, { swatch() })) > 0)
+	end)
+
+	t.test("shared data is frozen", function()
+		local r = Recipe.resolved("cab_base60_oak")
+		t.ok(r ~= nil)
+		local res = r :: any
+		t.fails(function()
+			res.price = 1
+		end)
+		t.fails(function()
+			res.parts[1].offset.x = 5
+		end)
+		t.fails(function()
+			Pieces.byId["frame_base60"].size.x = 5
+		end)
+		t.fails(function()
+			Pieces.byId["frame_base60"].sockets.TopSocket.y = 5
+		end)
+		t.fails(function()
+			Catalog.byId["cab_base60_oak"].swatches[1].finishes.paint.color = "#000000"
+		end)
+		t.ok(Recipe.resolved("cab_base60_oak") == r)
+	end)
 end
