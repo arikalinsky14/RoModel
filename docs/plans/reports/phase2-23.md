@@ -82,3 +82,35 @@ Verbatim:
 Open questions from Ari to answer when told to: GUI branding options; whether tapping away should
 confirm a clean; how to present fix and budget point effects; why only the broken cabinet needed
 replacing.
+
+## Sorted list (feedback complete, 2026-12-16). Nothing fixed yet.
+
+GUI changes wait on the branding and palette choice (drafted in a separate thread).
+
+### Bugs
+1. Wall snapping is broken entirely (Ari's correction). Screenshots: `phone-ghost-near-wall.png`,
+   `phone-ghost-no-snap.png`. The task 22 pass only moved a piece along the west wall with the arrow
+   keys, so touch drag snapping was never checked there.
+2. Dragging does not auto-rotate the cabinet to face out from the wall.
+3. The wall between the kitchen and the dining room is "no clip". Read as: placement does not
+   collide with it. Confirm the meaning when reproducing.
+4. The timer counting down makes the displays beside it (star card, checklist) jitter.
+
+### Design changes, later
+- Rooms: no separate Kitchen and Dining buttons; rooms in scope should be visibly salient.
+- Prices: drop the $, $$ text under the price.
+- Belt: pressing a button should say what it is (even Ari was unsure what they do).
+- GUI should hug the phone edges; it currently floats toward the middle.
+- Back and forth arrows and the rotate arrow look confusingly similar.
+- Reface: matching the existing color was hard.
+- Tool selection idea: pressing a tool (for example clean) then tapping away counts as confirming;
+  only X or switching tool cancels. Ari asks what the game design standard is.
+- Points: do not show the large number; show only the point effect of what is left to do, plus
+  budget modifiers. Ratings add to the final score later. Ari asks for ideas to present this more
+  seamlessly.
+- Furniture menu will need categories.
+- Countertop color should be pickable, as well as door color.
+- Counters should auto-expand over odd gaps and join neighbours (as in Bloxburg).
+
+### Question from Ari to answer
+- Why did only the broken cabinet need replacing entirely when the others allowed replacing the door?
