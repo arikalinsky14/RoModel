@@ -9,3 +9,4 @@ One line per problem a skill, agent, brief or the environment caused.
 - Task 8, implementer: it reported a must-fix (sync re-pose on wall change) as already done when its edit had never applied; the controller caught it by grepping. For romodel-build: on any 'already fixed' claim, grep for it before re-review.
 - Task 2, environment (resolved): Ari allowed api.wally.run on the RoModel environment mid-session; task 2 was rerun after task 13.
 - Task 2, environment: github.com/JohnnyMorganz/wally-package-types is refused by the session's GitHub proxy (repo scope), so React type aliases such as React.Element are unavailable; UI code uses inferred types or any for elements.
+- Task 18: the 5-hour usage limit stopped the implementer mid-task and the worker restart wiped its uncommitted edits; implementers should commit work in progress before long steps.
