@@ -84,6 +84,9 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 			clone.Name = part.piece .. "_" .. i
 			clone.Parent = model
 			if clone:IsA("BasePart") then
+				-- Fit the mesh to the piece size so the import scale does not matter.
+				clone.Size =
+					Vector3.new(Units.toStuds(part.size.x), Units.toStuds(part.size.y), Units.toStuds(part.size.z))
 				-- Imported meshes pivot at the bounding-box centre; move the pivot to the base centre.
 				clone.PivotOffset = CFrame.new(0, -clone.Size.Y / 2, 0)
 			end

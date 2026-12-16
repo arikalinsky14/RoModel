@@ -23,14 +23,24 @@ return function(t: T.Api)
 		x, z = PlaceMath.nudgeAxis(0, 1, 0, 1)
 		t.eq(z, -1)
 	end)
-	t.test("nudgeAxis yaw 45 picks the nearest axis", function()
-		local s = math.sqrt(0.5)
-		-- forward (s, s), right (-s, s): screen up ties, resolves on x
-		local x, z = PlaceMath.nudgeAxis(0, -1, s, s)
-		t.eq(math.abs(x) + math.abs(z), 1)
-		-- yaw 80: forward (sin80, cos80): up is mostly +X
+	t.test("nudgeAxis is perpendicular and stable at diagonal yaws", function()
+		for _, yaw in { 45, 135, 225, 315 } do
+			for _, e in { -1e-6, 0, 1e-6 } do
+				local a = math.rad(yaw + e)
+				local fx, fz = math.sin(a), math.cos(a)
+				local ux, uz = PlaceMath.nudgeAxis(0, -1, fx, fz)
+				local rx, rz = PlaceMath.nudgeAxis(1, 0, fx, fz)
+				t.eq(math.abs(ux) + math.abs(uz), 1)
+				t.eq(ux * rx + uz * rz, 0)
+				local bx, bz = PlaceMath.nudgeAxis(0, -1, math.sin(math.rad(yaw)), math.cos(math.rad(yaw)))
+				t.eq(ux, bx)
+				t.eq(uz, bz)
+			end
+		end
+	end)
+	t.test("nudgeAxis yaw 80 and 100", function()
 		local a = math.rad(80)
-		x, z = PlaceMath.nudgeAxis(0, -1, math.sin(a), math.cos(a))
+		local x, z = PlaceMath.nudgeAxis(0, -1, math.sin(a), math.cos(a))
 		t.eq(x, 1)
 		t.eq(z, 0)
 		x, z = PlaceMath.nudgeAxis(1, 0, math.sin(a), math.cos(a))

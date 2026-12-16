@@ -46,24 +46,23 @@ function PlaceMath.insideGrown(p: Vec2, poly: { Vec2 }, margin: number): boolean
 	return false
 end
 
--- Maps a screen direction (dx right, dz down the screen, each -1, 0 or 1) to the room axis
--- closest to it. (fx, fz) is the camera's horizontal forward direction in room axes. Camera
--- right is (-fz, fx) and screen down is -forward. Returns a unit step on one axis.
+-- Maps a screen direction (dx right, dz down the screen, each -1, 0 or 1) to a room axis.
+-- (fx, fz) is the camera's horizontal forward direction in room axes (yaw 0 looks along +Z).
+-- The yaw snaps to the nearest 90 degrees with a fixed 1 degree bias, so diagonal views always
+-- give the same, perpendicular answers for Up and Right. Returns a unit step on one axis.
 function PlaceMath.nudgeAxis(dx: number, dz: number, fx: number, fz: number): (number, number)
-	local len = math.sqrt(fx * fx + fz * fz)
-	if len < 1e-6 then
+	if math.sqrt(fx * fx + fz * fz) < 1e-6 then
 		return dx, dz
 	end
-	fx, fz = fx / len, fz / len
-	local vx = dx * -fz + dz * -fx
-	local vz = dx * fx + dz * -fz
-	if vx == 0 and vz == 0 then
-		return 0, 0
-	end
-	if math.abs(vx) >= math.abs(vz) then
-		return if vx > 0 then 1 else -1, 0
-	end
-	return 0, if vz > 0 then 1 else -1
+	local yaw = math.deg(math.atan2(fx, fz)) + 1
+	local q = math.floor(yaw / 90 + 0.5) % 4
+	-- Snapped forward (sin, cos) of q * 90 degrees, exact integers.
+	local sx = if q == 1 then 1 elseif q == 3 then -1 else 0
+	local sz = if q == 0 then 1 elseif q == 2 then -1 else 0
+	-- Camera right is (-sz, sx); screen down is minus forward.
+	local vx = dx * -sz + dz * -sx
+	local vz = dx * sx + dz * -sz
+	return vx, vz
 end
 
 function PlaceMath.stepRot(rot: number, delta: number): number

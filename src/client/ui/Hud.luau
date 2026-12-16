@@ -39,6 +39,8 @@ export type Hud = {
 	setCanUndo: (self: Hud, b: boolean) -> (),
 	setCanRedo: (self: Hud, b: boolean) -> (),
 	setBlocked: (self: Hud, b: boolean) -> (),
+	-- True when (x, y) in input pixels is over a visible, drawn HUD object.
+	isOver: (self: Hud, x: number, y: number) -> boolean,
 	-- Control names: catalog, confirm, cancel, rotate, undo, redo, move, remove, turnLeft,
 	-- turnRight, nudgeUp, nudgeDown, nudgeLeft, nudgeRight.
 	pulse: (self: Hud, control: string) -> (),
@@ -47,7 +49,7 @@ export type Hud = {
 }
 
 local HOLD_DELAY = 0.4
-local HOLD_REPEAT = 0.12
+local HOLD_REPEAT = 0.2
 
 type Variant = { btn: number, confirm: number, gap: number, cap: number }
 local VARIANTS: { [string]: Variant } = {
@@ -683,6 +685,27 @@ local function Hud_new(): Hud
 	end
 	self.setBlocked = function(_: Hud, b: boolean)
 		setEnabled(confirmBtn, not b)
+	end
+	self.isOver = function(_: Hud, x: number, y: number): boolean
+		local pg = gui.Parent
+		if not (pg and pg:IsA("PlayerGui")) then
+			return false
+		end
+		for _, o in pg:GetGuiObjectsAtPosition(x, y) do
+			if o:IsDescendantOf(gui) and o.Visible then
+				local drawn = o:IsA("GuiButton") or o.BackgroundTransparency < 1
+				if not drawn and (o:IsA("ImageLabel") or o:IsA("ImageButton")) then
+					drawn = (o :: ImageLabel).ImageTransparency < 1
+				end
+				if not drawn and o:IsA("TextLabel") then
+					drawn = o.TextTransparency < 1
+				end
+				if drawn then
+					return true
+				end
+			end
+		end
+		return false
 	end
 
 	-- Pulse ----------------------------------------------------------------------------

@@ -13,3 +13,17 @@ Behavior follows the brief. Notes:
 - Not exercised in Studio; feel check is tasks 15 and 16.
 
 check.sh: ALL CHECKS PASSED.
+
+## Review round 1 fixes
+1. Hud:isOver(x, y) added (PlayerGui:GetGuiObjectsAtPosition, filtered to the HUD gui, visible and drawn). Mouse-follow skips it.
+2. nudgeAxis snaps yaw to the nearest 90 degrees with a +1 degree bias; spec covers 45/135/225/315 with +-1e-6.
+3. PC: a click inside the ghost confirms at the current cell; elsewhere it only moves.
+4. Session counter; stale InvokeServer replies dropped; move, rotate, nudge, cancel ignored while pending (stop() still ends).
+5. moveToPoint clamps to the room rect.
+6. Hud HOLD_REPEAT 0.2.
+7. Hit test also casts to the plane at half the item height; dragStart uses the touch start point; the grab offset uses the floor point at the start.
+8. Start cell from ViewportPointToRay at the viewport centre.
+9. restoreReal restores each part's previous LocalTransparencyModifier.
+10. Touch: taps inside the ghost are consumed and ignored.
+11. A session ending mid-drag swallows the drag until dragEnd.
+12. Assembler resizes cloned mesh parts to the piece size before computing the pivot offset (Model templates are not resized).
