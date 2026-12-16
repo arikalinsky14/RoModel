@@ -9,3 +9,4 @@
 | 4 placement state | done | 8cdce89 | c019ddc | reviewer APPROVE; moved to src/shared (decision 24), methods-only State type. impl ~94k, reviewer ~43k |
 | 5 assembler | done | 14c2f3a | 9845d15 | sonnet-review APPROVE; fix: mesh pivot at bbox bottom centre. impl ~70k, sonnet reviewer ~40k |
 | 6 plots and room | done | 3f8ac6b | 6b6977b | reviewer CHANGES (no client-readable plot record; room could stream out) then APPROVE; decision 25. impl ~99k, reviewer ~129k |
+| 7 placement service | done | 8a2f3a5 | e90b455 | reviewer APPROVE; fixes: real result returned when model sync fails, Main sole setupServer caller. impl ~87k, reviewer ~56k |
