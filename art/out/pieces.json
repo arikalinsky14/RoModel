@@ -1,0 +1,321 @@
+{
+  "catalog": [
+    {
+      "id": "cab_base60_oak",
+      "parts": [
+        {
+          "piece": "frame_base60"
+        },
+        {
+          "piece": "door_raised_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_laminate_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ]
+    },
+    {
+      "id": "cab_base90_oak",
+      "parts": [
+        {
+          "piece": "frame_base90"
+        },
+        {
+          "piece": "door_raised_45",
+          "socket": "DoorSocketL",
+          "to": 1
+        },
+        {
+          "piece": "door_raised_45",
+          "socket": "DoorSocketR",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketL",
+          "to": 3
+        },
+        {
+          "piece": "top_laminate_90",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ]
+    },
+    {
+      "id": "cab_base60_shaker",
+      "parts": [
+        {
+          "piece": "frame_base60"
+        },
+        {
+          "piece": "door_shaker_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_quartz_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ]
+    },
+    {
+      "id": "cab_base90_shaker",
+      "parts": [
+        {
+          "piece": "frame_base90"
+        },
+        {
+          "piece": "door_shaker_45",
+          "socket": "DoorSocketL",
+          "to": 1
+        },
+        {
+          "piece": "door_shaker_45",
+          "socket": "DoorSocketR",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketL",
+          "to": 3
+        },
+        {
+          "piece": "top_quartz_90",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "pieces": [
+    {
+      "id": "frame_base60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 0.87,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.1,
+          "z": -0.3
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.87,
+          "z": -0.02
+        }
+      }
+    },
+    {
+      "id": "frame_base90",
+      "kind": "frame",
+      "size": {
+        "x": 0.9,
+        "y": 0.87,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocketL": {
+          "x": -0.225,
+          "y": 0.1,
+          "z": -0.3
+        },
+        "DoorSocketR": {
+          "x": 0.225,
+          "y": 0.1,
+          "z": -0.3
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.87,
+          "z": -0.02
+        }
+      }
+    },
+    {
+      "id": "door_raised_60",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.25,
+          "y": 0.6,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.25,
+          "y": 0.6,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "id": "door_raised_45",
+      "kind": "door",
+      "size": {
+        "x": 0.446,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.175,
+          "y": 0.6,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.175,
+          "y": 0.6,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "id": "door_shaker_60",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.25,
+          "y": 0.6,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.25,
+          "y": 0.6,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "id": "door_shaker_45",
+      "kind": "door",
+      "size": {
+        "x": 0.446,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.175,
+          "y": 0.6,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.175,
+          "y": 0.6,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "id": "knob_brass",
+      "kind": "handle",
+      "size": {
+        "x": 0.03,
+        "y": 0.03,
+        "z": 0.03
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "id": "pull_bar_black",
+      "kind": "handle",
+      "size": {
+        "x": 0.012,
+        "y": 0.16,
+        "z": 0.035
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "id": "top_laminate_60",
+      "kind": "top",
+      "size": {
+        "x": 0.6,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "id": "top_laminate_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "id": "top_quartz_60",
+      "kind": "top",
+      "size": {
+        "x": 0.6,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "id": "top_quartz_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    }
+  ]
+}
