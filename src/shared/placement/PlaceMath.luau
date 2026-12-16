@@ -107,4 +107,51 @@ function PlaceMath.wallSnap(center: Vec2, rot: number, footprint: Vec2, zone: Zo
 	return bestId, bestRot
 end
 
+local MAX_STEP_CELLS = 3
+
+-- Rotates a placement by 90 degrees. A wall-snapped one clears `wall`, turns about its derived
+-- centre, and if the turned box fails Grid.check steps the cell away from the old wall (opposite
+-- the face normal) up to 3 cells. Returns the new placement, or nil when nothing passes.
+function PlaceMath.rotateOffWall(
+	zone: ZoneDef,
+	footprintOf: (itemId: string) -> Vec2?,
+	placements: { Types.Placement },
+	p: Types.Placement
+): Types.Placement?
+	local fp = footprintOf(p.itemId)
+	if not fp then
+		return nil
+	end
+	local cx, cz = p.cellX, p.cellZ
+	local sx, sz = 0, 0
+	if p.wall ~= nil then
+		local ctr = Grid.center(p, fp, zone)
+		if not ctr then
+			return nil
+		end
+		cx, cz = Grid.snap(ctr)
+		local room = Grid.roomAt(zone, ctr)
+		local _, _, n = Grid.wallFace(zone, p.wall, if room then room.id else "")
+		if n then
+			sx, sz = -n.x, -n.z
+		end
+	end
+	local rot = PlaceMath.stepRot(p.rot, 6)
+	for k = 0, if p.wall ~= nil then MAX_STEP_CELLS else 0 do
+		local cand: Types.Placement = {
+			id = p.id,
+			itemId = p.itemId,
+			swatch = p.swatch,
+			cellX = cx + sx * k,
+			cellZ = cz + sz * k,
+			rot = rot,
+			wall = nil,
+		}
+		if (Grid.check(zone, footprintOf, placements, cand, p.id)) == "ok" then
+			return cand
+		end
+	end
+	return nil
+end
+
 return PlaceMath

@@ -92,6 +92,7 @@ SelectionController.start({
 	hud = hud,
 	remotes = remotes,
 	furniture = furniture,
+	room = TestZone,
 	placement = PlacementController,
 })
 

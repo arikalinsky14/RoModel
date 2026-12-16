@@ -3,6 +3,43 @@ local T = require("../T")
 local PlaceMath = require("../../src/shared/placement/PlaceMath")
 
 return function(t: T.Api)
+	t.test("rotateOffWall steps a wide cabinet off K_N and KD_1", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local function fpOf(id: string): { x: number, z: number }?
+			return if id == "c90" then { x = 0.9, z = 0.58 } else nil
+		end
+		local function mk(cx: number, cz: number, rot: number, wall: string): any
+			return { id = "p1", itemId = "c90", swatch = 1, cellX = cx, cellZ = cz, rot = rot, wall = wall }
+		end
+		-- K_N: back face z = 4.2 - 0.12 ... flush centre from Grid.center
+		local Grid = require("../../src/shared/placement/Grid")
+		local p = mk(20, 10, 0, "K_N")
+		local c = Grid.center(p, { x = 0.9, z = 0.58 }, TestZone) :: any
+		p.cellX, p.cellZ = Grid.snap(c)
+		local out = PlaceMath.rotateOffWall(TestZone, fpOf, { p }, p)
+		t.ok(out ~= nil, "K_N rotates")
+		if out then
+			t.eq(out.wall, nil)
+			t.eq(out.rot, 6)
+		end
+		local q = mk(20, 3, 6, "KD_1")
+		local c2 = Grid.center(q, { x = 0.9, z = 0.58 }, TestZone)
+		if c2 then
+			q.cellX, q.cellZ = Grid.snap(c2)
+		end
+		local out2 = PlaceMath.rotateOffWall(TestZone, fpOf, { q }, q)
+		t.ok(out2 ~= nil, "KD_1 rotates")
+		-- an unknown item cannot rotate
+		t.eq(
+			PlaceMath.rotateOffWall(
+				TestZone,
+				fpOf,
+				{},
+				{ id = "x", itemId = "zz", swatch = 1, cellX = 1, cellZ = 1, rot = 0 }
+			),
+			nil
+		)
+	end)
 	local square = { { x = 0, z = 0 }, { x = 1, z = 0 }, { x = 1, z = 1 }, { x = 0, z = 1 } }
 	t.test("insideGrown", function()
 		t.ok(PlaceMath.insideGrown({ x = 0.5, z = 0.5 }, square, 0))

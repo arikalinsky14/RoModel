@@ -71,7 +71,9 @@ local swatch = 1
 local movingId: string? = nil
 local cellX, cellZ, rot = 0, 0, 0
 local wall: string? = nil
--- Only moveToPoint (drag, tap, mouse move) snaps; nudges and rotates never re-snap.
+-- Set by a rotate or a nudge off the wall. Drag and tap (click) moves clear it; mouse hover
+-- never snaps while it is set. Only moveToPoint snaps.
+local snapSuppressed = false
 local ghost: Model? = nil
 local highlight: Highlight? = nil
 local conns: { () -> () } = {}
@@ -194,6 +196,7 @@ local function setCell(cx: number, cz: number, r: number, w: string?)
 		refused = false
 	end
 	cellX, cellZ, rot, wall = cx, cz, r, w
+	snapSuppressed = false
 	applyPose()
 	evaluate()
 end
@@ -217,6 +220,7 @@ end
 
 -- Leaves the wall: the cell becomes the one nearest the flush centre, rot stays.
 local function unsnap()
+	snapSuppressed = true
 	if wall then
 		local ctr = currentCenter()
 		cellX, cellZ = Grid.snap(ctr)
@@ -224,7 +228,8 @@ local function unsnap()
 	end
 end
 
-local function moveToPoint(p: Vec2)
+-- explicit is true for a drag or a tap or click, false for mouse hover.
+local function moveToPoint(p: Vec2, explicit: boolean)
 	local c = ctx
 	if not c or pending then
 		return
@@ -233,9 +238,12 @@ local function moveToPoint(p: Vec2)
 		x = math.clamp(p.x, 0, c.room.size.x),
 		z = math.clamp(p.z, 0, c.room.size.z),
 	})
-	local w, r = snapAt(cx, cz, rot)
-	if not w and wall then
-		r = rot
+	if explicit then
+		snapSuppressed = false
+	end
+	local w, r = nil, rot
+	if not snapSuppressed then
+		w, r = snapAt(cx, cz, rot)
 	end
 	setCell(cx, cz, r, w)
 end
@@ -275,6 +283,7 @@ local function finish(placedId: string?)
 	blocked = false
 	movingId = nil
 	wall = nil
+	snapSuppressed = false
 	lastMouse = nil
 	if c then
 		c.hud:setBlocked(false)
@@ -376,7 +385,7 @@ local function onFrame()
 			if last and not c.hud:isOver(mx, my) then
 				local p = c.camera.screenToRoom(mx, my)
 				if p then
-					moveToPoint(p)
+					moveToPoint(p, false)
 				end
 			end
 		end
@@ -612,7 +621,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 				dragging = true
 				local center = currentCenter()
 				grab = { x = center.x - p.x, z = center.z - p.z }
-				moveToPoint({ x = now.x + grab.x, z = now.z + grab.z })
+				moveToPoint({ x = now.x + grab.x, z = now.z + grab.z }, true)
 				return true
 			end
 		end
@@ -623,7 +632,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 		end
 		local p = c.camera.screenToRoom(e.x, e.y)
 		if p then
-			moveToPoint({ x = p.x + grab.x, z = p.z + grab.z })
+			moveToPoint({ x = p.x + grab.x, z = p.z + grab.z }, true)
 		end
 		return true
 	elseif e.type == "dragEnd" then
@@ -644,7 +653,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 		if not p then
 			return false
 		end
-		moveToPoint(p)
+		moveToPoint(p, true)
 		return true
 	end
 	return false

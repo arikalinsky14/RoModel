@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
+local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
 local Hud = require("../ui/Hud")
 
 export type PlacementApi = {
@@ -17,6 +19,7 @@ export type Context = {
 	hud: Hud.Hud,
 	remotes: Remotes.Remotes,
 	furniture: Folder,
+	room: Types.ZoneDef,
 	placement: PlacementApi,
 }
 
@@ -189,8 +192,12 @@ local function onRotate()
 		if p.id == id then
 			task.spawn(function()
 				local ok, err = pcall(function()
-					-- no wall argument: a rotate clears the wall snap
-					return c.remotes.Move:InvokeServer(id, p.cellX, p.cellZ, (p.rot + 6) % 24, nil)
+					-- a rotate clears the wall snap and may step the item off the wall to fit
+					local turned = PlaceMath.rotateOffWall(c.room, Recipe.footprintOf, snapshot.placements, p)
+					if not turned then
+						return nil -- no shake effect exists yet; the item stays put
+					end
+					return c.remotes.Move:InvokeServer(id, turned.cellX, turned.cellZ, turned.rot, nil)
 				end)
 				if not ok then
 					warn("SelectionController: rotate failed: " .. tostring(err))
