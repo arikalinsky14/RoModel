@@ -976,3 +976,58 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Done when:** check passes; no child key in `src/client/ui/react/` is given a plain table
   of elements; Studio recheck by the controller (the HUD mounts, no React errors).
 - **Report:** `docs/plans/reports/phase2-24.md`.
+
+### Task 25: Tool belt covers other controls on a phone
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (seen at 667x375, touch emulation):** with an item selected the belt (about y 207 to
+  279) overlaps undo and redo (about y 177 to 221). During an item preview the belt's Replace
+  and Remove buttons (x 538 to 666) cover cancel and confirm, so a tap on confirm hits Remove
+  and the placement cannot be confirmed by touch.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, and `Mount.luau`, `useUi.luau` or the legacy
+  `Hud` layout only as needed.
+- **Change:** the belt must not share screen space with undo, redo, rotate, cancel or confirm
+  at 667x375. While an item preview (placing or replacing) is showing its commit controls, the
+  belt is hidden. With a selection and no preview, the belt fits to the left of or below the
+  history buttons; smaller spacing or a narrower belt is fine, buttons stay at least 44 px.
+  Desktop layout at 1920x1080 keeps the belt bottom centre.
+- **Done when:** check passes; Studio recheck at 667x375 (no overlap, confirm is tappable).
+- **Report:** `docs/plans/reports/phase2-25.md`.
+
+### Task 26: Belt press handlers use the wrong React event signature
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (console in Play):** every press on a belt button throws `UserInputType is not a
+  valid member of TextButton` (`ToolBelt.luau` `onLockMove` and `onInputEnded`). React event
+  handlers receive `(rbx, input)`; the handlers take `(input)`. So the lock info card never
+  opens on a touch long-press.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, and any other `React.Event.Input*` handler in
+  `src/client/ui/react/` with the same shape.
+- **Change:** handlers take `(_rbx, input)`. No behaviour change otherwise.
+- **Done when:** check passes; Studio recheck (no errors on tap or hold; holding a locked
+  button shows its card).
+- **Report:** `docs/plans/reports/phase2-26.md`.
+
+### Task 27: Draft receipt stretches across the whole screen
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (seen at 667x375 and 1920x1080):** the receipt panel is as wide as the screen. At
+  667x375 it also runs off the bottom. Likely the `UDim2.new(1, 0, ...)` rows and rule inside
+  an `AutomaticSize` parent (unverified).
+- **Files:** `src/client/ui/react/TopBar.luau`.
+- **Change:** the receipt is a compact card under the points chip, right aligned with the top
+  bar: fixed or content width no wider than about 220 px, rows and rule fill that width, and it
+  fits inside 667x375. Its rows and figures do not change.
+- **Done when:** check passes; Studio recheck at both sizes.
+- **Report:** `docs/plans/reports/phase2-27.md`.
+
+### Task 28: Wall flaw mark is drawn on the outside face
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (measured in Play):** `SurfacePainter.addMark` expects `opts.normal` to point from
+  the surface into the room. `HouseService.collectSurfaces` passes the wall model's `NormalX`
+  and `NormalZ`, which point away from the room (`RevealEffect.luau` treats them that way). On
+  `wall_K_W` the `Flaw` part sits at x = -0.434 while the wall is at x = -0.214, thickness 0.43,
+  so the stain is invisible from inside.
+- **Files:** `src/server/house/HouseService.luau` (negate the normal it passes), plus a spec if
+  a pure function is involved.
+- **Change:** the stain and painted-over marks sit on the room face. Mold blotches are already
+  correct and must stay as they are.
+- **Done when:** check passes; Studio recheck (the `Flaw` part is on the room side and visible).
+- **Report:** `docs/plans/reports/phase2-28.md`.

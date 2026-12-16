@@ -11,3 +11,7 @@ One line per problem a skill, agent, brief or the environment caused.
 - Task 2, environment: github.com/JohnnyMorganz/wally-package-types is refused by the session's GitHub proxy (repo scope), so React type aliases such as React.Element are unavailable; UI code uses inferred types or any for elements.
 - Task 18: the 5-hour usage limit stopped the implementer mid-task and the worker restart wiped its uncommitted edits; implementers should commit work in progress before long steps.
 - End of phase, process: the Opus whole-branch review found a cross-task gap (client stayed editable after lock across Main, SelectionController and Hud) that no single-task review caught; keep the whole-branch review in romodel-build.
+- Task 22, process: the React HUD had never been mounted before the Studio pass, so a render error that blanked it got through every cloud check and review. Add a Studio mount smoke check (or a headless render spec) to any phase that changes UI.
+- Task 22, environment: on a Windows checkout `stylua --check` in `scripts/check.sh` fails only because of CRLF line endings; `--fix` clears it.
+- Task 22, environment: the Roblox Studio MCP is registered for the repo folder only, so a session started elsewhere cannot see it.
+- Task 22, tooling: Studio MCP mouse coordinates are offset from screenshot coordinates (58 px at 1920x1080), and `require` in `execute_luau` gets a separate module cache, so client controllers cannot be driven from it.
