@@ -33,11 +33,14 @@ art/out/<family>/         FBX exports, one file per piece
 
 ## Lean preview renders
 
-Previews are only for checking shape, scale, color and grain. Keep them as cheap as possible in compute and in image tokens:
+Previews check shape, scale, color, grain and material. They should look roughly like the item will in Roblox, without spending compute or image tokens on polish. Roblox lights a scene with one sun (with shadows) plus flat ambient light, and shades meshes with simple PBR (color, roughness, metalness). Match that, and nothing more:
 
-- Engine: Workbench (Solid shading, Material color, Studio lighting). No Cycles or EEVEE, no lights or world setup, no shadows, ambient occlusion, bloom, depth of field or HDRIs. Turn on cavity or outline only if edges are hard to read.
-- Size: 640 x 480, no anti-aliasing beyond the Workbench default. Go to 1024 px only for a final image Ari asked to see.
-- One image per round: put up to four views (front, three-quarter, side, top) in one contact sheet rather than separate renders.
+- Engine: EEVEE, 16 render samples. Fall back to Workbench (Solid, Material color, Studio lighting) only if EEVEE cannot run on the machine, and say so in the report.
+- Light: one Sun lamp at about 45 degrees with soft shadows on, strength about 3, plus a plain gray world color (about 0.3) as ambient. No HDRIs, area lights, three-point rigs, bloom, depth of field, motion blur or screen-space reflections.
+- Materials: Principled BSDF with base color, roughness and metallic only, the same values the Roblox export will use. No subsurface, transmission or displacement.
+- Color: Standard view transform (not Filmic or AgX), so colors match Roblox.
+- Size: 800 x 600. Go to 1280 px only for a final image Ari asked to see.
+- One image per round: up to four views (front, three-quarter, side, top) in one contact sheet rather than separate renders.
 - Look at the image once per round, and only re-render after a fix.
 
 ## Export limits
