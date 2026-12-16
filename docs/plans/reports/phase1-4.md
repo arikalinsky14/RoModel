@@ -2,8 +2,7 @@
 
 Status: done (one open concern below).
 
-Files: `src/server/placement/PlacementState.luau`, `tests/server/PlacementState.spec.luau`,
-plus `.luaurc` (new, outside the brief list, see concern).
+Files: `src/shared/placement/PlacementState.luau`, `tests/shared/PlacementState.spec.luau`.
 
 Behavior
 - `PlacementState.new(room)` with methods place, move, remove, undo, redo, snapshot, get.
@@ -21,8 +20,6 @@ Behavior
 Tests: 11 cases in the new spec, including 19 bad place inputs and 7 bad move inputs.
 `bash scripts/check.sh --fix`: ALL CHECKS PASSED (37 + 11 tests total).
 
-Concern: server to shared requires. Under Rojo, `src/server` maps to ServerScriptService.Server
-and `src/shared` to ReplicatedStorage.Shared, so `../../shared/...` fails in luau-lsp and would
-fail in Studio. I added `.luaurc` with alias `shared = src/shared` and used `@shared/...`.
-Lune and luau-lsp accept it. Whether Studio resolves the alias at runtime with Rojo is
-unverified; tasks 7+ (server) will hit the same issue, so decide the convention before them.
+Decision 24 follow-up: PlacementState moved to `src/shared/placement/PlacementState.luau` and its spec to
+`tests/shared/PlacementState.spec.luau`, with relative requires. `.luaurc` and all `@shared` requires removed.
+The earlier require concern is resolved.

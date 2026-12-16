@@ -3,9 +3,9 @@
 -- remote, so every method fails closed with "bad_args" on anything unexpected.
 -- Undo and redo restore states that were valid when made, so they skip collision checks.
 
-local Types = require("@shared/Types")
-local Grid = require("@shared/placement/Grid")
-local Recipe = require("@shared/furniture/Recipe")
+local Types = require("../Types")
+local Grid = require("./Grid")
+local Recipe = require("../furniture/Recipe")
 
 type Placement = Types.Placement
 type Result = Types.Result

@@ -1,7 +1,7 @@
 --!strict
 local T = require("../T")
-local PlacementState = require("../../src/server/placement/PlacementState")
-local Types = require("@shared/Types")
+local PlacementState = require("../../src/shared/placement/PlacementState")
+local Types = require("../../src/shared/Types")
 
 local room: Types.RoomDef = {
 	id = "r",
