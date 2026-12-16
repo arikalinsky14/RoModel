@@ -27,30 +27,23 @@ Roadmap lines for this phase:
 The roadmap has no gate after this phase (Gate B follows phase 3). The last task asks Gate A,
 deferred from phase 1.
 
-## Open questions for Ari
+## Ari's answers (2026-12-16)
 
-Each one changes what gets built. The plan follows the recommended answer; if Ari picks
-differently, the numbered decision is amended before the build starts.
+The plan's seven open questions, as answered in chat. Each is folded into the decision named.
 
-1. **React-lua now?** Recommended: yes. Wally plus React-lua in task 2, packages vendored
-   into the repo so cloud sessions need no registry access. All new phase 2 panels are React.
-   The phase 1 HUD stays plain Instances and is ported in phase 5. (Decision 3.)
-2. **Two-room test zone?** Recommended: yes, a kitchen and a dining room joined by a doorway.
-   Room chips, interior-wall cutaway and per-room floors need more than one room, and phase 3
-   zones have 2 to 3 rooms anyway. (Decision 4.)
-3. **Condition per object, not per piece?** Recommended: per object, plus a `flawPart` index
-   that says which piece shows the damage. Per-piece condition is in the design doc but adds
-   state and UI for little gameplay in the alpha. (Decision 8.)
-4. **Spend derived from the house, not a running tally?** Recommended: yes. Spend is
-   recomputed from the current house against the starting house, so undo refunds exactly and
-   repainting twice costs one repaint. (Decision 11.)
-5. **The surprise.** Recommended: mold behind the kitchen's west wall, hinted by a water stain
-   on that wall. Replacing the drywall reveals it and adds a fixed $1,500 to spend. It is not a
-   required fix, so a player who leaves that wall alone never pays. (Decision 14.)
-6. **Nudge arrows.** Recommended: remove the on-screen nudge arrows on every input type;
-   keyboard arrows still nudge on PC. (Decision 21.)
-7. **"Points if you stop now"** assumes a 4.0-star design (800 points) and counts unfixed
-   required fixes as well as the budget line. Recommended: yes. (Decision 13.)
+1. **React-lua now:** recommended yes; awaiting Ari's answer. (Decision 3.)
+2. **Two-room test zone:** recommended yes; awaiting Ari's answer. (Decision 4.)
+3. **Condition is per piece**, so damage and fixes are modular: a cabinet can have a sagging
+   door, a loose knob and a cracked top at once, each fixed its own way. (Decisions 8 and 9.)
+4. **Spend is the difference between the current house and the starting house**, not the sum
+   of actions. Players can try colours freely and pay once. (Decision 11.)
+5. **The water stain is a required fix too.** The mold behind it is only a cost, met by
+   players who open the wall instead of treating the stain. (Decisions 14 and 15.)
+6. **Nudge arrows** are removed on touch only; keyboard and mouse players keep them, and
+   keyboard arrows still nudge. (Decision 21.)
+7. **The points chip reads as an expectation, not a result**: it is styled as a projection
+   at 4 stars and opens into a draft receipt. Ari judges the framing in task 23.
+   (Decision 13.)
 
 ## Decisions made while planning
 
@@ -99,53 +92,76 @@ moved again, to phase 4 (decision 27).
    shown only when the target has changes). `reface` exists only for items with fronts
    (cabinets). `remove` exists only for items. Surfaces: walls offer keep, clean, repaint,
    refinish, replace; floors offer keep, clean, refinish, replace.
-8. **Condition per object.** `good`, `worn`, `damaged`, `broken`, stored on each starting item
-   and surface, plus `flawPart` (the part index that shows the flaw) for items and `flaw`
-   (`"stain"` or nil) for surfaces. Items you buy are `good`. Effective condition is derived
-   from the starting condition and what has been done (decision 9), never stored.
-9. **What each tier fixes** (effective condition, best result wins when several apply):
+8. **Condition per piece** (Ari's answer 3). Each piece of a starting item, by part index,
+   has a condition (`good`, `worn`, `damaged`, `broken`) and a flaw kind that says how it
+   looks: `grime`, `scuff` (worn); `water`, `crack`, `rot` (damaged); `sag`, `loose`
+   (broken). A starting item lists only its damaged pieces as
+   `damage = { { part, cond, flaw } }` (an array, so it crosses remotes safely); unlisted
+   pieces are good. A surface is one piece: `cond` and `flaw` (`stain` is a damaged wall
+   flaw). Bought items have no damage. Effective condition per piece is derived from the
+   start and the `Reno` (decision 9), never stored.
+9. **Which tier covers which piece, and what it fixes.** Coverage by piece kind:
+   clean covers every piece; repaint covers `frame` and `door`; refinish covers `frame`,
+   `door` and `top`; reface replaces every `door` and `handle` with the front style's new
+   pieces (which are good); replace swaps the whole item. Surfaces are one piece covered by
+   every surface tier. For a covered piece (best result wins when several tiers apply):
 
    | Applied | good | worn | damaged | broken |
    |---|---|---|---|---|
    | clean | good | good | damaged | broken |
    | repaint | good | good | damaged, painted over | broken |
    | refinish | good | good | good | broken |
-   | reface | good | good | good | good |
+   | reface (doors, handles) | good | good | good | good |
    | replace | good | good | good | good |
 
-   Locks (server rejects with `locked`, the belt greys the button): `clean` unless effective
-   condition is `worn`; `repaint` and `refinish` when effective condition is `broken`. A
-   painted-over flaw is visible and does not count as fixed.
+   Locks (server rejects with `locked`, the belt greys the button and shows the glyph of the
+   piece condition that locks it): `clean` when no covered piece is worn; `repaint` when a
+   covered piece is broken; `refinish` when a covered piece is broken. So a sagging door
+   locks repaint and refinish until the cabinet is refaced, which teaches the ladder. A
+   painted-over flaw is visible and does not count as fixed. A broken frame or top can only be
+   fixed by replace.
 10. **Reno state.** What has been done to a target is `Reno = { cleaned, paint, finish, front,
     replaced }` (all optional). Repaint sets `paint` and keeps `finish`. Refinish sets `finish`
     and clears `paint`. Reface sets `front`. Replace on a surface sets `replaced` (a material
     id) and clears `paint`, `finish` and `cleaned`. Replace on an item is a new placement with
     `replaces = <old id>` and the old item removed, in one history entry. Keep clears `Reno`.
-11. **Spend is derived.** `spent` = sum over starting items and surfaces of the cost of their
-    current `Reno` (each field set costs its tier once), plus demolition fees for starting
-    items that are gone and not replaced, plus the price of every bought item, plus the cost of
-    each revealed surprise. Each cost is computed as `math.floor(basis * percent / 100 + 0.5)`
-    in whole dollars, then summed. Undo therefore refunds exactly.
-12. **Prices** (placeholders, one table in `Budget.Tuning`). Item tiers are a share of the
-    item's catalog price (`Recipe.resolve(item).price`): clean 5%, repaint 10%, refinish 25%,
-    reface 45%, remove 5%. Surfaces use a basis of area times a rate: walls (length x wall
-    height) at $30 per m², floors at $45 per m², with the same shares. Surface replace costs the
-    area times the option's rate (drywall $30, tile $60, plank $45, carpet $30). Moving an item
-    is free. Bought items cost their catalog price; renovating a bought item costs its tiers on
-    its own price.
-13. **Budget display.** Budget is the zone's reference cost (Standard tier; tier draws and
-    jitter are phase 3): $9,000 for the test zone. The top bar shows spent and budget in
-    dollars, the bar colour and a one-word state from `Scoring.barState` (Under, Near, Over;
-    sage, amber, brick), and a points chip: the receipt total minus design points from
-    `Scoring.buildReceipt(Budget.PREVIEW_STARS, spent, budget, unfixedFixIds)` with
-    `PREVIEW_STARS = 4.0`. No multiplier is shown (hard rule 2).
-14. **Surprise.** Surprise data lives only on the server
+11. **Spend is a diff** (Ari's answer 4). `spent` compares the current house with the starting
+    house: for each starting item and surface, each `Reno` field that is set costs its tier
+    once; starting items that are gone and not replaced pay demolition; every bought item
+    costs its price; each revealed surprise adds its cost. The order and number of actions
+    never matter: trying five colours costs one repaint, and undo or keep refunds exactly.
+    Each cost is `math.floor(basis * percent / 100 + 0.5)` in whole dollars, then summed.
+12. **Prices** (placeholders, one table in `Budget.Tuning`). Item tiers cost a share of the
+    prices of the pieces they cover, using the item's current pieces (after any reface):
+    clean 5% of all pieces, repaint 10% of frame and door pieces, refinish 25% of frame, door
+    and top pieces. Reface costs the full price of the new door and handle pieces. Remove
+    costs 5% of the item's price. Surfaces use a basis of area times a rate: walls (length x
+    wall height) at $30 per m², floors at $45 per m², with the same shares. Surface replace
+    costs the area times the option's rate (drywall $30, tile $60, plank $45, carpet $30).
+    Moving an item is free. Bought items cost their catalog price; renovating a bought item
+    costs its tiers on its own pieces.
+13. **Budget display and the expected-points chip** (Ari's answer 7). Budget is the zone's
+    reference cost (Standard tier; tier draws and jitter are phase 3): $9,000 for the test
+    zone. The top bar shows spent and budget in dollars, the bar colour and a one-word state
+    from `Scoring.barState` (Under, Near, Over; sage, amber, brick). Beside it, a chip shows
+    the points the house would lose at results if voters gave 4 stars: the receipt total
+    minus design points from `Scoring.buildReceipt(Budget.PREVIEW_STARS, spent, budget,
+    unfixedFixIds)`, `PREVIEW_STARS = 4.0`. So it never reads as a final score, the chip is
+    styled as a projection: a dashed, muted outline (never the solid style results will use),
+    led by an outline star glyph holding "4", then the signed points (for example "4 -62"
+    with the star drawn around the 4). Tapping or hovering it opens a draft receipt in the
+    same muted style: star line 800, budget line, one line per unfixed fix with its icon,
+    total. No words, no multipliers (hard rules 2 and 3). Ari judges this framing in task 23.
+14. **Surprise is only a cost** (Ari's answer 5). Surprise data lives only on the server
     (`src/server/zones/TestZoneSurprises.luau`): `mold`, on wall `K_W`, cost $1,500, revealed
     when that wall's `Reno.replaced` is set. The snapshot lists revealed surprises only. The
-    hint is the wall's starting `flaw = "stain"`. Undoing the replace un-reveals and refunds.
-15. **Required fixes.** Public, in `TestZone.fixes`: `door` (item `s3`, broken), `top` (item
-    `s5`, damaged), `floor` (surface `floor_dining`, damaged). A fix is done when its target's
-    effective condition is `good`, or (items only) the target was removed or replaced.
+    stain on `K_W` hints at it. Treating the stain (refinish) fixes the required fix without
+    opening the wall; replacing the drywall also fixes it but reveals the mold. Undoing the
+    replace un-reveals and refunds.
+15. **Required fixes** (four, public, in `TestZone.fixes`): `door` (item `s3` part 2, broken
+    sag), `top` (item `s5` part 4, damaged crack), `floor` (surface `floor_dining`, damaged
+    rot), `stain` (surface `wall_K_W`, damaged water stain). A fix is done when its piece's
+    effective condition is `good`, or (items only) the item was removed or replaced.
 16. **Timer.** The server starts an 8-minute renovate timer per player when their plot is
     assigned (phase 3 moves this into round state). It sets Player attribute `RenovateEndsAt`
     (server time, `workspace:GetServerTimeNow()` base). At expiry the player's house locks:
@@ -157,19 +173,22 @@ moved again, to phase 4 (decision 27).
 18. **One Renovate remote** for items and surfaces: `Renovate(targetId, tier, option)`. Item
     replace and remove keep their own remotes (`Replace`, `Remove`) because they change
     placements.
-19. **Look is pure.** A pure `Look` module turns (item or surface, starting state, Reno,
-    condition) into per-part colours, materials and flaw extras. The assembler and the room
-    builder only apply it. Placeholder flaw visuals are code-only: worn and damaged darken
-    toward a grime colour, a broken door sags 4 degrees on its hinge side, a cracked top gets a
-    thin dark strip, a painted-over flaw is a slightly off-shade patch on its part, a wall
-    stain is a dark blotch near the floor. At most one extra plain Part per item (the 6
-    MeshPart cap is unchanged).
+19. **Look is pure.** A pure `Look` module turns (item or surface, starting damage, Reno) into
+    per-part colours, materials and flaw visuals, piece by piece. The assembler and the room
+    builder only apply it. Placeholder flaw visuals are code-only, one per flaw kind: `grime`
+    and `scuff` darken the piece toward a grime colour (0.18), `water` and `rot` darken more
+    (0.30) with a darker band at the bottom, `crack` is a thin dark strip across the top,
+    `sag` tilts a door 4 degrees on its hinge side and drops it 1 cm, `loose` tilts a handle
+    20 degrees, `stain` is a dark blotch near the floor of a wall, and painted over is a
+    slightly off-shade patch on that piece. Extra plain Parts for flaws stay at most 2 per item
+    (the 6 MeshPart cap is unchanged).
 20. **Two-finger rotate** (Ari's phone note): twist and a two-finger sideways slide both turn
     yaw; a vertical slide tilts. In the first 15 px of combined movement the gesture picks its
     leading axis (twist angle, pinch distance, sideways slide, vertical slide) and locks it,
     except that pinch and twist may run together, as in map apps.
-21. **Phone HUD** (Ari's phone note): the on-screen nudge arrows go away on every input type;
-    keyboard arrows still nudge. The Small layout shrinks to the 44-point minimum.
+21. **Phone HUD** (Ari's phone note and answer 6): the on-screen nudge arrows hide while
+    `InputActions.preferred()` is Touch and show again, live, for keyboard and mouse; keyboard
+    arrows always nudge. The Small layout shrinks to the 44-point minimum.
 22. **Floor taps.** With nothing selected, a tap on the floor selects that room's floor. With
     something selected, a tap on empty floor deselects. Walls are selected by tapping a wall or
     a cut wall's stub. Cut walls' full-height parts are excluded from selection rays.
@@ -197,6 +216,8 @@ moved again, to phase 4 (decision 27).
 ```luau
 -- src/shared/Types.luau (additions and changes)
 export type Condition = "good" | "worn" | "damaged" | "broken"
+export type Flaw = "grime" | "scuff" | "water" | "crack" | "rot" | "sag" | "loose" | "stain"
+export type PieceDamage = { part: number, cond: Condition, flaw: Flaw }
 export type Tier = "keep" | "clean" | "repaint" | "refinish" | "reface" | "replace" | "remove"
 export type Reno = {
 	cleaned: boolean?,
@@ -222,16 +243,16 @@ export type Placement = {
 	id: string, itemId: string, swatch: number, cellX: number, cellZ: number, rot: number,
 	wall: string?,            -- back flush to this wall (decision 6)
 	start: boolean?,          -- true for the zone's starting items
-	cond: Condition?,         -- starting condition; nil means good
-	flawPart: number?,
+	damage: { PieceDamage }?, -- starting damage by part index; unlisted parts are good
 	reno: Reno?,
 	replaces: string?,        -- id of the starting item this one replaced
 }
 export type Surface = {
 	id: string, kind: "wall" | "floor", ref: string,  -- ref: wall id or room id
-	cond: Condition, flaw: string?, reno: Reno,
+	cond: Condition, flaw: Flaw?, reno: Reno,
 }
-export type FixDef = { id: string, target: string, icon: string }   -- icon: "door" | "counter" | "floor"
+export type FixDef = { id: string, target: string, part: number?, icon: string }
+	-- icon: "door" | "counter" | "floor" | "stain"; part set for item fixes
 export type FixStatus = { id: string, done: boolean }
 export type Revealed = { id: string, target: string, cost: number }
 export type Reason = ... | "locked" | "time_up"   -- added to the phase 1 list
@@ -385,16 +406,17 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 
 ### Task 4: Phone HUD trim
 - **Owner:** luau-implementer. **Review:** sonnet-review.
-- **Goal:** Ari's phone notes: smaller HUD on phones and no nudge arrows (decision 21).
-- **Files:** `src/client/ui/Hud.luau`, `src/client/ui/Icons.luau` (drop unused arrow glyphs
-  only if nothing else uses them), `src/client/placement/PlacementController.luau` (remove the
-  `onNudge` hookup; keyboard arrows keep nudging).
-- **Do:** remove the four nudge buttons, `onNudge`, and the `nudge*` pulse names. Small variant:
+- **Goal:** Ari's phone notes: smaller HUD on phones and no nudge arrows on touch
+  (decision 21).
+- **Files:** `src/client/ui/Hud.luau`.
+- **Do:** hide the four nudge buttons while `InputActions.preferred()` is Touch and show them
+  while it is KeyboardAndMouse, swapping live like the key caps; keyboard arrows keep nudging.
+  Layout must close the gap when they hide (no empty slot on the belt). Small variant:
   buttons 44, confirm 60, gap 6, key caps 10; drawer open width at most 30% of the viewport
   width on Small (thumbnail cards shrink with it, keeping task 17's offset-height fix).
   Medium: buttons 50, confirm 72. Large unchanged. Nothing below 44 points.
-- **Done when:** check passes; Studio check: screenshots at 667x375 and 1920x1080 in the device
-  emulator; on 667x375 with the drawer closed the HUD covers less than 25% of the screen area.
+- **Done when:** check passes; Studio check: screenshots at 667x375 (touch emulation, no
+  arrows) and 1920x1080 (mouse, arrows shown) in the device emulator; on 667x375 with the drawer closed the HUD covers less than 25% of the screen area.
 - **Report:** `docs/plans/reports/phase2-4.md`.
 
 ### Task 5: Zone geometry (pure)
@@ -543,20 +565,30 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   - `fronts`: `raised_oak` (door_raised_45/60, knob_brass), `shaker_bar` (door_shaker_45/60,
     pull_bar_black), `shaker_knob` (door_shaker_45/60, knob_brass). A front maps each door by
     width (45 or 60) and replaces every handle piece.
-- **Ladder API:**
+- **Ladder API** (per piece, decisions 8 and 9):
   - `Ladder.tiers(kind: "item" | "wall" | "floor", hasFronts: boolean): { Tier }` in belt order
     (decision 7; keep included).
-  - `Ladder.effective(start: Condition, reno: Reno): (Condition, boolean)` condition and
-    painted-over flag (decision 9).
-  - `Ladder.check(kind, hasFronts, start, reno, tier, option): Reason` `"ok"`, `"locked"`
-    (decision 9 locks, or a tier not offered for this kind), or `"bad_args"` (option missing,
-    of the wrong type, or not in the right Palette list; `keep` and `clean` take no option).
+  - `Ladder.covers(tier, pieceKind): boolean` (decision 9 coverage; surfaces pass `"surface"`).
+  - `Ladder.pieceEffective(pieceKind, start: Condition, reno: Reno): (Condition, boolean)`
+    condition and painted-over flag for one piece.
+  - `Ladder.effective(itemId, damage: { PieceDamage }?, reno): { { part, cond, paintedOver,
+    flaw } }` every part of the item after `applyFront` (a refaced door or handle is a new
+    good piece with no flaw); `Ladder.surfaceEffective(cond, reno)` for surfaces.
+  - `Ladder.check(target, tier, option): Reason` where target is an item (itemId, damage,
+    reno) or a surface (kind, cond, reno): `"ok"`, `"locked"` (decision 9 locks, or a tier not
+    offered for this kind), or `"bad_args"` (option missing, of the wrong type, or not in the
+    right Palette list; `keep` and `clean` take no option). Also returns the locking
+    condition as a second value for the belt glyph.
   - `Ladder.apply(reno, tier, option): Reno` returns a new table (decision 10). `remove` and
     item `replace` are not handled here (they change placements).
   - `Ladder.options(kind, tier): { string }` option ids for pickers.
 - **Rules:** `tier` and `option` arrive from a remote: reject wrong types, NaN and inf; test it.
 - **Done when:** check passes.
-- **Tests must cover:** every cell of the decision 9 table; every lock; best-result-wins
+- **Tests must cover:** every cell of the decision 9 table for a covered piece, and that an
+  uncovered piece is unchanged (repaint leaves a cracked top and a loose knob as they were);
+  every lock, with its locking condition (a sagging door locks repaint and refinish; a
+  loose knob locks neither; clean is locked on an item with no worn piece); after reface the
+  sagging door is a new good piece and repaint unlocks; best-result-wins per piece
   (worn + paint + clean is good; damaged + paint is damaged and painted over, then + refinish
   is good and not painted over); refinish clears paint; repaint keeps finish; keep clears all;
   surface replace clears paint, finish and cleaned; tiers per kind (floor has no repaint,
@@ -576,33 +608,53 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **TestZone content:**
   - `budget = 9000`.
   - `startItems` (all `start = true`, swatch 1 Honey oak, `wall = "K_N"`, rot 0; cellZ is the
-    normalized perpendicular cell): `s1` cab_base90_oak cellX 7 worn; `s2` cab_base60_oak
-    cellX 12 worn; `s3` cab_base60_oak cellX 16 broken, flawPart 2 (door); `s4`
-    cab_base90_oak cellX 21 good; `s5` cab_base60_oak cellX 26 damaged, flawPart 4 (top).
-  - `startSurfaces`: kitchen walls K_S, K_N worn, K_W worn with `flaw = "stain"`, colour
-    #D9C9A3 SmoothPlastic; KD_1, KD_2 worn #D9C9A3; dining walls good #CDBF9A; `floor_kitchen`
-    worn SmoothPlastic #C8B79A (vinyl); `floor_dining` damaged Carpet #9A8B6E.
-  - `fixes`: `{ id = "door", target = "s3", icon = "door" }`, `{ id = "top", target = "s5",
-    icon = "counter" }`, `{ id = "floor", target = "floor_dining", icon = "floor" }`.
+    normalized perpendicular cell). Part indices follow the catalog recipe (60 cm: 1 frame,
+    2 door, 3 handle, 4 top; 90 cm: 1 frame, 2 and 3 doors, 4 and 5 handles, 6 top):
+
+    | id | item | cellX | damage (part: cond flaw) |
+    |---|---|---|---|
+    | s1 | cab_base90_oak | 7 | 1 worn grime; 2 worn grime; 3 worn grime |
+    | s2 | cab_base60_oak | 12 | 2 worn scuff; 3 broken loose |
+    | s3 | cab_base60_oak | 16 | 1 worn grime; 2 broken sag |
+    | s4 | cab_base90_oak | 21 | none |
+    | s5 | cab_base60_oak | 26 | 2 worn grime; 4 damaged crack |
+
+  - `startSurfaces` (colour, material, cond, flaw): K_S and K_N #D9C9A3 SmoothPlastic worn
+    grime; K_W #D9C9A3 SmoothPlastic damaged stain; KD_1 and KD_2 #D9C9A3 worn grime; D_S,
+    D_N, D_E #CDBF9A good; `floor_kitchen` SmoothPlastic #C8B79A (vinyl) worn scuff;
+    `floor_dining` Carpet #9A8B6E damaged rot.
+  - `fixes`: `{ id = "door", target = "s3", part = 2, icon = "door" }`, `{ id = "top",
+    target = "s5", part = 4, icon = "counter" }`, `{ id = "floor", target = "floor_dining",
+    icon = "floor" }`, `{ id = "stain", target = "wall_K_W", icon = "stain" }`.
 - **TestZoneSurprises:** `return { { id = "mold", target = "wall_K_W", cost = 1500 } }`.
 - **Budget API:** `Budget.Tuning` (decision 12 shares and rates), `Budget.PREVIEW_STARS = 4.0`,
-  `Budget.surfaceBasis(zone, surface): number`, `Budget.targetCost(basis, reno, kind): number`,
+  `Budget.surfaceBasis(zone, surface): number`, `Budget.itemCost(itemId, reno): number` and
+  `Budget.surfaceCost(zone, surface): number` (decision 12, per covered piece),
   `Budget.spent(zone, snapshotLike, surprises): number` (snapshotLike has placements and
   surfaces), `Budget.revealed(snapshotLike, surprises): { Revealed }`,
   `Budget.fixStatus(zone, snapshotLike): { FixStatus }`,
   `Budget.previewPoints(spent, budget, fixes: { FixStatus }): number` (decision 13; returns
-  receipt final minus design points), `Budget.band(cost): number` (1 to 4, decision 23).
+  receipt final minus design points), `Budget.draftReceipt(spent, budget, fixes):
+  Scoring.Receipt` (the same receipt at `PREVIEW_STARS`, unfixed fix ids in `TestZone.fixes`
+  order, for the chip's draft view), `Budget.band(cost): number` (1 to 4, decision 23).
 - **Done when:** check passes; every start item passes `Grid.check` against the others.
-- **Tests must cover:** worked costs: reface s3 = 655; refinish s5 = 364; clean s1 = 104;
-  remove s2 = 73; refinish `floor_dining` = 198; repaint `wall_K_N` = 39; replace `wall_K_W`
-  = 302 plus mold 1,500 once revealed. Scenario total: reface s3, refinish s5, refinish
-  dining floor, replace K_W, buy one `cab_base60_shaker` (1,880) = 4,899, all three fixes
-  done. Replaced start item pays no demolition fee; removed one does. Undo-style revert
-  (reno back to empty) gives the starting spend of 0. Repainting twice costs one repaint;
-  repaint then refinish costs the refinish only (refinish clears paint); refinish then
-  repaint costs both. `previewPoints(9900, 9000, no fixes undone) = -62`; with one fix
-  undone `= -136`. Fix done by removal of s3, by replace of s3, and not done by repaint of
-  s5 (painted over). Bands at 249, 250, 999, 1000, 2999, 3000.
+- **Tests must cover:** worked costs: reface s3 with `shaker_bar` = 460 (420 + 40), with
+  `raised_oak` = 375; refinish s5 = 358 (25% of frame 900 + door 350 + top 180); repaint s1 =
+  176 (10% of frame 1200 + two doors 560); repaint s3 after reface to shaker = 132; clean s1 =
+  104; remove s2 = 73; refinish `floor_dining` = 198; repaint `wall_K_N` = 39; refinish
+  `wall_K_W` = 76; replace `wall_K_W` = 302 plus mold 1,500 once revealed. Scenario A: reface
+  s3 (shaker_bar), refinish s5, refinish the dining floor, refinish K_W, buy one
+  `cab_base60_shaker` (1,880) = 2,972 with all four fixes done and nothing revealed.
+  Scenario B: the same but replace K_W instead of refinishing = 4,698, mold revealed, stain
+  fix done. Spend is a diff (decision 11): five repaints in different colours cost one
+  repaint; repaint then refinish costs the refinish only (refinish clears paint); refinish
+  then repaint costs both; any reno reverted by keep gives 0. Replaced start item pays no
+  demolition fee; removed one does. `previewPoints(9900, 9000, no fixes undone) = -62`; with
+  one fix undone `= -136`. Fix status: `door` done by reface, removal or replace of s3, not by
+  clean; `top` done by refinish of s5, not by repaint (tops are not covered) or reface;
+  `stain` not done by repaint of K_W (painted over), done by refinish or replace. Bands at
+  249, 250, 999, 1000, 2999, 3000. `draftReceipt` lines sum to its final and list unfixed
+  fixes in `TestZone.fixes` order.
 - **Report:** `docs/plans/reports/phase2-10.md`.
 
 ### Task 11: House state
@@ -632,7 +684,7 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `locked`; bad tier, bad option, unknown target, non-string id, NaN and inf in replace cells
   all `bad_args`/`not_found`; replace a start item (spend drops the old item's fee, adds the new
   price, fix `door` done), undo the replace (old item back, spend back); replace a bought item;
-  remove then undo a start item keeps id `s3` and its condition; a surprise appears in
+  remove then undo a start item keeps id `s3` and its damage list; a surprise appears in
   `revealed` after replacing `wall_K_W` and leaves on undo; `lock()` blocks place, renovate,
   undo; snapshot copies cannot mutate state; history cap 100 still holds with mixed entries.
 - **Report:** `docs/plans/reports/phase2-11.md`.
@@ -642,20 +694,20 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Goal:** Pure appearance for items and surfaces (decision 19), applied by the assembler and
   a small surface painter.
 - **Files:** `src/shared/reno/Look.luau`, `tests/shared/Look.spec.luau`,
-  `src/shared/furniture/Assembler.luau` (opts gain `reno`, `cond`, `flawPart`),
+  `src/shared/furniture/Assembler.luau` (opts gain `damage` and `reno`),
   `src/shared/reno/SurfacePainter.luau` (Roblox edge: applies a surface look to its parts).
-- **API:** `Look.item(itemId, swatch, reno, cond, flawPart): { parts: { { piece, color,
-  material, sag: boolean?, patch: boolean? } }, extra: { kind: "crack", part: number }? }`
-  (pieces after `applyFront`); `Look.surface(surface): { color, material, stain: boolean }`.
-  Grime: colour lerped toward #5A4E3C by 0.18 (worn) or 0.30 (damaged), only while the
-  effective condition is still worn or damaged. Painted-over: `patch` on `flawPart`. Broken
-  door sag on `flawPart` until fixed. Stain shows on a wall until it is replaced or refinished.
-- **Done when:** check passes; Studio check: build each start item in each condition side by
-  side and screenshot it.
-- **Tests must cover:** grime only while unfixed; repaint colour lands on paint and wood slots
-  and not on metal or stone; refinish sets all three of its slots; reface swaps pieces and
-  clears sag; patch only for painted-over; stain cleared by replace and refinish but not by
-  repaint or clean.
+- **API:** `Look.item(itemId, swatch, damage, reno): { parts: { { piece, color, material,
+  flaw: Flaw?, paintedOver: boolean? } } }` (pieces after `applyFront`, effective condition
+  from `Ladder.effective`); `Look.surface(surface): { color, material, flaw: Flaw?,
+  paintedOver: boolean? }`. Each part's flaw shows only while that piece is still unfixed, with
+  the decision 19 visual for its kind.
+- **Done when:** check passes; Studio check: build s1 to s5 as they start, then after clean,
+  repaint, refinish and reface, side by side, and screenshot each flaw kind.
+- **Tests must cover:** each flaw only on its own part and only while that piece is unfixed;
+  repaint colour lands on paint and wood slots and not on metal or stone; refinish sets all
+  three of its slots; reface swaps doors and handles and clears sag and loose but leaves a
+  crack on the top; painted over only on a damaged covered piece; stain cleared by replace and
+  refinish, painted over by repaint, unchanged by clean.
 - **Report:** `docs/plans/reports/phase2-12.md`.
 
 ### Task 13: House service and timer
@@ -705,21 +757,25 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 
 ### Task 15: Top bar: budget, points and timer
 - **Owner:** luau-implementer. **Review:** sonnet-review.
-- **Goal:** Budget bar, points chip and timer, always visible top right, plus prices on catalog
+- **Goal:** Budget bar, expected-points chip and timer, always visible top right, plus prices on catalog
   cards and the red-zone haptic (decisions 13, 23, 26).
 - **Files:** `src/client/ui/react/TopBar.luau`, `src/client/ui/Haptics.luau`,
   `src/client/ui/Hud.luau` (price label on each catalog card, formatted `$1,880`),
   `src/shared/ui/Money.luau` (pure `format(n)`), `tests/shared/Money.spec.luau`.
 - **Rules:** below the top bar inset, right side. Bar fill = spent / budget, capped at 1.25 of
   the bar width; colour and one-word state from `Scoring.barState`; dollar figures `$4,899 /
-  $9,000`; points chip `+12` or `-62` from `Budget.previewPoints` (zero shows `0`); when
+  $9,000`. Expected-points chip per decision 13: dashed muted outline, outline star glyph
+  holding "4", then the signed points from `Budget.previewPoints` (`+12`, `-62`, `0`). Tap
+  (touch) or hover (mouse) opens the draft receipt from `Budget.draftReceipt` in the same
+  muted, dashed style: star glyph and design points, budget glyph and points, one row per
+  unfixed fix with its fix icon, a rule, the total; tap again or tap away closes it. When
   `preview.delta` or `ghostCost` is set, a lighter segment shows where spend would land and the
-  chip shows the would-be points. Timer `m:ss` from `endsAt - workspace:GetServerTimeNow()`,
+  chip and draft show the would-be points. Timer `m:ss` from `endsAt - workspace:GetServerTimeNow()`,
   brick in the last 60 s; at `locked` it shows `0:00`. No other words. Haptic fires once per
   crossing into Over. Touch-first sizes per display size.
 - **Done when:** check passes; Studio check: screenshots at 667x375 and 1920x1080 with spend
-  under, near and over budget (drive spend with renovations); nothing overlaps Roblox's top
-  bar buttons.
+  under, near and over budget (drive spend with renovations), and with the draft receipt open;
+  nothing overlaps Roblox's top bar buttons.
 - **Tests must cover:** `Money.format` for 0, 999, 1000, 9000, 12345, negative, and rounding of
   non-integers.
 - **Report:** `docs/plans/reports/phase2-15.md`.
@@ -732,11 +788,13 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `src/client/ui/Hud.luau` (selected mode no longer shows its own belt; new `previewing` mode
   shows confirm, cancel and a hold-to-compare button; signal `onCompare(down: boolean)`).
 - **LadderModel:** `LadderModel.build(target, snapshot, zone): { buttons: { { tier, cost:
-  number?, band: number?, locked: boolean, lockIcon: Condition?, works: boolean } }, move:
+  number?, band: number?, locked: boolean, lockIcon: Condition?, works: boolean,
+  fixes: { number } } }, move:
   boolean, rotate: boolean }`. Cost is the cheapest option's delta for the tier (exact cost
   for tiers without options), from `Budget`; `keep` cost is the refund (negative) and the
-  button is absent when the target is unchanged; `works` marks tiers that would make the
-  effective condition good (for the light-up after a locked tap).
+  button is absent when the target is unchanged; `fixes` lists the part indices the tier
+  would make good; `works` marks tiers that fix every unfixed piece it is meant to (for the
+  light-up after a locked tap: on s3, reface lights; on s5, refinish lights).
 - **ToolBelt:** bottom centre, Move and Rotate first (items only), then the ladder left to
   right in a light-to-dark Blueprint ramp, Remove apart in Brick. Each button: icon, cost and
   band chip. Locked: greyed with the condition glyph; tap shakes it and pulses the `works`
@@ -749,9 +807,10 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Done when:** check passes; Studio check: screenshots of the belt for s3 (broken: clean,
   repaint, refinish locked), s1 (worn), `floor_dining` and `wall_K_W`, at 667x375 and
   1920x1080.
-- **Tests must cover:** button order per target kind; locks match `Ladder.check`; costs match
-  task 10's worked numbers; keep absent when unchanged and negative when changed; `works`
-  for broken (reface, replace only) and damaged (refinish, reface, replace).
+- **Tests must cover:** button order per target kind; locks and lock glyphs match
+  `Ladder.check`; costs match task 10's worked numbers; keep absent when unchanged and
+  negative when changed; `fixes` and `works` for s2 (reface fixes the loose knob and scuffed
+  door), s3, s5 and `wall_K_W`.
 - **Report:** `docs/plans/reports/phase2-16.md`.
 
 ### Task 17: Surface selection
@@ -779,7 +838,7 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   routes Esc, undo and redo per the table), `src/client/ui/Hud.luau` only if a signal is
   missing.
 - **Interfaces:** `Remotes.Renovate`, `Remotes.Replace`, `Remotes.Remove`, `Ladder.apply`,
-  `Look`, `Assembler.build({ reno, cond, flawPart })`, `SurfacePainter`, `UiStore`, `Haptics`.
+  `Look`, `Assembler.build({ damage, reno })`, `SurfacePainter`, `UiStore`, `Haptics`.
 - **Rules:** preview per decision 24, with `UiStore.preview.delta` from `Budget`. Compare held
   shows the before look; release shows the preview. Confirm keeps the preview until the
   reply; ok ends preview and fires the confirm haptic; a refusal stays in previewing and
@@ -800,7 +859,7 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Files:** `src/client/ui/react/InspectorReport.luau`, `src/client/renovate/RevealEffect.luau`,
   `src/client/Main.client.luau` (teaching).
 - **Rules:** clipboard button in the top bar left of the timer; the panel lists each fix: icon,
-  one-word label (Door, Countertop, Floor), a tick when done (decision 25: no fly-to). Opening
+  one-word label (Door, Countertop, Floor, Stain), a tick when done (decision 25: no fly-to). Opening
   it never blocks the belt or the commit cluster. Reveal: when a new id appears in
   `snapshot.revealed`, the target wall shows dark green-grey blotch Parts (client-only) for
   1.5 s, then fades to the new drywall. Teaching: the clipboard pulses at session start until
@@ -817,8 +876,9 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   (handles `hold`), `src/client/Main.client.luau` (hover polling only while
   `InputActions.preferred()` is KeyboardAndMouse, at most 10 rays per second).
 - **Rules:** the card sits in a fixed spot above the tool belt, never at the finger. It shows
-  the effective condition glyph and one word (Good, Worn, Damaged, Broken), a painted-over
-  mark if set, and the clipboard glyph if the target is a required fix. A long-press on a
+  a small row per unfixed piece (piece-kind glyph, condition glyph and one word: Worn,
+  Damaged, Broken; a painted-over mark if set; the clipboard glyph if that piece is a
+  required fix), or a single Good row when nothing is left to fix. A long-press on a
   locked belt button shows the condition glyph that locks it. The card hides on finger up
   (touch) or after the cursor leaves the target for 0.3 s (mouse). Hold also selects the
   target, so the same info is reachable by tapping.
@@ -855,10 +915,13 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   1. Phase 1 touch controls: one-finger pan, pinch zoom, two-finger twist turns the view,
      two fingers sliding sideways turn it too, sliding up or down tilts. Does each feel
      natural, and does a twist ever turn into a zoom or tilt you did not mean?
-  2. Place, rotate and delete cabinets by touch; snap one back against a wall.
+  2. Place, rotate and delete cabinets by touch; snap one back against a wall. No nudge
+     arrows show on the phone.
   3. HUD size: does it leave enough room to see the house?
   4. Renovate the kitchen: use each ladder tier at least once, open the inspector report,
      long-press an object, jump rooms with the chips, watch the budget bar and timer.
+  5. The points chip: does it read as "what I'd lose if voters like it", not as my score?
+     Open the draft receipt from it.
 - **Gate A:** does placing and rotating furniture feel good on a phone? Answer yes, or list
   what feels wrong; those items become the first tasks of phase 3.
 - **Taste question (no gate):** does fixing versus replacing feel like a real choice?
