@@ -1,6 +1,7 @@
 --!strict
--- Pure widths for the tool belt and the option picker, so neither shares screen space with the
--- Hud's history buttons or commit cluster. Both are centred, so each side reserve applies twice.
+-- Pure layout rules for the tool belt and the option picker, so neither shares screen space with
+-- the Hud's history buttons, commit cluster or catalog drawer. Both are centred, so each side
+-- reserve applies twice.
 local BeltLayout = {}
 
 export type Layout = {
@@ -27,6 +28,12 @@ function BeltLayout.belt(areaW: number, small: boolean, size: number, pad: numbe
 		}
 	end
 	return { cell = size + 8, gap = 6, spacer = 12, maxW = math.max(MIN_W, areaW - 2 * BIG_SIDE) }
+end
+
+-- A preview needs the bottom of the screen for its commit controls. On Small the open catalog
+-- drawer reaches down into the belt's row.
+function BeltLayout.beltVisible(mode: string, small: boolean, drawerOpen: boolean): boolean
+	return mode ~= "previewing" and not (small and drawerOpen)
 end
 
 function BeltLayout.pickerMaxWidth(areaW: number, small: boolean): number

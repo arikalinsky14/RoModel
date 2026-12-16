@@ -308,7 +308,11 @@ else
 		end
 	end)
 end
+hud.onDrawerOpened.connect(function()
+	UiStore.set({ drawerOpen = true })
+end)
 hud.onDrawerClosed.connect(function()
+	UiStore.set({ drawerOpen = false })
 	pendingReplace = nil
 end)
 hud.onCatalogPick.connect(function(itemId: string, swatch: number)

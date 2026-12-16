@@ -29,7 +29,8 @@ export type Signal<T...> = {
 export type Hud = {
 	gui: ScreenGui,
 	onCatalogPick: Signal<string, number>,
-	-- fires when the catalog drawer goes from open to closed
+	-- fire when the catalog drawer goes from closed to open, and from open to closed
+	onDrawerOpened: Signal<>,
 	onDrawerClosed: Signal<>,
 	onConfirm: Signal<>,
 	onCancel: Signal<>,
@@ -152,6 +153,7 @@ local function Hud_new(): Hud
 	local self: Hud = {
 		gui = gui,
 		onCatalogPick = newSignal(),
+		onDrawerOpened = newSignal(),
 		onDrawerClosed = newSignal(),
 		onConfirm = newSignal(),
 		onCancel = newSignal(),
@@ -472,7 +474,9 @@ local function Hud_new(): Hud
 	local function setDrawerOpen(open: boolean)
 		local wasOpen = drawer.Visible
 		drawer.Visible = open
-		if wasOpen and not open then
+		if open and not wasOpen then
+			self.onDrawerOpened.fire()
+		elseif wasOpen and not open then
 			self.onDrawerClosed.fire()
 		end
 		if open and not thumbsBuilt then

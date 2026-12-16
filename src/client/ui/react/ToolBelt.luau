@@ -85,7 +85,6 @@ type ToolButtonProps = {
 	locked: boolean?,
 	lockIcon: string?,
 	pulse: boolean?,
-	dim: boolean?,
 	onActivated: (button: GuiObject) -> (),
 	onInputBegan: ((input: InputObject) -> ())?,
 	onInputEnded: ((input: InputObject) -> ())?,
@@ -123,7 +122,7 @@ local function ToolButton(props: ToolButtonProps)
 			LayoutOrder = 1,
 			Size = UDim2.fromOffset(props.size, props.size),
 			BackgroundColor3 = props.bg,
-			BackgroundTransparency = if locked or props.dim then 0.55 else 0,
+			BackgroundTransparency = if locked then 0.55 else 0,
 			BorderSizePixel = 0,
 		}, {
 			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
@@ -227,7 +226,13 @@ end
 
 local function ToolBelt(props: Props)
 	local ui = useUi(function(s: UiStore.UiState)
-		return { mode = s.mode, target = s.target, snapshot = s.snapshot, preview = s.preview }
+		return {
+			mode = s.mode,
+			target = s.target,
+			snapshot = s.snapshot,
+			preview = s.preview,
+			drawerOpen = s.drawerOpen,
+		}
 	end)
 	local viewport = useViewport()
 	local pulsing, setPulsing = useState(false)
@@ -312,7 +317,6 @@ local function ToolBelt(props: Props)
 	local layout = BeltLayout.belt(screenW, small, size, Metrics.PAD)
 	local width = layout.cell
 
-	local previewing = ui.mode == "previewing"
 	-- first button x of each tier inside the row, filled while building; used to scroll to it
 	local offsets: { [string]: number } = {}
 
@@ -595,7 +599,7 @@ local function ToolBelt(props: Props)
 		end,
 	}, {
 		Belt = e("ScrollingFrame", {
-			Visible = not previewing,
+			Visible = BeltLayout.beltVisible(ui.mode, small, ui.drawerOpen),
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 0.97),

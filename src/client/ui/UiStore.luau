@@ -18,6 +18,7 @@ export type UiState = {
 	reportOpen: boolean,
 	reportSeen: boolean,
 	receiptOpen: boolean, -- the draft receipt under the points chip
+	drawerOpen: boolean, -- the Hud's catalog drawer
 	info: InfoRows.Info?,
 }
 
@@ -37,6 +38,7 @@ local initial: UiState = {
 	reportOpen = false,
 	reportSeen = false,
 	receiptOpen = false,
+	drawerOpen = false,
 }
 
 local UiStore: Store.Store<UiState> = Store.new(initial)

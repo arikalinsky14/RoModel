@@ -16,7 +16,7 @@ Status: code done, Studio recheck at 667x375 still needed.
   tested under Lune.
 - `tests/shared/BeltLayout.spec.luau` (new).
 
-No change to `Mount`, `useUi` or `Hud`. `placing` mode (new item or item replace) already
+No change to `Mount`, `useUi` or `Hud` in round 1. `placing` mode (new item or item replace) already
 unmounted the belt.
 
 ## Layout at 667x375 (safe area 667x296, worked out from the brief's numbers, not measured)
@@ -45,3 +45,18 @@ unit tests, triangle counts).
   No overlap with the controls listed above; not changed.
 - Studio recheck: no overlap, confirm tappable, pulse and shake not visibly cut off by the now
   clipping frame.
+
+## Round 2
+Review approved; the Studio recheck passed for undo, redo and confirm. It found one more problem
+at 667x375: after Replace on s3, the belt was drawn over the lower half of the catalog drawer and
+hid the first card's swatches and price.
+
+- The belt is now hidden while the drawer is open on small screens (height under 700). Closing the
+  drawer brings it back. Desktop is unchanged. The rule is `BeltLayout.beltVisible`, with a test.
+- The Hud has a new `onDrawerOpened` signal; `Main.client.luau` writes `UiStore.drawerOpen`.
+  Files added to the change: `Hud.luau`, `UiStore.luau`, `Main.client.luau`.
+- Removed the unused `dim` prop from the belt button.
+- `docs/plans/phase2.md`: the mode table no longer says another tier can be picked while
+  previewing.
+
+`bash scripts/check.sh --fix`: all checks passed. The drawer fix has not been rechecked in Studio.

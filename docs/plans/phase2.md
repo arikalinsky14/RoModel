@@ -330,7 +330,7 @@ must keep these transitions:
 | selected | Move, or Replace (items) | placing (move or replace ghost) |
 | selected | Remove ok | idle |
 | selected | catalog pick | placing (selection cleared) |
-| previewing | another tier or option | previewing |
+| previewing | another option (the belt is hidden: cancel first to pick another tier) | previewing |
 | previewing | confirm ok | selected (same target) |
 | previewing | confirm refused | previewing (button shakes) |
 | previewing | cancel, Esc, undo, redo, tap another target | selected (preview restored first; a tap selects the new target) |
