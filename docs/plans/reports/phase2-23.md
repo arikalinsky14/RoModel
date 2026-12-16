@@ -45,3 +45,40 @@ Does fixing versus replacing feel like a real choice?
 
 ## Phone notes so far
 - `phase2-23/phone-idle.png` (idle HUD on the phone): avatar stands outside the house, blue patches on the floor, points card shows -249 at $0 spent, wall stain is a barely visible sliver. Ari's comments to follow.
+
+## Ari's feedback, round 1 (2026-12-16, more coming, record only)
+Screenshots: `phase2-23/phone-belt-report.png`, `phone-ghost-near-wall.png`, `phone-ghost-no-snap.png`.
+
+Verbatim:
+
+> I pressed reface too and the color was difficult to get to match;
+>
+> I think since others replaced door and on the broken one I needed to replace entirely?
+>
+> Dragging cabinet did not auto clip to wall of rotation wasn't correct... should auto rotate on proper drag
+>
+> Back & forth and rotate arrows are confusingly similar also
+
+> For future; no seperate kitchen/dining buttons; rooms in scope should be salient and visible
+> No $, $$, $$ text, users can see price, its pobvious. clicking on each button though should say what they each are; as game creator i am even a little ensure which is terrible sign for users
+>
+> GUI should hug phone edges too, currently weirdly floating in middle opf screen
+>
+> Before we continue we should also decide onm a branding for the GUI; can we outline some options and I will select?
+>
+> Idea we should explore: Minor but if i press a clen button/ then press off... can we coinsider this a "check press"... only way to cancel is to press x or switch; what is game design standard here?
+>
+> For point mey in screen; no need to show 800, lets just show the point effects of the things left to do; then when ratings come in they add to final score
+>
+> So star screen will just show needed fix & buydget modifiers; any ideas for making that presentation more semless?
+>
+> BTW eventually furnituren menu will need to be categorized.... also eventually we should edit bc we users shld be able toi pick countertop as well is door color.... for weird gaps the counter should auto-expand (like in bloxburg... and coinnect to nearby
+> currently wall between kitchjen and living room is no clip
+>
+> Correction: snapping is broken entirely, failure isnt just for the aut-rorate
+>
+> also the timer counting down jitters displays which are dependent to it.. (star and checklist)
+
+Open questions from Ari to answer when told to: GUI branding options; whether tapping away should
+confirm a clean; how to present fix and budget point effects; why only the broken cabinet needed
+replacing.
