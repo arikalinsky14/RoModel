@@ -17,6 +17,7 @@ local Cutaway = require("./camera/Cutaway")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
 local PlacementController = require("./placement/PlacementController")
+local RenovateController = require("./renovate/RenovateController")
 local SelectionController = require("./selection/SelectionController")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
@@ -88,6 +89,8 @@ end)
 Cutaway.start(roomModel, origin)
 local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
+-- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
+local pendingReplace: string? = nil
 local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
 	TopBar = React.createElement(TopBar),
 	ToolBelt = React.createElement(ToolBelt, {
@@ -99,6 +102,14 @@ local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
 		end,
 		onRemove = function()
 			hud.onRemove.fire()
+		end,
+		onReplace = function()
+			-- items only: pick the new item from the catalog (pick-to-replace state)
+			local id = SelectionController.selected()
+			if id ~= nil and UiStore.get().mode == "selected" then
+				pendingReplace = id
+				hud:openCatalog()
+			end
 		end,
 	}),
 }))
@@ -127,6 +138,9 @@ hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
 end
 -- The belt starts a preview by writing the store; the HUD follows with its previewing cluster.
 UiStore.subscribe(function(state: UiStore.UiState)
+	if pendingReplace ~= nil and (state.mode ~= "selected" or state.target ~= pendingReplace) then
+		pendingReplace = nil
+	end
 	if state.mode == "previewing" and hudMode ~= "previewing" then
 		hudMode = "previewing"
 		baseSetMode(hud, "previewing")
@@ -148,14 +162,30 @@ SelectionController.start({
 	placement = PlacementController,
 	roomModel = roomModel,
 	cutaway = Cutaway,
+	isPreviewing = RenovateController.isPreviewing,
+})
+RenovateController.start({
+	hud = hud,
+	remotes = remotes,
+	furniture = furniture,
+	roomModel = roomModel,
+	selection = SelectionController,
 })
 
 applySnapshot = function(s: Types.Snapshot)
 	PlacementController.setSnapshot(s)
+	-- before selection: a preview whose target vanished clears the selection itself
+	RenovateController.setSnapshot(s)
 	SelectionController.setSnapshot(s)
 	hud:setCanUndo(s.canUndo)
 	hud:setCanRedo(s.canRedo)
 	if s.locked then
+		-- locked: placement and preview cancelled, selection cleared (camera, info and report stay)
+		RenovateController.endQuiet()
+		PlacementController.cancel()
+		SelectionController.clear()
+		pendingReplace = nil
+		hud:setMode("idle")
 		UiStore.set({
 			snapshot = s,
 			mode = "locked",
@@ -194,10 +224,33 @@ local firstPlacingDone = false
 hud:pulse("catalog")
 hud.onCatalogPick.connect(function(itemId: string, swatch: number)
 	hud:stopPulse()
+	local replaceId = pendingReplace
+	pendingReplace = nil
+	-- a pick while previewing restores the preview first (the mode becomes placing)
+	RenovateController.endQuiet()
 	SelectionController.clear()
-	PlacementController.begin(itemId, swatch)
-	if not firstPlacingDone and PlacementController.isActive() then
-		hud:pulse("confirm")
+	if replaceId ~= nil then
+		PlacementController.beginReplace(replaceId, itemId, swatch)
+	else
+		PlacementController.begin(itemId, swatch)
+	end
+	if PlacementController.isActive() then
+		if not firstPlacingDone then
+			hud:pulse("confirm")
+		end
+	elseif hudMode ~= "idle" then
+		hud:setMode("idle")
+	end
+end)
+-- a replace that the server accepted selects the new item
+PlacementController.onEnded(function(placedId: string?, replaced: boolean?)
+	if replaced and placedId ~= nil then
+		task.spawn(function()
+			local model = furniture:WaitForChild(placedId, 3)
+			if model and not PlacementController.isActive() and UiStore.get().mode == "idle" then
+				SelectionController.select(placedId)
+			end
+		end)
 	end
 end)
 PlacementController.onEnded(function()
@@ -207,18 +260,19 @@ PlacementController.onEnded(function()
 	end
 end)
 
-hud.onUndo.connect(function()
+-- undo and redo restore a live preview first (previewing -> selected), then go to the server
+local function undo()
+	RenovateController.cancel()
 	invoke(remotes.Undo)
-end)
-hud.onRedo.connect(function()
+end
+local function redo()
+	RenovateController.cancel()
 	invoke(remotes.Redo)
-end)
-InputActions.bindKey("undo", { Enum.KeyCode.Z }, function()
-	invoke(remotes.Undo)
-end, { "Control" })
-InputActions.bindKey("redo", { Enum.KeyCode.Y }, function()
-	invoke(remotes.Redo)
-end, { "Control" })
+end
+hud.onUndo.connect(undo)
+hud.onRedo.connect(redo)
+InputActions.bindKey("undo", { Enum.KeyCode.Z }, undo, { "Control" })
+InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 
 -- 7. Input router.
 local gestures = Gestures.new()
@@ -227,6 +281,10 @@ local mouseDown = false
 
 local function dispatch(events: { Gestures.Event })
 	for _, e in events do
+		-- any tap while previewing restores the preview first, then acts as in selected mode
+		if e.type == "tap" then
+			RenovateController.cancel()
+		end
 		if PlacementController.handleGesture(e) then
 			continue
 		end

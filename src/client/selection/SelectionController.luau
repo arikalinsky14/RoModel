@@ -9,6 +9,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
 local Hud = require("../ui/Hud")
+local InputActions = require("../input/InputActions")
 
 export type PlacementApi = {
 	beginMove: (id: string) -> (),
@@ -23,6 +24,8 @@ export type Context = {
 	placement: PlacementApi,
 	roomModel: Instance,
 	cutaway: { isCut: (wallId: string) -> boolean },
+	-- true while a renovation preview is up; Move, Rotate and Remove do nothing then
+	isPreviewing: () -> boolean,
 }
 
 local BLUEPRINT = Color3.fromHex("#2F5D8C")
@@ -210,7 +213,7 @@ end
 
 local function onMove()
 	local c, id = ctx, selectedId
-	if not (c and id) or selectedIsSurface then
+	if not (c and id) or selectedIsSurface or c.isPreviewing() then
 		return
 	end
 	c.placement.beginMove(id)
@@ -220,7 +223,7 @@ end
 
 local function onRemove()
 	local c, id = ctx, selectedId
-	if not (c and id) or selectedIsSurface then
+	if not (c and id) or selectedIsSurface or c.isPreviewing() then
 		return
 	end
 	task.spawn(function()
@@ -239,7 +242,7 @@ end
 
 local function onRotate()
 	local c, id = ctx, selectedId
-	if not (c and id) or selectedIsSurface or c.placement.isActive() then
+	if not (c and id) or selectedIsSurface or c.placement.isActive() or c.isPreviewing() then
 		return
 	end
 	for _, p in snapshot.placements do
@@ -267,6 +270,7 @@ function SelectionController.stop()
 		d()
 	end
 	conns = {}
+	InputActions.unbind("rotate_selected")
 	deselect(false)
 	ctx = nil
 	snapshot = {
@@ -288,6 +292,10 @@ function SelectionController.start(context: Context)
 	table.insert(conns, context.hud.onMove.connect(onMove))
 	table.insert(conns, context.hud.onRemove.connect(onRemove))
 	table.insert(conns, context.hud.onRotate.connect(onRotate))
+	-- R turns the selected item a quarter; the belt's Rotate shows the key cap for it
+	InputActions.bindKey("rotate_selected", { Enum.KeyCode.R }, function()
+		onRotate()
+	end)
 end
 
 return SelectionController

@@ -16,6 +16,7 @@ local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local InputActions = require("../input/InputActions")
 local Icons = require("./Icons")
+local Shake = require("./Shake")
 local Theme = require("./Theme")
 
 export type Mode = "idle" | "placing" | "selected" | "previewing"
@@ -49,6 +50,9 @@ export type Hud = {
 	-- nudgeUp, nudgeDown, nudgeLeft, nudgeRight.
 	pulse: (self: Hud, control: string) -> (),
 	stopPulse: (self: Hud) -> (),
+	-- Wiggles every button of a control (a refused confirm) and opens the catalog drawer.
+	shake: (self: Hud, control: string) -> (),
+	openCatalog: (self: Hud) -> (),
 	destroy: (self: Hud) -> (),
 }
 
@@ -761,6 +765,15 @@ local function Hud_new(): Hud
 	local pulseTweens: { Tween } = {}
 	local pulseObjects: { Instance } = {}
 	local pulseScales: { UIScale } = {}
+
+	self.shake = function(_: Hud, control: string)
+		for _, b in controls[control] or {} do
+			Shake.play(b.root)
+		end
+	end
+	self.openCatalog = function(_: Hud)
+		setDrawerOpen(true)
+	end
 
 	self.stopPulse = function(_: Hud)
 		for _, t in pulseTweens do

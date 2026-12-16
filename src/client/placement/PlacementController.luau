@@ -61,14 +61,17 @@ local snapshot: Snapshot = {
 	revealed = {},
 	locked = false,
 }
-local listeners: { [number]: (string?) -> () } = {}
+local listeners: { [number]: (string?, boolean?) -> () } = {}
 local nextListenerId = 0
 
 -- Per-session state, reset on every begin.
 local active = false
 local itemId = ""
 local swatch = 1
+-- The item the ghost stands in for: moved (Move on confirm) or replaced (Replace on confirm). Either
+-- way its real model is hidden locally and it is ignored in the overlap check.
 local movingId: string? = nil
+local replacing = false
 local cellX, cellZ, rot = 0, 0, 0
 local wall: string? = nil
 -- Set by a rotate or a nudge off the wall. Drag and tap (click) moves clear it; mouse hover
@@ -248,6 +251,7 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 end
 
 local function finish(placedId: string?)
+	local wasReplace = replacing
 	if not active then
 		return
 	end
@@ -281,6 +285,7 @@ local function finish(placedId: string?)
 	refused = false
 	blocked = false
 	movingId = nil
+	replacing = false
 	wall = nil
 	snapSuppressed = false
 	lastMouse = nil
@@ -289,7 +294,7 @@ local function finish(placedId: string?)
 		c.hud:setMode("idle")
 	end
 	for _, fn in table.clone(listeners) do
-		fn(placedId)
+		fn(placedId, wasReplace and placedId ~= nil)
 	end
 end
 
@@ -305,9 +310,12 @@ local function confirm()
 	pending = true
 	local mine = session
 	local id, sw, cx, cz, r, moving, w = itemId, swatch, cellX, cellZ, rot, movingId, wall
+	local isReplace = replacing
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
-			if moving then
+			if moving and isReplace then
+				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w)
+			elseif moving then
 				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w)
 			end
 			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w)
@@ -318,7 +326,7 @@ local function confirm()
 		pending = false
 		if ok and type(result) == "table" and result.ok then
 			local rid = result.id
-			finish(if type(rid) == "string" then rid elseif moving then moving else nil)
+			finish(if type(rid) == "string" then rid elseif moving and not isReplace then moving else nil)
 		else
 			refused = true
 			evaluate()
@@ -405,7 +413,16 @@ local function rayToPlane(ray: Ray, planeY: number): Vec2?
 	)
 end
 
-local function startSession(id: string, sw: number, cx: number, cz: number, r: number, moving: string?, w: string?)
+local function startSession(
+	id: string,
+	sw: number,
+	cx: number,
+	cz: number,
+	r: number,
+	moving: string?,
+	w: string?,
+	isReplace: boolean?
+)
 	local c = ctx
 	if not c then
 		return
@@ -425,6 +442,7 @@ local function startSession(id: string, sw: number, cx: number, cz: number, r: n
 	session += 1
 	swallowDrag = false
 	itemId, swatch, movingId = id, sw, moving
+	replacing = isReplace == true
 	cellX, cellZ, rot, wall = cx, cz, r, w
 	pending, refused, dragging, blocked = false, false, false, false
 	ghost = model
@@ -531,6 +549,19 @@ function PlacementController.beginMove(id: string)
 	end
 end
 
+-- Ghost of the picked catalog item at the old item's spot and wall; confirm sends Replace.
+function PlacementController.beginReplace(oldId: string, newItemId: string, sw: number)
+	if not ctx or not Recipe.footprintOf(newItemId) then
+		return
+	end
+	for _, p in snapshot.placements do
+		if p.id == oldId then
+			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true)
+			return
+		end
+	end
+end
+
 function PlacementController.cancel()
 	if pending then
 		return
@@ -561,7 +592,8 @@ function PlacementController.setSnapshot(s: Snapshot)
 	evaluate()
 end
 
-function PlacementController.onEnded(fn: (placedId: string?) -> ()): () -> ()
+-- replaced is true when the session was a Replace that the server accepted.
+function PlacementController.onEnded(fn: (placedId: string?, replaced: boolean?) -> ()): () -> ()
 	nextListenerId += 1
 	local key = nextListenerId
 	listeners[key] = fn

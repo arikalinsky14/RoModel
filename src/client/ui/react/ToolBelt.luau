@@ -12,6 +12,7 @@ local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
+local InputActions = require("../../input/InputActions")
 local Icons = require("../Icons")
 local Shake = require("../Shake")
 local Theme = require("../Theme")
@@ -30,6 +31,8 @@ local HOLD_REPEAT = 0.2
 local PULSE_SECONDS = 1
 local GAP = 6
 local LABEL_H = 28
+-- room around the row so a pulse (scale) or a shake (rotation) is not clipped by the scroll frame
+local PAD = 8
 
 local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	keep = Icons.revert,
@@ -52,7 +55,7 @@ export type Props = {
 	onMove: () -> (),
 	onRotate: (kind: string) -> (),
 	onRemove: () -> (),
-	-- items only; the replace ghost flow arrives with a later task
+	-- items only: opens the catalog in a pick-to-replace state
 	onReplace: (() -> ())?,
 }
 
@@ -111,8 +114,8 @@ local function ramp(i: number, n: number): (Color3, Color3)
 end
 
 type ToolButtonProps = {
-	name: string,
 	order: number,
+	keyCap: string?,
 	size: number,
 	make: (Color3?) -> Frame,
 	bg: Color3,
@@ -174,6 +177,22 @@ local function ToolButton(props: ToolButtonProps)
 				anchor = Vector2.new(0.5, 0.5),
 				position = UDim2.fromScale(0.5, 0.5),
 			}),
+			Key = if props.keyCap ~= nil
+				then e("TextLabel", {
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.new(0, 3, 1, -3),
+					Size = UDim2.fromOffset(16, 16),
+					BackgroundColor3 = Theme.plaster,
+					BorderSizePixel = 0,
+					Font = Theme.font,
+					Text = props.keyCap,
+					TextSize = 11,
+					TextColor3 = Theme.charcoal,
+				}, {
+					Corner = e("UICorner", { CornerRadius = UDim.new(0, 3) }),
+					Stroke = e("UIStroke", { Color = Theme.charcoal, Thickness = 1 }),
+				})
+				else nil,
 			Lock = if locked
 					and props.lockIcon ~= nil
 					and LOCK_ICON[props.lockIcon] ~= nil
@@ -230,6 +249,16 @@ local function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
 end
 
+local function usePreferred(): string
+	local value, setValue = useState(InputActions.preferred())
+	useEffect(function()
+		return InputActions.onPreferredChanged(function(p: string)
+			setValue(p)
+		end)
+	end, {})
+	return value
+end
+
 local function ToolBelt(props: Props)
 	local ui = useUi(function(s: UiStore.UiState)
 		return { mode = s.mode, target = s.target, snapshot = s.snapshot, preview = s.preview }
@@ -238,6 +267,8 @@ local function ToolBelt(props: Props)
 	local pulsing, setPulsing = useState(false)
 	local holdToken = useRef(0)
 	local held = useRef(false)
+	local scrollRef = useRef(nil :: ScrollingFrame?)
+	local preferred = usePreferred()
 
 	local active = (ui.mode == "selected" or ui.mode == "previewing") and ui.target ~= nil
 	local model: LadderModel.Model? = useMemo(function(): LadderModel.Model?
@@ -293,6 +324,31 @@ local function ToolBelt(props: Props)
 	local size = if big then 56 else Theme.minTouch
 	local width = size + 8
 
+	local previewing = ui.mode == "previewing"
+	-- first button x of each tier inside the row, filled while building; used to scroll to it
+	local offsets: { [string]: number } = {}
+
+	local function scrollToWorking()
+		local scroll = scrollRef.current
+		if scroll == nil then
+			return
+		end
+		local first: number? = nil
+		for _, b in m.buttons do
+			local x = offsets[b.tier]
+			if b.works and x ~= nil and (first == nil or x < first) then
+				first = x
+			end
+		end
+		if first ~= nil then
+			local view = scroll.AbsoluteSize.X
+			local x = first - PAD
+			if x < scroll.CanvasPosition.X or x + width > scroll.CanvasPosition.X + view then
+				scroll.CanvasPosition = Vector2.new(x, 0)
+			end
+		end
+	end
+
 	local function startPreview(tier: Types.Tier, option: string?, cost: number?)
 		UiStore.set({
 			preview = { tier = tier, option = option, delta = cost or 0 },
@@ -304,14 +360,17 @@ local function ToolBelt(props: Props)
 		if b.locked then
 			Shake.play(button)
 			pulseWorking()
+			scrollToWorking()
 			return
 		end
 		if b.tier == "remove" then
-			props.onRemove()
+			if not previewing then
+				props.onRemove()
+			end
 			return
 		end
 		if b.tier == "replace" and kind == "item" then
-			if props.onReplace ~= nil then
+			if props.onReplace ~= nil and not previewing then
 				props.onReplace()
 			end
 			return
@@ -340,34 +399,40 @@ local function ToolBelt(props: Props)
 	end
 	if m.move then
 		children.Move = e(ToolButton, {
-			name = "Move",
 			order = nextOrder(),
 			size = size,
 			make = Icons.move,
 			bg = Theme.plaster,
 			fg = Theme.charcoal,
+			dim = previewing,
 			onActivated = function()
-				props.onMove()
+				if not previewing then
+					props.onMove()
+				end
 			end,
 		})
 		contentW += width + GAP
 	end
 	if m.rotate then
 		children.Rotate = e(ToolButton, {
-			name = "Rotate",
 			order = nextOrder(),
 			size = size,
 			make = Icons.rotate,
 			bg = Theme.plaster,
 			fg = Theme.charcoal,
+			dim = previewing,
+			keyCap = if preferred == "KeyboardAndMouse" then "R" else nil,
 			onActivated = function()
+				if previewing then
+					return
+				end
 				if not held.current then
 					props.onRotate("tap")
 				end
 				held.current = false
 			end,
 			onInputBegan = function(input: InputObject)
-				if not isPress(input) then
+				if not isPress(input) or previewing then
 					return
 				end
 				holdToken.current += 1
@@ -401,8 +466,8 @@ local function ToolBelt(props: Props)
 	end
 	for i, b in ladderButtons do
 		local bg, fg = ramp(i, #ladderButtons)
+		offsets[b.tier] = contentW + PAD
 		children["Tier_" .. b.tier] = e(ToolButton, {
-			name = b.tier,
 			order = nextOrder(),
 			size = size,
 			make = TIER_ICON[b.tier],
@@ -429,11 +494,11 @@ local function ToolBelt(props: Props)
 			Size = UDim2.fromOffset(GAP * 2, 1),
 		})
 		children.Remove = e(ToolButton, {
-			name = "Remove",
 			order = nextOrder(),
 			size = size,
 			make = TIER_ICON.remove,
 			bg = Theme.brick,
+			dim = previewing,
 			fg = Theme.plaster,
 			cost = rb.cost,
 			band = rb.band,
@@ -461,12 +526,13 @@ local function ToolBelt(props: Props)
 		Size = UDim2.fromScale(1, 1),
 	}, {
 		Belt = e("ScrollingFrame", {
+			ref = scrollRef,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 0.97),
-			Size = UDim2.fromOffset(beltW, beltH + 4),
+			Size = UDim2.fromOffset(beltW + 2 * PAD, beltH + 2 * PAD),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			CanvasSize = UDim2.fromOffset(contentW, 0),
+			CanvasSize = UDim2.fromOffset(contentW + 2 * PAD, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ScrollingDirection = Enum.ScrollingDirection.X,
 			ScrollBarThickness = 3,
@@ -474,6 +540,7 @@ local function ToolBelt(props: Props)
 		}, {
 			Row = e("Frame", {
 				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(PAD, PAD),
 				Size = UDim2.fromOffset(contentW, beltH),
 			}, children),
 		}),
@@ -485,7 +552,7 @@ local function ToolBelt(props: Props)
 				preview = ui.preview,
 				size = size,
 				maxWidth = math.max(160, viewport.X - 2 * reserve),
-				bottomOffset = beltH + 12,
+				bottomOffset = beltH + 2 * PAD + 8,
 			})
 			else nil,
 	})
