@@ -18,6 +18,7 @@ local Units = require(ReplicatedStorage.Shared.Units)
 local World = require(ReplicatedStorage.Shared.placement.World)
 local Hud = require("../ui/Hud")
 local InputActions = require("../input/InputActions")
+local Haptics = require("../ui/Haptics")
 
 type Vec2 = Types.Vec2
 type Snapshot = Types.Snapshot
@@ -325,6 +326,7 @@ local function confirm()
 		end
 		pending = false
 		if ok and type(result) == "table" and result.ok then
+			Haptics.confirm()
 			local rid = result.id
 			finish(if type(rid) == "string" then rid elseif moving and not isReplace then moving else nil)
 		else
