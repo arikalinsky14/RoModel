@@ -1,0 +1,107 @@
+--!strict
+local T = require("../T")
+local ArgCheck = require("../../src/shared/house/ArgCheck")
+
+return function(t: T.Api)
+	local nan, inf = 0 / 0, math.huge
+	local long = string.rep("a", 65)
+	local ok64 = string.rep("a", 64)
+
+	t.test("id: strings of 1 to 64 characters only", function()
+		t.eq(ArgCheck.id("s1"), true)
+		t.eq(ArgCheck.id(ok64), true)
+		t.eq(ArgCheck.id(long), false)
+		t.eq(ArgCheck.id(""), false)
+		for _, v in { 5, nan, inf, true, {}, nil } do
+			t.eq(ArgCheck.id(v), false)
+		end
+	end)
+
+	t.test("option: nil or a short string", function()
+		t.eq(ArgCheck.option(nil), true)
+		t.eq(ArgCheck.option("sage"), true)
+		t.eq(ArgCheck.option(long), false)
+		t.eq(ArgCheck.option(3), false)
+		t.eq(ArgCheck.option(nan), false)
+		t.eq(ArgCheck.option({}), false)
+	end)
+
+	t.test("tier: the seven names only", function()
+		for _, name in { "keep", "clean", "repaint", "refinish", "reface", "replace", "remove" } do
+			t.eq(ArgCheck.tier(name), true, name)
+		end
+		for _, v in { "paint", "", "Clean", 1, nan, nil, {} } do
+			t.eq(ArgCheck.tier(v), false)
+		end
+	end)
+
+	t.test("swatch: positive integer", function()
+		t.eq(ArgCheck.swatch(1), true)
+		t.eq(ArgCheck.swatch(2.5), false)
+		t.eq(ArgCheck.swatch(0), false)
+		t.eq(ArgCheck.swatch(-1), false)
+		t.eq(ArgCheck.swatch(nan), false)
+		t.eq(ArgCheck.swatch(inf), false)
+		t.eq(ArgCheck.swatch("1"), false)
+		t.eq(ArgCheck.swatch(nil), false)
+	end)
+
+	t.test("wall: nil or at most 32 characters", function()
+		t.eq(ArgCheck.wall(nil), true)
+		t.eq(ArgCheck.wall("K_N"), true)
+		t.eq(ArgCheck.wall(string.rep("w", 33)), false)
+		t.eq(ArgCheck.wall(4), false)
+		t.eq(ArgCheck.wall(nan), false)
+	end)
+
+	t.test("place", function()
+		t.eq(ArgCheck.place("cab_base60_oak", 1, 10, 10, 0, nil), true)
+		t.eq(ArgCheck.place("cab_base60_oak", 1, 10, 10, 0, "K_N"), true)
+		t.eq(ArgCheck.place(5, 1, 10, 10, 0, nil), false)
+		t.eq(ArgCheck.place(long, 1, 10, 10, 0, nil), false)
+		t.eq(ArgCheck.place("a", 1.5, 10, 10, 0, nil), false)
+		t.eq(ArgCheck.place("a", 1, nan, 10, 0, nil), false)
+		t.eq(ArgCheck.place("a", 1, 10, inf, 0, nil), false)
+		t.eq(ArgCheck.place("a", 1, 10, 10, -inf, nil), false)
+		t.eq(ArgCheck.place("a", 1, 10, 10, 24, nil), false)
+		t.eq(ArgCheck.place("a", 1, 10, 10, 0, 7), false)
+	end)
+
+	t.test("move", function()
+		t.eq(ArgCheck.move("p1", 10, 10, 0, nil), true)
+		t.eq(ArgCheck.move(nil, 10, 10, 0, nil), false)
+		t.eq(ArgCheck.move("p1", nan, 10, 0, nil), false)
+		t.eq(ArgCheck.move("p1", 10, 10, 0.5, nil), false)
+		t.eq(ArgCheck.move("p1", 10, 10, 0, {}), false)
+		t.eq(ArgCheck.move(long, 10, 10, 0, nil), false)
+	end)
+
+	t.test("remove", function()
+		t.eq(ArgCheck.remove("p1"), true)
+		t.eq(ArgCheck.remove(nil), false)
+		t.eq(ArgCheck.remove(nan), false)
+		t.eq(ArgCheck.remove(long), false)
+	end)
+
+	t.test("renovate", function()
+		t.eq(ArgCheck.renovate("s1", "repaint", "sage"), true)
+		t.eq(ArgCheck.renovate("s1", "clean", nil), true)
+		t.eq(ArgCheck.renovate(nil, "clean", nil), false)
+		t.eq(ArgCheck.renovate("s1", "paint", nil), false)
+		t.eq(ArgCheck.renovate("s1", nan, nil), false)
+		t.eq(ArgCheck.renovate("s1", "clean", 3), false)
+		t.eq(ArgCheck.renovate("s1", "clean", long), false)
+		t.eq(ArgCheck.renovate(long, "clean", nil), false)
+		t.eq(ArgCheck.renovate({}, "clean", nil), false)
+	end)
+
+	t.test("replace", function()
+		t.eq(ArgCheck.replace("s1", "cab_base60_oak", 1, 10, 10, 0, nil), true)
+		t.eq(ArgCheck.replace(nil, "cab_base60_oak", 1, 10, 10, 0, nil), false)
+		t.eq(ArgCheck.replace("s1", nil, 1, 10, 10, 0, nil), false)
+		t.eq(ArgCheck.replace("s1", "a", 1, 10, nan, 0, nil), false)
+		t.eq(ArgCheck.replace("s1", "a", nan, 10, 10, 0, nil), false)
+		t.eq(ArgCheck.replace("s1", "a", 1, 10, 10, 0, long), false)
+		t.eq(ArgCheck.replace(long, "a", 1, 10, 10, 0, nil), false)
+	end)
+end

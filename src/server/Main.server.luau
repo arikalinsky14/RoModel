@@ -5,9 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
-local PlacementService = require("./placement/PlacementService")
+local HouseService = require("./house/HouseService")
 local PlotService = require("./plots/PlotService")
 
 local remotes = Remotes.setupServer()
-PlacementService.start(remotes)
-PlotService.start(remotes, PlacementService.onAssigned)
+HouseService.start(remotes)
+PlotService.start(remotes, HouseService.onAssigned)

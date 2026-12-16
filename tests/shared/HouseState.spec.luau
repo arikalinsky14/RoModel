@@ -367,7 +367,11 @@ return function(t: T.Api)
 		t.eq(byId.wall_K_N.reno.paint, nil)
 		t.eq(byId.floor_dining.reno.replaced, "tile")
 		t.eq(s:renovate("wall_K_N", "keep", nil).ok, true)
-		t.eq(s:snapshot().surfaces[2].reno, {})
+		local after: { [string]: Types.Surface } = {}
+		for _, sf in s:snapshot().surfaces do
+			after[sf.id] = sf
+		end
+		t.eq(after.wall_K_N.reno, {})
 		t.ok(s:snapshot().spent > 0)
 	end)
 
@@ -416,10 +420,12 @@ return function(t: T.Api)
 			t.ok(r.reason == "bad_args" or r.reason == "locked", "case " .. i .. " " .. r.reason)
 			t.eq(r.ok, false, "case " .. i)
 		end
-		-- the strict bad_args ones
+		-- Cases 1 to 20 expect bad_args (case 20 is a wall replace option the surface kind does
+		-- not offer). Case 21 is a well-formed ask the ladder refuses, so it expects "locked".
 		for _, i in { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 } do
 			t.eq(s:renovate(bad[i][1], bad[i][2], bad[i][3]).reason, "bad_args", "case " .. i)
 		end
+		t.eq(s:renovate(bad[21][1], bad[21][2], bad[21][3]).reason, "locked", "case 21")
 		t.eq(s:renovate("zz", "clean", nil).reason, "not_found")
 		t.eq(s:renovate("p9", "clean", nil).reason, "not_found")
 		t.eq(s:snapshot().canUndo, false)
@@ -665,5 +671,67 @@ return function(t: T.Api)
 			n += 1
 		end
 		t.eq(n, 100)
+	end)
+
+	t.test("history cap with item, replace and surface entries leaves a consistent state", function()
+		local s = house()
+		local function byId(): { [string]: Types.Surface }
+			local out: { [string]: Types.Surface } = {}
+			for _, sf in s:snapshot().surfaces do
+				out[sf.id] = sf
+			end
+			return out
+		end
+		local startPlacements = #s:snapshot().placements
+		-- 120 entries of mixed kinds: surface repaint and keep, item clean, move, place, replace
+		local made = 0
+		local function count(r: Types.Result)
+			if r.ok then
+				made += 1
+			end
+		end
+		count(s:place(ITEM, 1, 40, 5, 0, nil))
+		for i = 1, 20 do
+			count(s:renovate("wall_K_N", "repaint", if i % 2 == 0 then "sage" else "clay"))
+			count(s:renovate("wall_K_N", "keep", nil))
+			count(s:renovate("s3", "reface", "shaker_bar"))
+			count(s:move("s4", 21 + (i % 2), 5, 0, nil))
+			count(s:renovate("floor_dining", "replace", "tile"))
+			count(s:renovate("floor_dining", "keep", nil))
+		end
+		local snapBefore = s:snapshot()
+		t.ok(made >= 100, "made " .. made)
+		local n = 0
+		while s:undo().ok do
+			n += 1
+		end
+		t.eq(n, 100)
+		-- every item still exists once, ids are unique, nothing overlaps or loses its fields
+		local seen: { [string]: boolean } = {}
+		local snap = s:snapshot()
+		for _, p in snap.placements do
+			t.eq(seen[p.id], nil, "duplicate " .. p.id)
+			seen[p.id] = true
+		end
+		t.ok(#snap.placements >= startPlacements)
+		for _, id in { "wall_K_N", "floor_dining", "floor_kitchen" } do
+			t.ok(byId()[id] ~= nil, id)
+		end
+		-- redo walks forward again to the state before the undos
+		local m = 0
+		while s:redo().ok do
+			m += 1
+		end
+		t.eq(m, 100)
+		local snapAfter = s:snapshot()
+		t.eq(#snapAfter.placements, #snapBefore.placements)
+		t.eq(snapAfter.spent, snapBefore.spent)
+		local beforeById: { [string]: Types.Surface } = {}
+		for _, sf in snapBefore.surfaces do
+			beforeById[sf.id] = sf
+		end
+		for id, sf in byId() do
+			t.eq(sf.reno, beforeById[id].reno, id)
+		end
 	end)
 end

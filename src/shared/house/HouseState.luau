@@ -32,8 +32,8 @@ export type Content = {
 type Change = {
 	kind: "item" | "surface",
 	id: string,
-	before: any,
-	after: any,
+	before: Placement | Surface | nil,
+	after: Placement | Surface | nil,
 }
 -- id is returned by redo, undoId by undo (a replace restores the old item).
 type Entry = { id: string, undoId: string, changes: { Change } }
@@ -150,6 +150,21 @@ local function copyRooms(rooms: { Types.RoomRect }): { Types.RoomRect }
 	return out
 end
 
+local function copyWalls(walls: { Types.Wall }): { Types.Wall }
+	local out: { Types.Wall } = {}
+	for _, w in walls do
+		table.insert(out, {
+			id = w.id,
+			a = { x = w.a.x, z = w.a.z },
+			b = { x = w.b.x, z = w.b.z },
+			normal = { x = w.normal.x, z = w.normal.z },
+			room = w.room,
+			interior = w.interior,
+		})
+	end
+	return out
+end
+
 -- surprises and content come from server code, not remotes
 function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Surprise }?): State
 	local c: Content = content or {}
@@ -180,7 +195,7 @@ function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Su
 			id = zone.id,
 			size = { x = zone.size.x, z = zone.size.z },
 			rooms = copyRooms(zone.rooms),
-			walls = zone.walls,
+			walls = copyWalls(zone.walls),
 			wallHeight = zone.wallHeight,
 			wallThickness = zone.wallThickness,
 			interiorThickness = zone.interiorThickness,
@@ -228,11 +243,11 @@ local function record(self: Internal, entry: Entry)
 end
 
 -- Make the world match `after` for one change (nil removes an item).
-local function applyTo(self: Internal, kind: "item" | "surface", id: string, value: any)
+local function applyTo(self: Internal, kind: "item" | "surface", id: string, value: Placement | Surface | nil)
 	if kind == "surface" then
 		local i = surfaceIndex(self, id)
 		if i and value ~= nil then
-			self.surfaces[i] = copySurface(value)
+			self.surfaces[i] = copySurface(value :: Surface)
 		end
 		return
 	end
@@ -242,9 +257,9 @@ local function applyTo(self: Internal, kind: "item" | "surface", id: string, val
 			table.remove(self.items, i)
 		end
 	elseif i then
-		self.items[i] = copy(value)
+		self.items[i] = copy(value :: Placement)
 	else
-		table.insert(self.items, copy(value))
+		table.insert(self.items, copy(value :: Placement))
 	end
 end
 
