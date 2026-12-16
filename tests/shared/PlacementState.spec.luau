@@ -3,11 +3,13 @@ local T = require("../T")
 local PlacementState = require("../../src/shared/placement/PlacementState")
 local Types = require("../../src/shared/Types")
 
-local room: Types.RoomDef = {
+local room: Types.ZoneDef = {
 	id = "r",
 	size = { x = 5.4, z = 4.2 },
+	rooms = { { id = "r", name = "R", min = { x = 0, z = 0 }, size = { x = 5.4, z = 4.2 } } },
 	wallHeight = 2.4,
 	wallThickness = 0.12,
+	interiorThickness = 0.15,
 	stubHeight = 0.45,
 	walls = {},
 }
@@ -195,16 +197,19 @@ return function(t: T.Api)
 	end)
 
 	t.test("room is copied on construction", function()
-		local r: Types.RoomDef = {
+		local r: Types.ZoneDef = {
 			id = "r",
 			size = { x = 5.4, z = 4.2 },
+			rooms = { { id = "r", name = "R", min = { x = 0, z = 0 }, size = { x = 5.4, z = 4.2 } } },
 			wallHeight = 2.4,
 			wallThickness = 0.12,
+			interiorThickness = 0.15,
 			stubHeight = 0.45,
 			walls = {},
 		}
 		local s = PlacementState.new(r)
 		r.size.x = 100
+		r.rooms[1].size.x = 100
 		t.eq(s:place(ITEM, 1, 100, 10, 0).reason, "out_of_bounds")
 	end)
 

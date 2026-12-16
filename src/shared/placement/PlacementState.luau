@@ -10,7 +10,7 @@ local Recipe = require("../furniture/Recipe")
 type Placement = Types.Placement
 type Result = Types.Result
 type Snapshot = Types.Snapshot
-type RoomDef = Types.RoomDef
+type ZoneDef = Types.ZoneDef
 type Reason = Types.Reason
 
 -- before = nil means the op created the item; after = nil means it removed the item.
@@ -28,7 +28,7 @@ export type State = {
 }
 
 type Internal = {
-	room: RoomDef,
+	room: ZoneDef,
 	items: { Placement },
 	undoStack: { Entry },
 	redoStack: { Entry },
@@ -48,15 +48,30 @@ local function result(reason: Reason, id: string?): Result
 	return { ok = reason == "ok", reason = reason, id = id }
 end
 
-function PlacementState.new(room: RoomDef): State
+local function copyRooms(rooms: { Types.RoomRect }): { Types.RoomRect }
+	local out: { Types.RoomRect } = {}
+	for _, r in rooms do
+		table.insert(out, {
+			id = r.id,
+			name = r.name,
+			min = { x = r.min.x, z = r.min.z },
+			size = { x = r.size.x, z = r.size.z },
+		})
+	end
+	return out
+end
+
+function PlacementState.new(room: ZoneDef): State
 	local self: Internal = {
 		room = {
 			id = room.id,
 			size = { x = room.size.x, z = room.size.z },
+			rooms = copyRooms(room.rooms),
+			walls = room.walls,
 			wallHeight = room.wallHeight,
 			wallThickness = room.wallThickness,
+			interiorThickness = room.interiorThickness,
 			stubHeight = room.stubHeight,
-			walls = room.walls,
 		},
 		items = {},
 		undoStack = {},

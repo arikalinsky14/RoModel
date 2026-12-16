@@ -30,7 +30,7 @@ export type Context = {
 		getPose: () -> (Vector3, Vector3),
 	},
 	remotes: Remotes.Remotes,
-	room: Types.RoomDef,
+	room: Types.ZoneDef,
 	origin: CFrame,
 	furniture: Folder,
 }

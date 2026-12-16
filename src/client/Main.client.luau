@@ -9,7 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local TestRoom = require(ReplicatedStorage.Shared.rooms.TestRoom)
+local TestRoom = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Cutaway = require("./camera/Cutaway")
 local DollhouseCamera = require("./camera/DollhouseCamera")

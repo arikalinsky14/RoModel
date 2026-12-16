@@ -2,12 +2,15 @@
 local T = require("../T")
 local Grid = require("../../src/shared/placement/Grid")
 local Types = require("../../src/shared/Types")
+local TestZone = require("../../src/shared/zones/TestZone")
 
-local room: Types.RoomDef = {
+local room: Types.ZoneDef = {
 	id = "r",
 	size = { x = 5.4, z = 4.2 },
+	rooms = { { id = "r", name = "R", min = { x = 0, z = 0 }, size = { x = 5.4, z = 4.2 } } },
 	wallHeight = 2.4,
 	wallThickness = 0.12,
+	interiorThickness = 0.15,
 	stubHeight = 0.45,
 	walls = {},
 }
@@ -106,6 +109,33 @@ return function(t: T.Api)
 		t.ok(not Grid.inBounds(out, room))
 		local far = Grid.corners(Grid.cellCenter(36, 10), { x = 0.6, z = 0.6 }, 0)
 		t.ok(not Grid.inBounds(far, room))
+	end)
+	t.test("two-room zone bounds", function()
+		local function box(cx: number, cz: number, w: number, d: number): { Types.Vec2 }
+			return Grid.corners({ x = cx, z = cz }, { x = w, z = d }, 0)
+		end
+		t.ok(Grid.inBounds(box(2.7, 2.1, 0.6, 0.6), TestZone), "kitchen")
+		t.ok(Grid.inBounds(box(7.65, 2.1, 0.6, 0.6), TestZone), "dining")
+		t.ok(not Grid.inBounds(box(5.475, 2.1, 0.6, 0.6), TestZone), "straddles both rooms")
+		t.ok(not Grid.inBounds(box(5.475, 2.1, 0.1, 0.6), TestZone), "inside the gap")
+		-- flush to every room edge
+		t.ok(Grid.inBounds(box(0.3, 0.3, 0.6, 0.6), TestZone), "kitchen SW")
+		t.ok(Grid.inBounds(box(5.1, 3.9, 0.6, 0.6), TestZone), "kitchen NE")
+		t.ok(Grid.inBounds(box(5.85, 0.3, 0.6, 0.6), TestZone), "dining SW")
+		t.ok(Grid.inBounds(box(9.45, 3.9, 0.6, 0.6), TestZone), "dining NE")
+		t.ok(not Grid.inBounds(box(9.9, 2.1, 0.6, 0.6), TestZone), "past the east wall")
+		t.ok(not Grid.inBounds({}, TestZone), "no corners")
+	end)
+	t.test("roomAt", function()
+		local k = Grid.roomAt(TestZone, { x = 1, z = 1 })
+		t.ok(k ~= nil and k.id == "kitchen")
+		local d = Grid.roomAt(TestZone, { x = 8, z = 2 })
+		t.ok(d ~= nil and d.id == "dining")
+		t.eq(Grid.roomAt(TestZone, { x = 5.475, z = 2 }), nil, "gap")
+		t.eq(Grid.roomAt(TestZone, { x = -1, z = 2 }), nil, "outside")
+		t.eq(Grid.roomAt(TestZone, { x = 2, z = 5 }), nil, "outside north")
+		local edge = Grid.roomAt(TestZone, { x = 5.4, z = 2 })
+		t.ok(edge ~= nil and edge.id == "kitchen", "kitchen edge")
 	end)
 	t.test("check", function()
 		local existing = { pl("p1", "sq", 10, 10, 0) }

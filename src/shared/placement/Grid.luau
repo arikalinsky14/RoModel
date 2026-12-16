@@ -7,7 +7,8 @@ local Units = require("../Units")
 
 type Vec2 = Types.Vec2
 type Placement = Types.Placement
-type RoomDef = Types.RoomDef
+type ZoneDef = Types.ZoneDef
+type RoomRect = Types.RoomRect
 type Reason = Types.Reason
 
 local EPS = 1e-4
@@ -74,13 +75,38 @@ function Grid.overlaps(a: { Vec2 }, b: { Vec2 }): boolean
 	return not (separatedBy(a, a, b) or separatedBy(b, a, b))
 end
 
-function Grid.inBounds(corners: { Vec2 }, room: RoomDef): boolean
-	for _, p in corners do
-		if not (p.x >= -EPS and p.x <= room.size.x + EPS and p.z >= -EPS and p.z <= room.size.z + EPS) then
-			return false
+local function inRect(p: Vec2, r: RoomRect): boolean
+	return p.x >= r.min.x - EPS
+		and p.x <= r.min.x + r.size.x + EPS
+		and p.z >= r.min.z - EPS
+		and p.z <= r.min.z + r.size.z + EPS
+end
+
+-- The room containing p (1e-4 tolerance), or nil for the gap, a wall or outside the zone.
+function Grid.roomAt(zone: ZoneDef, p: Vec2): RoomRect?
+	for _, r in zone.rooms do
+		if inRect(p, r) then
+			return r
 		end
 	end
-	return true
+	return nil
+end
+
+-- True only when every corner lies inside one and the same room.
+function Grid.inBounds(corners: { Vec2 }, zone: ZoneDef): boolean
+	for _, r in zone.rooms do
+		local all = #corners > 0
+		for _, p in corners do
+			if not inRect(p, r) then
+				all = false
+				break
+			end
+		end
+		if all then
+			return true
+		end
+	end
+	return false
 end
 
 local function cornersOf(p: Placement, fp: Vec2): { Vec2 }
@@ -89,7 +115,7 @@ end
 
 -- A move must pass its own placement id as ignoreId, or it overlaps itself.
 function Grid.check(
-	room: RoomDef,
+	zone: ZoneDef,
 	footprintOf: (itemId: string) -> Vec2?,
 	placements: { Placement },
 	candidate: Placement,
@@ -103,7 +129,7 @@ function Grid.check(
 		return "unknown_item", nil
 	end
 	local mine = cornersOf(candidate, fp)
-	if not Grid.inBounds(mine, room) then
+	if not Grid.inBounds(mine, zone) then
 		return "out_of_bounds", nil
 	end
 	for _, other in placements do

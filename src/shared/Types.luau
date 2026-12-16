@@ -49,16 +49,8 @@ export type Placement = {
 	reno: Reno?,
 	replaces: string?, -- id of the starting item this one replaced
 }
--- inner-face segment, outward normal. room is optional until task 5 makes it required.
-export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string?, interior: boolean? }
-export type RoomDef = {
-	id: string,
-	size: Vec2,
-	wallHeight: number,
-	wallThickness: number,
-	stubHeight: number,
-	walls: { Wall },
-}
+-- inner-face segment, outward normal away from the owning room
+export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string, interior: boolean? }
 export type ZoneDef = {
 	id: string,
 	size: Vec2, -- bounding box of all rooms, zone-local

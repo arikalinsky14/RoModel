@@ -26,7 +26,7 @@ local function makePart(name: string, size: Vector3, cf: CFrame, color: Color3, 
 end
 
 -- origin is the CFrame of room-local (0, 0) on the floor surface.
-function RoomBuilder.build(room: Types.RoomDef, origin: CFrame): Model
+function RoomBuilder.build(room: Types.ZoneDef, origin: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = "Room"
 

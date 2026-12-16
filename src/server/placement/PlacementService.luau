@@ -12,7 +12,7 @@ local RateLimit = require(Shared.net.RateLimit)
 local PlacementState = require(Shared.placement.PlacementState)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
-local TestRoom = require(Shared.rooms.TestRoom)
+local TestRoom = require(Shared.zones.TestZone)
 
 local BUCKET_CAPACITY = 20
 local BUCKET_PER_SECOND = 10

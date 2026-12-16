@@ -111,7 +111,7 @@ local function evaluate(snap: boolean)
 	for _, w in walls do
 		table.insert(infos, { id = w.id, midX = w.midX, midZ = w.midZ, normalX = w.normalX, normalZ = w.normalZ })
 	end
-	local set = CutawayMath.cutSet(infos, eye.X, eye.Z)
+	local set = CutawayMath.cutSet(infos, eye.X, eye.Z, 0 / 0, 0 / 0)
 	local animate = false
 	for _, w in walls do
 		local goal = if set[w.id] then 1 else 0

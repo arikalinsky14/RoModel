@@ -22,7 +22,7 @@ local POSE_EPS = 0.001 -- studs; a camera CFrame further from the pose than this
 
 local DollhouseCamera = {}
 
-local room: Types.RoomDef? = nil
+local room: Types.ZoneDef? = nil
 local origin: CFrame = CFrame.new()
 local target: CameraMath.State? = nil
 local current: CameraMath.State? = nil
@@ -253,7 +253,7 @@ function DollhouseCamera.stop()
 end
 
 -- origin_ is the world CFrame of room-local (0, 0) on the floor surface (the PlotOrigin attribute).
-function DollhouseCamera.start(room_: Types.RoomDef, origin_: CFrame)
+function DollhouseCamera.start(room_: Types.ZoneDef, origin_: CFrame)
 	DollhouseCamera.stop()
 	room = room_
 	origin = origin_

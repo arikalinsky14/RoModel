@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
-local TestRoom = require(Shared.rooms.TestRoom)
+local TestRoom = require(Shared.zones.TestZone)
 local Units = require(Shared.Units)
 local RoomBuilder = require("./RoomBuilder")
 
