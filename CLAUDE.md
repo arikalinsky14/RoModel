@@ -45,7 +45,7 @@ tests/         Lune specs for pure modules
    - Every placed item is `Anchored`, with `CanTouch` off and box or hull collision fidelity.
    - Overlap is blocked by placement, not by physics. The server checks each item's bounding box against what is already placed and rejects overlaps (rule 1 above).
    - Small decor (pots, lamps, books) snaps onto surfaces such as counter tops, shelves and tables, and is checked against other decor on that surface.
-   - `CanCollide` is on only for items a character should bump into (counters, sofas, beds). Small decor keeps it off so players never snag on it.
+   - `CanCollide` is off on all furniture. Avatars never walk inside a house: renovating uses the dollhouse camera and voting uses a camera tour. `CanQuery` stays on so placement raycasts still hit. Revisit if a walk-in feature arrives (personal house, walk-in review).
 4. One shared palette of colors and textures for all furniture, downloaded once. Items may later offer a filtered subset of it.
 5. A placed house is saved as compact data (item id, position, rotation, color), never as whole models.
 
