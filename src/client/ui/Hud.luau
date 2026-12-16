@@ -49,11 +49,11 @@ export type Hud = {
 local HOLD_DELAY = 0.4
 local HOLD_REPEAT = 0.12
 
-type Variant = { btn: number, min: number, confirmMin: number, gap: number, cap: number }
+type Variant = { btn: number, confirm: number, gap: number, cap: number }
 local VARIANTS: { [string]: Variant } = {
-	Small = { btn = 0.13, min = 44, confirmMin = 72, gap = 8, cap = 11 },
-	Medium = { btn = 0.11, min = 48, confirmMin = 80, gap = 10, cap = 12 },
-	Large = { btn = 0.095, min = 56, confirmMin = 88, gap = 14, cap = 14 },
+	Small = { btn = 48, confirm = 76, gap = 8, cap = 11 },
+	Medium = { btn = 56, confirm = 84, gap = 10, cap = 12 },
+	Large = { btn = 64, confirm = 92, gap = 12, cap = 14 },
 }
 
 local function newSignal<T...>(): Signal<T...>
@@ -126,7 +126,7 @@ local function Hud_new(): Hud
 	local keycaps: { { frame: Frame, label: TextLabel? } } = {}
 	local gaps: { UIListLayout } = {}
 	local spacers: { Frame } = {}
-	local dynamic: { () -> () } = {} -- extra relayout work
+	local rotateStops: { () -> () } = {}
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
@@ -212,11 +212,8 @@ local function Hud_new(): Hud
 		rootBtn.BackgroundTransparency = 1
 		rootBtn.BorderSizePixel = 0
 		rootBtn.LayoutOrder = o.order or 0
-		local aspect = Instance.new("UIAspectRatioConstraint")
-		aspect.AspectRatio = 1
-		aspect.DominantAxis = Enum.DominantAxis.Height
-		aspect.Parent = rootBtn
 		local constraint = Instance.new("UISizeConstraint")
+		constraint.MinSize = Vector2.new(Theme.minTouch, Theme.minTouch)
 		constraint.Parent = rootBtn
 
 		local face = Instance.new("CanvasGroup")
@@ -262,10 +259,19 @@ local function Hud_new(): Hud
 		end)
 	end
 
-	-- Press shorter than HOLD_DELAY fires "tap" on release; longer fires "hold" repeatedly.
+	-- Short press: "tap" through Activated, which fires only when released inside the button.
+	-- Held past HOLD_DELAY: "hold" repeats until release, hide or a mode change; no tap then.
 	local function bindRotate(button: Button)
 		local token = 0
 		local held = false
+		local function isVisible(): boolean
+			local parent = button.root.Parent
+			return button.root.Visible and parent ~= nil and parent:IsA("GuiObject") and parent.Visible
+		end
+		local function stop()
+			token += 1
+		end
+		table.insert(rotateStops, stop)
 		local conn1 = button.root.InputBegan:Connect(function(input: InputObject)
 			if
 				input.UserInputType ~= Enum.UserInputType.Touch
@@ -277,7 +283,7 @@ local function Hud_new(): Hud
 			local mine = token
 			held = false
 			task.delay(HOLD_DELAY, function()
-				while token == mine do
+				while token == mine and isVisible() do
 					held = true
 					self.onRotate.fire("hold")
 					task.wait(HOLD_REPEAT)
@@ -286,22 +292,23 @@ local function Hud_new(): Hud
 		end)
 		local conn2 = button.root.InputEnded:Connect(function(input: InputObject)
 			if
-				input.UserInputType ~= Enum.UserInputType.Touch
-				and input.UserInputType ~= Enum.UserInputType.MouseButton1
+				input.UserInputType == Enum.UserInputType.Touch
+				or input.UserInputType == Enum.UserInputType.MouseButton1
 			then
-				return
-			end
-			local wasHeld = held
-			token += 1
-			held = false
-			if not wasHeld then
-				self.onRotate.fire("tap")
+				stop()
 			end
 		end)
+		local conn3 = button.root.Activated:Connect(function()
+			if not held then
+				self.onRotate.fire("tap")
+			end
+			held = false
+		end)
 		table.insert(cleanups, function()
-			token += 1
+			stop()
 			conn1:Disconnect()
 			conn2:Disconnect()
+			conn3:Disconnect()
 		end)
 	end
 
@@ -354,23 +361,31 @@ local function Hud_new(): Hud
 	local confirmBtn =
 		addButton("confirm", cluster, Icons.check, { order = 3, bg = Theme.orange, kind = "confirm", key = "Enter" })
 
-	-- Undo and redo, mid right above the cluster.
-	local history = frame("History", gui)
-	history.AnchorPoint = Vector2.new(1, 1)
-	history.AutomaticSize = Enum.AutomaticSize.XY
-	history.Size = UDim2.fromOffset(0, 0)
-	table.insert(gaps, list(history, true, 8))
-	local undoBtn = addButton("undo", history, Icons.undo, { order = 1, key = "Ctrl Z" })
-	local redoBtn = addButton("redo", history, Icons.redo, { order = 2, key = "Ctrl Y" })
+	-- Right column above the commit cluster: quarter turns, then undo and redo. One vertical
+	-- list so the rows stack by real size.
+	local column = frame("RightColumn", gui)
+	column.AnchorPoint = Vector2.new(1, 1)
+	column.AutomaticSize = Enum.AutomaticSize.XY
+	column.Size = UDim2.fromOffset(0, 0)
+	local columnList = list(column, false, 8)
+	columnList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	table.insert(gaps, columnList)
 
-	-- Quarter turns, right edge above them.
-	local turns = frame("Turns", gui)
-	turns.AnchorPoint = Vector2.new(1, 1)
+	local turns = frame("Turns", column)
+	turns.LayoutOrder = 1
 	turns.AutomaticSize = Enum.AutomaticSize.XY
 	turns.Size = UDim2.fromOffset(0, 0)
 	table.insert(gaps, list(turns, true, 8))
 	local turnLeftBtn = addButton("turnLeft", turns, Icons.turnLeft, { order = 1, key = "Q" })
 	local turnRightBtn = addButton("turnRight", turns, Icons.turnRight, { order = 2, key = "E" })
+
+	local history = frame("History", column)
+	history.LayoutOrder = 2
+	history.AutomaticSize = Enum.AutomaticSize.XY
+	history.Size = UDim2.fromOffset(0, 0)
+	table.insert(gaps, list(history, true, 8))
+	local undoBtn = addButton("undo", history, Icons.undo, { order = 1, key = "Ctrl Z" })
+	local redoBtn = addButton("redo", history, Icons.redo, { order = 2, key = "Ctrl Y" })
 
 	-- Drawer ---------------------------------------------------------------------------
 
@@ -613,11 +628,9 @@ local function Hud_new(): Hud
 		variant = v
 		for _, b in buttons do
 			if b.kind == "confirm" then
-				b.root.Size = UDim2.fromScale(0, v.btn * 1.5)
-				b.size.MinSize = Vector2.new(v.confirmMin, v.confirmMin)
+				b.root.Size = UDim2.fromOffset(v.confirm, v.confirm)
 			else
-				b.root.Size = UDim2.fromScale(0, v.btn)
-				b.size.MinSize = Vector2.new(v.min, v.min)
+				b.root.Size = UDim2.fromOffset(v.btn, v.btn)
 			end
 		end
 		for _, l in gaps do
@@ -631,13 +644,7 @@ local function Hud_new(): Hud
 				k.label.TextSize = v.cap
 			end
 		end
-		local confirmH = v.btn * 1.5
-		local historyBottom = 0.97 - confirmH - 0.03
-		history.Position = UDim2.fromScale(0.985, historyBottom)
-		turns.Position = UDim2.fromScale(0.985, historyBottom - v.btn - 0.03)
-		for _, fn in dynamic do
-			fn()
-		end
+		column.Position = UDim2.new(0.985, 0, 0.97, -(v.confirm + v.gap))
 	end
 	relayout()
 	local displayConn = GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(relayout)
@@ -657,6 +664,9 @@ local function Hud_new(): Hud
 	-- Setters --------------------------------------------------------------------------
 
 	self.setMode = function(_: Hud, m: Mode)
+		for _, stop in rotateStops do
+			stop()
+		end
 		selectedBelt.Visible = m == "selected"
 		placingBelt.Visible = m == "placing"
 		cluster.Visible = m == "placing"
