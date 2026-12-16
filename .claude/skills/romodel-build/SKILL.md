@@ -16,14 +16,15 @@ You are the controller, on Opus. You dispatch, judge and decide. You do not writ
 
 1. Record the current commit as BASE in the ledger.
 2. Dispatch the brief's owner agent (`luau-implementer` or `asset-builder`) with: one line of project context, the brief path, interfaces from earlier tasks, your answers to any ambiguity, and the report path. Do not paste earlier task history.
-3. If it reports `blocked` with a question, dispatch the same agent type again with your answer, the brief path and its report path. Agents cannot be resumed; each dispatch starts fresh, so the report file is the hand-over.
-4. Dispatch `checker` (Haiku), which runs `bash scripts/check.sh`. Failures go back to the implementer.
+3. If it reports `blocked` with a question, answer it and resume the same agent (SendMessage to its id). If it cannot be resumed, dispatch the same agent type again with your answer, the brief path and its report path; the report file is the hand-over.
+4. Run `bash scripts/check.sh` yourself (one command, short output). Dispatch `checker` (Haiku) only when it fails with something beyond formatting, or for art tasks, so it can fix trivial lint and report. Failures go back to the implementer.
 5. Review:
    - Tier `reviewer`: dispatch the `reviewer` agent (Opus) with the brief, `git diff BASE..HEAD`, and the checker report.
-   - Tier `sonnet-review`: dispatch `luau-implementer` in a fresh session with the reviewer instructions from `.claude/agents/reviewer.md` and the same inputs.
-6. CHANGES: dispatch the implementer again with the must-fix list (and any should-fixes you accept), the brief path and its report path; it appends a "Round N" section to the report. Up to 3 rounds. If round 3 still fails, either do the task yourself on Opus or rewrite the brief; do not retry the same model unchanged.
+   - Tier `sonnet-review`: dispatch `luau-implementer` in a fresh session with the reviewer instructions from `.claude/agents/reviewer.md` and the same inputs. Start the prompt with "You are acting as REVIEWER: do not edit or commit", since the implementer's own definition tells it to write code.
+   - Write the diff to a file (`git diff BASE..HEAD > <scratch>/t<n>.diff`) and pass the path, not the text.
+6. CHANGES: send the must-fix list (and any should-fixes you accept) back to the implementer, resuming the same agent when possible; it appends a "Round N" section to the report. Up to 3 rounds. If round 3 still fails, either do the task yourself on Opus or rewrite the brief; do not retry the same model unchanged.
    - If the reviewer's finding is about the plan rather than the code (a decision that turns out wrong), amend the plan yourself first and say so in the ledger, then send the code change.
-   - Re-review after a round: if every fix was on the must-fix list and the round's diff is small (under about 50 lines), run `bash scripts/check.sh` and read the diff yourself instead of another `reviewer` dispatch. Otherwise dispatch `reviewer` on the round's diff only.
+   - Re-review after a round: if every fix was on the must-fix list and the round's diff is small (under about 50 lines), run `bash scripts/check.sh` and read the diff yourself instead of another review. Otherwise resume the same reviewer with only the round's diff; it keeps its context, so the re-review is cheap.
 7. APPROVE: mark done in the ledger with the commit.
 8. Task marked `needs-ari`: stop, tell Ari exactly what to do in Studio or on a device, and wait.
 

@@ -7,5 +7,10 @@
 
 sourcemap.json
 
+# Check caches
+/.cache/
+/roblox.yml
+__pycache__/
+
 # luau-lsp Roblox type definitions (downloaded per machine)
 globalTypes.d.luau

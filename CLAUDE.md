@@ -10,7 +10,7 @@ https://claude.ai/code/artifact/91108e72-b6c6-46b4-b406-d210cd2e490c
 
 - Luau, strict mode (`--!strict`) in every new file.
 - Rojo syncs `src/` into Studio. Toolchain is pinned in `rokit.toml`: rojo, stylua, selene, luau-lsp, lune.
-- Tests for pure modules live in `tests/*.spec.luau` and run under Lune. `bash scripts/check.sh` runs every check.
+- Tests for pure modules live in `tests/**/*.spec.luau` and run under Lune (`lune run tests/run`). `bash scripts/check.sh` runs every check.
 - Blender (headless, `blender --background --python`) builds furniture pieces in `art/`.
 - Studio MCP is connected for reading and testing the open place. Code changes go through files, never by editing scripts inside Studio.
 

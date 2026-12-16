@@ -1,0 +1,91 @@
+--!strict
+-- Remote instances live in ReplicatedStorage.Remotes. The server creates them once.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+export type Remotes = {
+	Place: RemoteFunction,
+	Move: RemoteFunction,
+	Remove: RemoteFunction,
+	Undo: RemoteFunction,
+	Redo: RemoteFunction,
+	PlotAssigned: RemoteEvent,
+	PlacementsChanged: RemoteEvent,
+}
+
+local FOLDER_NAME = "Remotes"
+local WAIT_SECONDS = 10
+
+local FUNCTIONS = { "Place", "Move", "Remove", "Undo", "Redo" }
+local EVENTS = { "PlotAssigned", "PlacementsChanged" }
+
+local Remotes = {}
+
+local function expect(inst: Instance, class: string, name: string)
+	if not inst:IsA(class) then
+		error(string.format("Remotes: %s must be a %s but is a %s", name, class, inst.ClassName), 3)
+	end
+end
+
+local function collect(wait: (string) -> Instance?): Remotes
+	local out: any = {}
+	for _, spec in { { FUNCTIONS, "RemoteFunction" }, { EVENTS, "RemoteEvent" } } do
+		for _, name in spec[1] :: { string } do
+			local inst = wait(name)
+			if not inst then
+				error(string.format("Remotes: %s missing from the Remotes folder", name), 2)
+			end
+			expect(inst, spec[2] :: string, name)
+			out[name] = inst
+		end
+	end
+	return out :: Remotes
+end
+
+function Remotes.setupServer(): Remotes
+	local existing = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+	local folder: Instance
+	if existing then
+		expect(existing, "Folder", FOLDER_NAME)
+		folder = existing
+	else
+		folder = Instance.new("Folder")
+		folder.Name = FOLDER_NAME
+		folder.Parent = ReplicatedStorage
+	end
+	for _, spec in { { FUNCTIONS, "RemoteFunction" }, { EVENTS, "RemoteEvent" } } do
+		for _, name in spec[1] :: { string } do
+			if not folder:FindFirstChild(name) then
+				local r = Instance.new(spec[2] :: string)
+				r.Name = name
+				r.Parent = folder
+			end
+		end
+	end
+	return collect(function(name)
+		return folder:FindFirstChild(name)
+	end)
+end
+
+function Remotes.get(): Remotes
+	local deadline = os.clock() + WAIT_SECONDS
+	local function remaining(): number
+		return math.max(0, deadline - os.clock())
+	end
+	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME, remaining())
+	if not folder then
+		error(
+			string.format(
+				"Remotes folder not found in ReplicatedStorage after %d seconds; did the server call Remotes.setupServer?",
+				WAIT_SECONDS
+			),
+			2
+		)
+	end
+	expect(folder, "Folder", FOLDER_NAME)
+	return collect(function(name)
+		return folder:WaitForChild(name, remaining())
+	end)
+end
+
+return Remotes

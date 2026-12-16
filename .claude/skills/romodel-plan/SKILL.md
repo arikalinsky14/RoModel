@@ -12,7 +12,8 @@ Run this in the main Opus session. The plan is what lets cheaper models succeed,
 1. Read `CLAUDE.md`, the phase's lines from the roadmap, and the design doc sections it touches.
 2. List the open design questions. If any would change what gets built, ask Ari before writing tasks. Small ones: pick an answer and note it in the plan.
 3. Write the small decisions you made as a numbered list in the plan, so reviewers can check code against them and you can amend one by number.
-4. Define the shared contracts first: types in `src/shared/`, remote event names and payloads, data store keys. These go in task 1 so later tasks build on fixed interfaces.
+4. Define the shared contracts first: types in `src/shared/`, remote event names and payloads, data store keys. These go in task 1 so later tasks build on fixed interfaces. Fix the require convention too: Rojo puts `src/server`, `src/client` and `src/shared` in different services, so pure (Lune-testable) modules go in `src/shared` and use relative string requires, while server and client scripts reach shared modules by instance path.
+5. Every brief that takes values from a remote says "reject wrong types, NaN and inf; test it".
 
 ## Each task brief
 

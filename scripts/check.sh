@@ -1,64 +1,64 @@
 #!/usr/bin/env bash
-# RoModel mechanical checks. Run from anywhere: bash scripts/check.sh
-# Works in Git Bash on Windows and in Linux or macOS shells.
-# Prints one PASS or FAIL line per check, with the first 20 lines of any failure.
-# Exit code is the number of failed checks (0 means all passed).
+# RoModel mechanical checks: format, lint, types, Rojo build, unit tests, triangle counts.
+# Usage: bash scripts/check.sh            (everything; art counts run when art/out has FBX files)
+#        bash scripts/check.sh --fix      (reformat with StyLua first)
+# Exit code is non-zero if any check fails. Works in Git Bash on Windows and in Linux or macOS shells.
 #
 # Optional env vars:
 #   SELENE_CONFIG  path to another selene config (for machines that cannot
 #                  download the Roblox std, use one with std = "luau")
 #   SKIP_ART=1     skip the triangle count check
+set -uo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.rokit/bin:$HOME/.local/bin:$PATH"
 
-set -u
-cd "$(dirname "$0")/.." || exit 1
-
-failed=0
-out="$(mktemp)"
-
-run() {
-	local name="$1"
+fail=0
+step() {
+	local name=$1
 	shift
-	if "$@" >"$out" 2>&1; then
+	local out code
+	out=$("$@" 2>&1)
+	code=$?
+	if [ $code -eq 0 ]; then
 		echo "PASS  $name"
 	else
 		echo "FAIL  $name"
-		head -n 20 "$out" | sed 's/^/      /'
-		failed=$((failed + 1))
+		echo "$out" | head -30 | sed 's/^/      /'
+		fail=1
 	fi
 }
 
-# luau-lsp needs Roblox type definitions. They are gitignored and fetched once per machine.
-if [ ! -f globalTypes.d.luau ]; then
-	echo "Fetching globalTypes.d.luau"
-	curl -sSfL -o globalTypes.d.luau \
-		https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau ||
-		echo "WARN  could not fetch globalTypes.d.luau; type check will fail"
+mkdir -p .cache
+defs=.cache/globalTypes.d.luau
+if [ ! -s "$defs" ]; then
+	curl -sSfL -o "$defs" https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.71.0/scripts/globalTypes.d.luau
 fi
 
-paths=(src)
-[ -d tests ] && paths+=(tests)
+lua_dirs=(src tests)
+[ -d art/tools ] && ls art/tools/*.luau >/dev/null 2>&1 && lua_dirs+=(art/tools)
 
-run "stylua" stylua --check "${paths[@]}"
+if [ "${1:-}" = "--fix" ]; then
+	stylua "${lua_dirs[@]}"
+fi
+
+step "stylua" stylua --check "${lua_dirs[@]}"
 if [ -n "${SELENE_CONFIG:-}" ]; then
-	run "selene" selene --config "$SELENE_CONFIG" "${paths[@]}"
+	step "selene" selene --config "$SELENE_CONFIG" "${lua_dirs[@]}"
 else
-	run "selene" selene "${paths[@]}"
+	step "selene" selene "${lua_dirs[@]}"
 fi
-run "luau-lsp" luau-lsp analyze --definitions=globalTypes.d.luau "${paths[@]}"
-run "rojo build" rojo build -o "${TMPDIR:-/tmp}/romodel-check.rbxl"
+step "rojo sourcemap" rojo sourcemap default.project.json -o sourcemap.json
+step "luau-lsp analyze" luau-lsp analyze --platform=roblox --definitions="$defs" --sourcemap=sourcemap.json src
+step "rojo build" rojo build default.project.json -o .cache/romodel.rbxl
+step "unit tests" lune run tests/run
 
-shopt -s nullglob
-specs=(tests/*.spec.luau)
-if [ ${#specs[@]} -eq 0 ]; then
-	echo "SKIP  tests (none found)"
-fi
-for spec in "${specs[@]}"; do
-	run "test $spec" lune run "$spec"
-done
-
-if [ "${SKIP_ART:-0}" != "1" ] && [ -f art/tools/tricount.py ] && [ -d art/out ]; then
-	run "triangle count" blender --background --python art/tools/tricount.py -- art/out
+if [ "${SKIP_ART:-0}" != "1" ] && ls art/out/*/*.fbx >/dev/null 2>&1; then
+	step "triangle counts" blender --background --python art/tools/tricount.py -- art/out
 fi
 
-rm -f "$out"
-exit "$failed"
+if [ $fail -eq 0 ]; then
+	echo "ALL CHECKS PASSED"
+else
+	echo "CHECKS FAILED"
+fi
+exit $fail

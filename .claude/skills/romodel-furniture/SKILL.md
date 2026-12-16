@@ -47,6 +47,9 @@ Previews check shape, scale, color, grain and material. They should look roughly
 
 - Under 3,000 triangles per catalog item, hard cap 20,000 per mesh.
 - Apply transforms, origin at the base center, Y up for Roblox, one material slot per paintable surface, named `paint`, `wood`, `metal`, `stone` so code can recolor them.
+- Model with the front facing Blender -Y. Export FBX with `axis_up='Y'`, `axis_forward='Z'` (not `-Z`: that puts the front on +Z), `bake_space_transform=True`, `apply_unit_scale=True`, `global_scale=0.01/0.28`, which writes vertex values in studs. Verified on bpy 5.3 by parsing the exported file (phase 1, task 14).
+- Sizes and sockets come from `art/out/pieces.json` (`lune run art/tools/dump_pieces`); never hard-code them in the generator.
+- Previews in a cloud container: EEVEE runs on software GL there (about 40 s even for a cube), which counts as "cannot run". Use the Workbench fallback at 800 x 600 for working rounds and Cycles CPU at 16 samples for a final image Ari asked to see.
 - Report the triangle count for every exported piece.
 
 ## Hand-off

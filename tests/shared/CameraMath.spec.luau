@@ -1,0 +1,157 @@
+--!strict
+local T = require("../T")
+local CameraMath = require("../../src/shared/camera/CameraMath")
+local TestRoom = require("../../src/shared/rooms/TestRoom")
+
+local room = TestRoom
+
+local function base(): CameraMath.State
+	return { yaw = 45, pitch = 50, distance = 8, focus = { x = 2.7, z = 2.1 } }
+end
+
+return function(t: T.Api)
+	t.test("default fits the room", function()
+		local s = CameraMath.default(room)
+		t.eq(s.yaw, 45)
+		t.eq(s.pitch, 50)
+		t.near(s.focus.x, room.size.x / 2)
+		t.near(s.focus.z, room.size.z / 2)
+		t.ok(s.distance >= 3 and s.distance <= 14)
+	end)
+
+	t.test("orbit wraps yaw and clamps pitch", function()
+		local s = CameraMath.orbit(base(), 350, 100)
+		t.near(s.yaw, 35)
+		t.eq(s.pitch, 75)
+		s = CameraMath.orbit(base(), -100, -100)
+		t.near(s.yaw, 305)
+		t.eq(s.pitch, 25)
+	end)
+
+	t.test("zoom clamps", function()
+		t.eq(CameraMath.zoom(base(), 0.01).distance, 3)
+		t.eq(CameraMath.zoom(base(), 100).distance, 14)
+		t.near(CameraMath.zoom(base(), 0.5).distance, 4)
+	end)
+
+	t.test("pan is camera relative", function()
+		local s = base()
+		s.yaw = 0
+		local p = CameraMath.pan(s, room, 0, 1)
+		t.near(p.focus.x, 2.7)
+		t.near(p.focus.z, 3.1)
+		p = CameraMath.pan(s, room, 1, 0)
+		t.near(p.focus.x, 1.7, 1e-9, "right at yaw 0 is -X")
+		t.near(p.focus.z, 2.1)
+		s.yaw = 90
+		p = CameraMath.pan(s, room, 0, 1)
+		t.near(p.focus.x, 3.7, 1e-9, "forward at yaw 90 is +X")
+		t.near(p.focus.z, 2.1, 1e-9)
+		p = CameraMath.pan(s, room, 1, 0)
+		t.near(p.focus.z, 3.1, 1e-9, "right at yaw 90 is +Z")
+	end)
+
+	t.test("pan clamps to room plus one meter", function()
+		local s = base()
+		s.yaw = 0
+		local p = CameraMath.pan(s, room, 0, 100)
+		t.near(p.focus.z, room.size.z + 1)
+		p = CameraMath.pan(s, room, -100, -100)
+		t.near(p.focus.x, room.size.x + 1)
+		t.near(p.focus.z, -1)
+	end)
+
+	t.test("quarterTurn from odd yaws", function()
+		local function turn(yaw: number, dir: number): number
+			local s = base()
+			s.yaw = yaw
+			return CameraMath.quarterTurn(s, dir).yaw
+		end
+		t.near(turn(45, 1), 135)
+		t.near(turn(45, -1), 315)
+		t.near(turn(100, 1), 135)
+		t.near(turn(100, -1), 45)
+		t.near(turn(0, 1), 45)
+		t.near(turn(0, -1), 315)
+		t.near(turn(310, 1), 315)
+		t.near(turn(320, 1), 45)
+		t.near(turn(315, 1), 45)
+		t.near(turn(200, -1), 135)
+		t.near(turn(135.0000001, -1), 45)
+	end)
+
+	t.test("pose looks at the focus and agrees with yaw", function()
+		local s = { yaw = 0, pitch = 45, distance = 10, focus = { x = 3, z = 2 } }
+		local eye, target = CameraMath.pose(s)
+		t.near(target.x, 3)
+		t.near(target.y, 0)
+		t.near(target.z, 2)
+		t.near(eye.x, 3)
+		t.near(eye.z, 2 - 10 * math.cos(math.rad(45)))
+		t.near(eye.y, 10 * math.sin(math.rad(45)))
+		-- view direction horizontal part equals forward (sin yaw, cos yaw)
+		s.yaw = 90
+		eye, target = CameraMath.pose(s)
+		t.ok(target.x - eye.x > 0)
+		t.near(target.z - eye.z, 0)
+		-- quarterTurn then pose: eye rotates a quarter turn about the focus
+		local a = CameraMath.quarterTurn({ yaw = 45, pitch = 50, distance = 8, focus = { x = 0, z = 0 } }, 1)
+		local e0 = CameraMath.pose({ yaw = 45, pitch = 50, distance = 8, focus = { x = 0, z = 0 } })
+		local e1 = CameraMath.pose(a)
+		t.near(e0.x * e0.x + e0.z * e0.z, e1.x * e1.x + e1.z * e1.z)
+		t.near(e1.x, e0.z, 1e-9)
+		t.near(e1.z, -e0.x, 1e-9)
+	end)
+
+	t.test("NaN and infinity keep the old state", function()
+		local s = base()
+		local nan = 0 / 0
+		t.eq(CameraMath.orbit(s, nan, 1), s)
+		t.eq(CameraMath.orbit(s, 1, math.huge), s)
+		t.eq(CameraMath.zoom(s, nan), s)
+		t.eq(CameraMath.zoom(s, -1), s)
+		t.eq(CameraMath.pan(s, room, nan, 0), s)
+		t.eq(CameraMath.pan(s, room, 0, -math.huge), s)
+		t.eq(CameraMath.quarterTurn(s, nan), s)
+		local bad = { yaw = nan, pitch = 50, distance = 8, focus = { x = 0, z = 0 } }
+		t.ok(CameraMath.orbit(bad, 1, 1) == bad)
+		local r, f = CameraMath.dragToPan(s, 70, 800, nan, 1)
+		t.eq(r, 0)
+		t.eq(f, 0)
+		t.eq(CameraMath.rayToFloor({ x = nan, y = 1, z = 0 }, { x = 0, y = -1, z = 0 }), nil)
+		t.eq(CameraMath.ease(s, s, nan), s)
+	end)
+
+	t.test("ease takes the short way round and settles", function()
+		local a = base()
+		a.yaw = 350
+		local b = base()
+		b.yaw = 10
+		t.near(CameraMath.ease(a, b, 0.5).yaw, 0)
+		t.near(CameraMath.ease(a, b, 1).yaw, 10)
+		t.ok(CameraMath.settled(b, b))
+		t.ok(not CameraMath.settled(a, b))
+	end)
+
+	t.test("drag maps pixels to meters", function()
+		local s = base()
+		s.distance = 10
+		local mpp = CameraMath.metersPerPixel(10, 70, 1000)
+		t.near(mpp, 2 * 10 * math.tan(math.rad(35)) / 1000)
+		local right, fwd = CameraMath.dragToPan(s, 70, 1000, 100, 0)
+		t.near(right, -100 * mpp)
+		t.near(fwd, 0)
+		right, fwd = CameraMath.dragToPan(s, 70, 1000, 0, 50)
+		t.near(fwd, 50 * mpp / math.sin(math.rad(50)))
+		t.eq(CameraMath.metersPerPixel(10, 70, 0), 0)
+	end)
+
+	t.test("rayToFloor", function()
+		local hit = CameraMath.rayToFloor({ x = 1, y = 4, z = 1 }, { x = 1, y = -1, z = 0 })
+		assert(hit, "expected a hit")
+		t.near(hit.x, 5)
+		t.near(hit.z, 1)
+		t.eq(CameraMath.rayToFloor({ x = 0, y = 4, z = 0 }, { x = 1, y = 0, z = 0 }), nil)
+		t.eq(CameraMath.rayToFloor({ x = 0, y = 4, z = 0 }, { x = 0, y = 1, z = 0 }), nil)
+	end)
+end

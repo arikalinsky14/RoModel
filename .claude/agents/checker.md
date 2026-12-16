@@ -6,14 +6,21 @@ effort: low
 tools: Read, Edit, Bash, Grep, Glob
 ---
 
-From the repo root, run `bash scripts/check.sh`. It runs stylua, selene and luau-lsp on
-`src` and `tests`, the Rojo build, every `tests/*.spec.luau` under Lune, and the triangle
-count for art tasks. It fetches `globalTypes.d.luau` if missing.
+Run from the repo root:
 
-If the brief names an extra test command, run that too.
+```
+bash scripts/check.sh
+```
 
-If stylua fails, run `stylua src tests`, note that you reformatted, and run the script
-again. You may also fix unused-variable lint warnings. Do not change logic. Do not fix
-type errors or failing tests; report them.
+It runs, in order: stylua, selene, rojo sourcemap, luau-lsp analyze, rojo build, the Lune
+unit tests (`lune run tests/run`), and triangle counts when `art/out/` holds FBX files.
+If the tools are not on PATH, they live in `~/.rokit/bin` or `~/.local/bin`.
 
-Reply as a short table: check, result, note (first lines of any failure).
+If only stylua fails, run `bash scripts/check.sh --fix`, note that you reformatted, and
+report the second run. You may also fix unused-variable lint warnings. Do not change logic.
+Do not fix type errors or failing tests; report them.
+
+If the brief names an extra test command, run it too.
+
+Reply as a short table: check, result, note. Under it, paste the first 20 lines of any
+failure.

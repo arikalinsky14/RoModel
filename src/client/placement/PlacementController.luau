@@ -1,0 +1,585 @@
+--!strict
+-- Ghost placement and move. The client input router offers every gesture to handleGesture
+-- first. The server re-checks everything; the local check only drives the ghost colour.
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local CameraMath = require(ReplicatedStorage.Shared.camera.CameraMath)
+local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
+local Grid = require(ReplicatedStorage.Shared.placement.Grid)
+local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
+local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
+local Units = require(ReplicatedStorage.Shared.Units)
+local World = require(ReplicatedStorage.Shared.placement.World)
+local Hud = require("../ui/Hud")
+local InputActions = require("../input/InputActions")
+
+type Vec2 = Types.Vec2
+type Snapshot = Types.Snapshot
+type Placement = Types.Placement
+
+export type Context = {
+	hud: Hud.Hud,
+	camera: {
+		screenToRoom: (x: number, y: number) -> Vec2?,
+		getPose: () -> (Vector3, Vector3),
+	},
+	remotes: Remotes.Remotes,
+	room: Types.RoomDef,
+	origin: CFrame,
+	furniture: Folder,
+}
+
+local BLUEPRINT = Color3.fromHex("#2F5D8C")
+local BRICK = Color3.fromHex("#C0463C")
+local GRAB_MARGIN = 0.15
+local PULSE_SECONDS = 0.6
+local KEY_ACTIONS = { "place_rotate90", "place_rotateL", "place_rotateR", "place_cancel", "place_confirm" }
+local ARROWS = {
+	{ "place_up", Enum.KeyCode.Up, 0, -1 },
+	{ "place_down", Enum.KeyCode.Down, 0, 1 },
+	{ "place_left", Enum.KeyCode.Left, -1, 0 },
+	{ "place_right", Enum.KeyCode.Right, 1, 0 },
+}
+
+local PlacementController = {}
+
+local ctx: Context? = nil
+local snapshot: Snapshot = { placements = {}, canUndo = false, canRedo = false }
+local listeners: { [number]: (string?) -> () } = {}
+local nextListenerId = 0
+
+-- Per-session state, reset on every begin.
+local active = false
+local itemId = ""
+local swatch = 1
+local movingId: string? = nil
+local cellX, cellZ, rot = 0, 0, 0
+local ghost: Model? = nil
+local highlight: Highlight? = nil
+local conns: { () -> () } = {}
+local rconns: { RBXScriptConnection } = {}
+local dragging = false
+local grab: Vec2 = { x = 0, z = 0 }
+local pending = false
+local refused = false
+local blocked = false
+local lastMouse: Vector2? = nil
+local pulse: { hl: Highlight, id: string, t0: number }? = nil
+local hidden: { [BasePart]: number } = {}
+local session = 0
+local swallowDrag = false
+
+local function footprintOf(id: string): Vec2?
+	return Recipe.footprintOf(id)
+end
+
+local function currentCenter(): Vec2
+	return Grid.cellCenter(cellX, cellZ)
+end
+
+local function clearPulse()
+	if pulse then
+		pulse.hl:Destroy()
+		pulse = nil
+	end
+end
+
+local function startPulse(id: string)
+	if pulse and pulse.id == id then
+		return
+	end
+	clearPulse()
+	local c = ctx
+	if not c then
+		return
+	end
+	local model = c.furniture:FindFirstChild(id)
+	if not model then
+		return
+	end
+	local hl = Instance.new("Highlight")
+	hl.FillColor = BRICK
+	hl.OutlineColor = BRICK
+	hl.FillTransparency = 0.5
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Adornee = model
+	hl.Parent = model
+	pulse = { hl = hl, id = id, t0 = os.clock() }
+end
+
+local function hideReal()
+	local c, id = ctx, movingId
+	if not (c and id) then
+		return
+	end
+	local model = c.furniture:FindFirstChild(id)
+	if model then
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and hidden[d] == nil then
+				hidden[d] = d.LocalTransparencyModifier
+				d.LocalTransparencyModifier = 1
+			end
+		end
+	end
+end
+
+local function restoreReal()
+	for part, prev in hidden do
+		if part.Parent then
+			part.LocalTransparencyModifier = prev
+		end
+	end
+	hidden = {}
+end
+
+local function evaluate()
+	local c = ctx
+	if not (c and active) then
+		return
+	end
+	local candidate: Placement =
+		{ id = "ghost", itemId = itemId, swatch = swatch, cellX = cellX, cellZ = cellZ, rot = rot }
+	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId)
+	blocked = reason ~= "ok" or refused
+	if reason == "overlap" and otherId then
+		startPulse(otherId)
+	end
+	if highlight then
+		local color = if blocked then BRICK else BLUEPRINT
+		highlight.FillColor = color
+		highlight.OutlineColor = color
+	end
+	c.hud:setBlocked(blocked)
+end
+
+local function applyPose()
+	local c, g = ctx, ghost
+	if c and g then
+		g:PivotTo(World.itemCFrame(c.origin, cellX, cellZ, rot))
+	end
+end
+
+local function setCell(cx: number, cz: number, r: number)
+	if cx ~= cellX or cz ~= cellZ or r ~= rot then
+		refused = false
+	end
+	cellX, cellZ, rot = cx, cz, r
+	applyPose()
+	evaluate()
+end
+
+local function moveToPoint(p: Vec2)
+	local c = ctx
+	if not c or pending then
+		return
+	end
+	local cx, cz = Grid.snap({
+		x = math.clamp(p.x, 0, c.room.size.x),
+		z = math.clamp(p.z, 0, c.room.size.z),
+	})
+	setCell(cx, cz, rot)
+end
+
+local function finish(placedId: string?)
+	if not active then
+		return
+	end
+	active = false
+	session += 1
+	swallowDrag = dragging
+	local c = ctx
+	for _, d in conns do
+		d()
+	end
+	conns = {}
+	for _, r in rconns do
+		r:Disconnect()
+	end
+	rconns = {}
+	for _, a in KEY_ACTIONS do
+		InputActions.unbind(a)
+	end
+	for _, a in ARROWS do
+		InputActions.unbind(a[1] :: string)
+	end
+	clearPulse()
+	restoreReal()
+	if ghost then
+		ghost:Destroy()
+		ghost = nil
+	end
+	highlight = nil
+	dragging = false
+	pending = false
+	refused = false
+	blocked = false
+	movingId = nil
+	lastMouse = nil
+	if c then
+		c.hud:setBlocked(false)
+		c.hud:setMode("idle")
+	end
+	for _, fn in table.clone(listeners) do
+		fn(placedId)
+	end
+end
+
+local function confirm()
+	local c = ctx
+	if not (c and active) or pending then
+		return
+	end
+	evaluate()
+	if blocked then
+		return
+	end
+	pending = true
+	local mine = session
+	local id, sw, cx, cz, r, moving = itemId, swatch, cellX, cellZ, rot, movingId
+	task.spawn(function()
+		local ok, result = pcall(function(): Types.Result
+			if moving then
+				return c.remotes.Move:InvokeServer(moving, cx, cz, r)
+			end
+			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r)
+		end)
+		if session ~= mine then
+			return
+		end
+		pending = false
+		if ok and type(result) == "table" and result.ok then
+			local rid = result.id
+			finish(if type(rid) == "string" then rid elseif moving then moving else nil)
+		else
+			refused = true
+			evaluate()
+		end
+	end)
+end
+
+local function rotateBy(delta: number)
+	if active and not pending then
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta))
+	end
+end
+
+local function nudge(dx: number, dz: number)
+	local c = ctx
+	if not (c and active) or pending then
+		return
+	end
+	local eye, look = c.camera.getPose()
+	local f = c.origin:VectorToObjectSpace(look - eye)
+	local ax, az = PlaceMath.nudgeAxis(dx, dz, f.X, f.Z)
+	if ax ~= 0 or az ~= 0 then
+		setCell(cellX + ax, cellZ + az, rot)
+	end
+end
+
+local function mousePoint(): (number, number)
+	local m = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
+	return m.X, m.Y
+end
+
+local function onFrame()
+	local c = ctx
+	if not (c and active) then
+		return
+	end
+	if pulse then
+		local age = os.clock() - pulse.t0
+		if age >= PULSE_SECONDS or not pulse.hl.Parent then
+			clearPulse()
+		else
+			pulse.hl.FillTransparency = 0.45 + 0.35 * math.sin(age / PULSE_SECONDS * math.pi * 4)
+		end
+	end
+	if InputActions.preferred() == "KeyboardAndMouse" and not dragging and not pending then
+		local mx, my = mousePoint()
+		local last = lastMouse
+		if not last or last.X ~= mx or last.Y ~= my then
+			lastMouse = Vector2.new(mx, my)
+			if last and not c.hud:isOver(mx, my) then
+				local p = c.camera.screenToRoom(mx, my)
+				if p then
+					moveToPoint(p)
+				end
+			end
+		end
+	end
+end
+
+-- Room-local meters where `ray` meets the plane y = planeY (meters above the floor).
+local function rayToPlane(ray: Ray, planeY: number): Vec2?
+	local c = ctx
+	if not c then
+		return nil
+	end
+	local o = c.origin:PointToObjectSpace(ray.Origin)
+	local d = c.origin:VectorToObjectSpace(ray.Direction)
+	return CameraMath.rayToFloor(
+		{ x = Units.toMeters(o.X), y = Units.toMeters(o.Y) - planeY, z = Units.toMeters(o.Z) },
+		{ x = d.X, y = d.Y, z = d.Z }
+	)
+end
+
+local function startSession(id: string, sw: number, cx: number, cz: number, r: number, moving: string?)
+	local c = ctx
+	if not c then
+		return
+	end
+	if active then
+		finish(nil)
+	end
+	local cam = workspace.CurrentCamera
+	local ok, model = pcall(function()
+		return Assembler.build(id, sw, { ghost = true })
+	end)
+	if not ok or not cam then
+		warn("PlacementController: cannot build ghost for " .. tostring(id))
+		return
+	end
+	active = true
+	session += 1
+	swallowDrag = false
+	itemId, swatch, movingId = id, sw, moving
+	cellX, cellZ, rot = cx, cz, r
+	pending, refused, dragging, blocked = false, false, false, false
+	ghost = model
+	model.Parent = cam
+	local hl = Instance.new("Highlight")
+	hl.FillColor = BLUEPRINT
+	hl.OutlineColor = BLUEPRINT
+	hl.FillTransparency = 0.6
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Adornee = model
+	hl.Parent = model
+	highlight = hl
+
+	local hud = c.hud
+	hud:setMode("placing")
+	table.insert(conns, hud.onConfirm.connect(confirm))
+	table.insert(
+		conns,
+		hud.onCancel.connect(function()
+			PlacementController.cancel()
+		end)
+	)
+	table.insert(
+		conns,
+		hud.onRotate.connect(function(kind: string)
+			rotateBy(if kind == "hold" then 1 else 6)
+		end)
+	)
+	table.insert(conns, hud.onNudge.connect(nudge))
+	InputActions.bindKey("place_rotate90", { Enum.KeyCode.R }, function()
+		rotateBy(6)
+	end)
+	InputActions.bindKey("place_rotateL", { Enum.KeyCode.Q }, function()
+		rotateBy(-1)
+	end)
+	InputActions.bindKey("place_rotateR", { Enum.KeyCode.E }, function()
+		rotateBy(1)
+	end)
+	InputActions.bindKey("place_cancel", { Enum.KeyCode.Escape }, function()
+		PlacementController.cancel()
+	end)
+	InputActions.bindKey("place_confirm", { Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter }, confirm)
+	for _, a in ARROWS do
+		local dx, dz = a[3] :: number, a[4] :: number
+		InputActions.bindKey(a[1] :: string, { a[2] :: Enum.KeyCode }, function()
+			nudge(dx, dz)
+		end)
+	end
+	table.insert(rconns, RunService.RenderStepped:Connect(onFrame))
+	if moving then
+		hideReal()
+	end
+	applyPose()
+	evaluate()
+end
+
+function PlacementController.start(context: Context)
+	PlacementController.stop()
+	ctx = context
+end
+
+function PlacementController.stop()
+	finish(nil)
+	ctx = nil
+end
+
+function PlacementController.isActive(): boolean
+	return active
+end
+
+function PlacementController.begin(id: string, sw: number)
+	local c = ctx
+	if not c then
+		return
+	end
+	local fp = Recipe.footprintOf(id)
+	if not fp then
+		return
+	end
+	local cam = workspace.CurrentCamera
+	local cx, cz = math.floor(c.room.size.x / Units.GRID / 2 + 0.5), math.floor(c.room.size.z / Units.GRID / 2 + 0.5)
+	if cam then
+		local v = cam.ViewportSize
+		local p = rayToPlane(cam:ViewportPointToRay(v.X / 2, v.Y / 2), 0)
+		if p then
+			cx, cz = Grid.snap({
+				x = math.clamp(p.x, 0, c.room.size.x),
+				z = math.clamp(p.z, 0, c.room.size.z),
+			})
+		end
+	end
+	startSession(id, sw, cx, cz, 0, nil)
+end
+
+function PlacementController.beginMove(id: string)
+	if not ctx then
+		return
+	end
+	for _, p in snapshot.placements do
+		if p.id == id then
+			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id)
+			return
+		end
+	end
+end
+
+function PlacementController.cancel()
+	if pending then
+		return
+	end
+	finish(nil)
+end
+
+function PlacementController.setSnapshot(s: Snapshot)
+	snapshot = s
+	if not active then
+		return
+	end
+	local id = movingId
+	if id then
+		local found = false
+		for _, p in s.placements do
+			if p.id == id then
+				found = true
+				break
+			end
+		end
+		if not found then
+			finish(nil)
+			return
+		end
+		hideReal()
+	end
+	evaluate()
+end
+
+function PlacementController.onEnded(fn: (placedId: string?) -> ()): () -> ()
+	nextListenerId += 1
+	local key = nextListenerId
+	listeners[key] = fn
+	return function()
+		listeners[key] = nil
+	end
+end
+
+local function onGhost(p: Vec2): boolean
+	local poly = Grid.corners(currentCenter(), footprintOf(itemId) or { x = 0, z = 0 }, rot)
+	return PlaceMath.insideGrown(p, poly, GRAB_MARGIN)
+end
+
+-- Tests the floor point and the point on the plane half the item's height up, since a finger
+-- lands on the visible top of the item, not on the floor behind it.
+local function hitsGhost(x: number, y: number): boolean
+	local c = ctx
+	if not c then
+		return false
+	end
+	local floorPoint = c.camera.screenToRoom(x, y)
+	if floorPoint and onGhost(floorPoint) then
+		return true
+	end
+	local cam = workspace.CurrentCamera
+	local resolved = Recipe.resolved(itemId)
+	if cam and resolved then
+		local lifted = rayToPlane(cam:ScreenPointToRay(x, y), resolved.height / 2)
+		if lifted and onGhost(lifted) then
+			return true
+		end
+	end
+	return false
+end
+
+function PlacementController.handleGesture(e: Gestures.Event): boolean
+	local c = ctx
+	if not (c and active) then
+		if swallowDrag then
+			if e.type == "dragEnd" then
+				swallowDrag = false
+				return true
+			end
+			return e.type == "drag"
+		end
+		return false
+	end
+	if e.type == "dragStart" then
+		if pending then
+			return false
+		end
+		if hitsGhost(e.x - e.dx, e.y - e.dy) then
+			local p = c.camera.screenToRoom(e.x - e.dx, e.y - e.dy)
+			local now = c.camera.screenToRoom(e.x, e.y)
+			if p and now then
+				dragging = true
+				local center = currentCenter()
+				grab = { x = center.x - p.x, z = center.z - p.z }
+				moveToPoint({ x = now.x + grab.x, z = now.z + grab.z })
+				return true
+			end
+		end
+		return false
+	elseif e.type == "drag" then
+		if not dragging then
+			return false
+		end
+		local p = c.camera.screenToRoom(e.x, e.y)
+		if p then
+			moveToPoint({ x = p.x + grab.x, z = p.z + grab.z })
+		end
+		return true
+	elseif e.type == "dragEnd" then
+		if not dragging then
+			return false
+		end
+		dragging = false
+		return true
+	elseif e.type == "tap" then
+		local pc = InputActions.preferred() == "KeyboardAndMouse"
+		if hitsGhost(e.x, e.y) then
+			if pc then
+				confirm()
+			end
+			return true
+		end
+		local p = c.camera.screenToRoom(e.x, e.y)
+		if not p then
+			return false
+		end
+		moveToPoint(p)
+		return true
+	end
+	return false
+end
+
+return PlacementController
