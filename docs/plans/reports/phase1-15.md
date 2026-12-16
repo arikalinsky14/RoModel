@@ -42,13 +42,19 @@ Work top to bottom; note anything that fails next to its number.
 17. The placed cabinet shows real meshes (from step 7), not grey boxes, with no gap at the
     floor. Handles sit on the doors, not above them.
 18. Leave and rejoin: you get a plot again with no errors in Output.
+18a. Reset your character (Esc > Reset): the camera stays in the dollhouse view and the
+    character does not walk with WASD. On the Device emulator, no jump button shows.
+18b. A slow mouse click (hold about half a second) on a cabinet: note whether it still
+    selects. Taps must be under 0.25 s today; say if that feels too strict.
+18c. Alt-tab away mid-drag and come back: taps and drags still work normally.
 
 ## Phone test and Gate A (task 16)
 
 19. Publish to a private place (or use Team Test with a phone signed in), set it to
     landscape, and play on a real phone.
 20. One-finger drag pans, two-finger twist orbits, pinch zooms. Resting a second finger by
-    accident does not jump the camera.
+    accident does not jump the camera. A single tap selects (if every tap acts like a
+    pinch, a touch is also raising a mouse event: report it).
 21. Place, rotate, nudge, undo, select and delete three cabinets using touch only.
 22. Gate A: does placing furniture feel good on a phone? Answer yes, or list what feels
     wrong. Those items become the first work of phase 2.
