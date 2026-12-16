@@ -1,6 +1,9 @@
 --!strict
 local T = require("../T")
 local TestZone = require("../../src/shared/zones/TestZone")
+local Grid = require("../../src/shared/placement/Grid")
+local Recipe = require("../../src/shared/furniture/Recipe")
+local Units = require("../../src/shared/Units")
 
 local function roomById(id: string)
 	for _, r in TestZone.rooms do
@@ -94,5 +97,46 @@ return function(t: T.Api)
 		t.fails(function()
 			(TestZone :: any).id = "x"
 		end)
+	end)
+
+	t.test("content: budget, items, surfaces, fixes", function()
+		t.eq(TestZone.budget, 9000)
+		local items = TestZone.startItems or {}
+		t.eq(#items, 5)
+		for _, p in items do
+			t.eq(p.start, true)
+			t.eq(p.wall, "K_N")
+			t.eq(p.swatch, 1)
+		end
+		t.eq((items[3].damage or {})[2], { part = 2, cond = "broken", flaw = "sag" })
+		t.eq(items[4].damage, nil)
+		t.eq(#(TestZone.startSurfaces or {}), 10)
+		local fixes = TestZone.fixes or {}
+		t.eq(#fixes, 4)
+		t.eq(fixes[1], { id = "door", target = "s3", part = 2, icon = "door" })
+		t.eq(fixes[4], { id = "stain", target = "wall_K_W", icon = "stain" })
+	end)
+
+	t.test("start items pass Grid.check against the others and cellZ is nearest", function()
+		local items = TestZone.startItems or {}
+		local function fp(id: string)
+			return Recipe.footprintOf(id)
+		end
+		for _, p in items do
+			local others = {}
+			for _, o in items do
+				if o.id ~= p.id then
+					table.insert(others, o)
+				end
+			end
+			local reason, other = Grid.check(TestZone, fp, others, p, nil)
+			t.eq(reason, "ok", p.id .. " vs " .. tostring(other))
+			local f = fp(p.itemId)
+			local c = Grid.center(p, f :: any, TestZone)
+			t.ok(c ~= nil)
+			local _, cz = Grid.snap(c :: any)
+			t.eq(cz, p.cellZ, p.id)
+			t.near(c.x, p.cellX * Units.GRID, 1e-6, p.id)
+		end
 	end)
 end

@@ -1,7 +1,7 @@
 --!strict
 -- The phase 2 test zone: a kitchen and a dining room joined by a 0.9 m doorway.
 -- Zone-local meters, (0, 0) at the kitchen's inner minimum corner. Geometry only; content
--- (starting items, damage) is added by a later task.
+-- plus the dated starting house (items, surfaces, damage), the budget and the required fixes.
 -- Each wall is an inner-face segment with a normal pointing away from its owning room.
 
 local Types = require("../Types")
@@ -14,6 +14,56 @@ local DINING_W = 4.2
 local DOOR_LO = 1.65
 local DOOR_HI = 2.55
 
+local function startItem(id: string, itemId: string, cellX: number, damage: { Types.PieceDamage }?): Types.Placement
+	-- every start item sits back to the kitchen's north wall; cellZ 26 is the cell nearest the
+	-- derived centre (z = 4.2 - 0.29)
+	return {
+		id = id,
+		itemId = itemId,
+		swatch = 1,
+		cellX = cellX,
+		cellZ = 26,
+		rot = 0,
+		wall = "K_N",
+		start = true,
+		damage = damage,
+	}
+end
+
+local function dmg(part: number, cond: Types.Condition, flaw: Types.Flaw): Types.PieceDamage
+	return { part = part, cond = cond, flaw = flaw }
+end
+
+local function wallSurface(wallId: string, color: string, cond: Types.Condition, flaw: Types.Flaw?): Types.StartSurface
+	return {
+		id = "wall_" .. wallId,
+		kind = "wall",
+		ref = wallId,
+		color = color,
+		material = "SmoothPlastic",
+		cond = cond,
+		flaw = flaw,
+	}
+end
+
+local function floorSurface(
+	roomId: string,
+	color: string,
+	material: string,
+	cond: Types.Condition,
+	flaw: Types.Flaw?
+): Types.StartSurface
+	return {
+		id = "floor_" .. roomId,
+		kind = "floor",
+		ref = roomId,
+		color = color,
+		material = material,
+		cond = cond,
+		flaw = flaw,
+	}
+end
+
 local zone: Types.ZoneDef = {
 	id = "test2",
 	size = { x = DINING_X + DINING_W, z = DEPTH },
@@ -25,6 +75,37 @@ local zone: Types.ZoneDef = {
 	wallThickness = 0.12,
 	interiorThickness = 0.15,
 	stubHeight = 0.45,
+	budget = 9000,
+	startItems = {
+		startItem(
+			"s1",
+			"cab_base90_oak",
+			7,
+			{ dmg(1, "worn", "grime"), dmg(2, "worn", "grime"), dmg(3, "worn", "grime") }
+		),
+		startItem("s2", "cab_base60_oak", 12, { dmg(2, "worn", "scuff"), dmg(3, "broken", "loose") }),
+		startItem("s3", "cab_base60_oak", 16, { dmg(1, "worn", "grime"), dmg(2, "broken", "sag") }),
+		startItem("s4", "cab_base90_oak", 21, nil),
+		startItem("s5", "cab_base60_oak", 26, { dmg(2, "worn", "grime"), dmg(4, "damaged", "crack") }),
+	},
+	startSurfaces = {
+		wallSurface("K_S", "#D9C9A3", "worn", "grime"),
+		wallSurface("K_N", "#D9C9A3", "worn", "grime"),
+		wallSurface("K_W", "#D9C9A3", "damaged", "stain"),
+		wallSurface("KD_1", "#D9C9A3", "worn", "grime"),
+		wallSurface("KD_2", "#D9C9A3", "worn", "grime"),
+		wallSurface("D_S", "#CDBF9A", "good", nil),
+		wallSurface("D_N", "#CDBF9A", "good", nil),
+		wallSurface("D_E", "#CDBF9A", "good", nil),
+		floorSurface("kitchen", "#C8B79A", "SmoothPlastic", "worn", "scuff"),
+		floorSurface("dining", "#9A8B6E", "Carpet", "damaged", "rot"),
+	},
+	fixes = {
+		{ id = "door", target = "s3", part = 2, icon = "door" },
+		{ id = "top", target = "s5", part = 4, icon = "counter" },
+		{ id = "floor", target = "floor_dining", icon = "floor" },
+		{ id = "stain", target = "wall_K_W", icon = "stain" },
+	},
 	walls = {
 		{
 			id = "K_S",

@@ -51,6 +51,16 @@ export type Placement = {
 }
 -- inner-face segment, outward normal away from the owning room
 export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string, interior: boolean? }
+-- A surface's starting look and state; the snapshot's Surface adds an empty Reno.
+export type StartSurface = {
+	id: string, -- wall_<wallId> or floor_<roomId>
+	kind: "wall" | "floor",
+	ref: string,
+	color: string,
+	material: string,
+	cond: Condition,
+	flaw: Flaw?,
+}
 export type ZoneDef = {
 	id: string,
 	size: Vec2, -- bounding box of all rooms, zone-local
@@ -60,6 +70,11 @@ export type ZoneDef = {
 	wallThickness: number, -- exterior
 	interiorThickness: number,
 	stubHeight: number,
+	-- content (phase 2 task 10); optional so geometry-only zones still type-check
+	budget: number?,
+	startItems: { Placement }?,
+	startSurfaces: { StartSurface }?,
+	fixes: { FixDef }?,
 }
 export type Reason =
 	"ok"
