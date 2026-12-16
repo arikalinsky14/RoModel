@@ -1,14 +1,9 @@
 --!strict
 -- Pure rules for the room chips: which room holds the camera focus, and when the chips hide.
 local Types = require("../Types")
+local Viewport = require("./Viewport")
 
 local RoomChips = {}
-
-local SMALL_HEIGHT = 700 -- a viewport shorter than this is the Small layout
-
-function RoomChips.isSmall(viewportY: number): boolean
-	return viewportY < SMALL_HEIGHT
-end
 
 -- Id of the room holding the focus point. A focus outside every room (a pan past the walls)
 -- belongs to the nearest room by distance to its rectangle. Ties go to the earlier room.
@@ -27,9 +22,10 @@ function RoomChips.focusedRoom(rooms: { Types.RoomRect }, focus: Types.Vec2): st
 	return best
 end
 
+-- Small follows shared/ui/Viewport (the same cut as Metrics.isBig).
 -- Chips hide while placing or previewing on Small, to keep the view clear.
 function RoomChips.visible(mode: string, viewportY: number): boolean
-	if RoomChips.isSmall(viewportY) and (mode == "placing" or mode == "previewing") then
+	if Viewport.isSmall(viewportY) and (mode == "placing" or mode == "previewing") then
 		return false
 	end
 	return true

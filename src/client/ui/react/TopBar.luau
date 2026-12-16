@@ -11,8 +11,10 @@ local Scoring = require(ReplicatedStorage.Shared.Scoring)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Haptics = require("../Haptics")
 local InputActions = require("../../input/InputActions")
+local Icon = require("./Icon")
 local Icons = require("../Icons")
 local InspectorReport = require("./InspectorReport")
+local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
 local useUi = require("./useUi")
@@ -52,7 +54,7 @@ end
 
 -- Sizes by viewport: phones get compact text, large screens get larger, touch targets stay 44+.
 local function metricsFor(viewport: Vector2)
-	local big = viewport.Y >= 700
+	local big = Metrics.isBig(viewport.Y)
 	return {
 		text = if big then 20 else 14,
 		small = if big then 16 else 12,
@@ -86,28 +88,6 @@ local function useRemaining(endsAt: number?, locked: boolean): number
 		return 0
 	end
 	return math.max(0, endsAt - now)
-end
-
--- Hosts a code-built icon Frame (Icons.luau) inside a React tree.
-local function Icon(props: { make: (Color3?) -> Frame, color: Color3?, size: number, order: number? })
-	local ref = React.useRef(nil :: Frame?)
-	useEffect(function()
-		local host = ref.current
-		if host == nil then
-			return function() end
-		end
-		local icon = props.make(props.color)
-		icon.Parent = host
-		return function()
-			icon:Destroy()
-		end
-	end, { props.make, props.color } :: { any })
-	return e("Frame", {
-		ref = ref,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(props.size, props.size),
-		LayoutOrder = props.order or 0,
-	})
 end
 
 -- Dashed rectangle outline, drawn as short frames along the four edges.
@@ -281,11 +261,15 @@ local function TopBar()
 			ghostCost = s.ghostCost,
 			endsAt = s.endsAt,
 			reportOpen = s.reportOpen,
+			receiptOpen = s.receiptOpen,
 		}
 	end)
 	local viewport = useViewport()
 	local m = metricsFor(viewport)
-	local open, setOpen = useState(false)
+	local open = ui.receiptOpen
+	local function setOpen(v: boolean)
+		UiStore.set({ receiptOpen = v })
+	end
 	local hovering, setHovering = useState(false)
 	local remaining = useRemaining(ui.endsAt, ui.locked)
 

@@ -17,6 +17,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
+local Theme = require("../ui/Theme")
 local InputActions = require("../input/InputActions")
 local UiStore = require("../ui/UiStore")
 
@@ -28,7 +29,7 @@ export type Context = {
 	selection: { clear: () -> (), selected: () -> string? },
 }
 
-local BLUEPRINT = Color3.fromHex("#2F5D8C")
+local BLUEPRINT = Theme.blueprint
 
 local RenovateController = {}
 

@@ -8,7 +8,9 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
+local Theme = require("../ui/Theme")
 local InputActions = require("../input/InputActions")
 
 export type PlacementApi = {
@@ -30,7 +32,7 @@ export type Context = {
 	onHold: ((id: string) -> ())?,
 }
 
-local BLUEPRINT = Color3.fromHex("#2F5D8C")
+local BLUEPRINT = Theme.blueprint
 local RAY_LENGTH = 2000
 
 local SelectionController = {}
@@ -225,7 +227,7 @@ function SelectionController.handleGesture(e: Gestures.Event): boolean
 		-- decision 22: a floor tap with something selected deselects
 		if hit.floor and selectedId ~= nil then
 			deselect(true)
-		else
+		elseif not snapshot.locked then
 			SelectionController.select(hit.id)
 		end
 		return true
@@ -266,6 +268,7 @@ local function onRemove()
 			return c.remotes.Remove:InvokeServer(id)
 		end)
 		if ok and type(result) == "table" and result.ok then
+			Haptics.confirm()
 			return
 		end
 		if ctx == c and selectedId == nil and not c.placement.isActive() and exists(id) then

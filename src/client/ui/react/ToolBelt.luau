@@ -14,6 +14,7 @@ local Store = require(ReplicatedStorage.Shared.ui.Store)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
+local Icon = require("./Icon")
 local Icons = require("../Icons")
 local Metrics = require("./Metrics")
 local Shake = require("../Shake")
@@ -61,31 +62,6 @@ export type Props = {
 	-- items only: opens the catalog in a pick-to-replace state
 	onReplace: (() -> ())?,
 }
-
--- Hosts a code-built icon Frame (Icons.luau) inside a React tree.
-local function Icon(
-	props: { make: (Color3?) -> Frame, color: Color3?, size: number, position: UDim2?, anchor: Vector2? }
-)
-	local ref = useRef(nil :: Frame?)
-	useEffect(function()
-		local host = ref.current
-		if host == nil then
-			return function() end
-		end
-		local icon = props.make(props.color)
-		icon.Parent = host
-		return function()
-			icon:Destroy()
-		end
-	end, { props.make, props.color } :: { any })
-	return e("Frame", {
-		ref = ref,
-		BackgroundTransparency = 1,
-		AnchorPoint = props.anchor or Vector2.zero,
-		Position = props.position or UDim2.fromOffset(0, 0),
-		Size = UDim2.fromOffset(props.size, props.size),
-	})
-end
 
 -- Light-to-dark blueprint ramp over the ladder buttons (index 1 of n).
 local function ramp(i: number, n: number): (Color3, Color3)
@@ -327,7 +303,7 @@ local function ToolBelt(props: Props)
 		end
 	end
 
-	local big = viewport.Y >= 700
+	local big = Metrics.isBig(viewport.Y)
 	local size = Metrics.beltSize(viewport.Y)
 	local width = size + 8
 

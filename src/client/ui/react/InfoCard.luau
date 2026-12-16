@@ -10,15 +10,13 @@ local React = require(ReplicatedStorage.Packages.React)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
-local Icons = require("../Icons")
+local Icon = require("./Icon")
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
 
 local e = React.createElement
-local useEffect: any = React.useEffect
-local useRef: any = React.useRef
 
 local MAX_ROWS = 5
 
@@ -38,31 +36,6 @@ local TIER_ICON: { [string]: string } = {
 	replace = "crate",
 	remove = "sledgehammer",
 }
-
-local function Icon(props: { name: string, color: Color3?, size: number, order: number })
-	local ref = useRef(nil :: Frame?)
-	useEffect(function()
-		local host = ref.current
-		if host == nil then
-			return function() end
-		end
-		local make = (Icons :: any)[props.name]
-		if type(make) ~= "function" then
-			make = Icons.good
-		end
-		local icon = make(props.color)
-		icon.Parent = host
-		return function()
-			icon:Destroy()
-		end
-	end, { props.name, props.color } :: { any })
-	return e("Frame", {
-		ref = ref,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(props.size, props.size),
-		LayoutOrder = props.order,
-	})
-end
 
 local function Row(props: {
 	order: number,
@@ -118,7 +91,7 @@ function InfoCard.Card()
 	if info == nil then
 		return nil
 	end
-	local big = viewport.Y >= 700
+	local big = Metrics.isBig(viewport.Y)
 	local textSize = if big then 20 else 16
 	local iconSize = if big then 30 else 24
 	local rows: { any } = {}

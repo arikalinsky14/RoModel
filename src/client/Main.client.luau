@@ -223,8 +223,9 @@ applySnapshot = function(s: Types.Snapshot)
 	-- before selection: a preview whose target vanished clears the selection itself
 	RenovateController.setSnapshot(s)
 	SelectionController.setSnapshot(s)
-	hud:setCanUndo(s.canUndo)
-	hud:setCanRedo(s.canRedo)
+	hud:setCanUndo(s.canUndo and not s.locked)
+	hud:setCanRedo(s.canRedo and not s.locked)
+	hud:setLocked(s.locked)
 	if s.locked then
 		-- locked: placement and preview cancelled, selection cleared (camera, info and report stay)
 		RenovateController.endQuiet()
@@ -311,6 +312,9 @@ hud.onDrawerClosed.connect(function()
 	pendingReplace = nil
 end)
 hud.onCatalogPick.connect(function(itemId: string, swatch: number)
+	if UiStore.get().snapshot.locked then
+		return
+	end
 	catalogPicked = true
 	hud:stopPulse()
 	local replaceId = pendingReplace

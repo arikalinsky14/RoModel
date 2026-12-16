@@ -36,3 +36,24 @@
 - Not clickable-through: chips sit in the ReactHud and are consumed by `hud:isOver` only if
   GuiHit sees them; the input router skips processed input, so taps on chips should not reach the camera.
   Verify in Studio.
+
+## Round 1 (end-of-phase review)
+Check passes (`bash scripts/check.sh --fix`).
+- a. Main `onCatalogPick` returns early when the snapshot is locked. New `Hud.setLocked` hides the
+  catalog toggle and closes the drawer while locked; `setMode` respects it, so going idle no longer
+  shows the toggle again.
+- b. SelectionController tap path no longer selects when locked (a floor tap can still deselect).
+- c. Main passes `canUndo and not locked` and the same for redo.
+- d. PlacementController mouse hover while placing also checks `GuiHit.over` on PlayerGui, so the
+  ghost no longer chases the cursor over React panels.
+- e. New `src/client/ui/react/Icon.luau` (props: `make` or `name`, color, size, order, position,
+  anchor) replaces the copies in TopBar, InspectorReport, ToolBelt, InfoCard and RoomChips.
+- f. New `src/shared/ui/Viewport.luau` holds the one 700 cut. `Metrics.isBig` uses it, every
+  react panel calls `Metrics.isBig`, and shared `RoomChips` uses `Viewport.isSmall`.
+- g. The local blue hex in Renovate, Placement and Selection controllers is now `Theme.blueprint`.
+- h. Selection `onRemove` fires `Haptics.confirm()` on an ok reply.
+- i. A chip tap closes the report and the draft receipt. The receipt open flag moved from TopBar
+  local state to `UiStore.receiptOpen`.
+- j. Comment in shared RoomChips names the Small definition it follows.
+Studio checks to add for task 22: lock the house (timer expiry) and confirm the catalog toggle stays
+hidden, undo and redo are disabled, tap does not select; open the receipt, tap a chip, receipt closes.

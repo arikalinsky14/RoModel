@@ -1,5 +1,8 @@
 --!strict
 -- Heights shared by the tool belt, the option picker and the info card (which sits above both).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
 local Theme = require("../Theme")
 
 local Metrics = {}
@@ -9,9 +12,14 @@ Metrics.PAD = 8 -- room around the belt row
 Metrics.COST_H = 14 -- option cost label under a picker chip
 Metrics.PICKER_PAD = 12 -- picker frame padding added to its row height
 
+-- True on the Big layout (viewport height at or above the shared Small cut).
+function Metrics.isBig(viewportY: number): boolean
+	return not Viewport.isSmall(viewportY)
+end
+
 -- Belt button size for a viewport height.
 function Metrics.beltSize(viewportY: number): number
-	return if viewportY >= 700 then 56 else Theme.minTouch
+	return if Metrics.isBig(viewportY) then 56 else Theme.minTouch
 end
 
 -- Belt block height plus the 8 px gap the picker leaves above it.

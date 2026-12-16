@@ -17,6 +17,7 @@ export type UiState = {
 	endsAt: number?,
 	reportOpen: boolean,
 	reportSeen: boolean,
+	receiptOpen: boolean, -- the draft receipt under the points chip
 	info: InfoRows.Info?,
 }
 
@@ -35,6 +36,7 @@ local initial: UiState = {
 	mode = "idle",
 	reportOpen = false,
 	reportSeen = false,
+	receiptOpen = false,
 }
 
 local UiStore: Store.Store<UiState> = Store.new(initial)

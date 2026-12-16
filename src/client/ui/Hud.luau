@@ -47,6 +47,8 @@ export type Hud = {
 	setCanUndo: (self: Hud, b: boolean) -> (),
 	setCanRedo: (self: Hud, b: boolean) -> (),
 	setBlocked: (self: Hud, b: boolean) -> (),
+	-- A locked house hides the catalog toggle and closes the drawer, whatever the mode.
+	setLocked: (self: Hud, b: boolean) -> (),
 	-- True when (x, y) in input pixels is over a visible, drawn HUD object.
 	isOver: (self: Hud, x: number, y: number) -> boolean,
 	-- Control names: catalog, confirm, cancel, rotate, compare, undo, redo,
@@ -713,8 +715,19 @@ local function Hud_new(): Hud
 	applyHints(InputActions.preferred())
 	table.insert(cleanups, InputActions.onPreferredChanged(applyHints))
 
+	local isLocked = false
+
 	-- Setters --------------------------------------------------------------------------
 
+	self.setLocked = function(_: Hud, b: boolean)
+		isLocked = b
+		if b then
+			toggle.root.Visible = false
+			setDrawerOpen(false)
+		else
+			toggle.root.Visible = not cluster.Visible
+		end
+	end
 	self.setMode = function(_: Hud, m: Mode)
 		for _, stop in rotateStops do
 			stop()
@@ -725,8 +738,8 @@ local function Hud_new(): Hud
 		-- placing turns the ghost (rotate); previewing compares before and after
 		rotateBtn.root.Visible = m == "placing"
 		compareBtn.root.Visible = m == "previewing"
-		toggle.root.Visible = m ~= "placing" and m ~= "previewing"
-		if m == "placing" or m == "previewing" then
+		toggle.root.Visible = m ~= "placing" and m ~= "previewing" and not isLocked
+		if m == "placing" or m == "previewing" or isLocked then
 			setDrawerOpen(false)
 		end
 	end

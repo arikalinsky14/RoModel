@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local React = require(ReplicatedStorage.Packages.React)
 local Report = require(ReplicatedStorage.Shared.ui.Report)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local Icon = require("./Icon")
 local Icons = require("../Icons")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
@@ -20,28 +21,6 @@ local useRef: any = React.useRef
 local InspectorReport = {}
 
 export type Metrics = { text: number, row: number, icon: number }
-
--- Hosts a code-built icon Frame (Icons.luau) inside a React tree.
-local function Icon(props: { make: (Color3?) -> Frame, color: Color3?, size: number, order: number? })
-	local ref = useRef(nil :: Frame?)
-	useEffect(function()
-		local host = ref.current
-		if host == nil then
-			return function() end
-		end
-		local icon = props.make(props.color)
-		icon.Parent = host
-		return function()
-			icon:Destroy()
-		end
-	end, { props.make, props.color } :: { any })
-	return e("Frame", {
-		ref = ref,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(props.size, props.size),
-		LayoutOrder = props.order or 0,
-	})
-end
 
 local function iconFor(name: string): (Color3?) -> Frame
 	local make = (Icons :: any)[name]

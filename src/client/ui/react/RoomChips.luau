@@ -8,36 +8,17 @@ local React = require(ReplicatedStorage.Packages.React)
 local RoomRules = require(ReplicatedStorage.Shared.ui.RoomChips)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local DollhouseCamera = require("../../camera/DollhouseCamera")
+local Icon = require("./Icon")
 local Icons = require("../Icons")
+local Metrics = require("./Metrics")
 local Theme = require("../Theme")
+local UiStore = require("../UiStore")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
 
 local e = React.createElement
 local useState: any = React.useState
 local useEffect: any = React.useEffect
-
--- Hosts a code-built icon Frame (Icons.luau) inside a React tree.
-local function Glyph(props: { color: Color3, size: number })
-	local ref = React.useRef(nil :: Frame?)
-	useEffect(function()
-		local host = ref.current
-		if host == nil then
-			return function() end
-		end
-		local icon = Icons.room(props.color)
-		icon.Parent = host
-		return function()
-			icon:Destroy()
-		end
-	end, { props.color } :: { any })
-	return e("Frame", {
-		ref = ref,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(props.size, props.size),
-		LayoutOrder = 1,
-	})
-end
 
 -- Id of the room holding the camera focus, refreshed on every camera change.
 local function useFocusedRoom(): string?
@@ -61,7 +42,7 @@ local function RoomChips()
 	if not RoomRules.visible(mode, viewport.Y) then
 		return nil
 	end
-	local big = viewport.Y >= 700
+	local big = Metrics.isBig(viewport.Y)
 	local textSize = if big then 18 else 14
 	local icon = if big then 28 else 22
 	local height = if big then 52 else Theme.minTouch
@@ -88,6 +69,7 @@ local function RoomChips()
 			Size = UDim2.fromOffset(0, height),
 			LayoutOrder = i,
 			[React.Event.Activated] = function()
+				UiStore.set({ reportOpen = false, receiptOpen = false })
 				DollhouseCamera.focusRoom(room.id)
 			end,
 		}, {
@@ -112,7 +94,7 @@ local function RoomChips()
 					SortOrder = Enum.SortOrder.LayoutOrder,
 					Padding = UDim.new(0, 6),
 				}),
-				Glyph = e(Glyph, { color = fg, size = icon }),
+				Glyph = e(Icon, { make = Icons.room, color = fg, size = icon, order = 1 }),
 				Name = e("TextLabel", {
 					BackgroundTransparency = 1,
 					Font = Theme.font,

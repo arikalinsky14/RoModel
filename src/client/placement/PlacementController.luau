@@ -2,6 +2,7 @@
 -- Ghost placement and move. The client input router offers every gesture to handleGesture
 -- first. The server re-checks everything; the local check only drives the ghost colour.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -17,7 +18,9 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
 local World = require(ReplicatedStorage.Shared.placement.World)
 local Hud = require("../ui/Hud")
+local Theme = require("../ui/Theme")
 local InputActions = require("../input/InputActions")
+local GuiHit = require("../ui/GuiHit")
 local Haptics = require("../ui/Haptics")
 
 type Vec2 = Types.Vec2
@@ -36,7 +39,7 @@ export type Context = {
 	furniture: Folder,
 }
 
-local BLUEPRINT = Color3.fromHex("#2F5D8C")
+local BLUEPRINT = Theme.blueprint
 local BRICK = Color3.fromHex("#C0463C")
 local GRAB_MARGIN = 0.15
 local PULSE_SECONDS = 0.6
@@ -368,6 +371,12 @@ local function nudge(dx: number, dz: number)
 	setCell(cellX + ax, cellZ + az, rot, nil)
 end
 
+-- True when the point is over any drawn GUI (React panels included, not just the Hud).
+local function overGui(x: number, y: number): boolean
+	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	return pg ~= nil and GuiHit.over(pg, x, y)
+end
+
 local function mousePoint(): (number, number)
 	local m = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
 	return m.X, m.Y
@@ -391,7 +400,7 @@ local function onFrame()
 		local last = lastMouse
 		if not last or last.X ~= mx or last.Y ~= my then
 			lastMouse = Vector2.new(mx, my)
-			if last and not c.hud:isOver(mx, my) then
+			if last and not c.hud:isOver(mx, my) and not overGui(mx, my) then
 				local p = c.camera.screenToRoom(mx, my)
 				if p then
 					moveToPoint(p, false)
