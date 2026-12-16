@@ -44,6 +44,8 @@ end
 
 -- Drops self-votes and invalid stars, then ignores voters who gave 2 or more
 -- houses the same rating. Every house named in any ballot gets a value.
+-- Houses nobody voted on are absent from the result; callers default them to
+-- Tuning.PriorStars.
 function Scoring.adjustedStarsByHouse(ballots: Ballots): { [number]: number }
 	local starsByHouse: { [number]: { number } } = {}
 	for voterId, ballot in ballots do
@@ -79,6 +81,9 @@ function Scoring.adjustedStarsByHouse(ballots: Ballots): { [number]: number }
 end
 
 function Scoring.overrun(spent: number, budget: number): number
+	if budget ~= budget or spent ~= spent then
+		error("budget and spent must not be NaN")
+	end
 	if budget <= 0 then
 		error("budget must be positive")
 	end
@@ -93,6 +98,75 @@ function Scoring.budgetMultiplier(r: number): number
 		return 1 + math.min(Tuning.UnderCap, Tuning.UnderSlope * math.abs(r))
 	end
 	return Tuning.OverRate ^ (math.max(0, r - Tuning.Grace) / Tuning.OverStep)
+end
+
+-- Rounds half away from zero.
+local function roundHalfAway(x: number): number
+	if x < 0 then
+		return -math.floor(-x + 0.5)
+	end
+	return math.floor(x + 0.5)
+end
+
+-- Each line is the difference between rounded running totals, so lines always
+-- sum to final and final = round(200 * vAdj * M * 0.9^k). Multipliers never
+-- leave this function.
+function Scoring.buildReceipt(vAdj: number, spent: number, budget: number, unfixed: { string }): Receipt
+	local r = Scoring.overrun(spent, budget)
+	local m = Scoring.budgetMultiplier(r)
+	local lines: { ReceiptLine } = {}
+
+	local base = Tuning.PointsPerStar * vAdj
+	local running = roundHalfAway(base)
+	local design: ReceiptLine = {
+		kind = "Design",
+		points = running,
+		stars = roundHalfAway(vAdj * 10) / 10,
+	}
+	table.insert(lines, design)
+
+	local afterBudget = roundHalfAway(base * m)
+	local budgetPoints = afterBudget - running
+	if budgetPoints ~= 0 then
+		local kind: "OverBudget" | "UnderBudget" = if r < 0 then "UnderBudget" else "OverBudget"
+		local line: ReceiptLine = {
+			kind = kind,
+			points = budgetPoints,
+			percent = roundHalfAway(math.abs(r) * 100),
+		}
+		table.insert(lines, line)
+	end
+	running = afterBudget
+
+	for i, fixId in unfixed do
+		local after = roundHalfAway(base * m * Tuning.FixFactor ^ i)
+		local fixLine: ReceiptLine = {
+			kind = "UnfixedFix",
+			points = after - running,
+			fixId = fixId,
+		}
+		table.insert(lines, fixLine)
+		running = after
+	end
+
+	return { lines = lines, final = running }
+end
+
+function Scoring.barState(spent: number, budget: number): BarState
+	Scoring.overrun(spent, budget) -- validates inputs
+	local ratio = spent / budget
+	if ratio < Tuning.NearAt then
+		return "Under"
+	elseif ratio <= Tuning.OverAt then
+		return "Near"
+	end
+	return "Over"
+end
+
+-- Budget line points if the player stopped now, given current design points.
+function Scoring.previewBudgetPoints(designPoints: number, spent: number, budget: number): number
+	local m = Scoring.budgetMultiplier(Scoring.overrun(spent, budget))
+	return roundHalfAway(designPoints * m) - designPoints
 end
 
 return Scoring
