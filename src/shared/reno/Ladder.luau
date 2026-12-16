@@ -1,0 +1,318 @@
+--!strict
+-- Pure renovation ladder rules (phase 2 decisions 7 to 10): which tiers a target offers, which
+-- pieces each tier covers, the effective condition of each piece, locks, and Reno updates.
+-- Remove and item replace change placements, so apply does not handle them.
+
+local Types = require("../Types")
+local Pieces = require("../furniture/Pieces")
+local Catalog = require("../furniture/Catalog")
+local Recipe = require("../furniture/Recipe")
+local Palette = require("./Palette")
+
+type Condition = Types.Condition
+type Tier = Types.Tier
+type Reno = Types.Reno
+type Flaw = Types.Flaw
+type PieceDamage = Types.PieceDamage
+type Reason = Types.Reason
+
+export type CoverKind = Types.PieceKind | "surface"
+export type PartState = { part: number, cond: Condition, paintedOver: boolean, flaw: Flaw? }
+-- An item target sets itemId (and damage); a surface target sets kind ("wall" | "floor") and cond.
+export type Target = {
+	itemId: string?,
+	damage: { PieceDamage }?,
+	kind: string?,
+	cond: Condition?,
+	reno: Reno?,
+}
+
+local RANK: { [string]: number } = { broken = 1, damaged = 2, worn = 3, good = 4 }
+
+local TIERS: { [any]: boolean } = {
+	keep = true,
+	clean = true,
+	repaint = true,
+	refinish = true,
+	reface = true,
+	replace = true,
+	remove = true,
+}
+
+local COVERS: { [string]: { [string]: boolean } } = {
+	clean = { frame = true, door = true, handle = true, top = true, surface = true },
+	repaint = { frame = true, door = true, surface = true },
+	refinish = { frame = true, door = true, top = true, surface = true },
+	reface = { door = true, handle = true },
+	replace = { frame = true, door = true, handle = true, top = true, surface = true },
+}
+
+local Ladder = {}
+
+local function better(a: Condition, b: Condition): Condition
+	return if RANK[a] >= RANK[b] then a else b
+end
+
+function Ladder.covers(tier: Tier, pieceKind: CoverKind): boolean
+	local row = COVERS[tier]
+	return row ~= nil and row[pieceKind] == true
+end
+
+function Ladder.tiers(kind: "item" | "wall" | "floor", hasFronts: boolean): { Tier }
+	if kind == "item" then
+		local out: { Tier } = {}
+		for _, tier in { "keep", "clean", "repaint", "refinish" } :: { Tier } do
+			table.insert(out, tier)
+		end
+		if hasFronts then
+			table.insert(out, "reface" :: Tier)
+		end
+		table.insert(out, "replace" :: Tier)
+		table.insert(out, "remove" :: Tier)
+		return out
+	elseif kind == "wall" then
+		return { "keep", "clean", "repaint", "refinish", "replace" }
+	end
+	return { "keep", "clean", "refinish", "replace" }
+end
+
+-- Condition and painted-over flag of one piece. Each applied, covering field of the Reno is
+-- evaluated alone against the start condition and the best result wins.
+function Ladder.pieceEffective(pieceKind: CoverKind, start: Condition, reno: Reno?): (Condition, boolean)
+	local r: Reno = reno or {}
+	local best: Condition = start
+	local paintedOver = false
+
+	if r.cleaned and Ladder.covers("clean", pieceKind) and (start == "worn") then
+		best = better(best, "good")
+	end
+	if r.paint ~= nil and Ladder.covers("repaint", pieceKind) then
+		if start == "worn" then
+			best = better(best, "good")
+		elseif start == "damaged" then
+			paintedOver = true
+		end
+	end
+	if r.finish ~= nil and Ladder.covers("refinish", pieceKind) and (start == "worn" or start == "damaged") then
+		best = better(best, "good")
+	end
+	if r.front ~= nil and Ladder.covers("reface", pieceKind) then
+		best = "good"
+	end
+	if r.replaced ~= nil and pieceKind == "surface" then
+		best = "good"
+	end
+	return best, paintedOver and best == "damaged"
+end
+
+function Ladder.surfaceEffective(cond: Condition, reno: Reno?): (Condition, boolean)
+	return Ladder.pieceEffective("surface", cond, reno)
+end
+
+type Row = { kind: CoverKind, state: PartState }
+
+local function itemRows(itemId: string, damage: { PieceDamage }?, reno: Reno?): { Row }?
+	local base = Catalog.byId[itemId]
+	if base == nil then
+		return nil
+	end
+	local r: Reno = reno or {}
+	local item = base
+	if r.front ~= nil then
+		local fronted = Recipe.applyFront(base, r.front)
+		if fronted ~= nil then
+			item = fronted
+		end
+	end
+	local byPart: { [number]: PieceDamage } = {}
+	for _, d in damage or {} do
+		byPart[d.part] = d
+	end
+	local rows: { Row } = {}
+	for i, part in item.parts do
+		local def = Pieces.byId[part.piece]
+		local kind: CoverKind = if def ~= nil then def.kind else "frame"
+		local refaced = r.front ~= nil and (kind == "door" or kind == "handle")
+		local d = if refaced then nil else byPart[i]
+		local start: Condition = if d ~= nil then d.cond else "good"
+		local cond, over = Ladder.pieceEffective(kind, start, r)
+		local flaw: Flaw? = nil
+		if d ~= nil and cond ~= "good" then
+			flaw = d.flaw
+		end
+		table.insert(rows, { kind = kind, state = { part = i, cond = cond, paintedOver = over, flaw = flaw } })
+	end
+	return rows
+end
+
+-- Every part of the item after the front is applied. A refaced door or handle is a new good
+-- piece with no flaw.
+function Ladder.effective(itemId: string, damage: { PieceDamage }?, reno: Reno?): { PartState }
+	local out: { PartState } = {}
+	for _, row in itemRows(itemId, damage, reno) or {} do
+		table.insert(out, row.state)
+	end
+	return out
+end
+
+local function isString(v: any): boolean
+	return type(v) == "string"
+end
+
+-- Is the option valid for this tier and target kind? Returns true when so.
+local function optionOk(kind: string, tier: string, option: any): boolean
+	-- item replace goes through the Replace remote, so it takes no Reno option here
+	if tier == "keep" or tier == "clean" or tier == "remove" or (tier == "replace" and kind == "item") then
+		return option == nil
+	end
+	if not isString(option) then
+		return false
+	end
+	local id = option :: string
+	if tier == "repaint" then
+		return Palette.paints.byId[id] ~= nil
+	elseif tier == "refinish" then
+		if kind == "item" then
+			return Palette.itemFinishes.byId[id] ~= nil
+		elseif kind == "wall" then
+			return Palette.wallFinishes.byId[id] ~= nil
+		end
+		return Palette.floorFinishes.byId[id] ~= nil
+	elseif tier == "reface" then
+		return Palette.fronts.byId[id] ~= nil
+	elseif tier == "replace" then
+		if kind == "wall" then
+			return Palette.surfaceReplace.wall.byId[id] ~= nil
+		elseif kind == "floor" then
+			return Palette.surfaceReplace.floor.byId[id] ~= nil
+		end
+	end
+	return false
+end
+
+-- Reason a tier cannot be applied, plus the locking piece's effective condition (for the belt
+-- glyph) when locked by a condition. tier and option come from a remote, so they are untrusted.
+function Ladder.check(target: any, tier: any, option: any): (Reason, Condition?)
+	if type(target) ~= "table" or not isString(tier) or TIERS[tier] ~= true then
+		return "bad_args", nil
+	end
+	local t = tier :: Tier
+	local kind: string
+	local rows: { Row }
+	local reno: Reno = if type(target.reno) == "table" then target.reno else {}
+	if target.itemId ~= nil then
+		if not isString(target.itemId) then
+			return "bad_args", nil
+		end
+		local built = itemRows(target.itemId, target.damage, reno)
+		if built == nil then
+			return "bad_args", nil
+		end
+		kind = "item"
+		rows = built
+	else
+		if target.kind ~= "wall" and target.kind ~= "floor" then
+			return "bad_args", nil
+		end
+		if RANK[target.cond] == nil then
+			return "bad_args", nil
+		end
+		kind = target.kind
+		local cond, over = Ladder.surfaceEffective(target.cond, reno)
+		rows = { { kind = "surface", state = { part = 1, cond = cond, paintedOver = over } } }
+	end
+
+	local hasFronts = kind == "item" and Recipe.hasFronts(Catalog.byId[target.itemId])
+	local offered = false
+	for _, o in Ladder.tiers(kind :: any, hasFronts) do
+		if o == t then
+			offered = true
+		end
+	end
+	if not offered then
+		return "locked", nil
+	end
+	if not optionOk(kind, t, option) then
+		return "bad_args", nil
+	end
+
+	if t == "clean" then
+		local worst: Condition = "good"
+		for _, row in rows do
+			if Ladder.covers("clean", row.kind) then
+				if row.state.cond == "worn" then
+					return "ok", nil
+				end
+				worst = if RANK[row.state.cond] < RANK[worst] then row.state.cond else worst
+			end
+		end
+		return "locked", worst
+	elseif t == "repaint" or t == "refinish" then
+		for _, row in rows do
+			if Ladder.covers(t, row.kind) and row.state.cond == "broken" then
+				return "locked", "broken"
+			end
+		end
+	end
+	return "ok", nil
+end
+
+-- Returns a new Reno with the tier applied (decision 10). Assumes check passed.
+function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
+	local out: Reno = {}
+	if tier == "keep" then
+		return out
+	end
+	local src: Reno = reno or {}
+	out.cleaned = src.cleaned
+	out.paint = src.paint
+	out.finish = src.finish
+	out.front = src.front
+	out.replaced = src.replaced
+	if tier == "clean" then
+		out.cleaned = true
+	elseif tier == "repaint" then
+		out.paint = option
+	elseif tier == "refinish" then
+		out.finish = option
+		out.paint = nil
+	elseif tier == "reface" then
+		out.front = option
+	elseif tier == "replace" then
+		out.replaced = option
+		out.paint = nil
+		out.finish = nil
+		out.cleaned = nil
+	end
+	return out
+end
+
+-- Option ids for pickers, in display order.
+function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier): { string }
+	local out: { string } = {}
+	local function ids(list: any)
+		for _, entry in list :: { { id: string } } do
+			table.insert(out, entry.id)
+		end
+	end
+	if tier == "repaint" then
+		ids(Palette.paints.list)
+	elseif tier == "refinish" then
+		if kind == "item" then
+			ids(Palette.itemFinishes.list)
+		elseif kind == "wall" then
+			ids(Palette.wallFinishes.list)
+		else
+			ids(Palette.floorFinishes.list)
+		end
+	elseif tier == "reface" and kind == "item" then
+		ids(Palette.fronts.list)
+	elseif tier == "replace" and kind == "wall" then
+		ids(Palette.surfaceReplace.wall.list)
+	elseif tier == "replace" and kind == "floor" then
+		ids(Palette.surfaceReplace.floor.list)
+	end
+	return out
+end
+
+return Ladder

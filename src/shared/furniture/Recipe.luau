@@ -6,6 +6,7 @@ local Types = require("../Types")
 local Pieces = require("./Pieces")
 local Catalog = require("./Catalog")
 local deepFreeze = require("./Freeze")
+local Palette = require("../reno/Palette")
 
 type CatalogItem = Types.CatalogItem
 type Resolved = Types.Resolved
@@ -22,6 +23,9 @@ local ALLOWED_MATERIALS: { [string]: boolean } = {
 	Granite = true,
 	Slate = true,
 	Fabric = true,
+	Plaster = true,
+	CeramicTiles = true,
+	Carpet = true,
 }
 
 local Recipe = {}
@@ -261,6 +265,52 @@ function Recipe.resolved(itemId: string): Resolved?
 	local r = deepFreeze(Recipe.resolve(item))
 	cache[itemId] = r
 	return r
+end
+
+-- True when the item has any door or handle piece (cabinets), so a front can replace them.
+function Recipe.hasFronts(item: CatalogItem): boolean
+	if type(item) ~= "table" or type(item.parts) ~= "table" then
+		return false
+	end
+	for _, part in item.parts do
+		local def = Pieces.byId[part.piece]
+		if def ~= nil and (def.kind == "door" or def.kind == "handle") then
+			return true
+		end
+	end
+	return false
+end
+
+-- Returns a copy of the item with every door and handle swapped for the front's pieces.
+-- Doors map by width (the 45 or 60 suffix of the piece id). Nil for an unknown front, an item
+-- without fronts, or a door whose width has no mapping.
+function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
+	if type(frontId) ~= "string" or not Recipe.hasFronts(item) then
+		return nil
+	end
+	local front = Palette.fronts.byId[frontId]
+	if front == nil then
+		return nil
+	end
+	local parts: { Types.RecipePart } = {}
+	for _, part in item.parts do
+		local def = Pieces.byId[part.piece]
+		local piece = part.piece
+		if def ~= nil and def.kind == "door" then
+			local width = string.match(part.piece, "_(%d+)$")
+			if width == "45" then
+				piece = front.door45
+			elseif width == "60" then
+				piece = front.door60
+			else
+				return nil
+			end
+		elseif def ~= nil and def.kind == "handle" then
+			piece = front.handle
+		end
+		table.insert(parts, { piece = piece, to = part.to, socket = part.socket })
+	end
+	return deepFreeze({ id = item.id, parts = parts, swatches = item.swatches })
 end
 
 function Recipe.footprintOf(itemId: string): Types.Vec2?
