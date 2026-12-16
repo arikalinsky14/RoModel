@@ -1,0 +1,191 @@
+--!strict
+-- Pure per-player placement state with undo/redo history. Every argument comes from a
+-- remote, so every method fails closed with "bad_args" on anything unexpected.
+-- Undo and redo restore states that were valid when made, so they skip collision checks.
+
+local Types = require("@shared/Types")
+local Grid = require("@shared/placement/Grid")
+local Recipe = require("@shared/furniture/Recipe")
+
+type Placement = Types.Placement
+type Result = Types.Result
+type Snapshot = Types.Snapshot
+type RoomDef = Types.RoomDef
+type Reason = Types.Reason
+
+-- before = nil means the op created the item; after = nil means it removed the item.
+type Entry = { before: Placement?, after: Placement? }
+
+export type State = {
+	room: RoomDef,
+	items: { Placement },
+	undoStack: { Entry },
+	redoStack: { Entry },
+	counter: number,
+	place: (self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any) -> Result,
+	move: (self: State, id: any, cellX: any, cellZ: any, rot: any) -> Result,
+	remove: (self: State, id: any) -> Result,
+	undo: (self: State) -> Result,
+	redo: (self: State) -> Result,
+	snapshot: (self: State) -> Snapshot,
+	get: (self: State, id: any) -> Placement?,
+}
+
+local HISTORY_CAP = 100
+
+local PlacementState = {}
+PlacementState.__index = PlacementState
+
+local function copy(p: Placement): Placement
+	return { id = p.id, itemId = p.itemId, swatch = p.swatch, cellX = p.cellX, cellZ = p.cellZ, rot = p.rot }
+end
+
+local function result(reason: Reason, id: string?): Result
+	return { ok = reason == "ok", reason = reason, id = id }
+end
+
+local function isInt(n: any): boolean
+	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge and n == math.floor(n)
+end
+
+function PlacementState.new(room: RoomDef): State
+	local self = {
+		room = room,
+		items = {},
+		undoStack = {},
+		redoStack = {},
+		counter = 0,
+	}
+	return (setmetatable(self, PlacementState) :: any) :: State
+end
+
+local function indexOf(self: State, id: string): number?
+	for i, p in self.items do
+		if p.id == id then
+			return i
+		end
+	end
+	return nil
+end
+
+local function record(self: State, entry: Entry)
+	table.insert(self.undoStack, entry)
+	if #self.undoStack > HISTORY_CAP then
+		table.remove(self.undoStack, 1)
+	end
+	table.clear(self.redoStack)
+end
+
+-- Make the world match `p` (nil removes `id`).
+local function apply(self: State, id: string, p: Placement?)
+	local i = indexOf(self, id)
+	if p == nil then
+		if i then
+			table.remove(self.items, i)
+		end
+	elseif i then
+		self.items[i] = copy(p)
+	else
+		table.insert(self.items, copy(p))
+	end
+end
+
+function PlacementState.place(self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any): Result
+	if type(itemId) ~= "string" or not isInt(swatch) or not Grid.validArgs(cellX, cellZ, rot) then
+		return result("bad_args", nil)
+	end
+	local item = Recipe.get(itemId)
+	if not item then
+		return result("unknown_item", nil)
+	end
+	if swatch < 1 or swatch > #item.swatches then
+		return result("bad_args", nil)
+	end
+	local id = "p" .. (self.counter + 1)
+	local candidate: Placement = { id = id, itemId = itemId, swatch = swatch, cellX = cellX, cellZ = cellZ, rot = rot }
+	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, nil)
+	if reason ~= "ok" then
+		return result(reason, nil)
+	end
+	self.counter += 1
+	table.insert(self.items, candidate)
+	record(self, { before = nil, after = copy(candidate) })
+	return result("ok", id)
+end
+
+function PlacementState.move(self: State, id: any, cellX: any, cellZ: any, rot: any): Result
+	if type(id) ~= "string" or not Grid.validArgs(cellX, cellZ, rot) then
+		return result("bad_args", nil)
+	end
+	local i = indexOf(self, id)
+	if not i then
+		return result("not_found", nil)
+	end
+	local current = self.items[i]
+	local candidate: Placement =
+		{ id = id, itemId = current.itemId, swatch = current.swatch, cellX = cellX, cellZ = cellZ, rot = rot }
+	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, id)
+	if reason ~= "ok" then
+		return result(reason, id)
+	end
+	if current.cellX == cellX and current.cellZ == cellZ and current.rot == rot then
+		return result("ok", id) -- nothing changed, so no history entry
+	end
+	record(self, { before = copy(current), after = copy(candidate) })
+	self.items[i] = candidate
+	return result("ok", id)
+end
+
+function PlacementState.remove(self: State, id: any): Result
+	if type(id) ~= "string" then
+		return result("bad_args", nil)
+	end
+	local i = indexOf(self, id)
+	if not i then
+		return result("not_found", nil)
+	end
+	local current = self.items[i]
+	table.remove(self.items, i)
+	record(self, { before = copy(current), after = nil })
+	return result("ok", id)
+end
+
+function PlacementState.undo(self: State): Result
+	local entry = table.remove(self.undoStack)
+	if not entry then
+		return result("nothing_to_undo", nil)
+	end
+	local id = (entry.before or entry.after :: Placement).id
+	apply(self, id, entry.before)
+	table.insert(self.redoStack, entry)
+	return result("ok", id)
+end
+
+function PlacementState.redo(self: State): Result
+	local entry = table.remove(self.redoStack)
+	if not entry then
+		return result("nothing_to_redo", nil)
+	end
+	local id = (entry.after or entry.before :: Placement).id
+	apply(self, id, entry.after)
+	table.insert(self.undoStack, entry)
+	return result("ok", id)
+end
+
+function PlacementState.snapshot(self: State): Snapshot
+	local list: { Placement } = {}
+	for _, p in self.items do
+		table.insert(list, copy(p))
+	end
+	return { placements = list, canUndo = #self.undoStack > 0, canRedo = #self.redoStack > 0 }
+end
+
+function PlacementState.get(self: State, id: any): Placement?
+	if type(id) ~= "string" then
+		return nil
+	end
+	local i = indexOf(self, id)
+	return if i then copy(self.items[i]) else nil
+end
+
+return PlacementState
