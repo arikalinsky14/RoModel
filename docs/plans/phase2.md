@@ -688,7 +688,12 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `surfaces`, `spent`, `budget`, `fixes`, `revealed` (from the surprises passed in), `locked`.
   Returned tables are copies.
 - **Rules:** every method argument may come from a remote: reject wrong types, NaN and inf;
-  test it.
+  test it. `renovate` rejects item `replace` and `remove` with `bad_args` (they go through
+  `replace` and `remove`; `Ladder.check` passes them). Folded from the task 9 review (extra
+  files `src/shared/reno/Ladder.luau`, its spec and `tests/shared/Recipe.spec.luau`): `check`
+  and `apply` header comments say item replace and remove are not handled there; reface
+  `check` also requires `Recipe.applyFront(item, option) ~= nil`; type `check`'s `target` as
+  `Target`; move the applyFront and allowed-material tests from `Ladder.spec` to `Recipe.spec`.
 - **Done when:** check passes; all phase 1 PlacementState tests still pass under the new name.
 - **Tests must cover:** renovate each tier on an item and a surface; locked tiers return
   `locked`; bad tier, bad option, unknown target, non-string id, NaN and inf in replace cells
@@ -706,6 +711,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Files:** `src/shared/reno/Look.luau`, `tests/shared/Look.spec.luau`,
   `src/shared/furniture/Assembler.luau` (opts gain `damage` and `reno`),
   `src/shared/reno/SurfacePainter.luau` (Roblox edge: applies a surface look to its parts).
+- **Note:** fronted items keep the base id after `Recipe.applyFront`, so resolve them with
+  `Recipe.resolve(item)`, never the id-cached `Recipe.resolved(id)`.
 - **API:** `Look.item(itemId, swatch, damage, reno): { parts: { { piece, color, material,
   flaw: Flaw?, paintedOver: boolean? } } }` (pieces after `applyFront`, effective condition
   from `Ladder.effective`); `Look.surface(surface): { color, material, flaw: Flaw?,
@@ -804,7 +811,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   for tiers without options), from `Budget`; `keep` cost is the refund (negative) and the
   button is absent when the target is unchanged; `fixes` lists the part indices the tier
   would make good; `works` marks tiers that fix every unfixed piece it is meant to (for the
-  light-up after a locked tap: on s3, reface lights; on s5, refinish lights).
+  light-up after a locked tap: on s3, reface lights; on s5, refinish lights). A `clean` lock
+  with glyph `good` means nothing to clean: show the good (check) glyph.
 - **ToolBelt:** bottom centre, Move and Rotate first (items only), then the ladder left to
   right in a light-to-dark Blueprint ramp, Remove apart in Brick. Each button: icon, cost and
   band chip. Locked: greyed with the condition glyph; tap shakes it and pulses the `works`
