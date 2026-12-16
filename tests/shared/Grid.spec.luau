@@ -1,0 +1,153 @@
+--!strict
+local T = require("../T")
+local Grid = require("../../src/shared/placement/Grid")
+local Types = require("../../src/shared/Types")
+
+local room: Types.RoomDef = {
+	id = "r",
+	size = { x = 5.4, z = 4.2 },
+	wallHeight = 2.4,
+	wallThickness = 0.12,
+	stubHeight = 0.45,
+	walls = {},
+}
+
+local function footprintOf(id: string): Types.Vec2?
+	if id == "sq" then
+		return { x = 0.6, z = 0.6 }
+	elseif id == "wide" then
+		return { x = 0.9, z = 0.58 }
+	end
+	return nil
+end
+
+local function pl(id: string, item: string, cx: number, cz: number, rot: number): Types.Placement
+	return { id = id, itemId = item, swatch = 1, cellX = cx, cellZ = cz, rot = rot }
+end
+
+return function(t: T.Api)
+	t.test("cellCenter", function()
+		t.near(Grid.cellCenter(4, -2).x, 0.6)
+		t.near(Grid.cellCenter(4, -2).z, -0.3)
+	end)
+	t.test("snap at cell edges", function()
+		local x, z = Grid.snap({ x = 0.074, z = 0.076 })
+		t.eq(x, 0)
+		t.eq(z, 1)
+		x, z = Grid.snap({ x = 0.2249, z = -0.0749 })
+		t.eq(x, 1)
+		t.eq(z, 0)
+		x, z = Grid.snap({ x = -0.1, z = 1.5 })
+		t.eq(x, -1)
+		t.eq(z, 10)
+	end)
+	t.test("rotate quarter turns", function()
+		local v = { x = 1, z = 0 }
+		local r6 = Grid.rotate(v, 6)
+		t.near(r6.x, 0, 1e-9)
+		t.near(r6.z, -1, 1e-9)
+		local r12 = Grid.rotate(v, 12)
+		t.near(r12.x, -1, 1e-9)
+		t.near(r12.z, 0, 1e-9)
+		local r18 = Grid.rotate(v, 18)
+		t.near(r18.x, 0, 1e-9)
+		t.near(r18.z, 1, 1e-9)
+		local r0 = Grid.rotate(v, 0)
+		t.near(r0.x, 1, 1e-9)
+	end)
+	t.test("rotate one 15 degree step", function()
+		local r = Grid.rotate({ x = 1, z = 0 }, 1)
+		t.near(r.x, math.cos(math.rad(15)), 1e-9)
+		t.near(r.z, -math.sin(math.rad(15)), 1e-9)
+		t.near(Grid.angle(6), math.pi / 2, 1e-9)
+	end)
+	t.test("corners", function()
+		local c = Grid.corners({ x = 1, z = 1 }, { x = 0.6, z = 0.4 }, 0)
+		t.eq(#c, 4)
+		t.near(c[1].x, 0.7)
+		t.near(c[1].z, 0.8)
+		t.near(c[3].x, 1.3)
+		t.near(c[3].z, 1.2)
+		local r = Grid.corners({ x = 1, z = 1 }, { x = 0.6, z = 0.4 }, 6)
+		local minX, maxX = math.huge, -math.huge
+		for _, p in r do
+			minX = math.min(minX, p.x)
+			maxX = math.max(maxX, p.x)
+		end
+		t.near(maxX - minX, 0.4, 1e-9)
+	end)
+	t.test("touching squares do not overlap", function()
+		local a = Grid.corners(Grid.cellCenter(10, 10), { x = 0.6, z = 0.6 }, 0)
+		local b = Grid.corners(Grid.cellCenter(14, 10), { x = 0.6, z = 0.6 }, 0)
+		t.ok(not Grid.overlaps(a, b))
+		t.ok(not Grid.overlaps(b, a))
+	end)
+	t.test("overlap by 1 cm", function()
+		local a = Grid.corners({ x = 1, z = 1 }, { x = 0.6, z = 0.6 }, 0)
+		local b = Grid.corners({ x = 1.59, z = 1 }, { x = 0.6, z = 0.6 }, 0)
+		t.ok(Grid.overlaps(a, b))
+		t.ok(Grid.overlaps(b, a))
+	end)
+	t.test("45 degree item clipping a corner", function()
+		local a = Grid.corners({ x = 1, z = 1 }, { x = 0.6, z = 0.6 }, 0)
+		-- diamond half-diagonal is 0.424, so its bounding box reaches 1.176
+		local hit = Grid.corners({ x = 1.5, z = 1.5 }, { x = 0.6, z = 0.6 }, 3)
+		t.ok(Grid.overlaps(a, hit))
+		-- bounding boxes overlap here but the shapes do not, so SAT must say no
+		local miss = Grid.corners({ x = 1.6, z = 1.6 }, { x = 0.6, z = 0.6 }, 3)
+		t.ok(not Grid.overlaps(a, miss))
+	end)
+	t.test("inBounds", function()
+		local ok = Grid.corners(Grid.cellCenter(2, 2), { x = 0.6, z = 0.6 }, 0)
+		t.ok(Grid.inBounds(ok, room))
+		local flush = Grid.corners({ x = 0.3, z = 0.3 }, { x = 0.6, z = 0.6 }, 0)
+		t.ok(Grid.inBounds(flush, room))
+		local out = Grid.corners(Grid.cellCenter(1, 2), { x = 0.6, z = 0.6 }, 0)
+		t.ok(not Grid.inBounds(out, room))
+		local far = Grid.corners(Grid.cellCenter(36, 10), { x = 0.6, z = 0.6 }, 0)
+		t.ok(not Grid.inBounds(far, room))
+	end)
+	t.test("check", function()
+		local existing = { pl("p1", "sq", 10, 10, 0) }
+		local r, id = Grid.check(room, footprintOf, existing, pl("", "sq", 20, 10, 0), nil)
+		t.eq(r, "ok")
+		t.eq(id, nil)
+		r, id = Grid.check(room, footprintOf, existing, pl("", "sq", 14, 10, 0), nil)
+		t.eq(r, "ok", "touching")
+		r, id = Grid.check(room, footprintOf, existing, pl("", "sq", 13, 10, 0), nil)
+		t.eq(r, "overlap")
+		t.eq(id, "p1")
+		r, id = Grid.check(room, footprintOf, existing, pl("", "nope", 20, 10, 0), nil)
+		t.eq(r, "unknown_item")
+		r = Grid.check(room, footprintOf, existing, pl("", "sq", 1, 10, 0), nil)
+		t.eq(r, "out_of_bounds")
+		r = Grid.check(room, footprintOf, existing, pl("", "sq", 2, 10, 0), nil)
+		t.eq(r, "ok", "flush with wall")
+	end)
+	t.test("check ignoreId and rotation", function()
+		local existing = { pl("p1", "wide", 10, 10, 0) }
+		local r = Grid.check(room, footprintOf, existing, pl("p1", "wide", 10, 10, 6), "p1")
+		t.eq(r, "ok")
+		r = Grid.check(room, footprintOf, existing, pl("p1", "wide", 10, 10, 6), nil)
+		t.eq(r, "overlap")
+		-- rotated wide item is 0.58 in x, 0.9 in z
+		r = Grid.check(room, footprintOf, {}, pl("", "wide", 1, 3, 6), nil)
+		t.eq(r, "out_of_bounds")
+		r = Grid.check(room, footprintOf, {}, pl("", "wide", 2, 3, 6), nil)
+		t.eq(r, "ok")
+	end)
+	t.test("validArgs", function()
+		t.ok(Grid.validArgs(0, 0, 0))
+		t.ok(Grid.validArgs(-1000, 1000, 23))
+		t.ok(not Grid.validArgs(0 / 0, 0, 0))
+		t.ok(not Grid.validArgs(0, 0 / 0, 0))
+		t.ok(not Grid.validArgs(1.5, 0, 0))
+		t.ok(not Grid.validArgs(0, 0, 0.5))
+		t.ok(not Grid.validArgs(1001, 0, 0))
+		t.ok(not Grid.validArgs(0, -1001, 0))
+		t.ok(not Grid.validArgs(math.huge, 0, 0))
+		t.ok(not Grid.validArgs(0, 0, -1))
+		t.ok(not Grid.validArgs(0, 0, 24))
+		t.ok(not Grid.validArgs("1", 0, 0))
+	end)
+end
