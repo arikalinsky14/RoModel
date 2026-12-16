@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local React = require(ReplicatedStorage.Packages.React)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
@@ -20,6 +21,7 @@ local SelectionController = require("./selection/SelectionController")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
 local Mount = require("./ui/react/Mount")
+local TopBar = require("./ui/react/TopBar")
 local UiStore = require("./ui/UiStore")
 
 local MOUSE_ID = "mouse"
@@ -85,7 +87,7 @@ end)
 Cutaway.start(roomModel, origin)
 local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
-local _reactHandle = Mount.mount()
+local _reactHandle = Mount.mount(React.createElement(TopBar))
 Icons.story(player:WaitForChild("PlayerGui"))
 -- Mirror every HUD mode change into the store. A locked snapshot overrides the mode.
 local baseSetMode = hud.setMode

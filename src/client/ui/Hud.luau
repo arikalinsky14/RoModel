@@ -2,14 +2,16 @@
 -- Phase 1 HUD. Plain Instances built in code. Landscape layout:
 --   left edge: catalog drawer (toggle bottom-left); bottom centre: tool belt;
 --   bottom right: commit cluster; mid right: undo and redo.
--- Top corners stay empty. No text except swatch names and key caps.
+-- Top right belongs to the React top bar. No text except swatch names, prices and key caps.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local Budget = require(ReplicatedStorage.Shared.reno.Budget)
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
+local Money = require(ReplicatedStorage.Shared.ui.Money)
 local InputActions = require("../input/InputActions")
 local Icons = require("./Icons")
 local Theme = require("./Theme")
@@ -525,6 +527,21 @@ local function Hud_new(): Hud
 				nameLimit.MaxTextSize = 18
 				nameLimit.Parent = nameLabel
 				nameLabel.Parent = card
+
+				local priceLabel = Instance.new("TextLabel")
+				priceLabel.Name = "Price"
+				priceLabel.LayoutOrder = 4
+				priceLabel.BackgroundTransparency = 1
+				priceLabel.Size = UDim2.new(1, 0, 0, 18)
+				priceLabel.Font = Theme.font
+				priceLabel.TextSize = 14
+				priceLabel.TextColor3 = Theme.charcoal
+				priceLabel.Text = Money.format(Budget.itemPrice(item.id))
+				local priceLimit = Instance.new("UITextSizeConstraint")
+				priceLimit.MinTextSize = 10
+				priceLimit.MaxTextSize = 18
+				priceLimit.Parent = priceLabel
+				priceLabel.Parent = card
 
 				local dots = frame("Swatches", card)
 				dots.LayoutOrder = 3

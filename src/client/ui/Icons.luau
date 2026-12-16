@@ -375,6 +375,33 @@ function Icons.floor(color: Color3?): Frame
 	return f
 end
 
+-- Star outline (five points), drawn with the shared stroke.
+function Icons.star(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	local pts = {}
+	for i = 0, 9 do
+		local r = if i % 2 == 0 then 0.46 else 0.19
+		local a = math.rad(-90 + i * 36)
+		table.insert(pts, { 0.5 + r * math.cos(a), 0.54 + r * math.sin(a) })
+	end
+	for i = 1, 10 do
+		local a, b = pts[i], pts[i % 10 + 1]
+		line(f, a[1], a[2], b[1], b[2], c)
+	end
+	return f
+end
+
+-- Stain: an uneven blotch with a drip.
+function Icons.stain(color: Color3?): Frame
+	local c = color or Theme.charcoal
+	local f = root()
+	ring(f, 0.46, 0.4, 0.26, c)
+	line(f, 0.6, 0.62, 0.66, 0.84, c)
+	ring(f, 0.7, 0.62, 0.05, c)
+	return f
+end
+
 -- Room: walls and a floor line, open at the front.
 function Icons.room(color: Color3?): Frame
 	local c = color or Theme.charcoal
@@ -416,6 +443,8 @@ local STORY_NAMES = {
 	"counter",
 	"floor",
 	"room",
+	"star",
+	"stain",
 }
 
 function Icons.story(parent: Instance): ScreenGui?
