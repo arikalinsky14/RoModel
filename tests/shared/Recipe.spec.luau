@@ -36,7 +36,7 @@ return function(t: T.Api)
 		local knob = r.parts[5]
 		t.eq(knob.piece, "knob_brass")
 		t.near(knob.offset.x, 0.05)
-		t.near(knob.offset.y, 0.70)
+		t.near(knob.offset.y, 0.62)
 		t.near(knob.offset.z, -0.31)
 		t.near(r.parts[4].offset.x, -0.05)
 		t.near(r.parts[3].offset.x, 0.225)

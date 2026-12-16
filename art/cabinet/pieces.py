@@ -114,7 +114,7 @@ def build_frame(spec):
 
 # doors ----------------------------------------------------------------------------------
 
-def door_parts(bm, w, h, t, rail, panel_back):
+def door_parts(bm, w, h, t, rail):
     """Frame of stiles and rails, returns inner opening (w, h) and its centre y."""
     box(bm, -(w / 2 - rail / 2), h / 2, 0, rail, h, t, bevel=0.0018)
     box(bm, (w / 2 - rail / 2), h / 2, 0, rail, h, t, bevel=0.0018)
@@ -128,7 +128,7 @@ def build_door_raised(spec):
     w, h, t = spec["size"]["x"], spec["size"]["y"], spec["size"]["z"]
     bm = bmesh.new()
     rail = 0.065
-    ow, oh = door_parts(bm, w, h, t, rail, None)
+    ow, oh = door_parts(bm, w, h, t, rail)
     # flat panel behind, then the bevelled raised field on top of it
     box(bm, 0, h / 2, t / 2 - 0.0035, ow, oh, 0.007, bevel=0.0005)
     frustum(bm, 0, h / 2, -0.002, -0.0085, ow - 0.002, oh - 0.002, 0.016)
@@ -139,7 +139,7 @@ def build_door_shaker(spec):
     w, h, t = spec["size"]["x"], spec["size"]["y"], spec["size"]["z"]
     bm = bmesh.new()
     rail = 0.062
-    ow, oh = door_parts(bm, w, h, t, rail, None)
+    ow, oh = door_parts(bm, w, h, t, rail)
     box(bm, 0, h / 2, 0.0035, ow, oh, 0.006, bevel=0.0004)  # flat recessed panel, front at -0.0005
     return finish(spec["id"], bm, "paint", COLORS["paint"])
 
@@ -149,7 +149,7 @@ def build_door_shaker(spec):
 def build_knob(spec):
     s = spec["size"]["x"]
     bm = bmesh.new()
-    # sphere with a flattened back so it sits on the door; bbox exactly s^3, bottom at y=0
+    # full sphere, bbox exactly s^3, bottom at y=0, back touching the door plane
     bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.5)
     for v in bm.verts:
         v.co.x *= s

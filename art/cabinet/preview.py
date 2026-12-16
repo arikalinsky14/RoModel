@@ -42,7 +42,6 @@ def main(out, size, engine):
     for ob in objs.values():
         bpy.context.scene.collection.objects.unlink(ob)
 
-    # materials: use the colours from pieces.COLORS per piece
     x = -1.8
     for item in spec["catalog"]:
         w = [p for p in spec["pieces"] if p["id"] == item["parts"][0]["piece"]][0]["size"]["x"]

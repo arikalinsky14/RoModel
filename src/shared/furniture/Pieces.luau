@@ -25,8 +25,8 @@ end
 
 local function doorSockets(offset: number): { [string]: Vec3 }
 	return {
-		HandleSocketL = v(-offset, 0.60, -0.01),
-		HandleSocketR = v(offset, 0.60, -0.01),
+		HandleSocketL = v(-offset, 0.52, -0.01),
+		HandleSocketR = v(offset, 0.52, -0.01),
 	}
 end
 
