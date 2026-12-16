@@ -14,3 +14,4 @@
 | 9 camera | done | 365b1a9 | 47a2bbf | sonnet-review APPROVE; fixes: WASD honours gameProcessed, focus-loss reset. impl ~97k, sonnet reviewer ~41k |
 | 10 cutaway | done | b93c280 | fbb10c0 | sonnet-review APPROVE; fixes: evaluate every pose change, debounced mounted rescan. impl ~85k, sonnet reviewer ~37k |
 | 11 HUD | done | 4f25a43 | 79f5349 | sonnet-review APPROVE; fixes: offset sizes per display size (scale inside AutomaticSize collapsed), right column list. impl ~127k (one usage-limit stop, resumed), sonnet reviewer ~48k |
+| 12 placement controller | done | 5f1b264 | 7314038 | reviewer CHANGES (PC ghost chased cursor onto HUD; nudge axis flipped at diagonal yaws) then APPROVE; Assembler now resizes meshes to piece size. impl ~114k, reviewer ~167k |
