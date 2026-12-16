@@ -6,3 +6,4 @@
 | 1 contracts | done | 513e311 | 1515431 | reviewer APPROVE; fixes: single get() deadline, contract comments, `no_plot` reason. impl ~73k, checker ~17k, reviewer ~42k tokens |
 | 2 grid | done | a747727 | 8bc1425 | reviewer CHANGES (NaN passed check) then APPROVE. impl ~84k, checker ~15k, reviewer ~80k |
 | 3 furniture data | done | cd5c0ef | d0d81c5 | sonnet-review APPROVE; fixes: array checks, deep-frozen data. impl ~88k, sonnet reviewer ~38k |
+| 4 placement state | done | 8cdce89 | c019ddc | reviewer APPROVE; moved to src/shared (decision 24), methods-only State type. impl ~94k, reviewer ~43k |
