@@ -10,4 +10,4 @@ local PlotService = require("./plots/PlotService")
 
 local remotes = Remotes.setupServer()
 PlacementService.start(remotes)
-PlotService.start(PlacementService.onAssigned)
+PlotService.start(remotes, PlacementService.onAssigned)

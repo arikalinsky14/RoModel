@@ -39,9 +39,15 @@ local function fail(reason: Types.Reason): Result
 	return { ok = false, reason = reason, id = nil }
 end
 
+local warned: { [string]: boolean } = {}
+
 local function buildModel(session: Session, p: Placement): Model?
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, nil)
 	if not ok then
+		if warned[p.id] then
+			return nil
+		end
+		warned[p.id] = true
 		warn(string.format("PlacementService: could not build %s: %s", p.itemId, tostring(built)))
 		return nil
 	end
@@ -97,8 +103,10 @@ local function push(player: Player, snapshot: Types.Snapshot)
 end
 
 -- Shared handler body: rate limit, plot lookup, then the state call.
+-- The room is hard-coded to TestRoom until phase 3 (round state and room choice).
+-- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
 local function handle(player: Player, run: (state: PlacementState.State) -> Result): Result
-	local ok, res = pcall(function(): Result
+	local ok, found = pcall(function(): Session | Result
 		if not limiter:take(player) then
 			return fail("rate_limited")
 		end
@@ -106,19 +114,32 @@ local function handle(player: Player, run: (state: PlacementState.State) -> Resu
 		if session == nil then
 			return fail("no_plot")
 		end
-		local result = run(session.state)
-		if result.ok then
-			local snapshot = session.state:snapshot()
-			sync(session, snapshot)
-			push(player, snapshot)
-		end
-		return result
+		return session
 	end)
 	if not ok then
-		warn("PlacementService: handler error: " .. tostring(res))
+		warn("PlacementService: handler error: " .. tostring(found))
 		return fail("bad_args")
 	end
-	return res :: Result
+	if (found :: any).reason ~= nil then
+		return found :: Result
+	end
+	local session = found :: Session
+
+	local stateOk, result = pcall(run, session.state)
+	if not stateOk then
+		warn("PlacementService: state error: " .. tostring(result))
+		return fail("bad_args")
+	end
+	local res = result :: Result
+	if res.ok then
+		local snapshot = session.state:snapshot()
+		local syncOk, err = pcall(sync, session, snapshot)
+		if not syncOk then
+			warn("PlacementService: model sync failed: " .. tostring(err))
+		end
+		push(player, snapshot)
+	end
+	return res
 end
 
 function PlacementService.onAssigned(player: Player, plot: Model, origin: CFrame)

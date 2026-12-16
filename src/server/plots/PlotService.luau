@@ -107,10 +107,10 @@ function PlotService.getPlot(player: Player): (Model?, CFrame?)
 	return nil, nil
 end
 
-function PlotService.start(onAssigned: (player: Player, plot: Model, origin: CFrame) -> ())
+-- Remotes come from Main, which is the only caller of Remotes.setupServer (it must run first).
+function PlotService.start(remotes: Remotes.Remotes, onAssigned: (player: Player, plot: Model, origin: CFrame) -> ())
 	assert(not started, "PlotService.start called twice")
 	started = true
-	local remotes = Remotes.setupServer()
 	remotesRef = remotes
 
 	if not workspace:FindFirstChild("Plots") then
