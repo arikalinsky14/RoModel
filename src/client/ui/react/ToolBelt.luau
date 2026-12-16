@@ -3,10 +3,12 @@
 -- ladder left to right in a light-to-dark blueprint ramp, Remove apart in brick. It only renders
 -- LadderModel. Picking a tier writes UiStore.preview and mode "previewing"; showing the preview
 -- and sending Renovate belong to task 18. No words: icons, dollars and a $ band chip.
+-- While previewing only the option picker shows, so nothing competes with the Hud's commit cluster.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local React = require(ReplicatedStorage.Packages.React)
+local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
@@ -35,8 +37,6 @@ local HOLD_REPEAT = 0.2
 local LOCK_HIDE = 0.3
 local LOCK_SLOP = 10
 local PULSE_SECONDS = 1
-local GAP = 6
--- room around the row so a pulse (scale) or a shake (rotation) is not clipped by the scroll frame
 
 local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	keep = Icons.revert,
@@ -76,6 +76,7 @@ type ToolButtonProps = {
 	order: number,
 	keyCap: string?,
 	size: number,
+	width: number,
 	make: (Color3?) -> Frame,
 	bg: Color3,
 	fg: Color3,
@@ -112,7 +113,7 @@ local function ToolButton(props: ToolButtonProps)
 	end, { props.pulse } :: { any })
 
 	local locked = props.locked == true
-	local width = props.size + 8
+	local width = props.width
 	local children: { [string]: any } = {
 		Layout = e("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -233,6 +234,8 @@ local function ToolBelt(props: Props)
 	local holdToken = useRef(0)
 	local held = useRef(false)
 	local scrollRef = useRef(nil :: ScrollingFrame?)
+	-- width of the safe area, which a notch makes narrower than the camera viewport
+	local areaW, setAreaW = useState(0)
 	local preferred = usePreferred()
 	-- info card for a locked button: touch hold shows it until finger up, mouse hover until 0.3 s
 	-- after the cursor leaves. lockToken invalidates pending timers; lockHeld swallows the tap
@@ -279,10 +282,10 @@ local function ToolBelt(props: Props)
 			hideLockInfo()
 		end
 	end, {})
-	-- a new target or a closed belt drops a lock card that was left up
+	-- a new target or a hidden or closed belt drops a lock card that was left up
 	useEffect(function()
 		hideLockInfo()
-	end, { ui.target } :: { any })
+	end, { ui.target, ui.mode } :: { any })
 
 	if not active or model == nil or #model.buttons == 0 then
 		return nil
@@ -303,9 +306,11 @@ local function ToolBelt(props: Props)
 		end
 	end
 
-	local big = Metrics.isBig(viewport.Y)
+	local small = not Metrics.isBig(viewport.Y)
 	local size = Metrics.beltSize(viewport.Y)
-	local width = size + 8
+	local screenW = if areaW > 0 then areaW else viewport.X
+	local layout = BeltLayout.belt(screenW, small, size, Metrics.PAD)
+	local width = layout.cell
 
 	local previewing = ui.mode == "previewing"
 	-- first button x of each tier inside the row, filled while building; used to scroll to it
@@ -358,13 +363,11 @@ local function ToolBelt(props: Props)
 			return
 		end
 		if b.tier == "remove" then
-			if not previewing then
-				props.onRemove()
-			end
+			props.onRemove()
 			return
 		end
 		if b.tier == "replace" and kind == "item" then
-			if props.onReplace ~= nil and not previewing then
+			if props.onReplace ~= nil then
 				props.onReplace()
 			end
 			return
@@ -436,7 +439,7 @@ local function ToolBelt(props: Props)
 			FillDirection = Enum.FillDirection.Horizontal,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
-			Padding = UDim.new(0, GAP),
+			Padding = UDim.new(0, layout.gap),
 		}),
 	}
 	local contentW = 0
@@ -449,38 +452,33 @@ local function ToolBelt(props: Props)
 		children.Move = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
+			width = width,
 			make = Icons.move,
 			bg = Theme.plaster,
 			fg = Theme.charcoal,
-			dim = previewing,
 			onActivated = function()
-				if not previewing then
-					props.onMove()
-				end
+				props.onMove()
 			end,
 		})
-		contentW += width + GAP
+		contentW += width + layout.gap
 	end
 	if m.rotate then
 		children.Rotate = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
+			width = width,
 			make = Icons.rotate,
 			bg = Theme.plaster,
 			fg = Theme.charcoal,
-			dim = previewing,
 			keyCap = if preferred == "KeyboardAndMouse" then "R" else nil,
 			onActivated = function()
-				if previewing then
-					return
-				end
 				if not held.current then
 					props.onRotate("tap")
 				end
 				held.current = false
 			end,
 			onInputBegan = function(input: InputObject)
-				if not isPress(input) or previewing then
+				if not isPress(input) then
 					return
 				end
 				holdToken.current += 1
@@ -500,7 +498,7 @@ local function ToolBelt(props: Props)
 				end
 			end,
 		})
-		contentW += width + GAP
+		contentW += width + layout.gap
 	end
 
 	local ladderButtons: { LadderModel.Button } = {}
@@ -518,6 +516,7 @@ local function ToolBelt(props: Props)
 		children["Tier_" .. b.tier] = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
+			width = width,
 			make = TIER_ICON[b.tier],
 			bg = bg,
 			fg = fg,
@@ -526,7 +525,6 @@ local function ToolBelt(props: Props)
 			locked = b.locked,
 			lockIcon = b.lockIcon,
 			pulse = pulsing and b.works,
-			dim = ui.preview ~= nil and ui.preview.tier ~= b.tier,
 			onActivated = function(button: GuiObject)
 				onTier(b, button)
 			end,
@@ -542,22 +540,22 @@ local function ToolBelt(props: Props)
 			end,
 			onMouseLeave = onLockLeave,
 		})
-		contentW += width + GAP
+		contentW += width + layout.gap
 	end
 	if removeButton ~= nil then
 		local rb = removeButton :: LadderModel.Button
-		contentW += GAP * 3 -- the spacer and its list gap
+		contentW += layout.spacer + layout.gap
 		children.Gap = e("Frame", {
 			LayoutOrder = nextOrder(),
 			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(GAP * 2, 1),
+			Size = UDim2.fromOffset(layout.spacer, 1),
 		})
 		children.Remove = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
+			width = width,
 			make = TIER_ICON.remove,
 			bg = Theme.brick,
-			dim = previewing,
 			fg = Theme.plaster,
 			cost = rb.cost,
 			band = rb.band,
@@ -578,15 +576,13 @@ local function ToolBelt(props: Props)
 			end,
 			onMouseLeave = onLockLeave,
 		})
-		contentW += width + GAP
+		contentW += width + layout.gap
 	end
 
-	-- Fits, or scrolls horizontally. The sides keep clear of the catalog toggle and the commit
-	-- cluster, so the belt is centred and no wider than the space between them.
-	contentW = math.max(contentW - GAP, 1)
-	local reserve = if big then 280 else 190
-	local maxW = math.max(160, viewport.X - 2 * reserve)
-	local beltW = math.min(contentW, maxW)
+	-- Fits, or scrolls horizontally. The sides keep clear of the history buttons and the catalog
+	-- toggle, so the belt is centred and no wider than the space between them.
+	contentW = math.max(contentW - layout.gap, 1)
+	local beltW = math.min(contentW, layout.maxW)
 	local beltH = size + Metrics.LABEL_H
 
 	local showPicker = ui.mode == "previewing" and ui.preview ~= nil and #Ladder.options(kind, ui.preview.tier) > 0
@@ -594,8 +590,12 @@ local function ToolBelt(props: Props)
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
+		[React.Change.AbsoluteSize] = function(rbx: Frame)
+			setAreaW(rbx.AbsoluteSize.X)
+		end,
 	}, {
 		Belt = e("ScrollingFrame", {
+			Visible = not previewing,
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 0.97),
@@ -606,7 +606,7 @@ local function ToolBelt(props: Props)
 			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ScrollingDirection = Enum.ScrollingDirection.X,
 			ScrollBarThickness = 3,
-			ClipsDescendants = false,
+			ClipsDescendants = true,
 		}, {
 			Row = e("Frame", {
 				BackgroundTransparency = 1,
@@ -621,8 +621,8 @@ local function ToolBelt(props: Props)
 				snapshot = ui.snapshot,
 				preview = ui.preview,
 				size = size,
-				maxWidth = math.max(160, viewport.X - 2 * reserve),
-				bottomOffset = beltH + 2 * Metrics.PAD + 8,
+				maxWidth = BeltLayout.pickerMaxWidth(screenW, small),
+				bottomOffset = 0,
 			})
 			else nil,
 	})
