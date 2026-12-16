@@ -137,7 +137,7 @@ local function DashedPanel(props: { children: any, size: UDim2?, order: number?,
 		end,
 	}, {
 		Border = e(DashedBorder, { color = Theme.muted, size = abs }),
-		Content = props.children,
+		Content = e(React.Fragment, nil, props.children),
 	})
 end
 
@@ -153,7 +153,7 @@ local function row(order: number, height: number, children: any)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, 6),
 		}),
-		Items = children,
+		Items = e(React.Fragment, nil, children),
 	})
 end
 

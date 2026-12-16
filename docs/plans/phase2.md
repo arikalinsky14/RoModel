@@ -960,3 +960,19 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Gate A:** does placing and rotating furniture feel good on a phone? Answer yes, or list
   what feels wrong; those items become the first tasks of phase 3.
 - **Taste question (no gate):** does fixing versus replacing feel like a real choice?
+
+## Fix tasks from the task 22 Studio pass
+
+### Task 24: React HUD fails to mount (nested child tables)
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (verified in Play):** the top bar throws `createTextInstance is unimplemented`, and
+  the whole `ReactHud` stays empty. React-lua does not accept a plain keyed table as the value
+  of a child key. `TopBar.luau` does this twice: `Content = props.children` in `DashedPanel`
+  and `Items = children` in `row`. Rendering either shape alone gives no instances.
+- **Files:** `src/client/ui/react/TopBar.luau` (and any other place in
+  `src/client/ui/react/` with the same shape).
+- **Change:** wrap each such table in `e(React.Fragment, nil, <table>)`. Layout order and
+  names of the rendered instances must not change otherwise.
+- **Done when:** check passes; no child key in `src/client/ui/react/` is given a plain table
+  of elements; Studio recheck by the controller (the HUD mounts, no React errors).
+- **Report:** `docs/plans/reports/phase2-24.md`.
