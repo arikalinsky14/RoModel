@@ -10,7 +10,7 @@ import os
 import sys
 
 MESH_CAP = 20000
-ITEM_WARN = 3000
+ITEM_CAP = 3000  # CLAUDE.md load-speed rule 1: fail above this
 
 
 def count_fbx(path):
@@ -47,8 +47,9 @@ def main(root):
             total = sum(counts.get(p["piece"], 0) for p in item["parts"])
             note = " (missing %s)" % ",".join(missing) if missing else ""
             print("%-24s %8d%s" % (item["id"], total, note))
-            if total > ITEM_WARN:
-                print("WARN: %s above %d triangles" % (item["id"], ITEM_WARN))
+            if total > ITEM_CAP:
+                print("FAIL: %s above %d triangles" % (item["id"], ITEM_CAP))
+                code = 1
     sys.exit(code)
 
 

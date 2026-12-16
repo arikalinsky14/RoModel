@@ -17,7 +17,8 @@ Work top to bottom; note anything that fails next to its number.
 6. 3D Importer: import each of the 12 files in `art/out/cabinet/*.fbx` with default settings
    (file units are studs, Y up). Each import gives a Model with one MeshPart.
 7. Move every MeshPart into `Assets.Pieces` and rename it to its file name without `.fbx`
-   (for example `door_raised_60`). Delete the empty import Models.
+   (for example `door_raised_60`). Set each MeshPart's CollisionFidelity to Box (load-speed
+   rule 3; scripts cannot set it). Delete the empty import Models.
 8. Check one door: its front faces -Z, its bottom is at y 0 of its bounds. If the front faces
    +Z, the FBX axis setting is wrong: report it, do not rotate by hand.
 

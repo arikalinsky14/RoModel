@@ -35,10 +35,11 @@ local function styleParts(root: Instance, finish: Types.Finish, ghost: boolean)
 	local function apply(p: BasePart)
 		p.Color = color
 		p.Material = material
+		-- Load-speed rule 3: furniture never runs physics. Placement, not collision, blocks overlap.
 		p.Anchored = true
 		p.CanTouch = false
+		p.CanCollide = false
 		if ghost then
-			p.CanCollide = false
 			p.CanQuery = false
 			p.CastShadow = false
 			p.Transparency = GHOST_TRANSPARENCY
