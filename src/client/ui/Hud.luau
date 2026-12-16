@@ -692,7 +692,15 @@ local function Hud_new(): Hud
 			return false
 		end
 		for _, o in pg:GetGuiObjectsAtPosition(x, y) do
-			if o:IsDescendantOf(gui) and o.Visible then
+			local shown = o:IsDescendantOf(gui) and o.Visible
+			local anc = o.Parent
+			while shown and anc and anc ~= gui do
+				if anc:IsA("GuiObject") and not anc.Visible then
+					shown = false
+				end
+				anc = anc.Parent
+			end
+			if shown then
 				local drawn = o:IsA("GuiButton") or o.BackgroundTransparency < 1
 				if not drawn and (o:IsA("ImageLabel") or o:IsA("ImageButton")) then
 					drawn = (o :: ImageLabel).ImageTransparency < 1

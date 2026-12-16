@@ -1,0 +1,182 @@
+--!strict
+-- Tap a placed item to select it, then move or remove it. The client input router offers every
+-- gesture here after the placement controller. The server re-checks Remove.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
+local Hud = require("../ui/Hud")
+
+export type Placement = {
+	beginMove: (id: string) -> (),
+	isActive: () -> boolean,
+}
+
+export type Context = {
+	hud: Hud.Hud,
+	camera: any,
+	remotes: Remotes.Remotes,
+	furniture: Folder,
+	placement: Placement,
+}
+
+local BLUEPRINT = Color3.fromHex("#2F5D8C")
+local RAY_LENGTH = 2000
+
+local SelectionController = {}
+
+local ctx: Context? = nil
+local conns: { () -> () } = {}
+local selectedId: string? = nil
+local highlight: Highlight? = nil
+local snapshot: Types.Snapshot = { placements = {}, canUndo = false, canRedo = false }
+
+-- Drops the selection. setIdle is false when another controller owns the HUD mode now.
+local function deselect(setIdle: boolean)
+	if highlight then
+		highlight:Destroy()
+		highlight = nil
+	end
+	local had = selectedId ~= nil
+	selectedId = nil
+	local c = ctx
+	if c and had and setIdle then
+		c.hud:setMode("idle")
+	end
+end
+
+local function exists(id: string): boolean
+	for _, p in snapshot.placements do
+		if p.id == id then
+			return true
+		end
+	end
+	return false
+end
+
+function SelectionController.select(id: string?)
+	local c = ctx
+	if not c then
+		return
+	end
+	if id == nil then
+		deselect(true)
+		return
+	end
+	if id == selectedId then
+		return
+	end
+	local model = c.furniture:FindFirstChild(id)
+	if not (model and model:IsA("Model")) then
+		return
+	end
+	deselect(false)
+	local hl = Instance.new("Highlight")
+	hl.Name = "SelectionHighlight"
+	hl.OutlineColor = BLUEPRINT
+	hl.FillTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Adornee = model
+	hl.Parent = model
+	highlight = hl
+	selectedId = id
+	c.hud:setMode("selected")
+end
+
+function SelectionController.selected(): string?
+	return selectedId
+end
+
+local function pick(x: number, y: number): string?
+	local c, cam = ctx, workspace.CurrentCamera
+	if not (c and cam) then
+		return nil
+	end
+	local ray = cam:ScreenPointToRay(x, y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { c.furniture }
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * RAY_LENGTH, params)
+	if not hit then
+		return nil
+	end
+	local node: Instance? = hit.Instance
+	while node and node.Parent ~= c.furniture do
+		node = node.Parent
+	end
+	if node and node:IsA("Model") then
+		return node.Name
+	end
+	return nil
+end
+
+function SelectionController.handleGesture(e: Gestures.Event): boolean
+	local c = ctx
+	if not c or e.type ~= "tap" or c.placement.isActive() then
+		return false
+	end
+	local id = pick(e.x, e.y)
+	if id then
+		SelectionController.select(id)
+		return true
+	end
+	if selectedId ~= nil then
+		deselect(true)
+		return true
+	end
+	return false
+end
+
+function SelectionController.setSnapshot(s: Types.Snapshot)
+	snapshot = s
+	local id = selectedId
+	if id and not exists(id) then
+		deselect(true)
+	end
+end
+
+local function onMove()
+	local c, id = ctx, selectedId
+	if not (c and id) then
+		return
+	end
+	c.placement.beginMove(id)
+	-- Placement owns the HUD mode once a session started; otherwise fall back to idle.
+	deselect(not c.placement.isActive())
+end
+
+local function onRemove()
+	local c, id = ctx, selectedId
+	if not (c and id) then
+		return
+	end
+	task.spawn(function()
+		local ok, err = pcall(function()
+			return c.remotes.Remove:InvokeServer(id)
+		end)
+		if not ok then
+			warn("SelectionController: Remove failed: " .. tostring(err))
+		end
+	end)
+	deselect(true)
+end
+
+function SelectionController.stop()
+	for _, d in conns do
+		d()
+	end
+	conns = {}
+	deselect(false)
+	ctx = nil
+	snapshot = { placements = {}, canUndo = false, canRedo = false }
+end
+
+function SelectionController.start(context: Context)
+	SelectionController.stop()
+	ctx = context
+	table.insert(conns, context.hud.onMove.connect(onMove))
+	table.insert(conns, context.hud.onRemove.connect(onRemove))
+end
+
+return SelectionController

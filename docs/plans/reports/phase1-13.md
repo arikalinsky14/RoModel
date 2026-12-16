@@ -1,0 +1,16 @@
+# Task 13 report: selection, remove, undo and client entry
+
+Changed
+- src/client/selection/SelectionController.luau (new): tap raycast against the Furniture folder, Highlight (Blueprint outline, no fill, Occluded), HUD mode, Move and Remove, snapshot drop.
+- src/client/Main.client.luau (new): controls disable, remotes and snapshot listener, plot wait, module start, input router, HUD wiring, teaching pulses.
+- src/client/ui/Hud.luau: isOver now requires every ancestor up to the ScreenGui to be Visible.
+
+Notes
+- Router tracks accepted fingers: a begin dropped over the HUD or when gameProcessed means its move and end are ignored. Ends and cancels are never dropped for a tracked finger.
+- If beginMove does not start a session (item missing from snapshot), the selection falls back to HUD idle.
+- Teaching: "catalog" pulses from start until the first pick; "confirm" pulses once the first session is active and stops on its end (confirm or cancel).
+- Undo and redo are not blocked while placing; PlacementController reacts to the snapshot.
+- Room id other than "test" only warns; phase 1 always uses TestRoom.
+- Not runtime-tested (no Studio); feel check is in tasks 15 and 16.
+
+Tests: bash scripts/check.sh --fix, ALL CHECKS PASSED.
