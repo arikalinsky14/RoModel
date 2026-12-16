@@ -14,6 +14,9 @@ Run this in the main Opus session. The plan is what lets cheaper models succeed,
 3. Write the small decisions you made as a numbered list in the plan, so reviewers can check code against them and you can amend one by number.
 4. Define the shared contracts first: types in `src/shared/`, remote event names and payloads, data store keys. These go in task 1 so later tasks build on fixed interfaces. Fix the require convention too: Rojo puts `src/server`, `src/client` and `src/shared` in different services, so pure (Lune-testable) modules go in `src/shared` and use relative string requires, while server and client scripts reach shared modules by instance path.
 5. Every brief that takes values from a remote says "reject wrong types, NaN and inf; test it".
+6. Any brief that turns on or relies on streaming lists which instances must be persistent for whom.
+7. Client contracts name the ray call: `Camera:ScreenPointToRay` for `InputObject` positions.
+8. If the phase adds a HUD or controller mode, write one table of every transition between modes and have each brief that touches a mode keep it.
 
 ## Each task brief
 
