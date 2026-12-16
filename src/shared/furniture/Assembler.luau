@@ -61,8 +61,8 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 	if item == nil or resolved == nil then
 		error("Assembler.build: unknown item " .. tostring(itemId))
 	end
-	local swatch = item.swatches[swatchIndex]
-	if type(swatchIndex) ~= "number" or swatch == nil then
+	local swatch = if type(swatchIndex) == "number" then item.swatches[swatchIndex] else nil
+	if swatch == nil then
 		error("Assembler.build: swatch " .. tostring(swatchIndex) .. " out of range for " .. itemId)
 	end
 
@@ -83,6 +83,10 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 			local clone = template:Clone() :: PVInstance
 			clone.Name = part.piece .. "_" .. i
 			clone.Parent = model
+			if clone:IsA("BasePart") then
+				-- Imported meshes pivot at the bounding-box centre; move the pivot to the base centre.
+				clone.PivotOffset = CFrame.new(0, -clone.Size.Y / 2, 0)
+			end
 			clone:PivotTo(CFrame.new(ox, oy, oz))
 			inst = clone
 		else
@@ -113,8 +117,6 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 	hitbox.PivotOffset = CFrame.new(0, -h / 2, 0)
 	hitbox.Parent = model
 	model.PrimaryPart = hitbox
-	-- Pivot is the base centre (hitbox pivot offset); model currently sits at the origin.
-	model:PivotTo(CFrame.new())
 	return model
 end
 
