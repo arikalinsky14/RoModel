@@ -11,13 +11,14 @@ local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Icons = require("../Icons")
+local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local useUi = require("./useUi")
+local useViewport = require("./useViewport")
 
 local e = React.createElement
 local useEffect: any = React.useEffect
 local useRef: any = React.useRef
-local useState: any = React.useState
 
 local MAX_ROWS = 5
 
@@ -63,26 +64,6 @@ local function Icon(props: { name: string, color: Color3?, size: number, order: 
 	})
 end
 
-local function useViewport(): Vector2
-	local size, setSize = useState(function()
-		local cam = workspace.CurrentCamera
-		return if cam then cam.ViewportSize else Vector2.new(1280, 720)
-	end)
-	useEffect(function()
-		local cam = workspace.CurrentCamera
-		if not cam then
-			return function() end
-		end
-		local conn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			setSize(cam.ViewportSize)
-		end)
-		return function()
-			conn:Disconnect()
-		end
-	end, {})
-	return size
-end
-
 local function Row(props: {
 	order: number,
 	icons: { { name: string, color: Color3? } },
@@ -121,13 +102,11 @@ end
 
 local InfoCard = {}
 
--- Distance above the belt's bottom edge (0.97 of the height) to the card, clear of the belt and, while a tier with
--- options is previewed, of the option picker (sizes mirror ToolBelt and OptionPicker).
+-- Distance above the belt's bottom edge (0.97 of the height) to the card: clear of the belt and,
+-- while a tier with options is previewed, of the option picker (heights in Metrics).
 local function bottomOffset(viewportY: number, picker: boolean): number
-	local size = if viewportY >= 700 then 56 else Theme.minTouch
-	local belt = size + 28 + 16 + 8
-	local pickerH = if picker then size + 14 + 12 + 8 else 0
-	return belt + pickerH + 8
+	local size = Metrics.beltSize(viewportY)
+	return Metrics.beltBlock(size) + (if picker then Metrics.pickerBlock(size) else 0) + 8
 end
 
 function InfoCard.Card()
@@ -154,7 +133,7 @@ function InfoCard.Card()
 	else
 		local model = InfoRows.build(info.id, ui.snapshot, TestZone)
 		if model.good then
-			table.insert(rows, { icons = { { name = "good", color = COND_COLOR.good } }, word = "Good" })
+			table.insert(rows, { icons = { { name = "good", color = COND_COLOR.good } }, word = InfoRows.word("good") })
 		end
 		for i, r in model.rows do
 			if i > MAX_ROWS then

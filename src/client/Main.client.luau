@@ -21,6 +21,7 @@ local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
 local SelectionController = require("./selection/SelectionController")
+local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
 local Report = require(ReplicatedStorage.Shared.ui.Report)
@@ -91,7 +92,7 @@ local furniture = plot:WaitForChild("Furniture") :: Folder
 local HOVER_INTERVAL = 0.1
 local HOVER_HIDE = 0.3
 local tracked: { [any]: Vector2 } = {}
-local infoSource: string? = nil
+local infoSource: "hold" | "hover" | nil = nil
 local hoverLastSeen = 0
 local function clearInfo()
 	infoSource = nil
@@ -367,6 +368,7 @@ local mouseDown = false
 local function dispatch(events: { Gestures.Event })
 	for _, e in events do
 		-- any tap while previewing restores the preview first, then acts as in selected mode
+		-- a hold restores a live preview on purpose, like a tap: it selects the target
 		if e.type == "tap" or e.type == "hold" then
 			RenovateController.forceRestore()
 		end
@@ -478,7 +480,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		hoverClock = 0
 		local loc = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
 		local id: string? = nil
-		if not hud:isOver(loc.X, loc.Y) then
+		if not GuiHit.over(player.PlayerGui, loc.X, loc.Y) then
 			id = SelectionController.idAt(loc.X, loc.Y)
 		end
 		if id ~= nil then

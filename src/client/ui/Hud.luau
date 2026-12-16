@@ -15,6 +15,7 @@ local Budget = require(ReplicatedStorage.Shared.reno.Budget)
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local InputActions = require("../input/InputActions")
+local GuiHit = require("./GuiHit")
 local Icons = require("./Icons")
 local Shake = require("./Shake")
 local Theme = require("./Theme")
@@ -740,32 +741,10 @@ local function Hud_new(): Hud
 	end
 	self.isOver = function(_: Hud, x: number, y: number): boolean
 		local pg = gui.Parent
-		if not gui.Enabled or not (pg and pg:IsA("PlayerGui")) then
+		if not (pg and pg:IsA("PlayerGui")) then
 			return false
 		end
-		for _, o in pg:GetGuiObjectsAtPosition(x, y) do
-			local shown = o:IsDescendantOf(gui) and o.Visible
-			local anc = o.Parent
-			while shown and anc and anc ~= gui do
-				if anc:IsA("GuiObject") and not anc.Visible then
-					shown = false
-				end
-				anc = anc.Parent
-			end
-			if shown then
-				local drawn = o:IsA("GuiButton") or o.BackgroundTransparency < 1
-				if not drawn and (o:IsA("ImageLabel") or o:IsA("ImageButton")) then
-					drawn = (o :: ImageLabel).ImageTransparency < 1
-				end
-				if not drawn and o:IsA("TextLabel") then
-					drawn = o.TextTransparency < 1
-				end
-				if drawn then
-					return true
-				end
-			end
-		end
-		return false
+		return GuiHit.over(pg, x, y, gui)
 	end
 
 	-- Pulse ----------------------------------------------------------------------------

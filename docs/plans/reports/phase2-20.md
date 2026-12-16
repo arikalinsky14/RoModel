@@ -44,3 +44,9 @@
 - Hold on a previewing target restores the preview (same as a tap); holding the already selected target also does.
 - The card height can reach 5 rows plus padding; on 375 px it sits near mid-screen only when the picker is up.
 - Painted-over mark uses the roller glyph, the piece-kind glyphs are placeholder drawings.
+
+## Round 1
+- Hover is suppressed over any drawn GUI: new `src/client/ui/GuiHit.luau` (the old `Hud.isOver` logic, now shared; `Hud.isOver` calls it for its own gui, the hover poll calls it for all of PlayerGui). Coordinates are inset-adjusted for both (`GetMouseLocation - GetGuiInset`).
+- ToolBelt: the long-press swallow flag only applies to locked buttons and is cleared 0.15 s after any touch release, so a drag off the button cannot swallow the next tap. The 0.4 s timer is cancelled when the finger moves more than 10 px.
+- Heights shared in `src/client/ui/react/Metrics.luau` (belt size, label, pad, picker cost row and padding); ToolBelt, OptionPicker and InfoCard use it. `useViewport` is now one hook in `react/useViewport.luau` used by TopBar, ToolBelt and InfoCard.
+- Nits: `infoSource` is a literal union, the card uses `InfoRows.word("good")`, comment on hold restoring a preview, new InfoRows spec case for a fully fixed item.

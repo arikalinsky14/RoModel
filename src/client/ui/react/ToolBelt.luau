@@ -15,11 +15,13 @@ local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
 local Icons = require("../Icons")
+local Metrics = require("./Metrics")
 local Shake = require("../Shake")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
 local OptionPicker = require("./OptionPicker")
 local useUi = require("./useUi")
+local useViewport = require("./useViewport")
 
 local e = React.createElement
 local useState: any = React.useState
@@ -30,11 +32,10 @@ local useMemo: any = React.useMemo
 local HOLD_DELAY = 0.4
 local HOLD_REPEAT = 0.2
 local LOCK_HIDE = 0.3
+local LOCK_SLOP = 10
 local PULSE_SECONDS = 1
 local GAP = 6
-local LABEL_H = 28
 -- room around the row so a pulse (scale) or a shake (rotation) is not clipped by the scroll frame
-local PAD = 8
 
 local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	keep = Icons.revert,
@@ -86,26 +87,6 @@ local function Icon(
 	})
 end
 
-local function useViewport(): Vector2
-	local size, setSize = useState(function()
-		local cam = workspace.CurrentCamera
-		return if cam then cam.ViewportSize else Vector2.new(1280, 720)
-	end)
-	useEffect(function()
-		local cam = workspace.CurrentCamera
-		if not cam then
-			return function() end
-		end
-		local conn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			setSize(cam.ViewportSize)
-		end)
-		return function()
-			conn:Disconnect()
-		end
-	end, {})
-	return size
-end
-
 -- Light-to-dark blueprint ramp over the ladder buttons (index 1 of n).
 local function ramp(i: number, n: number): (Color3, Color3)
 	local t = if n <= 1 then 0 else (i - 1) / (n - 1)
@@ -131,6 +112,7 @@ type ToolButtonProps = {
 	onActivated: (button: GuiObject) -> (),
 	onInputBegan: ((input: InputObject) -> ())?,
 	onInputEnded: ((input: InputObject) -> ())?,
+	onInputChanged: ((input: InputObject) -> ())?,
 	onMouseEnter: (() -> ())?,
 	onMouseLeave: (() -> ())?,
 }
@@ -237,7 +219,7 @@ local function ToolButton(props: ToolButtonProps)
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(width, props.size + LABEL_H),
+		Size = UDim2.fromOffset(width, props.size + Metrics.LABEL_H),
 		[React.Event.Activated] = function()
 			local button = ref.current
 			if button ~= nil then
@@ -246,6 +228,7 @@ local function ToolButton(props: ToolButtonProps)
 		end,
 		[React.Event.InputBegan] = props.onInputBegan,
 		[React.Event.InputEnded] = props.onInputEnded,
+		[React.Event.InputChanged] = props.onInputChanged,
 		[React.Event.MouseEnter] = props.onMouseEnter,
 		[React.Event.MouseLeave] = props.onMouseLeave,
 	}, children)
@@ -280,6 +263,7 @@ local function ToolBelt(props: Props)
 	-- that follows a hold.
 	local lockToken = useRef(0)
 	local lockHeld = useRef(false)
+	local lockStart = useRef(Vector2.zero)
 
 	local active = (ui.mode == "selected" or ui.mode == "previewing") and ui.target ~= nil
 	local model: LadderModel.Model? = useMemo(function(): LadderModel.Model?
@@ -344,7 +328,7 @@ local function ToolBelt(props: Props)
 	end
 
 	local big = viewport.Y >= 700
-	local size = if big then 56 else Theme.minTouch
+	local size = Metrics.beltSize(viewport.Y)
 	local width = size + 8
 
 	local previewing = ui.mode == "previewing"
@@ -365,7 +349,7 @@ local function ToolBelt(props: Props)
 		end
 		if first ~= nil then
 			local view = scroll.AbsoluteSize.X
-			local x = first - PAD
+			local x = first - Metrics.PAD
 			if x < scroll.CanvasPosition.X or x + width > scroll.CanvasPosition.X + view then
 				scroll.CanvasPosition = Vector2.new(x, 0)
 			end
@@ -386,7 +370,7 @@ local function ToolBelt(props: Props)
 	end
 
 	local function onTier(b: LadderModel.Button, button: GuiObject)
-		if lockHeld.current then
+		if lockHeld.current and b.locked then
 			-- the release after a long press already showed the card; no shake
 			lockHeld.current = false
 			return
@@ -424,6 +408,7 @@ local function ToolBelt(props: Props)
 		lockToken.current += 1
 		local mine = lockToken.current
 		lockHeld.current = false
+		lockStart.current = Vector2.new(input.Position.X, input.Position.Y)
 		task.delay(HOLD_DELAY, function()
 			if lockToken.current == mine then
 				lockHeld.current = true
@@ -431,9 +416,24 @@ local function ToolBelt(props: Props)
 			end
 		end)
 	end
+	-- a finger that slides off (belt scroll) is not a long press
+	local function onLockMove(input: InputObject)
+		if input.UserInputType ~= Enum.UserInputType.Touch or lockHeld.current then
+			return
+		end
+		local moved = Vector2.new(input.Position.X, input.Position.Y) - lockStart.current
+		if moved.Magnitude > LOCK_SLOP then
+			lockToken.current += 1
+		end
+	end
 	local function onLockRelease(input: InputObject)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			hideLockInfo()
+			-- Activated, when it fires, comes right after this; a drag off the button never fires it,
+			-- so the swallow flag must not outlive the release
+			task.delay(0.15, function()
+				lockHeld.current = false
+			end)
 		end
 	end
 	local function onLockEnter(b: LadderModel.Button)
@@ -538,7 +538,7 @@ local function ToolBelt(props: Props)
 	end
 	for i, b in ladderButtons do
 		local bg, fg = ramp(i, #ladderButtons)
-		offsets[b.tier] = contentW + PAD
+		offsets[b.tier] = contentW + Metrics.PAD
 		children["Tier_" .. b.tier] = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
@@ -560,6 +560,7 @@ local function ToolBelt(props: Props)
 			onInputEnded = function(input: InputObject)
 				onLockRelease(input)
 			end,
+			onInputChanged = onLockMove,
 			onMouseEnter = function()
 				onLockEnter(b)
 			end,
@@ -595,6 +596,7 @@ local function ToolBelt(props: Props)
 			onInputEnded = function(input: InputObject)
 				onLockRelease(input)
 			end,
+			onInputChanged = onLockMove,
 			onMouseEnter = function()
 				onLockEnter(rb)
 			end,
@@ -609,7 +611,7 @@ local function ToolBelt(props: Props)
 	local reserve = if big then 280 else 190
 	local maxW = math.max(160, viewport.X - 2 * reserve)
 	local beltW = math.min(contentW, maxW)
-	local beltH = size + LABEL_H
+	local beltH = size + Metrics.LABEL_H
 
 	local showPicker = ui.mode == "previewing" and ui.preview ~= nil and #Ladder.options(kind, ui.preview.tier) > 0
 
@@ -621,10 +623,10 @@ local function ToolBelt(props: Props)
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 0.97),
-			Size = UDim2.fromOffset(beltW + 2 * PAD, beltH + 2 * PAD),
+			Size = UDim2.fromOffset(beltW + 2 * Metrics.PAD, beltH + 2 * Metrics.PAD),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			CanvasSize = UDim2.fromOffset(contentW + 2 * PAD, 0),
+			CanvasSize = UDim2.fromOffset(contentW + 2 * Metrics.PAD, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ScrollingDirection = Enum.ScrollingDirection.X,
 			ScrollBarThickness = 3,
@@ -632,7 +634,7 @@ local function ToolBelt(props: Props)
 		}, {
 			Row = e("Frame", {
 				BackgroundTransparency = 1,
-				Position = UDim2.fromOffset(PAD, PAD),
+				Position = UDim2.fromOffset(Metrics.PAD, Metrics.PAD),
 				Size = UDim2.fromOffset(contentW, beltH),
 			}, children),
 		}),
@@ -644,7 +646,7 @@ local function ToolBelt(props: Props)
 				preview = ui.preview,
 				size = size,
 				maxWidth = math.max(160, viewport.X - 2 * reserve),
-				bottomOffset = beltH + 2 * PAD + 8,
+				bottomOffset = beltH + 2 * Metrics.PAD + 8,
 			})
 			else nil,
 	})

@@ -16,6 +16,7 @@ local InspectorReport = require("./InspectorReport")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
 local useUi = require("./useUi")
+local useViewport = require("./useViewport")
 
 local e = React.createElement
 -- the React package types its hooks loosely; treat them as untyped
@@ -60,26 +61,6 @@ local function metricsFor(viewport: Vector2)
 		row = if big then 52 else Theme.minTouch,
 		icon = if big then 28 else 22,
 	}
-end
-
-local function useViewport(): Vector2
-	local size, setSize = useState(function()
-		local cam = workspace.CurrentCamera
-		return if cam then cam.ViewportSize else Vector2.new(1280, 720)
-	end)
-	useEffect(function()
-		local cam = workspace.CurrentCamera
-		if not cam then
-			return function() end
-		end
-		local conn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			setSize(cam.ViewportSize)
-		end)
-		return function()
-			conn:Disconnect()
-		end
-	end, {})
-	return size
 end
 
 -- Seconds left until endsAt (server clock), refreshed a few times a second.

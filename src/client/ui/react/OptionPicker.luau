@@ -11,13 +11,13 @@ local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Palette = require(ReplicatedStorage.Shared.reno.Palette)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
 
 local e = React.createElement
 
 local GAP = 8
-local COST_H = 14
 
 export type Props = {
 	kind: "item" | "wall" | "floor",
@@ -164,7 +164,7 @@ local function OptionPicker(props: Props)
 	end
 
 	local chipW = props.size
-	local rowH = props.size + (if differ then COST_H else 0)
+	local rowH = props.size + (if differ then Metrics.COST_H else 0)
 	local contentW = #options * (chipW + GAP) - GAP
 	local width = math.min(contentW + 16, props.maxWidth)
 	local children: { [string]: any } = {
@@ -205,7 +205,7 @@ local function OptionPicker(props: Props)
 			kids.Cost = e("TextLabel", {
 				LayoutOrder = 2,
 				BackgroundTransparency = 1,
-				Size = UDim2.fromOffset(chipW + GAP, COST_H),
+				Size = UDim2.fromOffset(chipW + GAP, Metrics.COST_H),
 				Font = Theme.font,
 				Text = Money.format(costs[id]),
 				TextSize = 12,
@@ -231,7 +231,7 @@ local function OptionPicker(props: Props)
 	return e("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.97, -props.bottomOffset),
-		Size = UDim2.fromOffset(width, rowH + 12),
+		Size = UDim2.fromOffset(width, rowH + Metrics.PICKER_PAD),
 		BackgroundColor3 = Theme.plaster,
 		BackgroundTransparency = 0.1,
 		BorderSizePixel = 0,
