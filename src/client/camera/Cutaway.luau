@@ -9,7 +9,6 @@ local CutawayMath = require(ReplicatedStorage.Shared.camera.CutawayMath)
 local DollhouseCamera = require("./DollhouseCamera")
 
 local FADE_SECONDS = 0.15
-local EYE_EPSILON = 0.25 -- studs the eye must move on the floor plane before re-evaluating
 local WAIT_TIMEOUT = 10
 
 type WallState = {
@@ -33,14 +32,19 @@ local furnitureFolder: Instance? = nil
 local disconnectPose: (() -> ())? = nil
 local connections: { RBXScriptConnection } = {}
 local fadeConn: RBXScriptConnection? = nil
-local lastEyeX, lastEyeZ = math.huge, math.huge
+local rescanPending = false
 local generation = 0
 
 local function apply(w: WallState)
 	w.full.LocalTransparencyModifier = w.alpha
 	w.stub.LocalTransparencyModifier = 1 - w.alpha
-	for _, p in w.mounted do
-		p.LocalTransparencyModifier = w.alpha
+	for i = #w.mounted, 1, -1 do
+		local p = w.mounted[i]
+		if p.Parent == nil then
+			table.remove(w.mounted, i)
+		else
+			p.LocalTransparencyModifier = w.alpha
+		end
 	end
 end
 
@@ -130,13 +134,33 @@ local function evaluate(snap: boolean)
 end
 
 local function onPoseChanged()
-	local eye = DollhouseCamera.getPose()
-	local dx, dz = eye.X - lastEyeX, eye.Z - lastEyeZ
-	if dx == dx and dz == dz and dx * dx + dz * dz <= EYE_EPSILON * EYE_EPSILON then
-		return
-	end
-	lastEyeX, lastEyeZ = eye.X, eye.Z
 	evaluate(false)
+end
+
+local function rescan()
+	for _, w in walls do
+		collectMounted(w)
+		apply(w)
+	end
+end
+
+local function hookFurniture(folder: Instance)
+	table.insert(
+		connections,
+		folder.DescendantAdded:Connect(function(d)
+			if d:GetAttribute("MountedOn") == nil or rescanPending then
+				return
+			end
+			rescanPending = true
+			task.defer(function()
+				if not rescanPending then
+					return
+				end
+				rescanPending = false
+				rescan()
+			end)
+		end)
+	)
 end
 
 function Cutaway.stop()
@@ -154,14 +178,14 @@ function Cutaway.stop()
 		w.alpha, w.goal = 0, 0
 		w.full.CastShadow = w.castShadow
 		w.full.LocalTransparencyModifier = 0
-		w.stub.LocalTransparencyModifier = 0
+		w.stub.LocalTransparencyModifier = 1
 		for _, p in w.mounted do
 			p.LocalTransparencyModifier = 0
 		end
 	end
 	table.clear(walls)
 	furnitureFolder = nil
-	lastEyeX, lastEyeZ = math.huge, math.huge
+	rescanPending = false
 end
 
 -- Waits for each Wall_<id> to have its Full and Stub, hides every stub at once, then follows the
@@ -209,25 +233,22 @@ function Cutaway.start(roomModel: Model)
 	for _, w in walls do
 		w.stub.LocalTransparencyModifier = 1
 	end
-	local folder = furnitureFolder
-	if folder then
+	local plotInst = plot
+	if furnitureFolder then
+		hookFurniture(furnitureFolder)
+	elseif plotInst then
 		table.insert(
 			connections,
-			folder.DescendantAdded:Connect(function(d)
-				if d:IsA("BasePart") or d:IsA("Model") then
-					task.defer(function()
-						for _, w in walls do
-							collectMounted(w)
-							apply(w)
-						end
-					end)
+			plotInst.ChildAdded:Connect(function(child)
+				if child.Name == "Furniture" and furnitureFolder == nil then
+					furnitureFolder = child
+					hookFurniture(child)
+					rescan()
 				end
 			end)
 		)
 	end
 	evaluate(true)
-	local eye = DollhouseCamera.getPose()
-	lastEyeX, lastEyeZ = eye.X, eye.Z
 	disconnectPose = DollhouseCamera.onChanged(onPoseChanged)
 end
 
