@@ -105,6 +105,10 @@ local function step(dt: number)
 	if not t or not c then
 		return
 	end
+	local cam = camera()
+	if cam and cam.CameraType ~= Enum.CameraType.Scriptable then
+		cam.CameraType = Enum.CameraType.Scriptable -- respawn can reset it
+	end
 	if UserInputService:GetFocusedTextBox() == nil then
 		local f, r = 0, 0
 		if keysDown[Enum.KeyCode.W] then
@@ -200,15 +204,13 @@ function DollhouseCamera.start(room_: Types.RoomDef, origin_: CFrame)
 		end
 	end
 	attachCamera()
-	if camera() == nil then
-		-- wait for the camera to exist, then take it over
-		table.insert(
-			connections,
-			workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-				attachCamera()
-			end)
-		)
-	end
+	-- a camera that appears or is replaced later gets taken over too
+	table.insert(
+		connections,
+		workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+			attachCamera()
+		end)
+	)
 	table.insert(
 		connections,
 		UserInputService.WindowFocusReleased:Connect(function()

@@ -21,3 +21,8 @@ Tests: bash scripts/check.sh --fix, ALL CHECKS PASSED.
 - Q and E turn the camera when no placement is active. Rotate in selected mode sends Move with rot + 6 (mod 24) from the snapshot; the selection stays on failure. Rotate always adds 6, hold included.
 - StarterPlayer Dev movement modes set to Scriptable in default.project.json; decision 19 updated.
 - Nits: step comments renumbered, PlayerModule wait in task.spawn, unused camera field dropped, type renamed PlacementApi, failed Remove re-selects, Hud:isOver false when the ScreenGui is disabled.
+
+## Branch review fixes
+- DollhouseCamera: step resets CameraType to Scriptable when it drifts (respawn); the CurrentCamera change listener is always connected and cleared in stop().
+- PlacementService: no-op OnServerEvent handlers on PlotAssigned and PlacementsChanged so client fires do not queue.
+- PlacementService: build warnings keyed per player, cleared on PlayerRemoving.

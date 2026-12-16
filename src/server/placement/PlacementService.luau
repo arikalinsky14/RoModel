@@ -39,15 +39,21 @@ local function fail(reason: Types.Reason): Result
 	return { ok = false, reason = reason, id = nil }
 end
 
-local warned: { [string]: boolean } = {}
+-- keyed by player then placement id, since ids repeat across players
+local warned: { [Player]: { [string]: boolean } } = {}
 
-local function buildModel(session: Session, p: Placement): Model?
+local function buildModel(player: Player, session: Session, p: Placement): Model?
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, nil)
 	if not ok then
-		if warned[p.id] then
+		local w = warned[player]
+		if w == nil then
+			w = {}
+			warned[player] = w
+		end
+		if w[p.id] then
 			return nil
 		end
-		warned[p.id] = true
+		w[p.id] = true
 		warn(string.format("PlacementService: could not build %s: %s", p.itemId, tostring(built)))
 		return nil
 	end
@@ -62,20 +68,20 @@ local function buildModel(session: Session, p: Placement): Model?
 end
 
 -- Diff the new snapshot against what is shown, keyed by placement id.
-local function sync(session: Session, snapshot: Types.Snapshot)
+local function sync(player: Player, session: Session, snapshot: Types.Snapshot)
 	local seen: { [string]: boolean } = {}
 	for _, p in snapshot.placements do
 		seen[p.id] = true
 		local current = session.shown[p.id]
 		if current == nil then
-			local model = buildModel(session, p)
+			local model = buildModel(player, session, p)
 			if model then
 				session.shown[p.id] = { placement = p, model = model }
 			end
 		elseif current.placement.itemId ~= p.itemId or current.placement.swatch ~= p.swatch then
 			current.model:Destroy()
 			session.shown[p.id] = nil
-			local model = buildModel(session, p)
+			local model = buildModel(player, session, p)
 			if model then
 				session.shown[p.id] = { placement = p, model = model }
 			end
@@ -133,7 +139,7 @@ local function handle(player: Player, run: (state: PlacementState.State) -> Resu
 	local res = result :: Result
 	if res.ok then
 		local snapshot = session.state:snapshot()
-		local syncOk, err = pcall(sync, session, snapshot)
+		local syncOk, err = pcall(sync, player, session, snapshot)
 		if not syncOk then
 			warn("PlacementService: model sync failed: " .. tostring(err))
 		end
@@ -165,6 +171,9 @@ function PlacementService.start(remotes: Remotes.Remotes)
 	assert(not started, "PlacementService.start called twice")
 	started = true
 	remotesRef = remotes
+	-- server-to-client only; a no-op handler stops stray client fires from queuing
+	remotes.PlotAssigned.OnServerEvent:Connect(function() end)
+	remotes.PlacementsChanged.OnServerEvent:Connect(function() end)
 
 	remotes.Place.OnServerInvoke = function(player: Player, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any)
 		return handle(player, function(state)
@@ -196,6 +205,7 @@ function PlacementService.start(remotes: Remotes.Remotes)
 		local session = sessions[player]
 		sessions[player] = nil
 		limiter:forget(player)
+		warned[player] = nil
 		if session then
 			for _, shown in session.shown do
 				shown.model:Destroy()
