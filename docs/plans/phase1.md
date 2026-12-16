@@ -73,6 +73,13 @@ working by touch first and by mouse and keyboard. Gate A at the end.
 23. **Studio MCP is not connected in this cloud session**, so every Studio and device step is
     batched into tasks 15 and 16 as `needs-ari`.
 
+24. **Require paths (added during task 4).** Rojo puts `src/server`, `src/client` and
+    `src/shared` in different services, so a relative string require cannot cross them.
+    Every pure module lives under `src/shared` and uses only relative string requires inside
+    that tree. Scripts in `src/server` and `src/client` require shared modules by instance
+    path (`require(ReplicatedStorage.Shared.placement.Grid)`) and their own siblings by
+    relative string. No `.luaurc` aliases.
+
 No open question changed what gets built, so nothing was sent to Ari before building.
 
 ## Shared contracts (fixed by task 1, quoted by later tasks)
@@ -237,7 +244,7 @@ touches `game` at load, even indirectly, or its Lune tests crash.
 - **Owner:** luau-implementer. **Review:** reviewer.
 - **Goal:** Pure per-player state: placements plus an undo/redo history, with every change
   validated by `Grid.check`.
-- **Files:** `src/server/placement/PlacementState.luau`, `tests/server/PlacementState.spec.luau`.
+- **Files:** `src/shared/placement/PlacementState.luau`, `tests/shared/PlacementState.spec.luau`.
 - **Interfaces:** `Types.Placement`, `Reason`, `Result`, `Snapshot`, `RoomDef`;
   `Grid.check`, `Grid.validArgs`; `Recipe.get`, `Recipe.footprintOf`.
 - **API:** `PlacementState.new(room: RoomDef): State`; methods `place(itemId, swatch, cellX,
@@ -294,7 +301,7 @@ touches `game` at load, even indirectly, or its Lune tests crash.
 - **Owner:** luau-implementer. **Review:** reviewer.
 - **Goal:** Wire the remotes to `PlacementState`, rate-limit them, keep each plot's models
   in step with its state, and push snapshots.
-- **Files:** `src/server/net/RateLimit.luau`, `tests/server/RateLimit.spec.luau`,
+- **Files:** `src/shared/net/RateLimit.luau`, `tests/shared/RateLimit.spec.luau`,
   `src/server/placement/PlacementService.luau`, `src/server/Main.server.luau` (replace the
   smoke print).
 - **Interfaces:** `Remotes`, `PlacementState`, `Assembler.build`, `World.itemCFrame`,
@@ -312,7 +319,7 @@ touches `game` at load, even indirectly, or its Lune tests crash.
 - **Owner:** luau-implementer. **Review:** sonnet-review.
 - **Goal:** Turn raw touch and mouse input into tap, drag, pan, pinch, orbit and hold, and
   give the rest of the client one place to bind actions and read the preferred input.
-- **Files:** `src/client/input/Gestures.luau` (pure), `tests/client/Gestures.spec.luau`,
+- **Files:** `src/shared/input/Gestures.luau` (pure), `tests/shared/Gestures.spec.luau`,
   `src/client/input/InputActions.luau`.
 - **Gestures API:** `Gestures.new(config?)` with `feed(id, phase: "begin"|"move"|"end",
   x, y, t)` returning a list of events: `tap {x, y}` (one finger, under 0.25 s and 10 px),
@@ -331,7 +338,7 @@ touches `game` at load, even indirectly, or its Lune tests crash.
 ### Task 9: Dollhouse camera
 - **Owner:** luau-implementer. **Review:** sonnet-review.
 - **Goal:** A 3/4 orbit camera around the player's room with touch and mouse controls.
-- **Files:** `src/client/camera/CameraMath.luau` (pure), `tests/client/CameraMath.spec.luau`,
+- **Files:** `src/shared/camera/CameraMath.luau` (pure), `tests/shared/CameraMath.spec.luau`,
   `src/client/camera/DollhouseCamera.luau`.
 - **Interfaces:** `Types.RoomDef`, `Units`, `Gestures` events, `InputActions`,
   `Remotes.PlotAssigned`.
@@ -354,7 +361,7 @@ touches `game` at load, even indirectly, or its Lune tests crash.
 - **Owner:** luau-implementer. **Review:** sonnet-review.
 - **Goal:** Drop walls that face the camera to knee-high stubs, with the items mounted on
   them, and fade them back when the camera moves on.
-- **Files:** `src/client/camera/CutawayMath.luau` (pure), `tests/client/CutawayMath.spec.luau`,
+- **Files:** `src/shared/camera/CutawayMath.luau` (pure), `tests/shared/CutawayMath.spec.luau`,
   `src/client/camera/Cutaway.luau`.
 - **Interfaces:** wall instance conventions, `Types.Wall`.
 - **Rules:** a wall is cut when `dot(normal, eye - wallMidpoint) > 0`. Cut walls fade
