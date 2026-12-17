@@ -62,4 +62,4 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 45r | done | 6621247 | 44961e1 | Studio recheck: PC hover after rotate passes; names upright through an orbit. Fail: doorway wall hides Dining, Kitchen tiny on phone (46). |
 | 46 | done | b00f01e | b273ddf | Read by controller: APPROVE pending Studio. Label moves to the camera-near half of its room with the yaw watch; width half the room with an 18 px estimate floor. |
 | 46r | done | 8a8f4e4 | (task46-results) | Studio recheck: Kitchen readable on phone, names upright through orbit; Dining still hidden by the full-height interior wall (47). |
-| 47 | todo | | | |
+| 47 | done | b447032 | 54c094f | Read by controller: APPROVE pending Studio. Interior walls always cut; focus parameter removed. |
