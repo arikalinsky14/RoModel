@@ -37,6 +37,8 @@ local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 -- Vote(slot: number, stars: number) -> Result
 -- EditWall(action: "remove" | "add" | "door" | "close" | "move", ...args) -> Result
 --   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
+--   at = cell offset from the run's a end to the door's first cell; width is fixed server side
+--   (6 cells = 0.9 metres). Run endpoints: a <= b on the varying axis (server normalises added runs).
 -- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
 
 local Remotes = {}

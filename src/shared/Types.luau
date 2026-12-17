@@ -6,8 +6,8 @@ export type Vec3 = { x: number, y: number, z: number }
 -- meters, floor plane
 export type Vec2 = { x: number, z: number }
 export type ZoneId = "kitchen" | "living" | "bath"
-export type Category = "kitchen" | "dining" | "living" | "bath" | "light" | "decor"
-export type Mount = "floor" | "wall" | "surface" | "rug"
+export type Category = "kitchen" | "dining" | "living" | "bath" | "light" | "decor" | "door"
+export type Mount = "floor" | "wall" | "surface" | "rug" | "doorway" -- doorway: sits in a door cut (phase 5)
 export type PieceKind =
 	"frame"
 	| "door"
@@ -72,10 +72,10 @@ export type Placement = {
 	id: string,
 	itemId: string,
 	swatch: number,
-	cellX: number,
+	cellX: number, -- grid point = Units.cellCorner of area cell (cellX, cellZ); footprints cover area cells
 	cellZ: number,
 	rot: number,
-	wall: string?, -- back flush to this wall (decision 6)
+	wall: string?, -- back flush to this wall (decision 6); for a door item, the DoorDef id
 	start: boolean?, -- true for the zone's starting items
 	damage: { PieceDamage }?, -- starting damage by part index; unlisted parts are good
 	reno: Reno?,
@@ -106,7 +106,7 @@ export type Wall = {
 }
 -- A surface's starting look and state; the snapshot's Surface adds an empty Reno.
 export type StartSurface = {
-	id: string, -- wall_<wallId> or floor_<roomId>
+	id: string, -- wall_<wallId>, floor_<seedId> (start patch) or floor_strip_<runId> (strip patch)
 	kind: "wall" | "floor",
 	ref: string,
 	color: string,
@@ -192,7 +192,7 @@ export type ScopeDef = {
 	icon: string,
 	fixes: { FixDef },
 }
--- meters
+-- metres
 export type LotDef = { width: number, depth: number, frontYard: number }
 export type HouseDef = {
 	id: string,
@@ -204,16 +204,22 @@ export type HouseDef = {
 	stubHeight: number,
 	startItems: { Placement },
 	startSurfaces: { StartSurface },
+	doors: { DoorDef }, -- start doorways, with ids so they can be closed
 	scopes: { [ScopeId]: ScopeDef },
 	lot: LotDef,
 }
+-- A doorway cut in a run. at = cell offset from the run's a end to the door's first cell;
+-- width is in cells (6 = 0.9 metres for player cuts). Runs have a <= b on the varying axis
+-- (the server normalises added runs).
+export type DoorDef = { id: string, run: string, at: number, width: number }
 export type WallEdits = {
 	removed: { [string]: boolean },
 	added: { RunDef },
-	doors: { { id: string, run: string, at: number, width: number } },
+	doors: { DoorDef },
 	closed: { [string]: boolean },
 }
 export type CellRect = { x0: number, z0: number, x1: number, z1: number } -- inclusive cells
+-- cells holds Units.cellKey values
 export type RoomInfo = { id: string, seeds: { string }, cells: { number }, rects: { CellRect } }
 
 -- Phase 3: round loop. Tables crossing remotes are arrays or have only string keys.

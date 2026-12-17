@@ -15,3 +15,18 @@ Choices (simplest reading)
 - Cells are floor-corner indexed: cell (0,0) spans 0..GRID in local metres.
 
 Check: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh` passes.
+
+## Round 2
+
+Changes (Opus review plus plan amendment 1a0625f):
+- Types: exported `DoorDef`; `HouseDef.doors: { DoorDef }`; `WallEdits.doors` is `{ DoorDef }`. Comments on `at` (cell offset from the run's `a` end to the door's first cell), `width` (cells, 6 = 0.9 metres for player cuts) and run endpoints (a <= b, server normalises). Same note on the EditWall entry in Remotes.
+- `Mount` adds "doorway"; `Category` adds "door".
+- Comments: Placement.cellX/cellZ are grid points (Units.cellCorner of the area cell), footprints cover area cells; `Placement.wall` is the DoorDef id for doors; StartSurface id formats `floor_<seedId>` and `floor_strip_<runId>`; RoomInfo.cells holds Units.cellKey values; "metres" used.
+- EditWall stub now goes through `handle` (rate limiter first, then bad_args).
+
+Exhaustiveness audit:
+- Grid.check: a "doorway" mount is refused with `bad_args` (no door item exists yet). Overlap loop needs no change (doorway meets nothing); blockingOpenings ignores non-floor/wall mounts.
+- PlaceMath host search: Luau's refinement of `info.mount` broke with the wider union, so it reads the mount through a local `Types.Mount?`. Behaviour unchanged.
+- Category "door": CatalogTabs.ORDER omits it, so no tab appears; RoomFit.fits treats it like a room category (a door item would not fit any room), to be decided when door items arrive. Budget and BotPlanner have no category tables and are unaffected.
+
+Checks: SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh passes.

@@ -301,7 +301,8 @@ function PlaceMath.surfaceTarget(
 	for _, h in placements do
 		local info = mountOf(h.itemId)
 		local fp = footprintOf(h.itemId)
-		if h.id ~= decor.id and info and fp and info.top and (info.mount == "floor" or info.mount == "wall") then
+		local hostMount: Types.Mount? = if info then info.mount else nil
+		if h.id ~= decor.id and info and fp and info.top and (hostMount == "floor" or hostMount == "wall") then
 			local centre, top = Grid.topOf(zone, h, fp, info)
 			if centre and top then
 				local l = Grid.rotate({ x = p.x - centre.x, z = p.z - centre.z }, -h.rot)

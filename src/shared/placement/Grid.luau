@@ -351,6 +351,10 @@ function Grid.check(
 	if surfaceId ~= nil and (mount ~= "surface" or type(surfaceId) ~= "string") then
 		return "bad_args", nil
 	end
+	if mount == "doorway" then
+		-- No door item exists yet; doorway placement arrives with the door tasks.
+		return "bad_args", nil
+	end
 	if mount == "surface" and (type(surfaceId) ~= "string" or candidate.wall ~= nil) then
 		return "bad_args", nil
 	end

@@ -622,8 +622,12 @@ function HouseService.start(remotes: Remotes.Remotes)
 	end
 
 	-- Phase 5 stub: wall edits arrive in task 5. Refuses everything until then.
-	remotes.EditWall.OnServerInvoke = function(): Result
-		return fail("bad_args")
+	remotes.EditWall.OnServerInvoke = function(player: Player)
+		return handle(player, function()
+			return false
+		end, function(): Result
+			return fail("bad_args")
+		end)
 	end
 
 	-- One check per second, not per frame (decision 16).
