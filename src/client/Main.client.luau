@@ -17,6 +17,7 @@ local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Cutaway = require("./camera/Cutaway")
+local RoomMarks = require("./camera/RoomMarks")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
 local ArmedOutline = require("./selection/ArmedOutline")
@@ -33,7 +34,6 @@ local Mount = require("./ui/react/Mount")
 local SettingsSheet = require("./ui/react/SettingsSheet")
 local Theme = require("./ui/Theme")
 local SettingsArgs = require(ReplicatedStorage.Shared.ui.SettingsArgs)
-local RoomChips = require("./ui/react/RoomChips")
 local ToolBelt = require("./ui/react/ToolBelt")
 local TopBar = require("./ui/react/TopBar")
 local UiStore = require("./ui/UiStore")
@@ -126,6 +126,7 @@ DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
 Cutaway.start(roomModel, origin)
+RoomMarks.start(TestZone, origin)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
 local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
@@ -177,7 +178,6 @@ local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
 			remotes.SetTheme:FireServer(mode)
 		end,
 	}),
-	RoomChips = React.createElement(RoomChips),
 	InfoCard = React.createElement(InfoCard.Card),
 	ToolBelt = React.createElement(ToolBelt, {
 		onMove = function()
