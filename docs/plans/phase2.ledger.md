@@ -52,7 +52,7 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 37 | done | eb8f0e3 | c032896 | Read by controller: APPROVE. Look.frontColors with spec. Folded (b) needed no change: setSnapshot already ends a preview whose target is gone (the task 35 review misread it); Studio check kept. |
 | 37b | done | c032896 | 3634b67 | Whole-round review (Opus) CHANGES: a hold ended a sticky preview (must-fix), catalog tag under the drawer, settings sheet vs drawer overlap, belt tag vs to-do panel, to-do rows capped at 4, tag x offset, RoomMarks colours to Theme.world. Read by controller. |
 | 38 | done | 3634b67 | a378058 | Studio pass on Ari's PC via Remote Control (Sonnet). Fails: rotate faces into wall (39), PC belt over catalog (40), to-do values shift (44, waits on Ari's scoring pick), disarm after confirm and Esc (41), room names speckle (42). Also: dark budget figures unreadable (40), corner flips to side wall (39). Persisting theme untestable (API access off). |
-| 39 | todo | | | |
+| 39 | done | a473e77 | 0d038ab | Read by controller: round 2 after the controller found a second rotate still ended facing the wall (new PlaceMath.rotateFree: front gap at least 0.45 m). Hysteresis 0.1 m on the current wall. Studio recheck in task 43. |
 | 40 | todo | | | |
 | 41 | todo | | | |
 | 42 | todo | | | |
