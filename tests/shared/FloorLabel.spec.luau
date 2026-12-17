@@ -26,4 +26,30 @@ return function(t: T.Api)
 		t.near(FloorLabel.rotationForYaw(135), 135)
 		t.near(FloorLabel.rotationForYaw(300), 330)
 	end)
+
+	t.test("text width is half the room when large enough", function()
+		t.near(FloorLabel.textWidth(8, 4), 4)
+	end)
+
+	t.test("text width grows for a far camera and is capped at 90 percent", function()
+		-- distance 10: min height 1.25 m, width 5 m
+		t.near(FloorLabel.textWidth(6, 10), 5)
+		t.near(FloorLabel.textWidth(4, 10), 3.6)
+	end)
+
+	t.test("label moves toward the camera, clamped inside the room", function()
+		-- yaw 0 looks along +Z, camera at -Z: label shifts to smaller z by 25 percent of depth
+		local x, z = FloorLabel.nearPos({ x = 5, z = 5 }, { x = 8, z = 8 }, 0, 2, 0)
+		t.near(x, 5)
+		t.near(z, 3)
+		-- tiny room depth: clamp keeps the text inside (half height 0.75, room half depth 1)
+		local _, z2 = FloorLabel.nearPos({ x = 0, z = 0 }, { x = 8, z = 2 }, 0, 6, 0)
+		t.near(z2, -0.25)
+	end)
+
+	t.test("yaw 45 shifts both axes toward the camera", function()
+		local x, z = FloorLabel.nearPos({ x = 0, z = 0 }, { x = 10, z = 10 }, 45, 2, 0)
+		t.ok(x < 0 and z < 0)
+		t.near(x, z)
+	end)
 end

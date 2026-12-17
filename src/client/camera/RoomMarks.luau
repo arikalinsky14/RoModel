@@ -19,7 +19,6 @@ local LINE_HEIGHT = 0.005
 local LIFT = 0.003
 local INSET = 0.03
 local TRANSPARENCY = 0.15
-local NAME_FRACTION = 1 / 3 -- of the room width
 local NAME_ASPECT = 4 -- width over depth of the name part
 local NAME_TEXT_TRANSPARENCY = 0.35
 local PIXELS_PER_STUD = 40
@@ -29,7 +28,15 @@ local RoomMarks = {}
 
 local folder: Folder? = nil
 local nameGuis: { SurfaceGui } = {}
-local nameLabels: { TextLabel } = {}
+type NameEntry = {
+	label: TextLabel,
+	floor: BasePart,
+	floorCenter: { x: number, z: number },
+	floorSize: { x: number, z: number },
+	room: Types.RoomRect,
+	widthM: number,
+}
+local nameLabels: { NameEntry } = {}
 local yawConn: RBXScriptConnection? = nil
 local lastYaw = CameraMath.DEFAULT_YAW
 local YAW_EPS = 1 -- degrees
@@ -56,16 +63,26 @@ local function line(parent: Instance, name: string, origin: CFrame, cx: number, 
 end
 
 -- The name lives on the room's own server-built floor part (no second surface to z-fight).
-local function nameLabel(floor: BasePart, room: Types.RoomRect, origin: CFrame)
+local function placeLabel(e: NameEntry, yaw: number, rotation: number)
+	local room = e.room
+	local cx, cz = FloorLabel.nearPos(
+		{ x = room.min.x + room.size.x / 2, z = room.min.z + room.size.z / 2 },
+		{ x = room.size.x, z = room.size.z },
+		yaw,
+		e.widthM,
+		rotation
+	)
+	local px, py = FloorLabel.scalePos(e.floorCenter, e.floorSize, { x = cx, z = cz })
+	e.label.Position = UDim2.fromScale(px, py)
+	e.label.Rotation = rotation
+end
+
+local function nameLabel(floor: BasePart, room: Types.RoomRect, origin: CFrame, distance: number)
 	local rel = origin:ToObjectSpace(floor.CFrame).Position
 	local fx, fz = Units.toMeters(rel.X), Units.toMeters(rel.Z)
 	local sx, sz = Units.toMeters(floor.Size.X), Units.toMeters(floor.Size.Z)
-	local px, py = FloorLabel.scalePos(
-		{ x = fx, z = fz },
-		{ x = sx, z = sz },
-		{ x = room.min.x + room.size.x / 2, z = room.min.z + room.size.z / 2 }
-	)
-	local widthPx = Units.toStuds(room.size.x * NAME_FRACTION) * PIXELS_PER_STUD
+	local widthM = FloorLabel.textWidth(room.size.x, distance)
+	local widthPx = Units.toStuds(widthM) * PIXELS_PER_STUD
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "RoomName_" .. room.id
 	gui.Adornee = floor
@@ -77,9 +94,7 @@ local function nameLabel(floor: BasePart, room: Types.RoomRect, origin: CFrame)
 	gui.Parent = floor
 	local label = Instance.new("TextLabel")
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(px, py)
 	label.Size = UDim2.fromOffset(widthPx, widthPx / NAME_ASPECT)
-	label.Rotation = FloorLabel.rotationForYaw(CameraMath.DEFAULT_YAW)
 	label.BackgroundTransparency = 1
 	label.FontFace = Theme.fontBold
 	label.Text = room.name
@@ -88,7 +103,16 @@ local function nameLabel(floor: BasePart, room: Types.RoomRect, origin: CFrame)
 	label.TextTransparency = NAME_TEXT_TRANSPARENCY
 	label.Active = false
 	label.Parent = gui
-	table.insert(nameLabels, label)
+	local entry: NameEntry = {
+		label = label,
+		floor = floor,
+		floorCenter = { x = fx, z = fz },
+		floorSize = { x = sx, z = sz },
+		room = room,
+		widthM = widthM,
+	}
+	placeLabel(entry, CameraMath.DEFAULT_YAW, FloorLabel.rotationForYaw(CameraMath.DEFAULT_YAW))
+	table.insert(nameLabels, entry)
 	return gui
 end
 
@@ -125,6 +149,7 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame, roomModel: Instanc
 	RoomMarks.stop()
 	generation += 1
 	local mine = generation
+	local distance = CameraMath.default(zone).distance
 	local f = Instance.new("Folder")
 	f.Name = FOLDER_NAME
 	for _, room in zone.rooms do
@@ -140,7 +165,7 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame, roomModel: Instanc
 			if mine ~= generation or not floor or not floor:IsA("BasePart") then
 				return
 			end
-			table.insert(nameGuis, nameLabel(floor, room, origin))
+			table.insert(nameGuis, nameLabel(floor, room, origin, distance))
 		end)
 	end
 	f.Parent = workspace
@@ -157,8 +182,8 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame, roomModel: Instanc
 		end
 		lastYaw = yaw
 		local rotation = FloorLabel.rotationForYaw(yaw)
-		for _, label in nameLabels do
-			label.Rotation = rotation
+		for _, e in nameLabels do
+			placeLabel(e, yaw, rotation)
 		end
 	end)
 end
