@@ -297,19 +297,19 @@
   },
   "leaves_fiddle": {
     "assetId": 70770111069378,
-    "sha256": "70a466eb2134b60c34f33595bd0301583d852df0576dc4cd3b123fe6159d3c03"
+    "sha256": "188818bde9a3a8c0bc36b49884348bc58557f358d451e38d56b3e7547d242c5a"
   },
   "leaves_pothos": {
     "assetId": 104939731733632,
-    "sha256": "e1563171d9d148c5a296b40a1cfb3eec5b2187a194beafdc73ab29b5f4f31d80"
+    "sha256": "655fc096f21d229e992ce7f8227c48cf3538788452c8d92a8ef580ef7ef16eec"
   },
   "leaves_silk": {
     "assetId": 140561549124493,
-    "sha256": "0261393132dcd665408d899870ef3dfede705ecc1d3e4b04a0d8b2934d7b46a4"
+    "sha256": "21079a5d4ebe50d5d6c64d1e748fd986128395b84a7a5d4aa1d719aef60269fb"
   },
   "leaves_succulent": {
     "assetId": 131330533033605,
-    "sha256": "e245836de9422d262542cabfc9deb8413c9748c792a66fd954d0164a06aaae79"
+    "sha256": "64eb2035020a2914e4be439cc8a547ce9a23b71e28dfe3a2657223c5a4982b87"
   },
   "leg_console": {
     "assetId": 125390157388066,
@@ -525,11 +525,11 @@
   },
   "trunk_fiddle": {
     "assetId": 96855174962418,
-    "sha256": "9b3ec84fec63417fc5adef20608f6b5e7f97af394fe79272ae35d4b907ddbee8"
+    "sha256": "b9a994f91b861da772a73d648fac1ca5d0a37ae403d2fa6466c792ca64b620b2"
   },
   "trunk_silk": {
     "assetId": 131156893784394,
-    "sha256": "33aacd1f3a6f10537c52e0c6e3f9e788ea452f9bd81eaacb1b81c23c9af3d569"
+    "sha256": "b2f74f43802b810abc10738a8c7064403dc960d5dd5381de33b57657127b558c"
   },
   "tub_alcove": {
     "assetId": 112235035575719,
