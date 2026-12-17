@@ -93,8 +93,9 @@ return function(t: T.Api)
 		local s2 = empty()
 		t.eq(s2:place("vanity60_float", 1, 20, 26, 0, "K_N").ok, true)
 		t.eq(s2:place(PLANT, 1, 20, 26, 0, nil, "p1").ok, true) -- decor on a wall item's top
-		t.eq(s2:place(BASE, 1, 20, 26, 0, "K_N").ok, true) -- floor item under the hanging vanity
-		t.eq(s2:place(BASE, 1, 20, 26, 0, "K_N").reason, "overlap")
+		t.eq(s2:place(BASE, 1, 20, 26, 0, "K_N").reason, "overlap") -- under the hanging vanity
+		t.eq(s2:place(BASE, 1, 30, 26, 0, "K_N").ok, true)
+		t.eq(s2:place(BASE, 1, 30, 26, 0, "K_N").reason, "overlap")
 	end)
 
 	-- rug

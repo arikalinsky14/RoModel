@@ -241,7 +241,7 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 	end
 	local mount = mountKind()
 	if mount == "wall" then
-		-- always on a face: the nearest one to the point, however far
+		-- always on a face: the nearest one within 3 m of the point
 		local cx, cz, r, w = PlaceMath.wallTarget(c.room, p, fp, wall)
 		if cx and cz and r and w then
 			setCell(cx, cz, r, w, nil)
@@ -454,7 +454,17 @@ local function screenPoint(x: number, y: number): Vec2?
 			Grid.elevation(candidateAt(cellX, cellZ, rot, wall, surface), Recipe.mountInfo, snapshot.placements)
 		local p = rayToPlane(cam:ScreenPointToRay(x, y), lift + info.height / 2)
 		if p then
-			return p
+			if info.mount ~= "wall" then
+				return p
+			end
+			-- A wall item stays in the room it is in; no room means the floor point.
+			local room = PlaceMath.pickRoom(c.room, Grid.cellCenter(cellX, cellZ))
+			if room then
+				return {
+					x = math.clamp(p.x, room.min.x, room.min.x + room.size.x),
+					z = math.clamp(p.z, room.min.z, room.min.z + room.size.z),
+				}
+			end
 		end
 	end
 	return c.camera.screenToRoom(x, y)

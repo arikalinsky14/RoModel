@@ -48,3 +48,13 @@ Arc floor lamp arm (ledger task 12): NOT done. The footprint is the root piece r
 - Not tried in Studio: ghost behaviour, pose heights of wall items and decor (pivot assumed at the item base centre), light bar and print placement on the real plot.
 - Wall items and the vertical overlap rule go beyond "overlap only against other wall items on that span".
 - Cell grid is 0.15 m, so wall items and decor sit on 15 cm steps.
+
+## Round 2
+Decision 7 amended (wall items must not overlap floor items or decor).
+- Grid.check: a wall item is now checked against floor items (0 to height) and surface decor (host top to top + decor height) by footprint overlap and height-range overlap, symmetric (a floor item or decor placed under or on a host below an existing wall item is rejected when heights overlap). Wall vs wall unchanged. Rugs stay exempt. Decor and its own host never conflict by height (host top.y can sit below the host's full height, e.g. the floating vanity, so without this decor on a wall host was rejected). The unused `mountKind` helper was removed.
+- The `mountOf` nil type guard was already `if mountOf then ... else nil`; kept.
+- Comments in PlaceMath.wallTarget and PlacementController now say "within 3 m". PlaceMath.pickRoom is now exported.
+- PlacementController.screenPoint: for wall items the plane point is clamped into the room the ghost is in; if pickRoom finds none, the floor point is used.
+- Specs: Grid.spec "wall items against floor items and decor by height, both orders" (1.45 m over a 0.9 m base ok, 0.9 touching ok, 0.89 rejected, fridge rejected, vanity at 0.45 over toilet rejected, decor touching 1.10 ok and 1.09 rejected, rugs exempt, both orders). HouseStateMounts spec updated: a base cabinet under the floating vanity is now an overlap (placed at x 30 instead).
+- Bots and start items: all zone, TestZone and bot specs pass unchanged, no start item moved.
+- Check: SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh passes.

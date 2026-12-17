@@ -83,7 +83,7 @@ local function rectDistance(p: Vec2, r: RoomRect): number
 end
 
 -- The room under p, or the nearest room rect when p is in a wall, the gap or outside.
-local function pickRoom(zone: ZoneDef, p: Vec2): RoomRect?
+function PlaceMath.pickRoom(zone: ZoneDef, p: Vec2): RoomRect?
 	local best: RoomRect? = nil
 	local bestDist = math.huge
 	for _, r in zone.rooms do
@@ -189,7 +189,7 @@ local function dragCore(
 	currentWall: string?,
 	reach: number?
 ): (number, number, number, string?)
-	local room = pickRoom(zone, p)
+	local room = PlaceMath.pickRoom(zone, p)
 	if not room then
 		local cx, cz = Grid.snap(p)
 		return cx, cz, rot, nil
@@ -259,7 +259,7 @@ end
 local WALL_ITEM_REACH = 3
 
 -- Where a wall-mounted item goes for the point p (the ray's hit on the wall, or its floor
--- projection): flush to the nearest wall face of the room under p, however far. Returns cellX,
+-- projection): flush to the nearest wall face (within 3 m) of the room under p. Returns cellX,
 -- cellZ, rot and the wall id, or nil when no face takes the item.
 function PlaceMath.wallTarget(
 	zone: ZoneDef,

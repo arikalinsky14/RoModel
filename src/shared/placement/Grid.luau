@@ -218,11 +218,6 @@ end
 type MountInfo = Types.MountInfo
 export type MountOf = (itemId: string) -> MountInfo?
 
-local function mountKind(mountOf: MountOf?, itemId: string): Types.Mount
-	local info = if mountOf then mountOf(itemId) else nil
-	return if info then info.mount else "floor"
-end
-
 -- The host's top rectangle: its centre in room metres and the item-local rect (turned by the
 -- host's rot). Nil when the item has no top.
 function Grid.topOf(zone: ZoneDef, host: Placement, fp: Vec2, info: MountInfo): (Vec2?, Types.TopRect?)
@@ -276,7 +271,8 @@ end
 --   rug: floor level, overlaps only other rugs.
 --   wall: needs `wall`, flush as before (so it cannot cross a wall end or a doorway gap, which
 --     are wall ends), fits under the wall height, overlaps only wall items whose height range
---     also overlaps (a wall cabinet hangs over a base cabinet).
+--     also overlaps, and floor items and decor whose height range overlaps (a wall cabinet hangs
+--     over a base cabinet, never into a fridge). The check is symmetric.
 --   surface: needs `surface`, the id of a placed floor or wall item with a top; every corner
 --     inside that top; overlaps only decor on the same surface.
 -- A move must pass its own placement id as ignoreId, or it overlaps itself.
@@ -352,20 +348,38 @@ function Grid.check(
 			return "out_of_bounds", host.id
 		end
 	end
+	local myLo = Grid.elevation(candidate, mountOf, placements)
+	local myHi = myLo + (if info then info.height else 0)
 	for _, other in placements do
-		if other.id ~= ignoreId and mountKind(mountOf, other.itemId) == mount then
-			-- Server state only holds validated items, so an unresolvable one is skipped.
-			local ofp = footprintOf(other.itemId)
-			local same = true
-			if mount == "surface" then
-				same = other.surface == surfaceId
-			elseif mount == "wall" and info then
-				local oi = mountOf and mountOf(other.itemId)
-				same = oi ~= nil
-					and info.mountHeight < oi.mountHeight + oi.height - EPS
-					and oi.mountHeight < info.mountHeight + info.height - EPS
+		if other.id ~= ignoreId then
+			local oi: MountInfo? = if mountOf then mountOf(other.itemId) else nil
+			local ok = if oi then oi.mount else "floor"
+			-- Rugs only meet rugs. Otherwise same kinds meet as before (wall items also by height),
+			-- and a wall item meets floor items and decor by height too, whichever came first.
+			local check = false
+			local byHeight = false
+			-- Decor and its own host never conflict by height.
+			local own = other.id == surfaceId or other.surface == candidate.id
+			if own then
+				check = false
+			elseif ok == "rug" or mount == "rug" then
+				check = ok == mount
+			elseif ok == mount then
+				check = if mount == "surface" then other.surface == surfaceId else true
+				byHeight = mount == "wall"
+			elseif ok == "wall" or mount == "wall" then
+				check = true
+				byHeight = true
 			end
-			if same and ofp and Grid.overlaps(mine, cornersOf(other, ofp, zone)) then
+			if check and byHeight then
+				-- A wall item with no info cannot be told apart by height, so it stays a plain overlap.
+				local oLo = Grid.elevation(other, mountOf, placements)
+				local oHi = oLo + (if oi then oi.height else 0)
+				check = myLo < oHi - EPS and oLo < myHi - EPS
+			end
+			-- Server state only holds validated items, so an unresolvable one is skipped.
+			local ofp = if check then footprintOf(other.itemId) else nil
+			if ofp and Grid.overlaps(mine, cornersOf(other, ofp, zone)) then
 				return "overlap", other.id
 			end
 		end
