@@ -30,3 +30,10 @@
 - Real uploads untested (no key in this session). The API response shape assumed: operation `path` or `operationId`, `done`, `response.assetId`.
 - InsertService:LoadAsset only works for assets the game owner (group) can use; the group must own the experience or the assets must be shared with it.
 - Phase 4 ledger `docs/plans/phase4.ledger.md` had an uncommitted modification before this task; I left it untouched.
+
+## Round 2
+Review fixes applied.
+- `scripts/upload_pieces.py`: per-piece `except Exception` reports and continues; 401/403 (create, PATCH or poll) raises AuthError and stops the run with exit 2 and a bad key or scope message. Before polling, `{"pendingOperation", "sha256"}` (plus the old `assetId` for a changed piece) is saved to uploads.json; the next run plans such pieces as `resume` and polls first, creating nothing. A finished-with-error operation clears the record (back to new or changed); timeouts and network errors keep it. uploads.json and PieceAssets.luau are written to `.tmp` then `os.replace`. PATCH falls back to re-create only on 404/405/501; 400 is an error. Unused tuple slot removed from `multipart`, docstrings fixed. `--self-test` now also covers the atomic write and the resume plan.
+- `src/server/house/PieceLoader.luau`: loaded MeshParts get `TextureID = ""` and any SurfaceAppearance descendants destroyed; workers spawned directly, no outer spawn or wait loop.
+- Results: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh --fix` all passed; `--dry-run` and `--self-test` pass.
+- Unsure: a resumed operation for a changed piece records the new sha, so if the file changes again meanwhile it shows as changed next run (intended). Real API untested.

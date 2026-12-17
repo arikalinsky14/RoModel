@@ -52,6 +52,12 @@ local function loadOne(pieces: Folder, id: string, assetId: number)
 		mesh.Anchored = true
 		mesh.CanCollide = false
 		mesh.CanTouch = false
+		mesh.TextureID = ""
+		for _, d in mesh:GetDescendants() do
+			if d:IsA("SurfaceAppearance") then
+				d:Destroy()
+			end
+		end
 		mesh.Parent = pieces
 	elseif mesh == nil then
 		warn("PieceLoader: no MeshPart in asset " .. tostring(assetId) .. " for " .. id)
@@ -77,24 +83,16 @@ function PieceLoader.start()
 		return
 	end
 
-	task.spawn(function()
-		local nextIndex = 1
-		local running = 0
-		for _ = 1, math.min(MAX_PARALLEL, #queue) do
-			running += 1
-			task.spawn(function()
-				while nextIndex <= #queue do
-					local job = queue[nextIndex]
-					nextIndex += 1
-					loadOne(pieces, job.id, job.assetId)
-				end
-				running -= 1
-			end)
-		end
-		while running > 0 do
-			task.wait(0.5)
-		end
-	end)
+	local nextIndex = 1
+	for _ = 1, math.min(MAX_PARALLEL, #queue) do
+		task.spawn(function()
+			while nextIndex <= #queue do
+				local job = queue[nextIndex]
+				nextIndex += 1
+				loadOne(pieces, job.id, job.assetId)
+			end
+		end)
+	end
 end
 
 return PieceLoader
