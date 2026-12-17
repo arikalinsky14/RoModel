@@ -148,3 +148,15 @@ Code at `8a8f4e4` mirrored into the open place by script. Screenshots in `phase2
 Cause: the full height wall between the rooms stands between the camera and the floor name, so
 moving the name within the floor is not enough. Options: lower that wall in cutaway, or draw the
 name over the walls.
+
+## Recheck (task 47)
+
+Code at `5d15aa7` mirrored into the open place by script. Screenshots in `phase2-38/`.
+
+| Check | Result | Notes |
+|---|---|---|
+| Wall between rooms is a low stub, both rooms visible | pass | PC and phone. `recheck47-pc-start.jpg`, `recheck47-phone-start.jpg` |
+| "Dining" fully visible from the start | pass | PC and phone |
+| Tap the stub | pass | Selects `Wall_KD_1`; belt shows clean, repaint, refinish, replace (tapped at both sizes). `recheck47-pc-stub-tap.jpg` shows the PC state |
+| PC orbit, exterior walls cut by facing | pass | Names upright and visible at 7 yaws; the cabinet run clips the end of "Kitchen" at one. `recheck47-pc-orbit.jpg` |
+| Output | pass with notes | Same DataStore and `ContentId 203785492` messages as before |
