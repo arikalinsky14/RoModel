@@ -10,6 +10,15 @@ local PlotService = require("./plots/PlotService")
 local RoundService = require("./round/RoundService")
 local SettingsService = require("./settings/SettingsService")
 
+-- Hide the default sky moon and sun discs that show as a grey disc below the horizon.
+local function setupSky()
+	local lighting = game:GetService("Lighting")
+	local sky: Sky = lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	sky.Parent = lighting
+	sky.CelestialBodiesShown = false
+end
+setupSky()
+
 local remotes = Remotes.setupServer()
 HouseService.start(remotes)
 

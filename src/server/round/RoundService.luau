@@ -372,6 +372,9 @@ local function castVote(player: Player, slot: any, stars: any): Types.Result
 	if not limiter:take(player) then
 		return { ok = false, reason = "rate_limited", id = nil }
 	end
+	if machine:phase() ~= "showcase" then
+		return { ok = false, reason = "wrong_phase", id = nil }
+	end
 	if type(slot) ~= "number" or not participants[slot] then
 		return { ok = false, reason = "bad_args", id = nil }
 	end

@@ -77,6 +77,34 @@ return function(t: T.Api)
 		t.ok(hi > 1.15 * 9000, "highest spend " .. hi)
 	end)
 
+	t.test("bots never lose items, and everything they buy stands against a wall", function()
+		local startCount = #(TestZone.startItems or {})
+		local added, withBuys = 0, 0
+		for seed = 1, SEEDS do
+			local _, plan = make(seed)
+			local state = HouseState.new(TestZone, TestZone)
+			BotPlanner.run(state, plan, 0, 1e9)
+			local snap = state:snapshot()
+			t.ok(#snap.placements >= startCount, "seed " .. seed .. " items " .. #snap.placements)
+			local bought = 0
+			for _, pl in snap.placements do
+				if not pl.start and pl.replaces == nil then
+					bought += 1
+					t.ok(pl.wall ~= nil, "seed " .. seed .. " free-standing " .. pl.itemId)
+				end
+			end
+			for _, a in plan do
+				t.ok(a.op ~= "remove", "no removals")
+			end
+			added += bought
+			if bought > 0 then
+				withBuys += 1
+			end
+		end
+		print(("bots: %d of %d add items, %.2f added on average"):format(withBuys, SEEDS, added / SEEDS))
+		t.ok(withBuys >= SEEDS * 0.7, "bots that add items " .. withBuys)
+	end)
+
 	t.test("plans differ between seeds", function()
 		local seen: { [string]: boolean } = {}
 		local distinct = 0

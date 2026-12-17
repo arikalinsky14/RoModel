@@ -111,17 +111,18 @@ local function useDigitWidth(textSize: number): number
 end
 
 -- Clock icon and m:ss in a fixed-size pill, so a tick never moves anything.
-local function TimerPill(props: { m: any, seconds: number, urgent: boolean, top: number })
+local function TimerPill(props: { m: any, seconds: number, urgent: boolean, top: number, edges: SafeEdges.Edges })
 	local theme = useTheme()
 	local m = props.m
 	local digits = useDigitWidth(m.text)
 	local pad, gap = 10, 6
 	local color = if props.urgent then theme.over else theme.ink
+	local width = 2 * pad + m.icon + gap + digits
 	return e("Frame", {
 		Name = "Timer",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, props.top),
-		Size = UDim2.fromOffset(2 * pad + m.icon + gap + digits, m.row),
+		Position = UDim2.fromOffset(SafeEdges.timerCenterX(props.edges, width), props.top),
+		Size = UDim2.fromOffset(width, m.row),
 		BackgroundColor3 = theme.panel,
 		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,
@@ -302,7 +303,7 @@ local function TopBar()
 		Todo = e(TodoPanel, { model = model, m = m, width = m.barWidth, order = 2 }),
 	})
 	return e(React.Fragment, nil, {
-		Timer = e(TimerPill, { m = m, seconds = remaining, urgent = urgent, top = edges.topCenterY }),
+		Timer = e(TimerPill, { m = m, seconds = remaining, urgent = urgent, top = edges.topCenterY, edges = edges }),
 		Bar = bar,
 	})
 end

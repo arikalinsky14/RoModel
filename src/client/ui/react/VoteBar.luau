@@ -66,8 +66,9 @@ end
 local function KeyCap(props: { text: string })
 	local theme = useTheme()
 	return e("TextLabel", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 3, 1, -3),
+		-- hangs just under the button, centred, so it never covers the glyph
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 3),
 		Size = UDim2.fromOffset(16, 16),
 		BackgroundColor3 = theme.panel,
 		BorderSizePixel = 0,

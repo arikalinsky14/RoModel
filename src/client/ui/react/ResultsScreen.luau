@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Report = require(ReplicatedStorage.Shared.ui.Report)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local ResultsModel = require(ReplicatedStorage.Shared.ui.ResultsModel)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -256,6 +257,7 @@ local function ResultsScreen(props: Props)
 	local model = ResultsModel.build(rows, length, elapsed)
 	local big = Metrics.isBig(viewport.Y)
 	local pad = math.max(edges.cornerPad, edges.sideSafe) + 16
+	local top = SafeEdges.contentTop(edges)
 
 	local list: { [string]: any } = {
 		Layout = e("UIListLayout", {
@@ -282,9 +284,9 @@ local function ResultsScreen(props: Props)
 		ZIndex = 20,
 	}, {
 		Scroll = e("ScrollingFrame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, -2 * pad, 1, -2 * pad),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, top),
+			Size = UDim2.new(1, -2 * pad, 1, -(top + pad)),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 4,

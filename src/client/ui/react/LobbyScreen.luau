@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local BriefLines = require(ReplicatedStorage.Shared.ui.BriefLines)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local useEdges = require("./useEdges")
@@ -32,6 +33,7 @@ local function LobbyScreen()
 	local seconds = BriefLines.seconds(round.endsAt, now)
 	local names = BriefLines.chips(round.humans, MAX_CHIPS)
 	local pad = math.max(edges.cornerPad, edges.sideSafe) + 16
+	local top = SafeEdges.contentTop(edges)
 	local chipH = if big then 48 else Theme.minTouch
 
 	local chips: { [string]: any } = {
@@ -105,9 +107,9 @@ local function LobbyScreen()
 			Active = false,
 		}, {
 			Body = e("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.new(1, -2 * pad, 0.8, 0),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, top),
+				Size = UDim2.new(1, -2 * pad, 1, -(top + pad)),
 				BackgroundTransparency = 1,
 			}, {
 				Layout = e("UIListLayout", {

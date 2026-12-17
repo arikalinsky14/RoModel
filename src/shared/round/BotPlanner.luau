@@ -81,7 +81,8 @@ local ORDERS: { { string } } = {
 function BotPlanner.personality(rng: Rng): Personality
 	local fams = families()
 	local thrift = rng:NextNumber()
-	local appetite = clamp(math.floor((1 - thrift) * 3 + (rng:NextNumber() - 0.5) * 2 + 0.5), 0, 3)
+	-- most bots add one to three items; only the very thrifty may add none
+	local appetite = clamp(math.floor(1 + (1 - thrift) * 2 + (rng:NextNumber() - 0.5) + 0.5), 0, 3)
 	return {
 		thrift = thrift,
 		care = rng:NextNumber(),
@@ -222,7 +223,7 @@ end
 
 -- Candidate sequences for one target, in the order the bot would reach for them.
 -- upgrade biases toward the expensive tiers (used to top up spend).
-local function candidates(ctx: Ctx, targetId: string, upgrade: boolean, allowRemove: boolean): { { Raw } }
+local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw } }
 	local t = ctx.p.thrift
 	local rng = ctx.rng
 	local cheap = if upgrade then 0.1 else 1
@@ -259,9 +260,6 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean, allowRem
 				},
 			},
 		})
-		if allowRemove then
-			add(0.05 + 0.25 * (1 - t), { { op = "remove", args = { targetId } } })
-		end
 		return weightedOrder(rng, entries)
 	end
 
@@ -318,7 +316,7 @@ local function work(ctx: Ctx, targetId: string, upgrade: boolean, must: { string
 			return snap.spent <= ctx.cap and (not upgrade or snap.spent > before)
 		end
 	end
-	for _, seq in candidates(ctx, targetId, upgrade, #must > 0 or not upgrade) do
+	for _, seq in candidates(ctx, targetId, upgrade) do
 		if attempt(ctx, seq, accept) then
 			return true
 		end
@@ -332,44 +330,70 @@ end
 
 -- Placing purchases ------------------------------------------------------------------------
 
+-- Wall spot for a footprint. Where an item already stands against a wall, most tries go right
+-- beside it (a run of cabinets reads as a kitchen); the rest fall anywhere along a random wall.
 local function wallCandidate(ctx: Ctx, fp: Vec2): (number?, number?, number?, string?)
 	local zone = ctx.zone
 	local rng = ctx.rng
 	local wall = pick(rng, zone.walls)
 	local room = pick(rng, zone.rooms)
+	local anchor: Types.Placement? = nil
+	if chance(rng, 0.7) then
+		local onWalls: { Types.Placement } = {}
+		for _, pl in ctx.scratch:snapshot().placements do
+			if pl.wall ~= nil then
+				table.insert(onWalls, pl)
+			end
+		end
+		if #onWalls > 0 then
+			anchor = pick(rng, onWalls)
+		end
+	end
+	if anchor ~= nil and anchor.wall ~= nil then
+		for _, w in zone.walls do
+			if w.id == anchor.wall then
+				wall = w
+				if not chance(rng, 0.5) then
+					for _, r in zone.rooms do
+						if r.id == w.room then
+							room = r
+						end
+					end
+				end
+			end
+		end
+	end
 	local a, b, n = Grid.wallFace(zone, wall.id, room.id)
 	if not a or not b or not n then
 		return nil, nil, nil, nil
 	end
 	local rot = Grid.facingRot(n)
-	if n.x ~= 0 then
-		local lo, hi = math.min(a.z, b.z) + fp.x / 2, math.max(a.z, b.z) - fp.x / 2
-		if hi < lo then
-			return nil, nil, nil, nil
-		end
-		local along = lo + rng:NextNumber() * (hi - lo)
-		local cx, cz = Grid.snap({ x = a.x - n.x * fp.z / 2, z = along })
-		return cx, cz, rot, wall.id
-	end
-	local lo, hi = math.min(a.x, b.x) + fp.x / 2, math.max(a.x, b.x) - fp.x / 2
+	local alongX = n.x == 0 -- the wall runs along x
+	local aA, aB = if alongX then a.x else a.z, if alongX then b.x else b.z
+	local lo, hi = math.min(aA, aB) + fp.x / 2, math.max(aA, aB) - fp.x / 2
 	if hi < lo then
 		return nil, nil, nil, nil
 	end
 	local along = lo + rng:NextNumber() * (hi - lo)
-	local cx, cz = Grid.snap({ x = along, z = a.z - n.z * fp.z / 2 })
+	if anchor ~= nil and anchor.wall == wall.id then
+		local efp = Recipe.footprintOf(anchor.itemId)
+		local ctr = if efp then Grid.center(anchor, efp, zone) else nil
+		if efp ~= nil and ctr ~= nil then
+			local at = if alongX then ctr.x else ctr.z
+			local side = if chance(rng, 0.5) then 1 else -1
+			along = clamp(at + side * (efp.x + fp.x) / 2, lo, hi)
+		end
+	end
+	if alongX then
+		local cx, cz = Grid.snap({ x = along, z = a.z - n.z * fp.z / 2 })
+		return cx, cz, rot, wall.id
+	end
+	local cx, cz = Grid.snap({ x = a.x - n.x * fp.z / 2, z = along })
 	return cx, cz, rot, wall.id
 end
 
-local function freeCandidate(ctx: Ctx): (number, number, number, string?)
-	local room = pick(ctx.rng, ctx.zone.rooms)
-	local cx, cz = Grid.snap({
-		x = room.min.x + ctx.rng:NextNumber() * room.size.x,
-		z = room.min.z + ctx.rng:NextNumber() * room.size.z,
-	})
-	return cx, cz, ctx.rng:NextInteger(0, 23), nil
-end
-
--- Buy one catalog item. The server (here the scratch house) decides where it fits.
+-- Buy one catalog item and stand it against a wall. The server (here the scratch house) decides
+-- where it fits. Never free-standing in open floor.
 local function buy(ctx: Ctx): boolean
 	local itemId = chooseCatalogItem(ctx, nil)
 	local fp = Recipe.footprintOf(itemId)
@@ -377,17 +401,9 @@ local function buy(ctx: Ctx): boolean
 		return false
 	end
 	local swatch = randomSwatch(ctx, itemId)
-	for _ = 1, 30 do
-		local cx: number?
-		local cz: number?
-		local rot: number?
-		local wall: string?
-		if chance(ctx.rng, 0.85) then
-			cx, cz, rot, wall = wallCandidate(ctx, fp)
-		else
-			cx, cz, rot, wall = freeCandidate(ctx)
-		end
-		if cx ~= nil and cz ~= nil and rot ~= nil then
+	for _ = 1, 40 do
+		local cx, cz, rot, wall = wallCandidate(ctx, fp)
+		if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
 			local ok = attempt(ctx, { { op = "place", args = { itemId, swatch, cx, cz, rot, wall } } }, function(snap)
 				return snap.spent <= ctx.cap
 			end)
@@ -501,7 +517,7 @@ function BotPlanner.plan(zone: ZoneDef, p: Personality, rng: Rng, renovateSecond
 		table.insert(intents, {
 			cat = "buy",
 			run = function()
-				if spentNow(ctx) < ctx.target then
+				if spentNow(ctx) < ctx.cap then
 					buy(ctx)
 				end
 			end,
@@ -529,7 +545,7 @@ function BotPlanner.plan(zone: ZoneDef, p: Personality, rng: Rng, renovateSecond
 		if spentNow(ctx) >= ctx.target * 0.93 then
 			break
 		end
-		if ctx.bought < p.appetite + 1 and chance(rng, 0.25) then
+		if ctx.bought < math.max(p.appetite, 1) and chance(rng, 0.35) then
 			buy(ctx)
 		else
 			local snap = ctx.scratch:snapshot()
