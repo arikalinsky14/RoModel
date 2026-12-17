@@ -20,7 +20,7 @@ local LABELS: { [string]: string } = {
 	entry = "Entry",
 	tap = "Tap",
 	mildew = "Mildew",
-	tile = "Tile",
+	towel = "Towel",
 }
 
 function Report.label(fix: FixDef): string

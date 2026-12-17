@@ -2,8 +2,8 @@
 -- The bath zone (phase 4 task 4): a bathroom and a hall with the linen closet, joined by a
 -- 0.75 m door gap. Zone-local meters, (0, 0) at the bathroom's inner minimum corner.
 -- Design: docs/design/house-1990s.md. Not yet here: the frosted window (RoomBuilder draws solid
--- walls), the Hollywood light bar, mirror and towel bar (wall mounts, task 5; the towel bar fix
--- waits for them, so the cracked tile is a required fix for now) and the small rug.
+-- walls) and the small rug. The light bar, mirror and towel bar are wall mounts (task 5). The
+-- towel bar hangs on the bath side of the interior wall (BH_2); the design doc says B_E.
 
 local Types = require("../Types")
 local Freeze = require("../furniture/Freeze")
@@ -80,6 +80,10 @@ local zone: Types.ZoneDef = {
 		Kit.onWall(geo, "s2", "vanity90_oak", "B_S", 1.5, { dmg(1, "worn", "grime"), dmg(6, "broken", "water") }),
 		Kit.onWall(geo, "s3", "toilet_almond", "B_W", 1.2, { dmg(1, "worn", "grime") }),
 		Kit.onWall(geo, "s4", "linen60_oak", "H_N", 3.75, { dmg(1, "worn", "grime") }),
+		Kit.onWall(geo, "s5", "mirror_plate", "B_S", 1.5, { dmg(1, "worn", "grime") }),
+		Kit.onWall(geo, "s6", "light_bar", "B_S", 1.5, { dmg(1, "worn", "scuff") }),
+		-- the bar is loose: required fix, mended only by replacing it
+		Kit.onWall(geo, "s7", "towel_bar_brass", "BH_2", 1.9, { dmg(1, "broken", "loose") }),
 	},
 	startSurfaces = {
 		Kit.wallSurface("B_S", ROSE, "good", nil),
@@ -96,7 +100,7 @@ local zone: Types.ZoneDef = {
 	fixes = {
 		{ id = "tap", target = "s2", part = 6, icon = "handle" },
 		{ id = "mildew", target = "wall_B_N", icon = "stain" },
-		{ id = "tile", target = "floor_bath", icon = "floor" },
+		{ id = "towel", target = "s7", part = 1, icon = "handle" },
 	},
 	walls = walls,
 }

@@ -102,7 +102,7 @@ return function(t: T.Api)
 	t.test("content: budget, items, surfaces, fixes", function()
 		t.eq(TestZone.budget, 9000)
 		local items = TestZone.startItems or {}
-		t.eq(#items, 14)
+		t.eq(#items, 16)
 		for i, p in items do
 			t.eq(p.start, true)
 			t.eq(p.swatch, 1)
@@ -131,7 +131,7 @@ return function(t: T.Api)
 					table.insert(others, o)
 				end
 			end
-			local reason, other = Grid.check(TestZone, fp, others, p, nil)
+			local reason, other = Grid.check(TestZone, fp, others, p, nil, Recipe.mountInfo)
 			t.eq(reason, "ok", p.id .. " vs " .. tostring(other))
 			local f = fp(p.itemId)
 			local c = Grid.center(p, f :: any, TestZone)

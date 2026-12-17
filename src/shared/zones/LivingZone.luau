@@ -1,8 +1,8 @@
 --!strict
 -- The living zone (phase 4 task 4): a living room and an entry joined by a 1.2 m cased opening.
 -- Zone-local meters, (0, 0) at the living room's inner minimum corner. Design: docs/design/house-1990s.md.
--- Not yet here: windows (RoomBuilder draws solid walls), the front door slab, the brass print
--- over the sofa (wall mount, task 5) and the entry bench (no catalog item).
+-- Not yet here: windows (RoomBuilder draws solid walls), the front door slab and the entry
+-- bench (no catalog item). The brass print (s7) hangs over the sofa.
 
 local Types = require("../Types")
 local Freeze = require("../furniture/Freeze")
@@ -92,6 +92,7 @@ local zone: Types.ZoneDef = {
 		Kit.onWall(geo, "s4", "armoire_oak", "LE_2", 3.6, { dmg(1, "worn", "grime") }),
 		Kit.onWall(geo, "s5", "floor_lamp_brass", "L_N", 4.2, { dmg(1, "worn", "scuff") }),
 		Kit.onWall(geo, "s6", "plant_silk", "E_N", 7.5, { dmg(1, "worn", "grime") }),
+		Kit.onWall(geo, "s7", "print_brass", "L_N", 2.85, { dmg(1, "worn", "grime") }),
 	},
 	startSurfaces = {
 		Kit.wallSurface("L_S", BEIGE, "damaged", "crack"),

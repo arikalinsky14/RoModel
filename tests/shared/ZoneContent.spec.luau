@@ -50,7 +50,7 @@ return function(t: T.Api)
 				local item = Catalog.byId[p.itemId]
 				t.ok(item ~= nil, p.itemId)
 				t.ok(item.dated == true or item.mount ~= "wall", p.itemId)
-				t.ok(item.mount == nil or item.mount == "floor", p.itemId .. " is a floor item until task 5")
+				t.ok(item.mount ~= "wall" or p.wall ~= nil, p.itemId .. " hangs on a wall")
 				t.eq(p.start, true)
 				local others = {}
 				for _, o in items do
@@ -58,7 +58,7 @@ return function(t: T.Api)
 						table.insert(others, o)
 					end
 				end
-				t.eq((Grid.check(zone, Recipe.footprintOf, others, p, nil)), "ok", p.id)
+				t.eq((Grid.check(zone, Recipe.footprintOf, others, p, nil, Recipe.mountInfo)), "ok", p.id)
 				local fp = Recipe.footprintOf(p.itemId) :: any
 				local c = Grid.center(p, fp, zone) :: any
 				t.ok(Grid.roomAt(zone, c) ~= nil, p.id .. " centre in a room")
@@ -115,10 +115,10 @@ return function(t: T.Api)
 					local same = Catalog.byId[p.itemId].category
 					local ok = false
 					for _, item in Catalog.items do
-						if ok or item.dated or item.mount ~= nil or item.category ~= same then
+						if ok or item.dated or item.mount ~= Catalog.byId[p.itemId].mount or item.category ~= same then
 							continue
 						end
-						ok = house:replace(f.target, item.id, 1, p.cellX, p.cellZ, p.rot, p.wall).ok
+						ok = house:replace(f.target, item.id, 1, p.cellX, p.cellZ, p.rot, p.wall, p.surface).ok
 					end
 					t.ok(ok, f.id .. " has a sold item that fits")
 				else
@@ -184,5 +184,27 @@ return function(t: T.Api)
 		local zone = Zones.get("kitchen")
 		local h = HouseState.new(zone, zone, ZoneSurprises.get("kitchen"))
 		t.eq(h:renovate("s6", "reface", "shaker_bar").ok, true)
+	end)
+
+	t.test("start wall mounts from the design doc hang on their walls", function()
+		local function count(zoneId: string, itemId: string, wall: string): number
+			local n = 0
+			for _, p in (Zones.get(zoneId :: any).startItems or {}) do
+				if p.itemId == itemId and p.wall == wall then
+					n += 1
+				end
+			end
+			return n
+		end
+		t.eq(count("kitchen", "cab_wall60_oak", "K_N"), 2)
+		t.eq(count("living", "print_brass", "L_N"), 1)
+		t.eq(count("bath", "mirror_plate", "B_S"), 1)
+		t.eq(count("bath", "light_bar", "B_S"), 1)
+		t.eq(count("bath", "towel_bar_brass", "BH_2"), 1)
+		local ids: { string } = {}
+		for _, f in Zones.get("bath").fixes or {} do
+			table.insert(ids, f.id)
+		end
+		t.eq(ids, { "tap", "mildew", "towel" })
 	end)
 end

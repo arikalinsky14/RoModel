@@ -179,8 +179,8 @@ local zone: Types.ZoneDef = {
 }
 
 -- Phase 4 task 4: the dated kitchen grows an L and the dining room gets its furniture. These
--- come after s1 to s5 so the phase 2 ids and fixes stay put. Left out until wall mounts land
--- (task 5): the two oak wall cabinets. The dishwasher has no free run (the north run is full), so it is not a start item.
+-- come after s1 to s5 so the phase 2 ids and fixes stay put. The two oak wall cabinets (s15, s16)
+-- hang over the north run either side of the window (task 5). The dishwasher has no free run (the north run is full), so it is not a start item.
 local items = zone.startItems :: { Types.Placement }
 -- sink base 90 on the south wall: its pair of doors sags (not a required fix; a reface mends it)
 table.insert(
@@ -195,5 +195,10 @@ table.insert(items, Kit.free("s11", "chair_spindle", 8.1, 2.85, 12, { dmg(3, "br
 table.insert(items, Kit.free("s12", "chair_spindle", 7.2, 1.35, 0, nil))
 table.insert(items, Kit.free("s13", "chair_spindle", 8.1, 1.35, 0, nil))
 table.insert(items, Kit.onWall(zone, "s14", "floor_lamp_brass", "D_N", 9.3, nil))
+table.insert(items, Kit.onWall(zone, "s15", "cab_wall60_oak", "K_N", 1.5, { dmg(1, "worn", "grime") }))
+table.insert(
+	items,
+	Kit.onWall(zone, "s16", "cab_wall60_oak", "K_N", 3.9, { dmg(1, "worn", "grime"), dmg(2, "worn", "scuff") })
+)
 
 return Freeze(zone)
