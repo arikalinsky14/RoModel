@@ -17,3 +17,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 | 6 | done | 195ca75 | d2eef5e | Controller read: APPROVE pending the combined Opus review of tasks 6 to 8 (server). Added HouseState.unlock (+ spec), outside the brief's list. Temporary per-join wiring in Main.server until task 8. |
 | 7 | done | 84b69dd | 9283a8f | Controller read: APPROVE pending combined server review. One detach path: PlotService -> onDetach -> HouseService.detach. |
 | 6-8 review | changes | 195ca75 | adb7bb2 | Opus reviewer on tasks 6 to 8 together: CHANGES. Must-fix: non-participant slots in results/votes; lockAll must not set timeUp. Should-fixes 1 to 6 accepted; plan decision 13 amended (blind in data). |
+| 6-8 r2 | done | de99c15 | b17f9e9 | Round 2 read by controller: must-fixes and should-fixes applied. Plot owner attributes removed (only Slot). GetRound returns nil when rate limited. |
