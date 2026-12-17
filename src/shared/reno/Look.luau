@@ -127,7 +127,26 @@ local function slotFinish(slot: string, base: Types.Finish, reno: Reno): Types.F
 	return { color = color, material = material }
 end
 
-function Look.item(itemId: string, swatch: Types.Swatch, damage: { Types.PieceDamage }?, reno: Reno?): ItemLook?
+-- The top swatch an item shows for a placement's index: nil for items without topSwatches, the
+-- first when the index is omitted or out of range.
+function Look.topSwatch(itemId: string, index: number?): Types.Swatch?
+	local item = Catalog.byId[itemId]
+	if item == nil or item.topSwatches == nil then
+		return nil
+	end
+	local list = item.topSwatches
+	return (if index ~= nil then list[index] else nil) or list[1]
+end
+
+-- topSwatch (optional) colours the stone of counter top pieces; every other piece uses swatch.
+-- A refinish (reno.finish) still overrides it, as the later and deliberate change.
+function Look.item(
+	itemId: string,
+	swatch: Types.Swatch,
+	damage: { Types.PieceDamage }?,
+	reno: Reno?,
+	topSwatch: Types.Swatch?
+): ItemLook?
 	local item = Look.recipe(itemId, reno)
 	if item == nil or type(swatch) ~= "table" then
 		return nil
@@ -138,6 +157,13 @@ function Look.item(itemId: string, swatch: Types.Swatch, damage: { Types.PieceDa
 	local out: { PartLook } = {}
 	for i, part in resolved.parts do
 		local base = swatch.finishes[part.slot]
+		if topSwatch ~= nil and part.slot == "stone" then
+			local def = Pieces.byId[part.piece]
+			local topStone = topSwatch.finishes.stone
+			if def ~= nil and def.kind == "top" and topStone ~= nil then
+				base = topStone
+			end
+		end
 		if base == nil then
 			return nil
 		end

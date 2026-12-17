@@ -37,7 +37,7 @@ export type Signal<T...> = {
 
 export type Hud = {
 	gui: ScreenGui,
-	onCatalogPick: Signal<string, number>,
+	onCatalogPick: Signal<string, number, number?>,
 	-- fire when the catalog drawer goes from closed to open, and from open to closed
 	onDrawerOpened: Signal<>,
 	onDrawerClosed: Signal<>,
@@ -513,6 +513,7 @@ local function Hud_new(): Hud
 	type Thumb = { viewport: ViewportFrame, camera: Camera, model: Model? }
 	local thumbs: { [string]: Thumb } = {}
 	local chosen: { [string]: number } = {}
+	local chosenTop: { [string]: number } = {}
 	local picks: { TextButton } = {}
 
 	-- Pick height is an offset (scale inside an AutomaticSize card collapses to 0):
@@ -532,7 +533,7 @@ local function Hud_new(): Hud
 		scrollSizeConn:Disconnect()
 	end)
 
-	local function renderThumb(itemId: string, swatchIndex: number)
+	local function renderThumb(itemId: string, swatchIndex: number, topIndex: number?)
 		local thumb = thumbs[itemId]
 		if thumb == nil then
 			return
@@ -542,7 +543,7 @@ local function Hud_new(): Hud
 			thumb.model = nil
 		end
 		local ok, model = pcall(function(): Model
-			return Assembler.build(itemId, swatchIndex, { ghost = false })
+			return Assembler.build(itemId, swatchIndex, { ghost = false, topSwatch = topIndex })
 		end)
 		if not ok then
 			return
@@ -576,6 +577,9 @@ local function Hud_new(): Hud
 					continue
 				end
 				chosen[item.id] = 1
+				if item.topSwatches ~= nil then
+					chosenTop[item.id] = 1
+				end
 				local card = Instance.new("Frame")
 				card.Name = item.id
 				card.LayoutOrder = index
@@ -631,7 +635,7 @@ local function Hud_new(): Hud
 
 				local priceLabel = Instance.new("TextLabel")
 				priceLabel.Name = "Price"
-				priceLabel.LayoutOrder = 4
+				priceLabel.LayoutOrder = 5
 				priceLabel.BackgroundTransparency = 1
 				priceLabel.Size = UDim2.new(1, 0, 0, 18)
 				priceLabel.FontFace = Theme.fontMedium
@@ -695,15 +699,67 @@ local function Hud_new(): Hud
 							s.Enabled = i == si
 						end
 						nameLabel.Text = swatch.name
-						renderThumb(item.id, si)
+						renderThumb(item.id, si, chosenTop[item.id])
 					end)
 					table.insert(cleanups, function()
 						c:Disconnect()
 					end)
 				end
+				-- Second, smaller row: counter top finishes. Discs are drawn small, hit areas stay 44 px.
+				local topSwatches = item.topSwatches
+				if topSwatches ~= nil then
+					local topDots = frame("TopSwatches", card)
+					topDots.LayoutOrder = 4
+					topDots.AutomaticSize = Enum.AutomaticSize.XY
+					topDots.Size = UDim2.fromOffset(0, 0)
+					local topList = list(topDots, true, 4)
+					topList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+					local topStrokes: { UIStroke } = {}
+					for ti, top in topSwatches do
+						local dot = Instance.new("TextButton")
+						dot.Name = "TopDot" .. ti
+						dot.Text = ""
+						dot.AutoButtonColor = false
+						dot.BackgroundTransparency = 1
+						dot.LayoutOrder = ti
+						dot.Size = UDim2.fromOffset(Theme.minTouch, Theme.minTouch)
+						local dotLimit = Instance.new("UISizeConstraint")
+						dotLimit.MinSize = Vector2.new(Theme.minTouch, Theme.minTouch)
+						dotLimit.Parent = dot
+						local disc = Instance.new("Frame")
+						disc.AnchorPoint = Vector2.new(0.5, 0.5)
+						disc.Position = UDim2.fromScale(0.5, 0.5)
+						disc.Size = UDim2.fromScale(0.42, 0.42)
+						disc.BorderSizePixel = 0
+						disc.BackgroundColor3 = Color3.fromHex(top.finishes.stone.color)
+						local round = Instance.new("UICorner")
+						round.CornerRadius = UDim.new(0.5, 0)
+						round.Parent = disc
+						local ring = Instance.new("UIStroke")
+						ring.Thickness = 2
+						ring.Enabled = ti == 1
+						ring.Parent = disc
+						bind(function()
+							ring.Color = Theme.tokens().secondaryIcon
+						end)
+						topStrokes[ti] = ring
+						disc.Parent = dot
+						dot.Parent = topDots
+						local tc = dot.Activated:Connect(function()
+							chosenTop[item.id] = ti
+							for i, st in topStrokes do
+								st.Enabled = i == ti
+							end
+							renderThumb(item.id, chosen[item.id], ti)
+						end)
+						table.insert(cleanups, function()
+							tc:Disconnect()
+						end)
+					end
+				end
 				local pc = pick.Activated:Connect(function()
 					-- pick first: a close handler must not clear state the pick still needs
-					self.onCatalogPick.fire(item.id, chosen[item.id])
+					self.onCatalogPick.fire(item.id, chosen[item.id], chosenTop[item.id])
 					setDrawerOpen(false)
 				end)
 				table.insert(cleanups, function()
@@ -711,7 +767,7 @@ local function Hud_new(): Hud
 				end)
 				card.Parent = scroll
 				table.insert(made, card)
-				renderThumb(item.id, 1)
+				renderThumb(item.id, 1, chosenTop[item.id])
 			end
 		end
 	end

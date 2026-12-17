@@ -72,6 +72,7 @@ local nextListenerId = 0
 local active = false
 local itemId = ""
 local swatch = 1
+local topSwatch: number? = nil -- index into the item's topSwatches
 -- The item the ghost stands in for: moved (Move on confirm) or replaced (Replace on confirm). Either
 -- way its real model is hidden locally and it is ignored in the overlap check.
 local movingId: string? = nil
@@ -102,7 +103,17 @@ local function footprintOf(id: string): Vec2?
 end
 
 local function candidateAt(cx: number, cz: number, r: number, w: string?, s: string?): Placement
-	return { id = "ghost", itemId = itemId, swatch = swatch, cellX = cx, cellZ = cz, rot = r, wall = w, surface = s }
+	return {
+		id = "ghost",
+		itemId = itemId,
+		swatch = swatch,
+		cellX = cx,
+		cellZ = cz,
+		rot = r,
+		wall = w,
+		surface = s,
+		topSwatch = topSwatch,
+	}
 end
 
 -- "floor", "rug", "wall" or "surface" for the item being placed.
@@ -321,16 +332,16 @@ local function confirm()
 	end
 	pending = true
 	local mine = session
-	local id, sw, cx, cz, r, moving, w, sf = itemId, swatch, cellX, cellZ, rot, movingId, wall, surface
+	local id, sw, cx, cz, r, moving, w, sf, ts = itemId, swatch, cellX, cellZ, rot, movingId, wall, surface, topSwatch
 	local isReplace = replacing
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
 			if moving and isReplace then
-				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w, sf)
+				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w, sf, ts)
 			elseif moving then
 				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w, sf)
 			end
-			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w, sf)
+			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w, sf, ts)
 		end)
 		if session ~= mine then
 			return
@@ -507,7 +518,8 @@ local function startSession(
 	moving: string?,
 	w: string?,
 	isReplace: boolean?,
-	sf: string?
+	sf: string?,
+	ts: number?
 )
 	local c = ctx
 	if not c then
@@ -518,7 +530,7 @@ local function startSession(
 	end
 	local cam = workspace.CurrentCamera
 	local ok, model = pcall(function()
-		return Assembler.build(id, sw, { ghost = true })
+		return Assembler.build(id, sw, { ghost = true, topSwatch = ts })
 	end)
 	if not ok or not cam then
 		warn("PlacementController: cannot build ghost for " .. tostring(id))
@@ -527,7 +539,7 @@ local function startSession(
 	active = true
 	session += 1
 	swallowDrag = false
-	itemId, swatch, movingId = id, sw, moving
+	itemId, swatch, movingId, topSwatch = id, sw, moving, ts
 	replacing = isReplace == true
 	cellX, cellZ, rot, wall, surface = cx, cz, r, w, sf
 	pending, refused, dragging, blocked = false, false, false, false
@@ -605,7 +617,7 @@ function PlacementController.isActive(): boolean
 	return active
 end
 
-function PlacementController.begin(id: string, sw: number)
+function PlacementController.begin(id: string, sw: number, ts: number?)
 	local c = ctx
 	if not c then
 		return
@@ -631,7 +643,7 @@ function PlacementController.begin(id: string, sw: number)
 	if info ~= nil and info.mount == "wall" then
 		local wx, wz, wr, ww = PlaceMath.wallTarget(c.room, Grid.cellCenter(cx, cz), fp, nil)
 		if wx and wz and wr and ww then
-			startSession(id, sw, wx, wz, wr, nil, ww)
+			startSession(id, sw, wx, wz, wr, nil, ww, nil, nil, ts)
 			return
 		end
 	elseif info ~= nil and info.mount == "surface" then
@@ -650,14 +662,14 @@ function PlacementController.begin(id: string, sw: number)
 						centre
 					)
 					if sx and sz and host then
-						startSession(id, sw, sx, sz, 0, nil, nil, nil, host)
+						startSession(id, sw, sx, sz, 0, nil, nil, nil, host, ts)
 						return
 					end
 				end
 			end
 		end
 	end
-	startSession(id, sw, cx, cz, 0, nil, nil)
+	startSession(id, sw, cx, cz, 0, nil, nil, nil, nil, ts)
 end
 
 function PlacementController.beginMove(id: string)
@@ -666,14 +678,14 @@ function PlacementController.beginMove(id: string)
 	end
 	for _, p in snapshot.placements do
 		if p.id == id then
-			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall, nil, p.surface)
+			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall, nil, p.surface, p.topSwatch)
 			return
 		end
 	end
 end
 
 -- Ghost of the picked catalog item at the old item's spot and wall; confirm sends Replace.
-function PlacementController.beginReplace(oldId: string, newItemId: string, sw: number)
+function PlacementController.beginReplace(oldId: string, newItemId: string, sw: number, ts: number?)
 	if not ctx or not Recipe.footprintOf(newItemId) then
 		return
 	end
@@ -681,7 +693,7 @@ function PlacementController.beginReplace(oldId: string, newItemId: string, sw: 
 		if p.id == oldId then
 			local info = Recipe.mountInfo(newItemId)
 			local keep = if info ~= nil and info.mount == "surface" then p.surface else nil
-			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true, keep)
+			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true, keep, ts)
 			return
 		end
 	end

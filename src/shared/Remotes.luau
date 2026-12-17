@@ -25,7 +25,8 @@ local WAIT_SECONDS = 10
 local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo", "GetRound", "Vote" }
 local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 
--- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?) -> Result
+-- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
+--   topSwatch is an index into the item's topSwatches (items that have them only); default 1
 -- Move(id, cellX, cellZ, rot, wall: string?, surface: string?) -> Result
 --   surface is the id of the item a decor piece sits on; nil for everything else
 -- Renovate(targetId: string, tier: Types.Tier, option: string?) -> Result
@@ -33,7 +34,7 @@ local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 -- RoundState(state: Types.RoundPublic) server to all clients, event
 -- GetRound() -> Types.RoundPublic? (nil when rate limited; retry)
 -- Vote(slot: number, stars: number) -> Result
--- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?) -> Result
+-- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
 
 local Remotes = {}
 

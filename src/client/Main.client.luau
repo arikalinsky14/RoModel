@@ -403,7 +403,7 @@ hud.onDrawerClosed.connect(function()
 	UiStore.set({ drawerOpen = false })
 	pendingReplace = nil
 end)
-hud.onCatalogPick.connect(function(itemId: string, swatch: number)
+hud.onCatalogPick.connect(function(itemId: string, swatch: number, topSwatch: number?)
 	if UiStore.get().snapshot.locked then
 		return
 	end
@@ -415,9 +415,9 @@ hud.onCatalogPick.connect(function(itemId: string, swatch: number)
 	SelectionController.clear()
 	UiStore.set({ armed = Store.CLEAR })
 	if replaceId ~= nil then
-		PlacementController.beginReplace(replaceId, itemId, swatch)
+		PlacementController.beginReplace(replaceId, itemId, swatch, topSwatch)
 	else
-		PlacementController.begin(itemId, swatch)
+		PlacementController.begin(itemId, swatch, topSwatch)
 	end
 	if PlacementController.isActive() then
 		if not firstPlacingDone then

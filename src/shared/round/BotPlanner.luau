@@ -43,7 +43,7 @@ type Raw = { op: Op, args: { any }, quick: boolean? }
 local FIRST_MIN, FIRST_MAX = 8, 30
 local LAST_GAP = 15 -- nothing happens in the last 15 s
 local OVERSHOOT = 1.12
-local MAX_ARGS = 8 -- the longest remote call (replace) has eight arguments
+local MAX_ARGS = 9 -- the longest remote call (replace) has nine arguments
 
 local BotPlanner = {}
 
@@ -224,6 +224,15 @@ local function randomSwatch(ctx: Ctx, itemId: string): number
 	return ctx.rng:NextInteger(1, math.max(1, #item.swatches))
 end
 
+-- Counter top finish, drawn only for items that have topSwatches so other draws keep their order.
+local function randomTop(ctx: Ctx, itemId: string): number?
+	local item = Catalog.byId[itemId]
+	if item.topSwatches == nil then
+		return nil
+	end
+	return ctx.rng:NextInteger(1, #item.topSwatches)
+end
+
 -- Candidate sequences for one target, in the order the bot would reach for them.
 -- upgrade biases toward the expensive tiers (used to top up spend).
 local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw } }
@@ -261,6 +270,7 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 					placement.rot,
 					placement.wall,
 					placement.surface,
+					randomTop(ctx, newId),
 				},
 			},
 		})
@@ -449,7 +459,7 @@ local function buy(ctx: Ctx): boolean
 		for _ = 1, 12 do
 			local cx, cz, host = surfaceCandidate(ctx, itemId, swatch)
 			if cx ~= nil and cz ~= nil and host ~= nil then
-				local args = { itemId, swatch, cx, cz, 0, nil, host }
+				local args = { itemId, swatch, cx, cz, 0, nil, host, nil }
 				local ok = attempt(ctx, { { op = "place", args = args } }, function(snap)
 					return snap.spent <= ctx.cap
 				end)
@@ -464,9 +474,13 @@ local function buy(ctx: Ctx): boolean
 	for _ = 1, 40 do
 		local cx, cz, rot, wall = wallCandidate(ctx, fp)
 		if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
-			local ok = attempt(ctx, { { op = "place", args = { itemId, swatch, cx, cz, rot, wall } } }, function(snap)
-				return snap.spent <= ctx.cap
-			end)
+			local ok = attempt(
+				ctx,
+				{ { op = "place", args = { itemId, swatch, cx, cz, rot, wall, nil, randomTop(ctx, itemId) } } },
+				function(snap)
+					return snap.spent <= ctx.cap
+				end
+			)
 			if ok then
 				ctx.bought += 1
 				return true

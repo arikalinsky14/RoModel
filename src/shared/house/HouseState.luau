@@ -41,7 +41,17 @@ type Entry = { id: string, undoId: string, changes: { Change } }
 
 -- Public surface: methods only. Internal state is reachable only inside this module.
 export type State = {
-	place: (self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any) -> Result,
+	place: (
+		self: State,
+		itemId: any,
+		swatch: any,
+		cellX: any,
+		cellZ: any,
+		rot: any,
+		wall: any,
+		surface: any,
+		topSwatch: any
+	) -> Result,
 	move: (self: State, id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any) -> Result,
 	remove: (self: State, id: any) -> Result,
 	renovate: (self: State, targetId: any, tier: any, option: any) -> Result,
@@ -54,7 +64,8 @@ export type State = {
 		cellZ: any,
 		rot: any,
 		wall: any,
-		surface: any
+		surface: any,
+		topSwatch: any
 	) -> Result,
 	undo: (self: State) -> Result,
 	redo: (self: State) -> Result,
@@ -381,7 +392,16 @@ local function lockedResult(self: Internal): Result?
 end
 
 -- Shared argument checks for a new placement (place and replace).
-local function checkNew(itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any): Reason
+local function checkNew(
+	itemId: any,
+	swatch: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any,
+	surface: any,
+	topSwatch: any
+): Reason
 	if (wall ~= nil and type(wall) ~= "string") or (surface ~= nil and type(surface) ~= "string") then
 		return "bad_args"
 	end
@@ -396,6 +416,12 @@ local function checkNew(itemId: any, swatch: any, cellX: any, cellZ: any, rot: a
 	if swatch < 1 or swatch > #item.swatches then
 		return "bad_args"
 	end
+	-- topSwatch is optional, but only an item with topSwatches takes one, and only in its range
+	if topSwatch ~= nil then
+		if item.topSwatches == nil or not Grid.isInt(topSwatch) or topSwatch < 1 or topSwatch > #item.topSwatches then
+			return "bad_args"
+		end
+	end
 	return "ok"
 end
 
@@ -407,13 +433,14 @@ function HouseState.place(
 	cellZ: any,
 	rot: any,
 	wall: any,
-	surface: any
+	surface: any,
+	topSwatch: any
 ): Result
 	local lock = lockedResult(self)
 	if lock then
 		return lock
 	end
-	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface)
+	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 	if bad ~= "ok" then
 		return result(bad, nil)
 	end
@@ -427,6 +454,7 @@ function HouseState.place(
 		rot = rot,
 		wall = wall,
 		surface = surface,
+		topSwatch = topSwatch,
 	}
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, nil, mountOf)
 	if reason ~= "ok" then
@@ -580,7 +608,8 @@ function HouseState.replace(
 	cellZ: any,
 	rot: any,
 	wall: any,
-	surface: any
+	surface: any,
+	topSwatch: any
 ): Result
 	local lock = lockedResult(self)
 	if lock then
@@ -589,7 +618,7 @@ function HouseState.replace(
 	if type(oldId) ~= "string" then
 		return result("bad_args", nil)
 	end
-	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface)
+	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 	if bad ~= "ok" then
 		return result(bad, nil)
 	end
@@ -608,6 +637,7 @@ function HouseState.replace(
 		rot = rot,
 		wall = wall,
 		surface = surface,
+		topSwatch = topSwatch,
 		replaces = if old.start == true then old.id else old.replaces,
 	}
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, oldId, mountOf)

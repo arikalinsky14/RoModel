@@ -1097,6 +1097,33 @@ for _, item in decorItems do
 	table.insert(items, item)
 end
 
+-- Phase 4 task 17: counter top finishes. Only the stone slot is read from a top swatch. Colours
+-- and materials match the shared palette's stone finishes.
+local function topFinish(name: string, color: string, material: string): Swatch
+	return { name = name, finishes = { stone = { color = color, material = material } } }
+end
+
+local topSwatches: { Swatch } = {
+	topFinish("White quartz", "#F4F4F2", "Marble"),
+	topFinish("Grey quartz", "#8A8A86", "Slate"),
+	topFinish("Black granite", "#3A3A3A", "Granite"),
+	topFinish("Butcher block", "#C9A06B", "Wood"),
+}
+local TOPPED = {
+	cab_base60_shaker = true,
+	cab_base90_shaker = true,
+	cab_base60_slab = true,
+	cab_sink90_shaker = true,
+	dishwasher_steel = true,
+	vanity90_shaker = true,
+	vanity60_float = true,
+}
+for _, item in items do
+	if TOPPED[item.id] then
+		item.topSwatches = topSwatches
+	end
+end
+
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do
 	byId[item.id] = item

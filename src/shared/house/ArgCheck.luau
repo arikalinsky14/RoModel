@@ -50,12 +50,27 @@ function ArgCheck.swatch(v: any): boolean
 	return Grid.isInt(v) and v >= 1 and v <= 1000
 end
 
-function ArgCheck.place(itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any): boolean
+-- nil, or an integer index into the item's topSwatches (HouseState checks the item's own range).
+function ArgCheck.topSwatch(v: any): boolean
+	return v == nil or (Grid.isInt(v) and v >= 1 and v <= 1000)
+end
+
+function ArgCheck.place(
+	itemId: any,
+	swatch: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any,
+	surface: any,
+	topSwatch: any
+): boolean
 	return ArgCheck.id(itemId)
 		and ArgCheck.swatch(swatch)
 		and Grid.validArgs(cellX, cellZ, rot)
 		and ArgCheck.wall(wall)
 		and ArgCheck.surface(surface)
+		and ArgCheck.topSwatch(topSwatch)
 end
 
 function ArgCheck.move(id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any): boolean
@@ -78,9 +93,10 @@ function ArgCheck.replace(
 	cellZ: any,
 	rot: any,
 	wall: any,
-	surface: any
+	surface: any,
+	topSwatch: any
 ): boolean
-	return ArgCheck.id(oldId) and ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface)
+	return ArgCheck.id(oldId) and ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 end
 
 return ArgCheck

@@ -141,7 +141,7 @@ local function buildItemPreview()
 	end
 	local reno = Ladder.apply(p.reno, tier, option)
 	local ok, model = pcall(function()
-		return Assembler.build(p.itemId, p.swatch, { damage = p.damage, reno = reno })
+		return Assembler.build(p.itemId, p.swatch, { damage = p.damage, reno = reno, topSwatch = p.topSwatch })
 	end)
 	if not ok then
 		warn("RenovateController: cannot build preview for " .. p.itemId)

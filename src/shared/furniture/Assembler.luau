@@ -17,7 +17,7 @@ local CRACK_COLOR = "#1E1A17"
 local Assembler = {}
 
 -- damage is the placement's starting damage, reno its renovation; both optional (a clean item).
-export type Options = { ghost: boolean?, damage: { Types.PieceDamage }?, reno: Types.Reno? }
+export type Options = { ghost: boolean?, damage: { Types.PieceDamage }?, reno: Types.Reno?, topSwatch: number? }
 
 local function piecesFolder(): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -99,7 +99,8 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 	if swatch == nil then
 		error("Assembler.build: swatch " .. tostring(swatchIndex) .. " out of range for " .. itemId)
 	end
-	local look = Look.item(itemId, swatch, damage, reno)
+	local topSwatch = Look.topSwatch(itemId, if opts ~= nil then opts.topSwatch else nil)
+	local look = Look.item(itemId, swatch, damage, reno, topSwatch)
 	if look == nil then
 		error("Assembler.build: no look for " .. itemId)
 	end

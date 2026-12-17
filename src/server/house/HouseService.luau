@@ -105,7 +105,7 @@ local function damageEqual(a: { Types.PieceDamage }?, b: { Types.PieceDamage }?)
 end
 
 local function buildModel(session: Session, p: Placement, placements: { Placement }): Model?
-	local opts: Assembler.Options = { damage = p.damage, reno = p.reno }
+	local opts: Assembler.Options = { damage = p.damage, reno = p.reno, topSwatch = p.topSwatch }
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, opts)
 	if not ok then
 		if session.warned[p.id] then
@@ -139,6 +139,7 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 		elseif
 			current.placement.itemId ~= p.itemId
 			or current.placement.swatch ~= p.swatch
+			or current.placement.topSwatch ~= p.topSwatch
 			or not renoEqual(current.placement.reno, p.reno)
 			or not damageEqual(current.placement.damage, p.damage)
 		then
@@ -491,12 +492,13 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
-		surface: any
+		surface: any,
+		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface)
+			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end, function(state)
-			return state:place(itemId, swatch, cellX, cellZ, rot, wall, surface)
+			return state:place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end)
 	end
 	remotes.Move.OnServerInvoke = function(
@@ -530,12 +532,13 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
-		surface: any
+		surface: any,
+		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface)
+			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end, function(state)
-			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface)
+			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end)
 	end
 	remotes.Remove.OnServerInvoke = function(player: Player, id: any)
