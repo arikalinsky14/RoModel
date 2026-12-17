@@ -350,7 +350,8 @@ end
 local firstPlacingDone = false
 hud:pulse("catalog")
 hud.onDrawerOpened.connect(function()
-	UiStore.set({ drawerOpen = true })
+	-- opening the catalog puts the armed tool down
+	UiStore.set({ drawerOpen = true, armed = Store.CLEAR })
 end)
 hud.onDrawerClosed.connect(function()
 	UiStore.set({ drawerOpen = false })
@@ -510,6 +511,58 @@ local function dispatch(events: { Gestures.Event })
 		DollhouseCamera.handleGesture(e)
 	end
 end
+
+-- Cancel for keys and a still right click: placing cancels, a preview cancels (and disarms),
+-- otherwise an armed tool in selected mode is put down. Roblox keeps Escape for its own menu on
+-- PC, so Backspace and the right click are the dependable routes.
+local function cancelAction()
+	if PlacementController.isActive() then
+		PlacementController.cancel()
+	elseif RenovateController.isPreviewing() then
+		RenovateController.cancelPreview()
+	elseif UiStore.get().armed ~= nil then
+		UiStore.set({ armed = Store.CLEAR })
+	end
+end
+InputActions.bindKey("disarm", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, function()
+	-- placing and previewing have their own bindings; this one covers selected mode
+	if not PlacementController.isActive() and not RenovateController.isPreviewing() then
+		cancelAction()
+	end
+end)
+
+-- A right press and release that never moves past the tap slop is a cancel; a right drag is
+-- the camera's orbit and never counts.
+local rightStart: Vector2? = nil
+local rightMoved = false
+UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 and not processed then
+		if hud:isOver(input.Position.X, input.Position.Y) then
+			return
+		end
+		rightStart = Vector2.new(input.Position.X, input.Position.Y)
+		rightMoved = false
+	end
+end)
+UserInputService.InputChanged:Connect(function(input: InputObject)
+	local start = rightStart
+	if start ~= nil and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local p = Vector2.new(input.Position.X, input.Position.Y)
+		if (p - start).Magnitude > Gestures.defaults.tapMaxDistance then
+			rightMoved = true
+		end
+	end
+end)
+UserInputService.InputEnded:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 and rightStart ~= nil then
+		local start = rightStart :: Vector2
+		rightStart = nil
+		local p = Vector2.new(input.Position.X, input.Position.Y)
+		if not rightMoved and (p - start).Magnitude <= Gestures.defaults.tapMaxDistance then
+			cancelAction()
+		end
+	end
+end)
 
 local function fingerId(input: InputObject): any?
 	if input.UserInputType == Enum.UserInputType.Touch then

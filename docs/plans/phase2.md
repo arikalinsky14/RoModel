@@ -336,12 +336,12 @@ must keep these transitions:
 | previewing | another option (the belt is hidden: cancel first to pick another tier) | previewing |
 | previewing | confirm ok | selected (same target, tier stays armed) |
 | previewing | confirm refused | previewing (button shakes) |
-| previewing | cancel (X), Esc | selected (preview restored, tier disarmed) |
+| previewing | cancel (X), Esc, Backspace, still right click | selected (preview restored, tier disarmed) |
 | previewing | undo, redo | selected (preview restored, tier disarmed) |
 | previewing | tap empty floor, ground, or a target the armed tier does not fit | previewing (nothing happens) |
 | previewing | tap another target the armed tier fits | previewing (old preview restored, new target selected, same tier; option kept if it applies to the new target kind, else the first) |
 | previewing | catalog pick | placing (preview restored, selection cleared, tier disarmed) |
-| placing | confirm ok, cancel, Esc | idle (replace ok: selected on the new item) |
+| placing | confirm ok, cancel, Esc, Backspace, still right click | idle (replace ok: selected on the new item) |
 | selected, tier armed | tap the armed tier again, tap another tier | selected, tier disarmed / previewing the other tier |
 | any | snapshot with `locked = true` | locked (placement and preview cancelled, selection cleared, tier disarmed; camera, info card and report still work) |
 

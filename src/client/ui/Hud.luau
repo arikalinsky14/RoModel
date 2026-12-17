@@ -375,7 +375,7 @@ local function Hud_new(): Hud
 	table.insert(gaps, clusterList)
 	local rotateBtn = addButton("rotate", cluster, Icons.rotate, { order = 1, key = "R", round = true })
 	local compareBtn = addButton("compare", cluster, Icons.revert, { order = 2 })
-	local cancelBtn = addButton("cancel", cluster, Icons.cross, { order = 3, key = "Esc" })
+	local cancelBtn = addButton("cancel", cluster, Icons.cross, { order = 3, key = "Bksp" })
 	local confirmBtn =
 		addButton("confirm", cluster, Icons.check, { order = 4, accent = true, kind = "confirm", key = "Enter" })
 

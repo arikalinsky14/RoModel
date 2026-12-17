@@ -406,6 +406,13 @@ local function ToolBelt(props: Props)
 	end
 
 	local function onTier(b: LadderModel.Button, button: GuiObject)
+		-- tapping the armed tier again puts it down, even when it is now locked for this target
+		-- (a confirmed Clean leaves the target good, so Clean locks while still armed)
+		if ui.armed == b.tier then
+			lockHeld.current = false
+			UiStore.set({ armed = Store.CLEAR })
+			return
+		end
 		if lockHeld.current and b.locked then
 			-- the release after a long press already showed the card; no shake
 			lockHeld.current = false
@@ -419,11 +426,6 @@ local function ToolBelt(props: Props)
 		end
 		if b.tier == "remove" then
 			props.onRemove()
-			return
-		end
-		-- tapping the armed tier again puts it down
-		if ui.armed == b.tier then
-			UiStore.set({ armed = Store.CLEAR })
 			return
 		end
 		if b.tier == "replace" and kind == "item" then
@@ -580,7 +582,7 @@ local function ToolBelt(props: Props)
 		end
 	end
 	for _, b in ladderButtons do
-		local isArmed = ui.armed == b.tier and not b.locked
+		local isArmed = ui.armed == b.tier
 		local buttonX = contentW + Metrics.PAD
 		offsets[b.tier] = buttonX
 		children["Tier_" .. b.tier] = e(ToolButton, {

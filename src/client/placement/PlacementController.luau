@@ -490,7 +490,7 @@ local function startSession(
 	InputActions.bindKey("place_rotateR", { Enum.KeyCode.E }, function()
 		rotateBy(1)
 	end)
-	InputActions.bindKey("place_cancel", { Enum.KeyCode.Escape }, function()
+	InputActions.bindKey("place_cancel", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, function()
 		PlacementController.cancel()
 	end)
 	InputActions.bindKey("place_confirm", { Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter }, confirm)

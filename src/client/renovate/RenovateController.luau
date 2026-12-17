@@ -433,7 +433,7 @@ local function confirm()
 	end)
 end
 
--- The cancel button and Esc: ignored while a confirm is in flight, so its reply decides.
+-- The cancel button, Esc and Backspace: ignored while a confirm is in flight, so its reply decides.
 -- Cancelling also disarms the tier (decision F8).
 local function cancel()
 	if not active or pending then
@@ -447,6 +447,11 @@ end
 
 function RenovateController.isPreviewing(): boolean
 	return active
+end
+
+-- Cancel from outside the HUD (right click): same as the X button.
+function RenovateController.cancelPreview()
+	cancel()
 end
 
 -- Restores the preview and returns to the selected mode even with a confirm in flight (undo,
@@ -528,7 +533,7 @@ function RenovateController.start(context: Context)
 			end
 		end)
 	)
-	InputActions.bindKey("preview_cancel", { Enum.KeyCode.Escape }, cancel)
+	InputActions.bindKey("preview_cancel", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, cancel)
 	InputActions.bindKey("preview_confirm", { Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter }, confirm)
 end
 
