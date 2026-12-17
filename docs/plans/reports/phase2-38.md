@@ -132,3 +132,19 @@ Code at `6621247` mirrored into the open place by script. Screenshots in `phase2
 | 21 names readable | FAIL (occlusion) | The doorway wall hides part of "Dining" on PC and all of it on phone at the default camera, and at some other yaws. Phone "Kitchen" is upright but very small. `recheck45-phone-names-default.jpg` |
 | Phone orbit | not testable | Two-finger orbit cannot be simulated |
 | Output | pass with notes | Same DataStore and `ContentId 203785492` messages as before |
+
+## Recheck (task 46)
+
+Code at `8a8f4e4` mirrored into the open place by script. Screenshots in `phase2-38/`.
+
+| Check | Result | Notes |
+|---|---|---|
+| "Dining" fully visible from the start, PC | FAIL | Larger and lower, but the doorway wall still covers the middle letters. `recheck46-pc-names.jpg` |
+| "Dining" fully visible from the start, phone | FAIL | Still mostly hidden. `recheck46-phone-names.jpg` |
+| "Kitchen" readable, phone | pass | Readable, still small |
+| PC orbit, upright | pass | Upright at all 7 yaws |
+| PC orbit, in view | FAIL (partly) | Both clear at 4 yaws; a wall covers part of "Dining" at 3, and a cabinet run or wall clips "Kitchen" at 1. `recheck46-pc-names-orbit.jpg` |
+
+Cause: the full height wall between the rooms stands between the camera and the floor name, so
+moving the name within the floor is not enough. Options: lower that wall in cutaway, or draw the
+name over the walls.
