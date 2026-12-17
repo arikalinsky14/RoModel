@@ -293,6 +293,59 @@ function Icons.clipboard(color: Color3?): Frame
 	return f
 end
 
+-- Gear: ring with eight teeth.
+function Icons.gear(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	ring(f, 0.5, 0.5, 0.2, c)
+	for i = 0, 7 do
+		local a = math.rad(i * 45)
+		line(
+			f,
+			0.5 + math.cos(a) * 0.26,
+			0.5 + math.sin(a) * 0.26,
+			0.5 + math.cos(a) * 0.38,
+			0.5 + math.sin(a) * 0.38,
+			c
+		)
+	end
+	return f
+end
+
+-- Sun: small ring with eight rays.
+function Icons.sun(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	ring(f, 0.5, 0.5, 0.17, c)
+	for i = 0, 7 do
+		local a = math.rad(i * 45)
+		line(
+			f,
+			0.5 + math.cos(a) * 0.27,
+			0.5 + math.sin(a) * 0.27,
+			0.5 + math.cos(a) * 0.38,
+			0.5 + math.sin(a) * 0.38,
+			c
+		)
+	end
+	return f
+end
+
+-- Moon: crescent drawn as an arc of line segments (outer and inner curve).
+function Icons.moon(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	local outer = arc(0.5, 0.5, 0.32, 60, 300, 12)
+	local inner = arc(0.66, 0.5, 0.277, 270, 90, 10)
+	for i = 1, #outer - 1 do
+		line(f, outer[i][1], outer[i][2], outer[i + 1][1], outer[i + 1][2], c)
+	end
+	for i = 1, #inner - 1 do
+		line(f, inner[i][1], inner[i][2], inner[i + 1][1], inner[i + 1][2], c)
+	end
+	return f
+end
+
 function Icons.clock(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
 	local f = root()
@@ -463,6 +516,9 @@ local STORY_NAMES = {
 	"revert",
 	"clipboard",
 	"clock",
+	"gear",
+	"sun",
+	"moon",
 	"good",
 	"worn",
 	"damaged",

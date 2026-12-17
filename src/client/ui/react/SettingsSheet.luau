@@ -1,0 +1,132 @@
+--!strict
+-- Gear button (top left) and the small sheet under it: sun for light, moon for dark. The current
+-- mode is drawn in accent with accentInk. No text. Tapping outside the sheet or the gear again
+-- closes it. A tap on a mode applies it locally at once and tells the server.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local React = require(ReplicatedStorage.Packages.React)
+local Icon = require("./Icon")
+local Theme = require("../Theme")
+local useTheme = require("./useTheme")
+
+local e = React.createElement
+local useState: any = React.useState
+
+local GAP = 8
+local MARGIN = 8
+
+local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> () })
+	local theme = useTheme()
+	local open, setOpen = useState(false)
+	local size = Theme.minTouch
+	local mode = Theme.mode()
+
+	local function modeButton(name: string, value: Theme.Mode, order: number)
+		local selected = mode == value
+		return e("TextButton", {
+			Name = name,
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(size, size),
+			AutoButtonColor = false,
+			Text = "",
+			BackgroundColor3 = if selected then theme.accent else theme.panel,
+			BackgroundTransparency = if selected then 0 else theme.panelTransparency,
+			BorderSizePixel = 0,
+			[React.Event.Activated] = function()
+				props.onPick(value)
+			end,
+		}, {
+			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+			Icon = e(Icon, {
+				name = name,
+				color = if selected then theme.accentInk else theme.secondaryIcon,
+				size = size - 20,
+				anchor = Vector2.new(0.5, 0.5),
+				position = UDim2.fromScale(0.5, 0.5),
+			}),
+		})
+	end
+
+	return e("Frame", {
+		Name = "Settings",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(MARGIN, MARGIN),
+		Size = UDim2.fromOffset(size, size),
+	}, {
+		-- full-screen catcher behind the sheet: a tap anywhere else closes it
+		Catcher = if open
+			then e("TextButton", {
+				Name = "Catcher",
+				Text = "",
+				AutoButtonColor = false,
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(-MARGIN, -MARGIN),
+				Size = UDim2.new(1, 4000, 1, 4000),
+				ZIndex = 1,
+				[React.Event.Activated] = function()
+					setOpen(false)
+				end,
+			})
+			else nil,
+		Gear = e("TextButton", {
+			Name = "Gear",
+			Size = UDim2.fromOffset(size, size),
+			AutoButtonColor = false,
+			Text = "",
+			BackgroundColor3 = theme.panel,
+			BackgroundTransparency = theme.panelTransparency,
+			BorderSizePixel = 0,
+			ZIndex = 3,
+			[React.Event.Activated] = function()
+				setOpen(not open)
+			end,
+		}, {
+			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+			Stroke = e("UIStroke", {
+				Color = theme.stroke,
+				Transparency = theme.strokeTransparency,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}),
+			Icon = e(Icon, {
+				name = "gear",
+				color = theme.secondaryIcon,
+				size = size - 20,
+				anchor = Vector2.new(0.5, 0.5),
+				position = UDim2.fromScale(0.5, 0.5),
+			}),
+		}),
+		Sheet = if open
+			then e("Frame", {
+				Name = "Sheet",
+				Position = UDim2.fromOffset(0, size + GAP),
+				Size = UDim2.fromOffset(size * 2 + GAP * 3, size + GAP * 2),
+				BackgroundColor3 = theme.panel,
+				BackgroundTransparency = theme.panelTransparency,
+				BorderSizePixel = 0,
+				ZIndex = 2,
+			}, {
+				Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+				Stroke = e("UIStroke", {
+					Color = theme.stroke,
+					Transparency = theme.strokeTransparency,
+					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				}),
+				Pad = e("UIPadding", {
+					PaddingLeft = UDim.new(0, GAP),
+					PaddingRight = UDim.new(0, GAP),
+					PaddingTop = UDim.new(0, GAP),
+					PaddingBottom = UDim.new(0, GAP),
+				}),
+				Layout = e("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					Padding = UDim.new(0, GAP),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}),
+				Sun = modeButton("sun", "light", 1),
+				Moon = modeButton("moon", "dark", 2),
+			})
+			else nil,
+	})
+end
+
+return SettingsSheet

@@ -27,6 +27,9 @@ local Icons = require("./ui/Icons")
 local Report = require(ReplicatedStorage.Shared.ui.Report)
 local InfoCard = require("./ui/react/InfoCard")
 local Mount = require("./ui/react/Mount")
+local SettingsSheet = require("./ui/react/SettingsSheet")
+local Theme = require("./ui/Theme")
+local SettingsArgs = require(ReplicatedStorage.Shared.ui.SettingsArgs)
 local RoomChips = require("./ui/react/RoomChips")
 local ToolBelt = require("./ui/react/ToolBelt")
 local TopBar = require("./ui/react/TopBar")
@@ -120,12 +123,34 @@ DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
 Cutaway.start(roomModel, origin)
+-- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
+-- then follow the player attribute "Theme". Unknown values are ignored.
+do
+	local deadline = os.clock() + 3
+	while player:GetAttribute("SettingsLoaded") ~= true and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	local function applyTheme()
+		local mode = SettingsArgs.parseTheme(player:GetAttribute("Theme"))
+		if mode ~= nil then
+			Theme.set(mode)
+		end
+	end
+	applyTheme()
+	player:GetAttributeChangedSignal("Theme"):Connect(applyTheme)
+end
 local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
 local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
 	TopBar = React.createElement(TopBar),
+	SettingsSheet = React.createElement(SettingsSheet, {
+		onPick = function(mode: Theme.Mode)
+			Theme.set(mode)
+			remotes.SetTheme:FireServer(mode)
+		end,
+	}),
 	RoomChips = React.createElement(RoomChips),
 	InfoCard = React.createElement(InfoCard.Card),
 	ToolBelt = React.createElement(ToolBelt, {
