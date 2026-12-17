@@ -142,14 +142,91 @@ return function(t: T.Api)
 	t.test("twist wraps past 180 the short way", function()
 		local g = Gestures.new()
 		g:feed(1, "begin", 100, 0, 0)
-		g:feed(2, "begin", 0, 0.0, 0) -- line a to b points left: angle 180
-		g:feed(2, "move", 0, -1, 0.1) -- angle moves to about -179.4: a small turn through 180
+		g:feed(2, "begin", 0, 0, 0) -- line a to b points left: angle 180
+		-- rotate 20 degrees about the midpoint: angle goes 180 to -160, through the wrap
+		local c, s = math.cos(math.rad(20)), math.sin(math.rad(20))
+		g:feed(1, "move", 50 + 50 * c, 50 * s, 0.1)
+		g:feed(2, "move", 50 - 50 * c, -50 * s, 0.1)
 		local w = g:tick(0.11)[1]
 		t.eq(w.type, "twist")
 		if w.type == "twist" then
-			t.ok(math.abs(w.degrees) < 1.5, "short way, not 359")
+			t.near(w.degrees, 20, 0.5)
 			t.ok(w.degrees > 0, "continues clockwise")
 		end
+	end)
+
+	local function pair(g: any)
+		g:feed(1, "begin", 100, 100, 0)
+		g:feed(2, "begin", 200, 100, 0)
+	end
+
+	local function moveBoth(g: any, x1: number, y1: number, x2: number, y2: number, time: number): { Gestures.Event }
+		g:feed(1, "move", x1, y1, time)
+		g:feed(2, "move", x2, y2, time)
+		return g:tick(time)
+	end
+
+	t.test("nothing is emitted before the lock distance", function()
+		local g = Gestures.new()
+		pair(g)
+		t.eq(types(moveBoth(g, 100, 108, 200, 108, 0.1)), {}, "8 px")
+		t.eq(types(moveBoth(g, 100, 114, 200, 114, 0.2)), {}, "14 px total")
+		t.eq(types(moveBoth(g, 100, 120, 200, 120, 0.3)), { "tilt" }, "20 px passes the lock")
+	end)
+
+	t.test("pure sideways slide locks slide and never emits twist or tilt", function()
+		local g = Gestures.new()
+		pair(g)
+		local ev = moveBoth(g, 130, 100, 230, 100, 0.1)
+		t.eq(types(ev), { "slide" })
+		local e = ev[1]
+		if e.type == "slide" then
+			t.near(e.dx, 30)
+		end
+		t.eq(types(moveBoth(g, 140, 150, 240, 150, 0.2)), { "slide" }, "vertical drift ignored")
+		t.eq(types(moveBoth(g, 140, 150, 240, 170, 0.3)), {}, "twist ignored")
+	end)
+
+	t.test("pure vertical slide locks tilt", function()
+		local g = Gestures.new()
+		pair(g)
+		t.eq(types(moveBoth(g, 100, 130, 200, 130, 0.1)), { "tilt" })
+		t.eq(types(moveBoth(g, 160, 130, 260, 130, 0.2)), {}, "sideways slide ignored")
+	end)
+
+	t.test("twist lock allows pinch alongside", function()
+		local g = Gestures.new()
+		g:feed(1, "begin", -50, 0, 0)
+		g:feed(2, "begin", 50, 0, 0)
+		t.eq(types(moveBoth(g, 0, -50, 0, 50, 0.1)), { "twist" })
+		local seen = {}
+		for _, e in moveBoth(g, 0, -100, 0, 100, 0.2) do
+			seen[e.type] = true
+		end
+		t.ok(seen.pinch, "pinch allowed")
+		t.ok(not seen.tilt and not seen.slide, "no tilt or slide")
+	end)
+
+	t.test("a pinch that starts the gesture allows twist", function()
+		local g = Gestures.new()
+		pair(g)
+		t.eq(types(moveBoth(g, 50, 100, 250, 100, 0.1)), { "pinch" })
+		local seen = {}
+		for _, e in moveBoth(g, 50, 70, 250, 130, 0.2) do
+			seen[e.type] = true
+		end
+		t.ok(seen.twist, "twist allowed")
+		t.ok(not seen.tilt and not seen.slide, "no tilt or slide")
+	end)
+
+	t.test("lock resets when a finger lifts and a new pair forms", function()
+		local g = Gestures.new()
+		pair(g)
+		t.eq(types(moveBoth(g, 130, 100, 230, 100, 0.1)), { "slide" })
+		g:feed(2, "end", 230, 100, 0.2)
+		g:feed(1, "end", 130, 100, 0.25)
+		pair(g)
+		t.eq(types(moveBoth(g, 100, 140, 200, 140, 0.4)), { "tilt" }, "new pair locks afresh")
 	end)
 
 	t.test("twist dead zone suppresses tiny rotation", function()

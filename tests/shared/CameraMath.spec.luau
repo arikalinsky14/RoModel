@@ -1,9 +1,9 @@
 --!strict
 local T = require("../T")
 local CameraMath = require("../../src/shared/camera/CameraMath")
-local TestRoom = require("../../src/shared/rooms/TestRoom")
+local TestZone = require("../../src/shared/zones/TestZone")
 
-local room = TestRoom
+local room = TestZone
 
 local function base(): CameraMath.State
 	return { yaw = 45, pitch = 50, distance = 8, focus = { x = 2.7, z = 2.1 } }
@@ -17,6 +17,22 @@ return function(t: T.Api)
 		t.near(s.focus.x, room.size.x / 2)
 		t.near(s.focus.z, room.size.z / 2)
 		t.ok(s.distance >= 3 and s.distance <= 14)
+	end)
+
+	t.test("fitRoom centres on each room and keeps yaw and pitch", function()
+		local s = { yaw = 100, pitch = 33, distance = 9, focus = { x = 1, z = 1 } }
+		local k = CameraMath.fitRoom(s, room.rooms[1])
+		t.near(k.focus.x, 2.7)
+		t.near(k.focus.z, 2.1)
+		t.eq(k.yaw, 100)
+		t.eq(k.pitch, 33)
+		t.near(k.distance, math.sqrt(5.4 * 5.4 + 4.2 * 4.2) * 1.25, 1e-9)
+		local d = CameraMath.fitRoom(s, room.rooms[2])
+		t.near(d.focus.x, 5.55 + 2.1)
+		t.near(d.focus.z, 2.1)
+		t.near(d.distance, math.sqrt(2 * 4.2 * 4.2) * 1.25, 1e-9)
+		t.ok(d.distance < k.distance)
+		t.eq(CameraMath.fitRoom(s, { id = "x", name = "x", min = { x = 0 / 0, z = 0 }, size = { x = 1, z = 1 } }), s)
 	end)
 
 	t.test("orbit wraps yaw and clamps pitch", function()

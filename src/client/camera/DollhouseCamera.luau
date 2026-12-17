@@ -22,7 +22,7 @@ local POSE_EPS = 0.001 -- studs; a camera CFrame further from the pose than this
 
 local DollhouseCamera = {}
 
-local room: Types.RoomDef? = nil
+local room: Types.ZoneDef? = nil
 local origin: CFrame = CFrame.new()
 local target: CameraMath.State? = nil
 local current: CameraMath.State? = nil
@@ -253,7 +253,7 @@ function DollhouseCamera.stop()
 end
 
 -- origin_ is the world CFrame of room-local (0, 0) on the floor surface (the PlotOrigin attribute).
-function DollhouseCamera.start(room_: Types.RoomDef, origin_: CFrame)
+function DollhouseCamera.start(room_: Types.ZoneDef, origin_: CFrame)
 	DollhouseCamera.stop()
 	room = room_
 	origin = origin_
@@ -315,6 +315,13 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 			setTarget(CameraMath.orbit(t, e.degrees, 0))
 		end
 		return true
+	elseif e.type == "slide" then
+		-- fingers sliding right turn the room right, same sign as orbitPixels (dx right lowers yaw)
+		local t = target
+		if t then
+			setTarget(CameraMath.orbit(t, -e.dx * DEG_PER_PIXEL, 0))
+		end
+		return true
 	elseif e.type == "tilt" then
 		local t = target
 		if t then
@@ -349,6 +356,29 @@ function DollhouseCamera.getPose(): (Vector3, Vector3)
 	end
 	local eye, look = CameraMath.pose(s)
 	return toWorld(eye), toWorld(look)
+end
+
+-- Camera focus in room-local meters (the current, eased pose).
+function DollhouseCamera.getFocus(): Types.Vec2
+	local s = current
+	if not s then
+		return { x = 0, z = 0 }
+	end
+	return { x = s.focus.x, z = s.focus.z }
+end
+
+-- Eases to a view that fits the named room, keeping yaw and pitch. Unknown ids do nothing.
+function DollhouseCamera.focusRoom(roomId: string)
+	local z, t = room, target
+	if not z or not t then
+		return
+	end
+	for _, rect in z.rooms do
+		if rect.id == roomId then
+			setTarget(CameraMath.fitRoom(t, rect))
+			return
+		end
+	end
 end
 
 -- x, y are screen pixels in the same space as the Gestures events (UserInputService positions,

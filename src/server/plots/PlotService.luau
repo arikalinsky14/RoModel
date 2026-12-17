@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
-local TestRoom = require(Shared.rooms.TestRoom)
+local TestZone = require(Shared.zones.TestZone)
 local Units = require(Shared.Units)
 local RoomBuilder = require("./RoomBuilder")
 
@@ -40,16 +40,16 @@ local function buildPlot(slot: number, player: Player, origin: CFrame): (Model, 
 	plot:SetAttribute("OwnerUserId", player.UserId)
 	plot:SetAttribute("Slot", slot)
 
-	local room = RoomBuilder.build(TestRoom, origin)
-	local floorInst = room:FindFirstChild("Floor")
-	assert(floorInst and floorInst:IsA("Part"), "PlotService: RoomBuilder produced no Floor part")
+	local room = RoomBuilder.build(TestZone, origin)
+	local floorInst = room:FindFirstChild("Floor_" .. TestZone.rooms[1].id)
+	assert(floorInst and floorInst:IsA("Part"), "PlotService: RoomBuilder produced no floor part")
 	local floor = floorInst
 	room.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 
 	local groundSize = Vector3.new(
-		Units.toStuds(TestRoom.size.x + 2 * GROUND_MARGIN + 2 * SPAWN_OFFSET),
+		Units.toStuds(TestZone.size.x + 2 * GROUND_MARGIN + 2 * SPAWN_OFFSET),
 		1,
-		Units.toStuds(TestRoom.size.z + 2 * GROUND_MARGIN)
+		Units.toStuds(TestZone.size.z + 2 * GROUND_MARGIN)
 	)
 	local ground = Instance.new("Part")
 	ground.Name = "Ground"
@@ -57,9 +57,9 @@ local function buildPlot(slot: number, player: Player, origin: CFrame): (Model, 
 	ground.Size = groundSize
 	ground.CFrame = origin
 		* CFrame.new(
-			Units.toStuds(TestRoom.size.x / 2),
+			Units.toStuds(TestZone.size.x / 2),
 			-Units.toStuds(GROUND_DROP) - groundSize.Y / 2,
-			Units.toStuds(TestRoom.size.z / 2)
+			Units.toStuds(TestZone.size.z / 2)
 		)
 	ground.Color = Color3.fromRGB(120, 130, 110)
 	ground.Material = Enum.Material.Grass
@@ -90,11 +90,11 @@ local function assign(player: Player): Record?
 	room:AddPersistentPlayer(player)
 	player.ReplicationFocus = floor
 	-- the client reads its plot from these attributes; PlotOrigin goes last
-	player:SetAttribute("RoomId", TestRoom.id)
+	player:SetAttribute("RoomId", TestZone.id)
 	player:SetAttribute("PlotSlot", slot)
 	player:SetAttribute("PlotOrigin", origin)
 	if remotesRef then
-		remotesRef.PlotAssigned:FireClient(player, TestRoom.id, origin)
+		remotesRef.PlotAssigned:FireClient(player, TestZone.id, origin)
 	end
 	return record
 end
@@ -132,7 +132,7 @@ function PlotService.start(remotes: Remotes.Remotes, onAssigned: (player: Player
 		if records[player] ~= record then
 			return
 		end
-		local target = record.origin * CFrame.new(Units.toStuds(-SPAWN_OFFSET), 4, Units.toStuds(TestRoom.size.z / 2))
+		local target = record.origin * CFrame.new(Units.toStuds(-SPAWN_OFFSET), 4, Units.toStuds(TestZone.size.z / 2))
 		local ok, err = pcall(function()
 			player:RequestStreamAroundAsync(target.Position)
 		end)

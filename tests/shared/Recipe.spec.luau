@@ -3,6 +3,10 @@ local T = require("../T")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Catalog = require("../../src/shared/furniture/Catalog")
 local Pieces = require("../../src/shared/furniture/Pieces")
+local Palette = require("../../src/shared/reno/Palette")
+
+-- cab_base90_oak parts: 1 frame, 2 door, 3 door, 4 knob, 5 knob, 6 top
+local ITEM = "cab_base90_oak"
 
 local function swatch(): any
 	return {
@@ -200,5 +204,85 @@ return function(t: T.Api)
 			Catalog.byId["cab_base60_oak"].swatches[1].finishes.paint.color = "#000000"
 		end)
 		t.ok(Recipe.resolved("cab_base60_oak") == r)
+	end)
+
+	t.test("applyFront on cab_base90_oak", function()
+		local item = Catalog.byId[ITEM]
+		local out = Recipe.applyFront(item, "shaker_bar")
+		t.ok(out ~= nil)
+		local o = out :: any
+		local doors, bars, other = 0, 0, 0
+		for _, p in o.parts do
+			if p.piece == "door_shaker_45" then
+				doors += 1
+			elseif p.piece == "pull_bar_black" then
+				bars += 1
+			elseif p.piece == "knob_brass" or string.find(p.piece, "door_raised", 1, true) then
+				other += 1
+			end
+		end
+		t.eq(doors, 2)
+		t.eq(bars, 2)
+		t.eq(other, 0)
+		t.eq(#Recipe.validate(out), 0)
+		local sixty = Recipe.applyFront(Catalog.byId["cab_base60_oak"], "shaker_knob") :: any
+		t.eq(sixty.parts[2].piece, "door_shaker_60")
+		t.eq(sixty.parts[3].piece, "knob_brass")
+		t.eq(Recipe.applyFront(item, "nope"), nil)
+		t.eq(Recipe.applyFront(item, 5 :: any), nil)
+		t.ok(Recipe.hasFronts(item))
+		t.eq(item.parts[2].piece, "door_raised_45", "original untouched")
+	end)
+
+	t.test("every palette material is allowed by Recipe", function()
+		local function allowed(material: string): boolean
+			local base = Catalog.byId[ITEM]
+			local probe: any = {
+				id = "probe",
+				parts = base.parts,
+				swatches = {
+					{
+						name = "p",
+						finishes = {
+							paint = { color = "#FFFFFF", material = material },
+							wood = { color = "#FFFFFF", material = material },
+							metal = { color = "#FFFFFF", material = material },
+							stone = { color = "#FFFFFF", material = material },
+						},
+					},
+				},
+			}
+			return #Recipe.validate(probe) == 0
+		end
+		local seen: { [string]: boolean } = {}
+		local function note(m: string?)
+			if m ~= nil then
+				seen[m] = true
+			end
+		end
+		for _, f in Palette.itemFinishes.list do
+			note(f.wood.material)
+			note(f.paint.material)
+			note(f.stone.material)
+		end
+		for _, f in Palette.wallFinishes.list do
+			note(f.material)
+		end
+		for _, f in Palette.floorFinishes.list do
+			note(f.material)
+		end
+		for _, o in Palette.surfaceReplace.wall.list do
+			note(o.material)
+		end
+		for _, o in Palette.surfaceReplace.floor.list do
+			note(o.material)
+		end
+		for m in seen do
+			t.ok(allowed(m), m)
+		end
+		t.ok(seen.Plaster and seen.CeramicTiles and seen.Carpet)
+		t.fails(function()
+			(Palette.paints.byId.sage :: any).color = "#000000"
+		end)
 	end)
 end

@@ -6,18 +6,27 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 export type Remotes = {
 	Place: RemoteFunction,
 	Move: RemoteFunction,
+	Renovate: RemoteFunction,
+	Replace: RemoteFunction,
 	Remove: RemoteFunction,
 	Undo: RemoteFunction,
 	Redo: RemoteFunction,
 	PlotAssigned: RemoteEvent,
 	PlacementsChanged: RemoteEvent,
+	SetTheme: RemoteEvent,
 }
 
 local FOLDER_NAME = "Remotes"
 local WAIT_SECONDS = 10
 
-local FUNCTIONS = { "Place", "Move", "Remove", "Undo", "Redo" }
-local EVENTS = { "PlotAssigned", "PlacementsChanged" }
+local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo" }
+local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme" }
+
+-- Place(itemId, swatch, cellX, cellZ, rot, wall: string?) -> Result
+-- Move(id, cellX, cellZ, rot, wall: string?) -> Result
+-- Renovate(targetId: string, tier: Types.Tier, option: string?) -> Result
+-- SetTheme(theme: "dark" | "light") client to server, event
+-- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?) -> Result
 
 local Remotes = {}
 

@@ -6,7 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
+local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
+local Theme = require("../ui/Theme")
+local InputActions = require("../input/InputActions")
 
 export type PlacementApi = {
 	beginMove: (id: string) -> (),
@@ -17,10 +22,17 @@ export type Context = {
 	hud: Hud.Hud,
 	remotes: Remotes.Remotes,
 	furniture: Folder,
+	room: Types.ZoneDef,
 	placement: PlacementApi,
+	roomModel: Instance,
+	cutaway: { isCut: (wallId: string) -> boolean },
+	-- true while a renovation preview is up; Move, Rotate and Remove do nothing then
+	isPreviewing: () -> boolean,
+	-- a hold landed on this target (the card shows it; Main hides it on finger up)
+	onHold: ((id: string) -> ())?,
 }
 
-local BLUEPRINT = Color3.fromHex("#2F5D8C")
+local BLUEPRINT = Theme.world.blueprint
 local RAY_LENGTH = 2000
 
 local SelectionController = {}
@@ -29,7 +41,18 @@ local ctx: Context? = nil
 local conns: { () -> () } = {}
 local selectedId: string? = nil
 local highlight: Highlight? = nil
-local snapshot: Types.Snapshot = { placements = {}, canUndo = false, canRedo = false }
+local selectedIsSurface = false
+local snapshot: Types.Snapshot = {
+	placements = {},
+	surfaces = {},
+	canUndo = false,
+	canRedo = false,
+	spent = 0,
+	budget = 0,
+	fixes = {},
+	revealed = {},
+	locked = false,
+}
 
 -- Drops the selection. setIdle is false when another controller owns the HUD mode now.
 local function deselect(setIdle: boolean)
@@ -39,6 +62,7 @@ local function deselect(setIdle: boolean)
 	end
 	local had = selectedId ~= nil
 	selectedId = nil
+	selectedIsSurface = false
 	local c = ctx
 	if c and had and setIdle then
 		c.hud:setMode("idle")
@@ -54,6 +78,23 @@ local function exists(id: string): boolean
 	return false
 end
 
+-- The Wall_ model or floor part carrying this SurfaceId, nil when the room has none.
+local function findSurface(id: string): Instance?
+	local c = ctx
+	if not c then
+		return nil
+	end
+	for _, d in c.roomModel:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("SurfaceId") == id then
+			if string.sub(id, 1, 5) == "wall_" and d.Parent and d.Parent:IsA("Model") then
+				return d.Parent
+			end
+			return d
+		end
+	end
+	return nil
+end
+
 function SelectionController.select(id: string?)
 	local c = ctx
 	if not c then
@@ -66,11 +107,17 @@ function SelectionController.select(id: string?)
 	if id == selectedId then
 		return
 	end
-	local model = c.furniture:FindFirstChild(id)
+	local model: Instance? = c.furniture:FindFirstChild(id)
+	local isSurface = false
 	if not (model and model:IsA("Model")) then
-		return
+		model = findSurface(id)
+		isSurface = model ~= nil
+		if not model then
+			return
+		end
 	end
 	deselect(false)
+	selectedIsSurface = isSurface
 	local hl = Instance.new("Highlight")
 	hl.Name = "SelectionHighlight"
 	hl.OutlineColor = BLUEPRINT
@@ -92,37 +139,114 @@ function SelectionController.selected(): string?
 	return selectedId
 end
 
-local function pick(x: number, y: number): string?
+type Pick = { id: string, surface: boolean, floor: boolean }
+
+-- One ray against the furniture and the room. Parts that may be hit: all furniture, floors, stubs
+-- and the Full part of walls that are not cut. The list is rebuilt per tap (a dozen parts).
+local function pick(x: number, y: number): Pick?
 	local c, cam = ctx, workspace.CurrentCamera
 	if not (c and cam) then
 		return nil
 	end
 	local ray = cam:ScreenPointToRay(x, y)
+	local include: { Instance } = { c.furniture }
+	for _, d in c.roomModel:GetDescendants() do
+		if d:IsA("BasePart") then
+			local sid = d:GetAttribute("SurfaceId")
+			if type(sid) == "string" then
+				local cutFull = d.Name == "Full"
+					and string.sub(sid, 1, 5) == "wall_"
+					and c.cutaway.isCut(string.sub(sid, 6))
+				if not cutFull then
+					table.insert(include, d)
+				end
+			end
+		end
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { c.furniture }
+	params.FilterDescendantsInstances = include
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * RAY_LENGTH, params)
 	if not hit then
 		return nil
+	end
+	local sid = hit.Instance:GetAttribute("SurfaceId")
+	if type(sid) == "string" and not hit.Instance:IsDescendantOf(c.furniture) then
+		return { id = sid, surface = true, floor = string.sub(sid, 1, 6) == "floor_" }
 	end
 	local node: Instance? = hit.Instance
 	while node and node.Parent ~= c.furniture do
 		node = node.Parent
 	end
 	if node and node:IsA("Model") then
-		return node.Name
+		return { id = node.Name, surface = false, floor = false }
 	end
 	return nil
 end
 
-function SelectionController.handleGesture(e: Gestures.Event): boolean
+-- The target id under a screen point (inset-free, as InputObject.Position), or nil. Used by the
+-- hover poll; it never changes the selection.
+function SelectionController.idAt(x: number, y: number): string?
 	local c = ctx
-	if not c or e.type ~= "tap" or c.placement.isActive() then
+	if not c or c.placement.isActive() then
+		return nil
+	end
+	local hit = pick(x, y)
+	return if hit then hit.id else nil
+end
+
+-- A hold selects the target (so the same info is reachable by tapping) and reports it to the
+-- card. A locked house keeps the card but not the selection.
+local function handleHold(c: Context, x: number, y: number): boolean
+	local hit = pick(x, y)
+	if not hit then
 		return false
 	end
-	local id = pick(e.x, e.y)
-	if id then
-		SelectionController.select(id)
+	if not snapshot.locked then
+		SelectionController.select(hit.id)
+	end
+	if c.onHold then
+		c.onHold(hit.id)
+	end
+	return true
+end
+
+-- Info card only: reports the target under a hold without selecting it (used while a tier is armed
+-- in a preview, where a hold must not change the selection).
+function SelectionController.holdInfoOnly(x: number, y: number): boolean
+	local c = ctx
+	if not c or c.placement.isActive() then
+		return false
+	end
+	local hit = pick(x, y)
+	if not hit then
+		return false
+	end
+	if c.onHold then
+		c.onHold(hit.id)
+	end
+	return true
+end
+
+function SelectionController.handleGesture(e: Gestures.Event): boolean
+	local c = ctx
+	if not c or c.placement.isActive() then
+		return false
+	end
+	if e.type == "hold" then
+		return handleHold(c, e.x, e.y)
+	end
+	if e.type ~= "tap" then
+		return false
+	end
+	local hit = pick(e.x, e.y)
+	if hit then
+		-- decision 22: a floor tap with something selected deselects
+		if hit.floor and selectedId ~= nil then
+			deselect(true)
+		elseif not snapshot.locked then
+			SelectionController.select(hit.id)
+		end
 		return true
 	end
 	if selectedId ~= nil then
@@ -135,7 +259,7 @@ end
 function SelectionController.setSnapshot(s: Types.Snapshot)
 	snapshot = s
 	local id = selectedId
-	if id and not exists(id) then
+	if id and not selectedIsSurface and not exists(id) then
 		local c = ctx
 		deselect(not (c and c.placement.isActive()))
 	end
@@ -143,7 +267,7 @@ end
 
 local function onMove()
 	local c, id = ctx, selectedId
-	if not (c and id) then
+	if not (c and id) or selectedIsSurface or c.isPreviewing() then
 		return
 	end
 	c.placement.beginMove(id)
@@ -153,7 +277,7 @@ end
 
 local function onRemove()
 	local c, id = ctx, selectedId
-	if not (c and id) then
+	if not (c and id) or selectedIsSurface or c.isPreviewing() then
 		return
 	end
 	task.spawn(function()
@@ -161,6 +285,7 @@ local function onRemove()
 			return c.remotes.Remove:InvokeServer(id)
 		end)
 		if ok and type(result) == "table" and result.ok then
+			Haptics.confirm()
 			return
 		end
 		if ctx == c and selectedId == nil and not c.placement.isActive() and exists(id) then
@@ -172,14 +297,19 @@ end
 
 local function onRotate()
 	local c, id = ctx, selectedId
-	if not (c and id) or c.placement.isActive() then
+	if not (c and id) or selectedIsSurface or c.placement.isActive() or c.isPreviewing() then
 		return
 	end
 	for _, p in snapshot.placements do
 		if p.id == id then
 			task.spawn(function()
 				local ok, err = pcall(function()
-					return c.remotes.Move:InvokeServer(id, p.cellX, p.cellZ, (p.rot + 6) % 24)
+					-- a rotate clears the wall snap and may step the item off the wall to fit
+					local turned = PlaceMath.rotateOffWall(c.room, Recipe.footprintOf, snapshot.placements, p)
+					if not turned then
+						return nil -- no shake effect exists yet; the item stays put
+					end
+					return c.remotes.Move:InvokeServer(id, turned.cellX, turned.cellZ, turned.rot, nil)
 				end)
 				if not ok then
 					warn("SelectionController: rotate failed: " .. tostring(err))
@@ -195,9 +325,20 @@ function SelectionController.stop()
 		d()
 	end
 	conns = {}
+	InputActions.unbind("rotate_selected")
 	deselect(false)
 	ctx = nil
-	snapshot = { placements = {}, canUndo = false, canRedo = false }
+	snapshot = {
+		placements = {},
+		surfaces = {},
+		canUndo = false,
+		canRedo = false,
+		spent = 0,
+		budget = 0,
+		fixes = {},
+		revealed = {},
+		locked = false,
+	}
 end
 
 function SelectionController.start(context: Context)
@@ -206,6 +347,10 @@ function SelectionController.start(context: Context)
 	table.insert(conns, context.hud.onMove.connect(onMove))
 	table.insert(conns, context.hud.onRemove.connect(onRemove))
 	table.insert(conns, context.hud.onRotate.connect(onRotate))
+	-- R turns the selected item a quarter; the belt's Rotate shows the key cap for it
+	InputActions.bindKey("rotate_selected", { Enum.KeyCode.R }, function()
+		onRotate()
+	end)
 end
 
 return SelectionController

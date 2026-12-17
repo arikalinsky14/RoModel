@@ -6,10 +6,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CutawayMath = require(ReplicatedStorage.Shared.camera.CutawayMath)
+local Units = require(ReplicatedStorage.Shared.Units)
 local DollhouseCamera = require("./DollhouseCamera")
 
 local FADE_SECONDS = 0.15
 local WAIT_TIMEOUT = 10
+-- SurfacePainter's mark on a wall's Full. RenovateController sets the attribute, on this client
+-- only, while a preview hides the server's mark.
+local FLAW_NAME = "Flaw"
+local PREVIEW_HIDDEN = "PreviewHidden"
 
 type WallState = {
 	id: string,
@@ -19,10 +24,12 @@ type WallState = {
 	midZ: number,
 	normalX: number,
 	normalZ: number,
+	interior: boolean,
 	castShadow: boolean,
 	alpha: number, -- 0 = full wall shown, 1 = cut down to the stub
 	goal: number,
 	mounted: { BasePart },
+	marks: { [Instance]: RBXScriptConnection }, -- one per Flaw child of full
 }
 
 local Cutaway = {}
@@ -34,8 +41,19 @@ local connections: { RBXScriptConnection } = {}
 local fadeConn: RBXScriptConnection? = nil
 local rescanPending = false
 local generation = 0
+local origin: CFrame = CFrame.new()
+
+-- Children ignore their parent's LocalTransparencyModifier, so each mark gets the wall's alpha.
+local function applyFlaw(w: WallState, child: Instance)
+	if child:IsA("BasePart") and child.Name == FLAW_NAME then
+		child.LocalTransparencyModifier = if child:GetAttribute(PREVIEW_HIDDEN) == true then 1 else w.alpha
+	end
+end
 
 local function apply(w: WallState)
+	for _, child in w.full:GetChildren() do
+		applyFlaw(w, child)
+	end
 	w.full.LocalTransparencyModifier = w.alpha
 	w.stub.LocalTransparencyModifier = 1 - w.alpha
 	for i = #w.mounted, 1, -1 do
@@ -105,13 +123,24 @@ local function startFade()
 	end
 end
 
+-- Everything below is room-local meters: the eye, wall face midpoints and normals.
+-- Runs on every pose change, which covers yaw changes and every focus move (including those under
+-- 0.25 m); the pose changes whenever the eye can change, so nothing is skipped.
 local function evaluate(snap: boolean)
-	local eye = DollhouseCamera.getPose()
+	local eyeWorld = DollhouseCamera.getPose()
+	local eye = origin:PointToObjectSpace(eyeWorld)
 	local infos: { CutawayMath.WallInfo } = {}
 	for _, w in walls do
-		table.insert(infos, { id = w.id, midX = w.midX, midZ = w.midZ, normalX = w.normalX, normalZ = w.normalZ })
+		table.insert(infos, {
+			id = w.id,
+			midX = w.midX,
+			midZ = w.midZ,
+			normalX = w.normalX,
+			normalZ = w.normalZ,
+			interior = w.interior,
+		})
 	end
-	local set = CutawayMath.cutSet(infos, eye.X, eye.Z)
+	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z))
 	local animate = false
 	for _, w in walls do
 		local goal = if set[w.id] then 1 else 0
@@ -163,6 +192,55 @@ local function hookFurniture(folder: Instance)
 	)
 end
 
+local function watchFlaw(w: WallState, child: Instance)
+	if not (child:IsA("BasePart") and child.Name == FLAW_NAME) then
+		return
+	end
+	if w.marks[child] == nil then
+		w.marks[child] = child:GetAttributeChangedSignal(PREVIEW_HIDDEN):Connect(function()
+			applyFlaw(w, child)
+		end)
+	end
+	applyFlaw(w, child)
+end
+
+local function unwatchFlaw(w: WallState, child: Instance)
+	local conn = w.marks[child]
+	if conn then
+		conn:Disconnect()
+		w.marks[child] = nil
+	end
+end
+
+-- Covers marks already on the wall and ones a later repaint or undo adds.
+local function hookFlaws(w: WallState)
+	table.insert(
+		connections,
+		w.full.ChildAdded:Connect(function(child)
+			watchFlaw(w, child)
+		end)
+	)
+	table.insert(
+		connections,
+		w.full.ChildRemoved:Connect(function(child)
+			unwatchFlaw(w, child)
+		end)
+	)
+	for _, child in w.full:GetChildren() do
+		watchFlaw(w, child)
+	end
+end
+
+-- True while the wall is cut (or fading toward the stub), so its Full part must not be tapped.
+function Cutaway.isCut(wallId: string): boolean
+	for _, w in walls do
+		if w.id == wallId then
+			return w.goal == 1
+		end
+	end
+	return false
+end
+
 function Cutaway.stop()
 	generation += 1
 	if disconnectPose then
@@ -176,6 +254,13 @@ function Cutaway.stop()
 	stopFade()
 	for _, w in walls do
 		w.alpha, w.goal = 0, 0
+		for _, conn in w.marks do
+			conn:Disconnect()
+		end
+		table.clear(w.marks)
+		for _, child in w.full:GetChildren() do
+			applyFlaw(w, child)
+		end
 		w.full.CastShadow = w.castShadow
 		w.full.LocalTransparencyModifier = 0
 		w.stub.LocalTransparencyModifier = 1
@@ -189,9 +274,10 @@ function Cutaway.stop()
 end
 
 -- Waits for each Wall_<id> to have its Full and Stub, hides every stub at once, then follows the
--- camera. Call after DollhouseCamera.start.
-function Cutaway.start(roomModel: Model)
+-- camera. Call after DollhouseCamera.start. origin is the PlotOrigin CFrame.
+function Cutaway.start(roomModel: Model, origin_: CFrame)
 	Cutaway.stop()
+	origin = origin_
 	local gen = generation
 	local plot = roomModel.Parent
 	furnitureFolder = if plot then plot:FindFirstChild("Furniture") else nil
@@ -208,18 +294,25 @@ function Cutaway.start(roomModel: Model)
 				local nx = child:GetAttribute("NormalX")
 				local nz = child:GetAttribute("NormalZ")
 				if type(nx) == "number" and type(nz) == "number" then
+					-- the wall's face line: the part centre pulled back by half its thickness
+					local localN = origin:VectorToObjectSpace(Vector3.new(nx, 0, nz))
+					local c = origin:PointToObjectSpace(full.Position)
+					local half = Units.toMeters(full.Size.Z) / 2
+					local lnx, lnz = localN.X, localN.Z
 					table.insert(found, {
 						id = string.sub(child.Name, 6),
 						full = full,
 						stub = stub,
-						midX = full.Position.X,
-						midZ = full.Position.Z,
-						normalX = nx,
-						normalZ = nz,
+						midX = Units.toMeters(c.X) - lnx * half,
+						midZ = Units.toMeters(c.Z) - lnz * half,
+						normalX = lnx,
+						normalZ = lnz,
+						interior = child:GetAttribute("Interior") == true,
 						castShadow = full.CastShadow,
 						alpha = 0,
 						goal = 0,
 						mounted = {} :: { BasePart },
+						marks = {} :: { [Instance]: RBXScriptConnection },
 					})
 				else
 					warn("Cutaway: " .. child.Name .. " has no NormalX or NormalZ")
@@ -232,6 +325,7 @@ function Cutaway.start(roomModel: Model)
 	walls = found
 	for _, w in walls do
 		w.stub.LocalTransparencyModifier = 1
+		hookFlaws(w)
 	end
 	local plotInst = plot
 	if furnitureFolder then

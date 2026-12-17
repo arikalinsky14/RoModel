@@ -51,30 +51,57 @@ local function validState(s: any): boolean
 		and finite(s.focus.z)
 end
 
-local function validRoom(room: any): boolean
-	return type(room) == "table" and type(room.size) == "table" and finite(room.size.x) and finite(room.size.z)
+local function validZone(zone: any): boolean
+	return type(zone) == "table" and type(zone.size) == "table" and finite(zone.size.x) and finite(zone.size.z)
 end
 
-local function clampFocus(room: Types.RoomDef, x: number, z: number): Types.Vec2
+local function clampFocus(zone: Types.ZoneDef, x: number, z: number): Types.Vec2
 	local m = CameraMath.PAN_MARGIN
 	return {
-		x = clamp(x, -m, room.size.x + m),
-		z = clamp(z, -m, room.size.z + m),
+		x = clamp(x, -m, zone.size.x + m),
+		z = clamp(z, -m, zone.size.z + m),
 	}
 end
 
--- Default view: yaw 45, pitch 50, focus on the room centre, distance that fits the room.
-function CameraMath.default(room: Types.RoomDef): State
-	local w, d = room.size.x, room.size.z
+local function fitDistance(w: number, d: number): number
+	return clamp(math.sqrt(w * w + d * d) * 1.25, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE)
+end
+
+-- Default view: yaw 45, pitch 50, focus on the zone centre, distance that fits the zone.
+function CameraMath.default(zone: Types.ZoneDef): State
+	local w, d = zone.size.x, zone.size.z
 	if not (finite(w) and finite(d)) then
 		w, d = 5, 5
 	end
-	local diag = math.sqrt(w * w + d * d)
 	return {
 		yaw = CameraMath.DEFAULT_YAW,
 		pitch = CameraMath.DEFAULT_PITCH,
-		distance = clamp(diag * 1.25, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE),
+		distance = fitDistance(w, d),
 		focus = { x = w / 2, z = d / 2 },
+	}
+end
+
+-- Focus on the room centre with a distance that fits the room; yaw and pitch are kept.
+function CameraMath.fitRoom(s: State, rect: Types.RoomRect): State
+	if
+		not (
+			validState(s)
+			and type(rect) == "table"
+			and type(rect.min) == "table"
+			and type(rect.size) == "table"
+			and finite(rect.min.x)
+			and finite(rect.min.z)
+			and finite(rect.size.x)
+			and finite(rect.size.z)
+		)
+	then
+		return s
+	end
+	return {
+		yaw = s.yaw,
+		pitch = s.pitch,
+		distance = fitDistance(rect.size.x, rect.size.z),
+		focus = { x = rect.min.x + rect.size.x / 2, z = rect.min.z + rect.size.z / 2 },
 	}
 end
 
@@ -104,9 +131,9 @@ function CameraMath.zoom(s: State, factor: number): State
 end
 
 -- Moves the focus dRight meters along the camera's right and dForward meters along its forward,
--- on the floor plane. The focus stays inside the room rect plus PAN_MARGIN.
-function CameraMath.pan(s: State, room: Types.RoomDef, dRight: number, dForward: number): State
-	if not (validState(s) and validRoom(room) and finite(dRight) and finite(dForward)) then
+-- on the floor plane. The focus stays inside the zone rect plus PAN_MARGIN.
+function CameraMath.pan(s: State, zone: Types.ZoneDef, dRight: number, dForward: number): State
+	if not (validState(s) and validZone(zone) and finite(dRight) and finite(dForward)) then
 		return s
 	end
 	local a = math.rad(s.yaw)
@@ -118,7 +145,7 @@ function CameraMath.pan(s: State, room: Types.RoomDef, dRight: number, dForward:
 		yaw = s.yaw,
 		pitch = s.pitch,
 		distance = s.distance,
-		focus = clampFocus(room, x, z),
+		focus = clampFocus(zone, x, z),
 	}
 end
 

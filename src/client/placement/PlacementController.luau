@@ -2,6 +2,7 @@
 -- Ghost placement and move. The client input router offers every gesture to handleGesture
 -- first. The server re-checks everything; the local check only drives the ghost colour.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -17,7 +18,10 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
 local World = require(ReplicatedStorage.Shared.placement.World)
 local Hud = require("../ui/Hud")
+local Theme = require("../ui/Theme")
 local InputActions = require("../input/InputActions")
+local GuiHit = require("../ui/GuiHit")
+local Haptics = require("../ui/Haptics")
 
 type Vec2 = Types.Vec2
 type Snapshot = Types.Snapshot
@@ -30,13 +34,13 @@ export type Context = {
 		getPose: () -> (Vector3, Vector3),
 	},
 	remotes: Remotes.Remotes,
-	room: Types.RoomDef,
+	room: Types.ZoneDef,
 	origin: CFrame,
 	furniture: Folder,
 }
 
-local BLUEPRINT = Color3.fromHex("#2F5D8C")
-local BRICK = Color3.fromHex("#C0463C")
+local BLUEPRINT = Theme.world.blueprint
+local BRICK = Theme.world.brick
 local GRAB_MARGIN = 0.15
 local PULSE_SECONDS = 0.6
 local KEY_ACTIONS = { "place_rotate90", "place_rotateL", "place_rotateR", "place_cancel", "place_confirm" }
@@ -50,16 +54,33 @@ local ARROWS = {
 local PlacementController = {}
 
 local ctx: Context? = nil
-local snapshot: Snapshot = { placements = {}, canUndo = false, canRedo = false }
-local listeners: { [number]: (string?) -> () } = {}
+local snapshot: Snapshot = {
+	placements = {},
+	surfaces = {},
+	canUndo = false,
+	canRedo = false,
+	spent = 0,
+	budget = 0,
+	fixes = {},
+	revealed = {},
+	locked = false,
+}
+local listeners: { [number]: (string?, boolean?) -> () } = {}
 local nextListenerId = 0
 
 -- Per-session state, reset on every begin.
 local active = false
 local itemId = ""
 local swatch = 1
+-- The item the ghost stands in for: moved (Move on confirm) or replaced (Replace on confirm). Either
+-- way its real model is hidden locally and it is ignored in the overlap check.
 local movingId: string? = nil
+local replacing = false
 local cellX, cellZ, rot = 0, 0, 0
+local wall: string? = nil
+-- Set by a rotate or a nudge off the wall. Drag and tap (click) moves clear it; mouse hover
+-- never snaps while it is set. Only moveToPoint snaps.
+local snapSuppressed = false
 local ghost: Model? = nil
 local highlight: Highlight? = nil
 local conns: { () -> () } = {}
@@ -79,7 +100,19 @@ local function footprintOf(id: string): Vec2?
 	return Recipe.footprintOf(id)
 end
 
+local function candidateAt(cx: number, cz: number, r: number, w: string?): Placement
+	return { id = "ghost", itemId = itemId, swatch = swatch, cellX = cx, cellZ = cz, rot = r, wall = w }
+end
+
 local function currentCenter(): Vec2
+	local c = ctx
+	local fp = footprintOf(itemId)
+	if c and fp and wall then
+		local ctr = Grid.center(candidateAt(cellX, cellZ, rot, wall), fp, c.room)
+		if ctr then
+			return ctr
+		end
+	end
 	return Grid.cellCenter(cellX, cellZ)
 end
 
@@ -143,8 +176,7 @@ local function evaluate()
 	if not (c and active) then
 		return
 	end
-	local candidate: Placement =
-		{ id = "ghost", itemId = itemId, swatch = swatch, cellX = cellX, cellZ = cellZ, rot = rot }
+	local candidate = candidateAt(cellX, cellZ, rot, wall)
 	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId)
 	blocked = reason ~= "ok" or refused
 	if reason == "overlap" and otherId then
@@ -161,32 +193,49 @@ end
 local function applyPose()
 	local c, g = ctx, ghost
 	if c and g then
-		g:PivotTo(World.itemCFrame(c.origin, cellX, cellZ, rot))
+		local fp = footprintOf(itemId) or { x = 0, z = 0 }
+		g:PivotTo(World.placementCFrame(c.origin, candidateAt(cellX, cellZ, rot, wall), fp, c.room))
 	end
 end
 
-local function setCell(cx: number, cz: number, r: number)
-	if cx ~= cellX or cz ~= cellZ or r ~= rot then
+local function setCell(cx: number, cz: number, r: number, w: string?)
+	if cx ~= cellX or cz ~= cellZ or r ~= rot or w ~= wall then
 		refused = false
 	end
-	cellX, cellZ, rot = cx, cz, r
+	cellX, cellZ, rot, wall = cx, cz, r, w
 	applyPose()
 	evaluate()
 end
 
-local function moveToPoint(p: Vec2)
+-- Leaves the wall: the cell becomes the one nearest the flush centre, rot stays.
+local function unsnap()
+	snapSuppressed = true
+	if wall then
+		local ctr = currentCenter()
+		cellX, cellZ = Grid.snap(ctr)
+		wall = nil
+	end
+end
+
+-- explicit is true for a drag or a tap or click, false for mouse hover.
+local function moveToPoint(p: Vec2, explicit: boolean)
 	local c = ctx
 	if not c or pending then
 		return
 	end
-	local cx, cz = Grid.snap({
-		x = math.clamp(p.x, 0, c.room.size.x),
-		z = math.clamp(p.z, 0, c.room.size.z),
-	})
-	setCell(cx, cz, rot)
+	local fp = footprintOf(itemId)
+	if not fp then
+		return
+	end
+	if explicit then
+		snapSuppressed = false
+	end
+	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed, wall)
+	setCell(cx, cz, r, w)
 end
 
 local function finish(placedId: string?)
+	local wasReplace = replacing
 	if not active then
 		return
 	end
@@ -220,13 +269,16 @@ local function finish(placedId: string?)
 	refused = false
 	blocked = false
 	movingId = nil
+	replacing = false
+	wall = nil
+	snapSuppressed = false
 	lastMouse = nil
 	if c then
 		c.hud:setBlocked(false)
 		c.hud:setMode("idle")
 	end
 	for _, fn in table.clone(listeners) do
-		fn(placedId)
+		fn(placedId, wasReplace and placedId ~= nil)
 	end
 end
 
@@ -241,21 +293,25 @@ local function confirm()
 	end
 	pending = true
 	local mine = session
-	local id, sw, cx, cz, r, moving = itemId, swatch, cellX, cellZ, rot, movingId
+	local id, sw, cx, cz, r, moving, w = itemId, swatch, cellX, cellZ, rot, movingId, wall
+	local isReplace = replacing
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
-			if moving then
-				return c.remotes.Move:InvokeServer(moving, cx, cz, r)
+			if moving and isReplace then
+				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w)
+			elseif moving then
+				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w)
 			end
-			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r)
+			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w)
 		end)
 		if session ~= mine then
 			return
 		end
 		pending = false
 		if ok and type(result) == "table" and result.ok then
+			Haptics.confirm()
 			local rid = result.id
-			finish(if type(rid) == "string" then rid elseif moving then moving else nil)
+			finish(if type(rid) == "string" then rid elseif moving and not isReplace then moving else nil)
 		else
 			refused = true
 			evaluate()
@@ -264,9 +320,29 @@ local function confirm()
 end
 
 local function rotateBy(delta: number)
-	if active and not pending then
-		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta))
+	local c = ctx
+	if not (c and active) or pending then
+		return
 	end
+	if wall then
+		-- turn about the flush centre, then step off the wall; overlaps are ignored here (the
+		-- ghost may show red for them) but a box leaving the room never passes
+		local turned = PlaceMath.rotateOffWall(c.room, footprintOf, {}, candidateAt(cellX, cellZ, rot, wall), delta)
+		if turned then
+			snapSuppressed = true
+			setCell(turned.cellX, turned.cellZ, turned.rot, nil)
+			return
+		end
+	end
+	unsnap()
+	local cand = candidateAt(cellX, cellZ, rot, nil)
+	local fp = footprintOf(cand.itemId)
+	if not fp then
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
+		return
+	end
+	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta)
+	setCell(freed.cellX, freed.cellZ, freed.rot, nil)
 end
 
 local function nudge(dx: number, dz: number)
@@ -277,9 +353,27 @@ local function nudge(dx: number, dz: number)
 	local eye, look = c.camera.getPose()
 	local f = c.origin:VectorToObjectSpace(look - eye)
 	local ax, az = PlaceMath.nudgeAxis(dx, dz, f.X, f.Z)
-	if ax ~= 0 or az ~= 0 then
-		setCell(cellX + ax, cellZ + az, rot)
+	if ax == 0 and az == 0 then
+		return
 	end
+	if wall then
+		local room = Grid.roomAt(c.room, currentCenter())
+		local _, _, n = Grid.wallFace(c.room, wall, if room then room.id else "")
+		-- along the wall keeps the snap; any step across it leaves the wall
+		local across = if n and n.x ~= 0 then ax else az
+		if n and across == 0 then
+			setCell(cellX + ax, cellZ + az, rot, wall)
+			return
+		end
+		unsnap()
+	end
+	setCell(cellX + ax, cellZ + az, rot, nil)
+end
+
+-- True when the point is over any drawn GUI (React panels included, not just the Hud).
+local function overGui(x: number, y: number): boolean
+	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	return pg ~= nil and GuiHit.over(pg, x, y)
 end
 
 local function mousePoint(): (number, number)
@@ -305,10 +399,10 @@ local function onFrame()
 		local last = lastMouse
 		if not last or last.X ~= mx or last.Y ~= my then
 			lastMouse = Vector2.new(mx, my)
-			if last and not c.hud:isOver(mx, my) then
+			if last and not c.hud:isOver(mx, my) and not overGui(mx, my) then
 				local p = c.camera.screenToRoom(mx, my)
 				if p then
-					moveToPoint(p)
+					moveToPoint(p, false)
 				end
 			end
 		end
@@ -329,7 +423,16 @@ local function rayToPlane(ray: Ray, planeY: number): Vec2?
 	)
 end
 
-local function startSession(id: string, sw: number, cx: number, cz: number, r: number, moving: string?)
+local function startSession(
+	id: string,
+	sw: number,
+	cx: number,
+	cz: number,
+	r: number,
+	moving: string?,
+	w: string?,
+	isReplace: boolean?
+)
 	local c = ctx
 	if not c then
 		return
@@ -349,7 +452,8 @@ local function startSession(id: string, sw: number, cx: number, cz: number, r: n
 	session += 1
 	swallowDrag = false
 	itemId, swatch, movingId = id, sw, moving
-	cellX, cellZ, rot = cx, cz, r
+	replacing = isReplace == true
+	cellX, cellZ, rot, wall = cx, cz, r, w
 	pending, refused, dragging, blocked = false, false, false, false
 	ghost = model
 	model.Parent = cam
@@ -377,7 +481,6 @@ local function startSession(id: string, sw: number, cx: number, cz: number, r: n
 			rotateBy(if kind == "hold" then 1 else 6)
 		end)
 	)
-	table.insert(conns, hud.onNudge.connect(nudge))
 	InputActions.bindKey("place_rotate90", { Enum.KeyCode.R }, function()
 		rotateBy(6)
 	end)
@@ -387,7 +490,7 @@ local function startSession(id: string, sw: number, cx: number, cz: number, r: n
 	InputActions.bindKey("place_rotateR", { Enum.KeyCode.E }, function()
 		rotateBy(1)
 	end)
-	InputActions.bindKey("place_cancel", { Enum.KeyCode.Escape }, function()
+	InputActions.bindKey("place_cancel", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, function()
 		PlacementController.cancel()
 	end)
 	InputActions.bindKey("place_confirm", { Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter }, confirm)
@@ -440,7 +543,7 @@ function PlacementController.begin(id: string, sw: number)
 			})
 		end
 	end
-	startSession(id, sw, cx, cz, 0, nil)
+	startSession(id, sw, cx, cz, 0, nil, nil)
 end
 
 function PlacementController.beginMove(id: string)
@@ -449,14 +552,29 @@ function PlacementController.beginMove(id: string)
 	end
 	for _, p in snapshot.placements do
 		if p.id == id then
-			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id)
+			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall)
 			return
 		end
 	end
 end
 
-function PlacementController.cancel()
-	if pending then
+-- Ghost of the picked catalog item at the old item's spot and wall; confirm sends Replace.
+function PlacementController.beginReplace(oldId: string, newItemId: string, sw: number)
+	if not ctx or not Recipe.footprintOf(newItemId) then
+		return
+	end
+	for _, p in snapshot.placements do
+		if p.id == oldId then
+			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true)
+			return
+		end
+	end
+end
+
+-- force ends the session even with a confirm in flight (a locked snapshot); the late reply is
+-- dropped because finish bumps the session.
+function PlacementController.cancel(force: boolean?)
+	if pending and force ~= true then
 		return
 	end
 	finish(nil)
@@ -477,6 +595,11 @@ function PlacementController.setSnapshot(s: Snapshot)
 			end
 		end
 		if not found then
+			-- A replace in flight: the server publishes before it replies and the old id is gone.
+			-- The reply finishes the session with the new id.
+			if pending and replacing then
+				return
+			end
 			finish(nil)
 			return
 		end
@@ -485,7 +608,8 @@ function PlacementController.setSnapshot(s: Snapshot)
 	evaluate()
 end
 
-function PlacementController.onEnded(fn: (placedId: string?) -> ()): () -> ()
+-- replaced is true when the session was a Replace that the server accepted.
+function PlacementController.onEnded(fn: (placedId: string?, replaced: boolean?) -> ()): () -> ()
 	nextListenerId += 1
 	local key = nextListenerId
 	listeners[key] = fn
@@ -544,7 +668,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 				dragging = true
 				local center = currentCenter()
 				grab = { x = center.x - p.x, z = center.z - p.z }
-				moveToPoint({ x = now.x + grab.x, z = now.z + grab.z })
+				moveToPoint({ x = now.x + grab.x, z = now.z + grab.z }, true)
 				return true
 			end
 		end
@@ -555,7 +679,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 		end
 		local p = c.camera.screenToRoom(e.x, e.y)
 		if p then
-			moveToPoint({ x = p.x + grab.x, z = p.z + grab.z })
+			moveToPoint({ x = p.x + grab.x, z = p.z + grab.z }, true)
 		end
 		return true
 	elseif e.type == "dragEnd" then
@@ -576,7 +700,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 		if not p then
 			return false
 		end
-		moveToPoint(p)
+		moveToPoint(p, true)
 		return true
 	end
 	return false

@@ -24,6 +24,18 @@ export type Swatch = { name: string, finishes: { [string]: Finish } }
 export type CatalogItem = { id: string, parts: { RecipePart }, swatches: { Swatch } }
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
+export type Condition = "good" | "worn" | "damaged" | "broken"
+export type Flaw = "grime" | "scuff" | "water" | "crack" | "rot" | "sag" | "loose" | "stain"
+export type PieceDamage = { part: number, cond: Condition, flaw: Flaw }
+export type Tier = "keep" | "clean" | "repaint" | "refinish" | "reface" | "replace" | "remove"
+export type Reno = {
+	cleaned: boolean?,
+	paint: string?, -- Palette.paints id
+	finish: string?, -- Palette item or surface finish id
+	front: string?, -- Palette.fronts id (items with fronts only)
+	replaced: string?, -- surfaces only: Palette.surfaceReplace id
+}
+export type RoomRect = { id: string, name: string, min: Vec2, size: Vec2 }
 export type Placement = {
 	id: string,
 	itemId: string,
@@ -31,16 +43,38 @@ export type Placement = {
 	cellX: number,
 	cellZ: number,
 	rot: number,
+	wall: string?, -- back flush to this wall (decision 6)
+	start: boolean?, -- true for the zone's starting items
+	damage: { PieceDamage }?, -- starting damage by part index; unlisted parts are good
+	reno: Reno?,
+	replaces: string?, -- id of the starting item this one replaced
 }
--- inner-face segment, outward normal
-export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2 }
-export type RoomDef = {
+-- inner-face segment, outward normal away from the owning room
+export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string, interior: boolean? }
+-- A surface's starting look and state; the snapshot's Surface adds an empty Reno.
+export type StartSurface = {
+	id: string, -- wall_<wallId> or floor_<roomId>
+	kind: "wall" | "floor",
+	ref: string,
+	color: string,
+	material: string,
+	cond: Condition,
+	flaw: Flaw?,
+}
+export type ZoneDef = {
 	id: string,
-	size: Vec2,
-	wallHeight: number,
-	wallThickness: number,
-	stubHeight: number,
+	size: Vec2, -- bounding box of all rooms, zone-local
+	rooms: { RoomRect },
 	walls: { Wall },
+	wallHeight: number,
+	wallThickness: number, -- exterior
+	interiorThickness: number,
+	stubHeight: number,
+	-- content (phase 2 task 10); optional so geometry-only zones still type-check
+	budget: number?,
+	startItems: { Placement }?,
+	startSurfaces: { StartSurface }?,
+	fixes: { FixDef }?,
 }
 export type Reason =
 	"ok"
@@ -53,8 +87,32 @@ export type Reason =
 	| "no_plot"
 	| "nothing_to_undo"
 	| "nothing_to_redo"
+	| "locked"
+	| "time_up"
 -- id is the placement acted on
 export type Result = { ok: boolean, reason: Reason, id: string? }
-export type Snapshot = { placements: { Placement }, canUndo: boolean, canRedo: boolean }
+export type Surface = {
+	id: string,
+	kind: "wall" | "floor",
+	ref: string, -- wall id or room id
+	cond: Condition,
+	flaw: Flaw?,
+	reno: Reno,
+}
+-- icon: "door" | "counter" | "floor" | "stain"; part set for item fixes
+export type FixDef = { id: string, target: string, part: number?, icon: string }
+export type FixStatus = { id: string, done: boolean }
+export type Revealed = { id: string, target: string, cost: number }
+export type Snapshot = {
+	placements: { Placement },
+	surfaces: { Surface },
+	canUndo: boolean,
+	canRedo: boolean,
+	spent: number,
+	budget: number,
+	fixes: { FixStatus },
+	revealed: { Revealed },
+	locked: boolean,
+}
 
 return {}

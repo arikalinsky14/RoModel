@@ -2,21 +2,41 @@
 -- Client entry. Disables character controls, waits for the plot, starts every client module and
 -- runs the one input router (decision 26): touch and mouse button 1 go through one Gestures
 -- instance, and each gesture is offered to placement, then selection, then the camera.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local React = require(ReplicatedStorage.Packages.React)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local TestRoom = require(ReplicatedStorage.Shared.rooms.TestRoom)
+local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
+local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Cutaway = require("./camera/Cutaway")
+local RoomMarks = require("./camera/RoomMarks")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
+local ArmedOutline = require("./selection/ArmedOutline")
 local PlacementController = require("./placement/PlacementController")
+local RenovateController = require("./renovate/RenovateController")
+local RevealEffect = require("./renovate/RevealEffect")
 local SelectionController = require("./selection/SelectionController")
+local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
+local Icons = require("./ui/Icons")
+local Report = require(ReplicatedStorage.Shared.ui.Report)
+local InfoCard = require("./ui/react/InfoCard")
+local Mount = require("./ui/react/Mount")
+local SettingsSheet = require("./ui/react/SettingsSheet")
+local Theme = require("./ui/Theme")
+local SettingsArgs = require(ReplicatedStorage.Shared.ui.SettingsArgs)
+local ToolBelt = require("./ui/react/ToolBelt")
+local TopBar = require("./ui/react/TopBar")
+local UiStore = require("./ui/UiStore")
 
 local MOUSE_ID = "mouse"
 
@@ -36,13 +56,25 @@ end)
 
 -- 2. Remotes, and the snapshot listener before the plot wait so no push is missed.
 local remotes = Remotes.get()
-local snapshot: Types.Snapshot = { placements = {}, canUndo = false, canRedo = false }
+local snapshot: Types.Snapshot = {
+	placements = {},
+	surfaces = {},
+	canUndo = false,
+	canRedo = false,
+	spent = 0,
+	budget = 0,
+	fixes = {},
+	revealed = {},
+	locked = false,
+}
 local applySnapshot: ((Types.Snapshot) -> ())? = nil
+local gotSnapshot = false
 remotes.PlacementsChanged.OnClientEvent:Connect(function(s: Types.Snapshot)
 	if type(s) ~= "table" or type(s.placements) ~= "table" then
 		return
 	end
 	snapshot = s
+	gotSnapshot = true
 	if applySnapshot then
 		applySnapshot(s)
 	end
@@ -55,26 +87,163 @@ end
 local origin = player:GetAttribute("PlotOrigin") :: CFrame
 local roomId = player:GetAttribute("RoomId")
 local slot = player:GetAttribute("PlotSlot")
-if roomId ~= TestRoom.id then
-	warn("Main: unknown room " .. tostring(roomId) .. ", using the test room")
+if roomId ~= TestZone.id then
+	warn("Main: unknown room " .. tostring(roomId) .. ", using the test zone")
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 
+-- Info card source: "hold" (touch, hides on finger up) or "hover" (mouse, hides 0.3 s after the
+-- cursor leaves). The belt shows its own lock info and is not tracked here.
+local HOVER_INTERVAL = 0.1
+local HOVER_HIDE = 0.3
+local tracked: { [any]: Vector2 } = {}
+local infoSource: "hold" | "hover" | nil = nil
+local hoverLastSeen = 0
+local function clearInfo()
+	infoSource = nil
+	UiStore.set({ info = Store.CLEAR })
+end
+local function showHoverInfo(id: string)
+	hoverLastSeen = os.clock()
+	local current = UiStore.get().info
+	if current ~= nil and current.kind == "lock" then
+		return
+	end
+	if current ~= nil and current.kind == "target" and current.id == id then
+		infoSource = "hover"
+		return
+	end
+	infoSource = "hover"
+	UiStore.set({ info = { kind = "target", id = id } })
+end
+
 -- 4. Start the modules.
-DollhouseCamera.start(TestRoom, origin)
+DollhouseCamera.start(TestZone, origin)
 -- arrow panning and Q/E turning yield to placement, which uses those keys
 DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
-Cutaway.start(roomModel)
+Cutaway.start(roomModel, origin)
+RoomMarks.start(TestZone, origin)
+-- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
+-- then follow the player attribute "Theme". Unknown values are ignored.
+local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
+local PICK_LIMIT = 4 -- matches the server limit: 4 taps per 10 s
+local PICK_WINDOW = 10
+local lastPick: { mode: Theme.Mode, at: number }? = nil
+local pickTimes: { number } = {}
+do
+	local deadline = os.clock() + 3
+	while player:GetAttribute("SettingsLoaded") ~= true and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	local function applyTheme()
+		local mode = SettingsArgs.parseTheme(player:GetAttribute("Theme"))
+		if mode == nil then
+			return
+		end
+		-- late echoes of older picks must not flicker the theme right after a tap
+		if lastPick ~= nil and mode ~= lastPick.mode and os.clock() - lastPick.at < ECHO_IGNORE then
+			return
+		end
+		Theme.set(mode)
+	end
+	applyTheme()
+	player:GetAttributeChangedSignal("Theme"):Connect(applyTheme)
+end
 local hud = Hud.new()
+-- keep the handle so later tasks can render into it and unmount it
+-- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
+local pendingReplace: string? = nil
+local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
+	TopBar = React.createElement(TopBar),
+	SettingsSheet = React.createElement(SettingsSheet, {
+		onOpen = function()
+			hud:closeCatalog()
+		end,
+		onPick = function(mode: Theme.Mode)
+			local now = os.clock()
+			local kept: { number } = {}
+			for _, t in pickTimes do
+				if now - t < PICK_WINDOW then
+					table.insert(kept, t)
+				end
+			end
+			pickTimes = kept
+			if #pickTimes >= PICK_LIMIT then
+				return
+			end
+			table.insert(pickTimes, now)
+			lastPick = { mode = mode, at = now }
+			Theme.set(mode)
+			remotes.SetTheme:FireServer(mode)
+		end,
+	}),
+	InfoCard = React.createElement(InfoCard.Card),
+	ToolBelt = React.createElement(ToolBelt, {
+		onMove = function()
+			hud.onMove.fire()
+		end,
+		onRotate = function(kind: string)
+			hud.onRotate.fire(kind)
+		end,
+		onRemove = function()
+			hud.onRemove.fire()
+		end,
+		onReplace = function()
+			-- items only: pick the new item from the catalog (pick-to-replace state)
+			local id = SelectionController.selected()
+			if id ~= nil and UiStore.get().mode == "selected" then
+				pendingReplace = id
+				hud:openCatalog()
+			end
+		end,
+	}),
+}))
+Icons.story(player:WaitForChild("PlayerGui"))
+-- Mirror every HUD mode change into the store. A locked snapshot overrides the mode. The
+-- selected target id follows the selection; leaving selected or previewing clears it.
+local baseSetMode = hud.setMode
+local hudMode: Hud.Mode = "idle"
+hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
+	hudMode = mode
+	baseSetMode(self, mode)
+	local patch: { [string]: any } = {}
+	if UiStore.get().snapshot.locked then
+		patch.mode = "locked"
+	elseif mode ~= UiStore.get().mode then
+		patch.mode = mode
+	end
+	if mode == "selected" then
+		patch.target = SelectionController.selected() or Store.CLEAR
+		patch.preview = Store.CLEAR
+	elseif mode ~= "previewing" then
+		patch.target = Store.CLEAR
+		patch.preview = Store.CLEAR
+	end
+	-- an armed tier lives only in selected and previewing (decision F8)
+	if mode ~= "selected" and mode ~= "previewing" then
+		patch.armed = Store.CLEAR
+	end
+	UiStore.set(patch)
+end
+-- The belt starts a preview by writing the store; the HUD follows with its previewing cluster.
+UiStore.subscribe(function(state: UiStore.UiState)
+	if pendingReplace ~= nil and (state.mode ~= "selected" or state.target ~= pendingReplace) then
+		pendingReplace = nil
+	end
+	if state.mode == "previewing" and hudMode ~= "previewing" then
+		hudMode = "previewing"
+		baseSetMode(hud, "previewing")
+	end
+end)
 PlacementController.start({
 	hud = hud,
 	camera = DollhouseCamera,
 	remotes = remotes,
-	room = TestRoom,
+	room = TestZone,
 	origin = origin,
 	furniture = furniture,
 })
@@ -82,16 +251,87 @@ SelectionController.start({
 	hud = hud,
 	remotes = remotes,
 	furniture = furniture,
+	room = TestZone,
 	placement = PlacementController,
+	roomModel = roomModel,
+	cutaway = Cutaway,
+	isPreviewing = RenovateController.isPreviewing,
+	onHold = function(id: string)
+		-- a mouse hold is already covered by hover; a touch hold shows the card until finger up
+		if tracked[MOUSE_ID] ~= nil then
+			showHoverInfo(id)
+		else
+			infoSource = "hold"
+			UiStore.set({ info = { kind = "target", id = id } })
+		end
+	end,
+})
+ArmedOutline.start({ furniture = furniture, roomModel = roomModel })
+RenovateController.start({
+	hud = hud,
+	remotes = remotes,
+	furniture = furniture,
+	roomModel = roomModel,
+	selection = SelectionController,
 })
 
+-- surprise ids already shown this session: a reveal plays once, never again on undo and redo
+local seenReveals: { [string]: boolean } = {}
 applySnapshot = function(s: Types.Snapshot)
 	PlacementController.setSnapshot(s)
+	-- before selection: a preview whose target vanished clears the selection itself
+	RenovateController.setSnapshot(s)
 	SelectionController.setSnapshot(s)
-	hud:setCanUndo(s.canUndo)
-	hud:setCanRedo(s.canRedo)
+	hud:setCanUndo(s.canUndo and not s.locked)
+	hud:setCanRedo(s.canRedo and not s.locked)
+	hud:setLocked(s.locked)
+	if s.locked then
+		-- locked: placement and preview cancelled, selection cleared (camera, info and report stay)
+		RenovateController.endQuiet()
+		PlacementController.cancel(true)
+		SelectionController.clear()
+		pendingReplace = nil
+		hud:setMode("idle")
+		UiStore.set({
+			snapshot = s,
+			armed = Store.CLEAR,
+			mode = "locked",
+			target = Store.CLEAR,
+			preview = Store.CLEAR,
+			ghostCost = Store.CLEAR,
+		})
+	else
+		UiStore.set({ snapshot = s, mode = if UiStore.get().mode == "locked" then "idle" else UiStore.get().mode })
+	end
 end
 applySnapshot(snapshot)
+-- the snapshot already carries the replaced wall; the blotches cover it for 1.5 s then fade
+local seeded = false
+local function playReveals(s: Types.Snapshot)
+	if not seeded then
+		-- the first real snapshot (a rejoin may already hold the mold) only seeds, never plays
+		if gotSnapshot then
+			seeded = true
+			Report.takeNew(seenReveals, s.revealed)
+		end
+		return
+	end
+	for _, r in Report.takeNew(seenReveals, s.revealed) do
+		RevealEffect.play(roomModel, r.target)
+	end
+end
+playReveals(snapshot)
+UiStore.subscribe(function(state: UiStore.UiState)
+	playReveals(state.snapshot)
+end)
+
+-- RenovateEndsAt is a server time (workspace:GetServerTimeNow base), set once the round starts.
+local function readEndsAt()
+	local v = player:GetAttribute("RenovateEndsAt")
+	UiStore.set({ endsAt = if type(v) == "number" then v else Store.CLEAR })
+end
+readEndsAt()
+player:GetAttributeChangedSignal("RenovateEndsAt"):Connect(readEndsAt)
 
 -- 5. HUD wiring.
 local function invoke(remote: RemoteFunction)
@@ -106,14 +346,50 @@ local function invoke(remote: RemoteFunction)
 end
 
 -- 6. Teaching: pulse the next control, no text.
+-- Session start: the catalog button pulses until the first pick or placement.
 local firstPlacingDone = false
 hud:pulse("catalog")
+hud.onDrawerOpened.connect(function()
+	-- opening the catalog puts the armed tool down
+	UiStore.set({ drawerOpen = true, armed = Store.CLEAR })
+end)
+hud.onDrawerClosed.connect(function()
+	UiStore.set({ drawerOpen = false })
+	pendingReplace = nil
+end)
 hud.onCatalogPick.connect(function(itemId: string, swatch: number)
+	if UiStore.get().snapshot.locked then
+		return
+	end
 	hud:stopPulse()
+	local replaceId = pendingReplace
+	pendingReplace = nil
+	-- a pick while previewing restores the preview first (the mode becomes placing)
+	RenovateController.endQuiet()
 	SelectionController.clear()
-	PlacementController.begin(itemId, swatch)
-	if not firstPlacingDone and PlacementController.isActive() then
-		hud:pulse("confirm")
+	UiStore.set({ armed = Store.CLEAR })
+	if replaceId ~= nil then
+		PlacementController.beginReplace(replaceId, itemId, swatch)
+	else
+		PlacementController.begin(itemId, swatch)
+	end
+	if PlacementController.isActive() then
+		if not firstPlacingDone then
+			hud:pulse("confirm")
+		end
+	elseif hudMode ~= "idle" then
+		hud:setMode("idle")
+	end
+end)
+-- a replace that the server accepted selects the new item
+PlacementController.onEnded(function(placedId: string?, replaced: boolean?)
+	if replaced and placedId ~= nil then
+		task.spawn(function()
+			local model = furniture:WaitForChild(placedId, 3)
+			if model and not PlacementController.isActive() and UiStore.get().mode == "idle" then
+				SelectionController.select(placedId)
+			end
+		end)
 	end
 end)
 PlacementController.onEnded(function()
@@ -123,26 +399,109 @@ PlacementController.onEnded(function()
 	end
 end)
 
-hud.onUndo.connect(function()
+-- undo and redo restore a live preview first (previewing -> selected), then go to the server
+local function undo()
+	UiStore.set({ armed = Store.CLEAR })
+	RenovateController.forceRestore()
 	invoke(remotes.Undo)
-end)
-hud.onRedo.connect(function()
+end
+local function redo()
+	UiStore.set({ armed = Store.CLEAR })
+	RenovateController.forceRestore()
 	invoke(remotes.Redo)
-end)
-InputActions.bindKey("undo", { Enum.KeyCode.Z }, function()
-	invoke(remotes.Undo)
-end, { "Control" })
-InputActions.bindKey("redo", { Enum.KeyCode.Y }, function()
-	invoke(remotes.Redo)
-end, { "Control" })
+end
+hud.onUndo.connect(undo)
+hud.onRedo.connect(redo)
+InputActions.bindKey("undo", { Enum.KeyCode.Z }, undo, { "Control" })
+InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 
 -- 7. Input router.
 local gestures = Gestures.new()
-local tracked: { [any]: Vector2 } = {}
 local mouseDown = false
+
+local function kindOf(id: string): ("item" | "wall" | "floor")?
+	local snap = UiStore.get().snapshot
+	for _, p in snap.placements do
+		if p.id == id then
+			return "item"
+		end
+	end
+	for _, sf in snap.surfaces do
+		if sf.id == id then
+			return sf.kind
+		end
+	end
+	return nil
+end
+
+-- Sticky tools (decision F8): a still tap while a tier is armed. Returns true when the tap is
+-- fully handled here. A tap on a target the tier does not fit (not a floor) disarms and returns
+-- false, so the normal selection tap runs.
+local function armedTap(x: number, y: number): boolean
+	local state = UiStore.get()
+	local tier = state.armed
+	if tier == nil or state.snapshot.locked or PlacementController.isActive() then
+		return false
+	end
+	if state.mode ~= "selected" and state.mode ~= "previewing" then
+		return false
+	end
+	local id = SelectionController.idAt(x, y)
+	if id == nil then
+		return true -- empty ground: the preview or selection stays, the tier stays armed
+	end
+	if not LadderModel.fits(id, state.snapshot, tier) then
+		if string.sub(id, 1, 6) == "floor_" or state.mode == "previewing" then
+			return true -- floor and non-fitting taps while previewing do nothing
+		end
+		UiStore.set({ armed = Store.CLEAR })
+		return false
+	end
+	if state.mode == "previewing" and id == state.target then
+		return true
+	end
+	local kind = kindOf(id)
+	if kind == nil then
+		return true
+	end
+	-- keep the option picked so far when it applies to this kind of target, else the first one
+	local options = Ladder.options(kind, tier)
+	local option: string? = options[1]
+	local cur = state.preview
+	if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then
+		option = cur.option
+	end
+	RenovateController.forceRestore()
+	SelectionController.select(id)
+	UiStore.set({
+		preview = {
+			tier = tier,
+			option = option,
+			delta = LadderModel.optionCost(id, state.snapshot, TestZone, tier, option) or 0,
+		},
+		mode = "previewing",
+	})
+	return true
+end
 
 local function dispatch(events: { Gestures.Event })
 	for _, e in events do
+		-- only a still tap acts on an armed tier; drags and holds never reach here as taps
+		if e.type == "tap" and armedTap(e.x, e.y) then
+			continue
+		end
+		-- any tap while previewing restores the preview first, then acts as in selected mode
+		-- a hold restores a live preview on purpose, like a tap: it selects the target
+		-- with a tier armed, a hold in a preview only opens the info card: it must not end
+		-- a sticky preview or select a target the tier may not fit
+		local state = UiStore.get()
+		if e.type == "hold" and state.armed ~= nil and state.mode == "previewing" then
+			SelectionController.holdInfoOnly(e.x, e.y)
+			continue
+		end
+		if e.type == "tap" or e.type == "hold" then
+			RenovateController.forceRestore()
+		end
 		if PlacementController.handleGesture(e) then
 			continue
 		end
@@ -152,6 +511,58 @@ local function dispatch(events: { Gestures.Event })
 		DollhouseCamera.handleGesture(e)
 	end
 end
+
+-- Cancel for keys and a still right click: placing cancels, a preview cancels (and disarms),
+-- otherwise an armed tool in selected mode is put down. Roblox keeps Escape for its own menu on
+-- PC, so Backspace and the right click are the dependable routes.
+local function cancelAction()
+	if PlacementController.isActive() then
+		PlacementController.cancel()
+	elseif RenovateController.isPreviewing() then
+		RenovateController.cancelPreview()
+	elseif UiStore.get().armed ~= nil then
+		UiStore.set({ armed = Store.CLEAR })
+	end
+end
+InputActions.bindKey("disarm", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, function()
+	-- placing and previewing have their own bindings; this one covers selected mode
+	if not PlacementController.isActive() and not RenovateController.isPreviewing() then
+		cancelAction()
+	end
+end)
+
+-- A right press and release that never moves past the tap slop is a cancel; a right drag is
+-- the camera's orbit and never counts.
+local rightStart: Vector2? = nil
+local rightMoved = false
+UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 and not processed then
+		if hud:isOver(input.Position.X, input.Position.Y) then
+			return
+		end
+		rightStart = Vector2.new(input.Position.X, input.Position.Y)
+		rightMoved = false
+	end
+end)
+UserInputService.InputChanged:Connect(function(input: InputObject)
+	local start = rightStart
+	if start ~= nil and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local p = Vector2.new(input.Position.X, input.Position.Y)
+		if (p - start).Magnitude > Gestures.defaults.tapMaxDistance then
+			rightMoved = true
+		end
+	end
+end)
+UserInputService.InputEnded:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 and rightStart ~= nil then
+		local start = rightStart :: Vector2
+		rightStart = nil
+		local p = Vector2.new(input.Position.X, input.Position.Y)
+		if not rightMoved and (p - start).Magnitude <= Gestures.defaults.tapMaxDistance then
+			cancelAction()
+		end
+	end
+end)
 
 local function fingerId(input: InputObject): any?
 	if input.UserInputType == Enum.UserInputType.Touch then
@@ -165,6 +576,10 @@ end
 local function feed(id: any, phase: string, input: InputObject)
 	if phase == "end" or phase == "cancel" then
 		tracked[id] = nil
+		-- a touch hold's card hides on finger up
+		if id ~= MOUSE_ID and infoSource == "hold" then
+			clearInfo()
+		end
 	else
 		tracked[id] = Vector2.new(input.Position.X, input.Position.Y)
 	end
@@ -219,10 +634,42 @@ RunService.RenderStepped:Connect(function()
 end)
 
 UserInputService.WindowFocusReleased:Connect(function()
+	if infoSource ~= nil then
+		clearInfo()
+	end
 	local pending: { [any]: Vector2 } = table.clone(tracked)
 	tracked = {}
 	mouseDown = false
 	for id, pos in pending do
 		dispatch(gestures:feed(id, "cancel", pos.X, pos.Y, os.clock()))
+	end
+end)
+
+-- Hover info, mouse only: polls at most 10 rays per second while the preferred input is keyboard
+-- and mouse. The card hides 0.3 s after the cursor leaves the target. No information is
+-- hover-only: a touch hold or a tap reaches the same card.
+local hoverClock = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	if InputActions.preferred() ~= "KeyboardAndMouse" then
+		if infoSource == "hover" then
+			clearInfo()
+		end
+		return
+	end
+	hoverClock += dt
+	local now = os.clock()
+	if hoverClock >= HOVER_INTERVAL then
+		hoverClock = 0
+		local loc = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
+		local id: string? = nil
+		if not GuiHit.over(player.PlayerGui, loc.X, loc.Y) then
+			id = SelectionController.idAt(loc.X, loc.Y)
+		end
+		if id ~= nil then
+			showHoverInfo(id)
+		end
+	end
+	if infoSource == "hover" and now - hoverLastSeen >= HOVER_HIDE then
+		clearInfo()
 	end
 end)

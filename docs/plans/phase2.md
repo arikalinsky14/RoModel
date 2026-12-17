@@ -87,7 +87,13 @@ moved again, to phase 4 (decision 27).
    45 degrees of the facing rotation. An interior wall has two faces: its segment line (the
    owning room's face) and that line moved by `interiorThickness` along the normal (the other
    room's face, normal reversed). Snapping, centring and checks use the face on the item's
-   room side. Wall-mounted items (wall cabinets, shelves) are not in phase 2.
+   room side. Wall-mounted items (wall cabinets, shelves) are not in phase 2. Rotating a selected
+   wall-snapped item (amended after task 8 review) clears `wall`, turns it about its derived
+   centre, and if the turned box fails the local `Grid.check`, steps the cell away from the old
+   wall along the face normal's opposite, up to 3 cells, until it passes; only then does it
+   shake. A wide cabinet turned against a wall otherwise always leaves the room. On the ghost,
+   a rotate or a nudge away from the wall suppresses re-snap until the next drag, tap or click;
+   mouse hover never clears it.
 7. **Ladder.** Tiers, in belt order: `keep`, `clean`, `repaint`, `refinish`, `reface`,
    `replace`, then `remove` set apart. `keep` reverts the target to its starting state (free;
    shown only when the target has changes). `reface` exists only for items with fronts
@@ -239,7 +245,7 @@ export type ZoneDef = {
 	interiorThickness: number,
 	stubHeight: number,
 }
--- RoomDef is removed by task 5 (kept as an alias of ZoneDef until then).
+-- RoomDef is removed by task 5 (kept unchanged beside ZoneDef until then).
 export type Placement = {
 	id: string, itemId: string, swatch: number, cellX: number, cellZ: number, rot: number,
 	wall: string?,            -- back flush to this wall (decision 6)
@@ -319,18 +325,25 @@ must keep these transitions:
 | idle | tap item, wall or stub; tap floor (nothing selected) | selected |
 | selected | tap another target | selected (new target) |
 | selected | tap empty floor | idle |
+| selected, tier armed | tap empty floor or ground | selected (selection and armed tier kept) |
+| selected, tier armed | tap a target the tier fits | previewing (that target selected, same tier, first option) |
+| selected, tier armed | tap a target the tier does not fit | selected (that target, tier disarmed) |
 | selected | tap an unlocked tier | previewing |
 | selected | tap a locked tier | selected (shake, working tiers light up) |
 | selected | Move, or Replace (items) | placing (move or replace ghost) |
 | selected | Remove ok | idle |
 | selected | catalog pick | placing (selection cleared) |
-| previewing | another tier or option | previewing |
-| previewing | confirm ok | selected (same target) |
+| previewing | another option (the belt is hidden: cancel first to pick another tier) | previewing |
+| previewing | confirm ok | selected (same target, tier stays armed) |
 | previewing | confirm refused | previewing (button shakes) |
-| previewing | cancel, Esc, undo, redo, tap another target | selected (preview restored first; a tap selects the new target) |
-| previewing | catalog pick | placing (preview restored, selection cleared) |
-| placing | confirm ok, cancel, Esc | idle (replace ok: selected on the new item) |
-| any | snapshot with `locked = true` | locked (placement and preview cancelled, selection cleared; camera, info card and report still work) |
+| previewing | cancel (X), Esc, Backspace, still right click | selected (preview restored, tier disarmed) |
+| previewing | undo, redo | selected (preview restored, tier disarmed) |
+| previewing | tap empty floor, ground, or a target the armed tier does not fit | previewing (nothing happens) |
+| previewing | tap another target the armed tier fits | previewing (old preview restored, new target selected, same tier; option kept if it applies to the new target kind, else the first) |
+| previewing | catalog pick | placing (preview restored, selection cleared, tier disarmed) |
+| placing | confirm ok, cancel, Esc, Backspace, still right click | idle (replace ok: selected on the new item) |
+| selected, tier armed | tap the armed tier again, tap another tier | selected, tier disarmed / previewing the other tier |
+| any | snapshot with `locked = true` | locked (placement and preview cancelled, selection cleared, tier disarmed; camera, info card and report still work) |
 
 ## Tasks
 
@@ -425,7 +438,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Goal:** Replace the one-room `RoomDef` with `ZoneDef` in every pure module and define the
   two-room test zone geometry (decisions 4 and 5).
 - **Files:** `src/shared/zones/TestZone.luau` (geometry only here; task 10 adds content),
-  delete `src/shared/rooms/TestRoom.luau`, `src/shared/Types.luau` (remove `RoomDef`),
+  delete `src/shared/rooms/TestRoom.luau`, `src/shared/Types.luau` (remove `RoomDef`; make
+  `Wall.room` required, task 1 left it optional for the phase 1 walls),
   `src/shared/placement/Grid.luau`, `src/shared/placement/PlacementState.luau`,
   `src/shared/camera/CameraMath.luau`, `src/shared/camera/CutawayMath.luau`, and their specs;
   rename `tests/shared/TestRoom.spec.luau` to `TestZone.spec.luau`. Client and server callers
@@ -511,7 +525,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
     nearest qualifying wall id and its facing rot, or nil and the given rot (thresholds in
     decision 6).
   - `PlacementState.place` and `move` take a trailing `wall: any` (nil or a string; any other
-    type is `bad_args`), store it, and normalize the perpendicular cell as decision 6 says.
+    type is `bad_args`), store it (the `copy` helper and snapshot must carry `wall`), and
+    normalize the perpendicular cell as decision 6 says.
 - **Rules:** `wall` arrives from a remote: reject wrong types, NaN and inf; test it.
 - **Done when:** check passes.
 - **Tests must cover:** facing rot for all four normals; KD_1 snapped from the kitchen
@@ -672,14 +687,20 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `renovate(targetId, tier, option): Result`, `replace(oldId, itemId, swatch, cellX, cellZ,
   rot, wall): Result` (old item ignored for overlap; new placement gets `replaces` only when
   the old one is a start item, otherwise it inherits the old one's `replaces`), `lock()`,
-  `isLocked(): boolean`. History entries become a list of changes
+  `isLocked(): boolean`. The placement `copy` helper must copy every phase 2 field (`wall`,
+  `start`, `damage`, `reno`, `replaces`), deeply for `damage` and `reno`. History entries become a list of changes
   (`{ kind: "item" | "surface", id, before, after }`) applied together; replace is one entry.
   `keep` on an unchanged target and a renovate that changes nothing return ok with no entry.
   When locked, every mutating method and undo/redo return `time_up`. `snapshot()` fills
   `surfaces`, `spent`, `budget`, `fixes`, `revealed` (from the surprises passed in), `locked`.
   Returned tables are copies.
 - **Rules:** every method argument may come from a remote: reject wrong types, NaN and inf;
-  test it.
+  test it. `renovate` rejects item `replace` and `remove` with `bad_args` (they go through
+  `replace` and `remove`; `Ladder.check` passes them). Folded from the task 9 review (extra
+  files `src/shared/reno/Ladder.luau`, its spec and `tests/shared/Recipe.spec.luau`): `check`
+  and `apply` header comments say item replace and remove are not handled there; reface
+  `check` also requires `Recipe.applyFront(item, option) ~= nil`; type `check`'s `target` as
+  `Target`; move the applyFront and allowed-material tests from `Ladder.spec` to `Recipe.spec`.
 - **Done when:** check passes; all phase 1 PlacementState tests still pass under the new name.
 - **Tests must cover:** renovate each tier on an item and a surface; locked tiers return
   `locked`; bad tier, bad option, unknown target, non-string id, NaN and inf in replace cells
@@ -697,6 +718,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Files:** `src/shared/reno/Look.luau`, `tests/shared/Look.spec.luau`,
   `src/shared/furniture/Assembler.luau` (opts gain `damage` and `reno`),
   `src/shared/reno/SurfacePainter.luau` (Roblox edge: applies a surface look to its parts).
+- **Note:** fronted items keep the base id after `Recipe.applyFront`, so resolve them with
+  `Recipe.resolve(item)`, never the id-cached `Recipe.resolved(id)`.
 - **API:** `Look.item(itemId, swatch, damage, reno): { parts: { { piece, color, material,
   flaw: Flaw?, paintedOver: boolean? } } }` (pieces after `applyFront`, effective condition
   from `Ladder.effective`); `Look.surface(surface): { color, material, flaw: Flaw?,
@@ -734,6 +757,12 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `time_up`; Output has no errors.
 - **Tests must cover:** timer remaining, expiry exactly at the deadline, clamping of the
   override; argument checks for each remote.
+- **Folded from the task 11 review** (extra files `src/shared/house/HouseState.luau` and its
+  spec): the history-cap test mixes item renovates, place, move and replace with surface
+  entries and checks 100 undos leave a consistent state; type `Change.before/after` as
+  `Placement | Surface | nil` (or split variants); copy `zone.walls` like `rooms`; look up
+  surfaces by id in the spec (not `surfaces[2]`); say which reason the case at
+  HouseState.spec ~line 412 expects.
 - **Report:** `docs/plans/reports/phase2-13.md`.
 
 ### Task 14: Icons and UI store
@@ -741,7 +770,9 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Goal:** The icon set phase 2 needs and the client state store React panels read.
 - **Files:** `src/client/ui/Icons.luau`, `src/client/ui/UiStore.luau`,
   `src/client/ui/react/useUi.luau`, `src/client/Main.client.luau` (feeds the store from
-  snapshots, mode changes and `RenovateEndsAt`).
+  snapshots, mode changes and `RenovateEndsAt`; keep the `Mount.mount()` handle instead of
+  dropping it, from the task 2 review). React element types: `React.Element` is unavailable
+  (no wally-package-types), so use inferred types or `any` for elements.
 - **Icons** (same Frame and UIStroke style, one stroke weight, decision 16 of phase 1):
   sponge (clean), roller (repaint), sander (refinish), cabinet door (reface), crate (replace),
   sledgehammer (remove), revert arrow (keep), clipboard (report), clock, condition glyphs for
@@ -795,7 +826,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   for tiers without options), from `Budget`; `keep` cost is the refund (negative) and the
   button is absent when the target is unchanged; `fixes` lists the part indices the tier
   would make good; `works` marks tiers that fix every unfixed piece it is meant to (for the
-  light-up after a locked tap: on s3, reface lights; on s5, refinish lights).
+  light-up after a locked tap: on s3, reface lights; on s5, refinish lights). A `clean` lock
+  with glyph `good` means nothing to clean: show the good (check) glyph.
 - **ToolBelt:** bottom centre, Move and Rotate first (items only), then the ladder left to
   right in a light-to-dark Blueprint ramp, Remove apart in Brick. Each button: icon, cost and
   band chip. Locked: greyed with the condition glyph; tap shakes it and pulses the `works`
@@ -805,8 +837,8 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   with the drawer closed the belt must fit; if it cannot at 44-point buttons, it scrolls
   horizontally. Move, Rotate and Remove fire the existing `Hud` signals `onMove`, `onRotate`
   and `onRemove`, so `SelectionController` keeps handling them.
-- **Done when:** check passes; Studio check: screenshots of the belt for s3 (broken: clean,
-  repaint, refinish locked), s1 (worn), `floor_dining` and `wall_K_W`, at 667x375 and
+- **Done when:** check passes; Studio check: screenshots of the belt for s3 (broken door:
+  repaint and refinish locked; clean stays open because its frame is worn, amended after task 16), s1 (worn), `floor_dining` and `wall_K_W`, at 667x375 and
   1920x1080.
 - **Tests must cover:** button order per target kind; locks and lock glyphs match
   `Ladder.check`; costs match task 10's worked numbers; keep absent when unchanged and
@@ -848,6 +880,15 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
   `beginReplace`. A snapshot arriving during preview rebuilds the preview from the new state
   if the target still exists, otherwise ends preview and deselects. A `locked` snapshot ends
   everything (mode `locked`).
+- **Folded from the task 16 review** (extra file `src/client/ui/react/ToolBelt.luau`): wire the
+  Hud's previewing confirm, cancel and `onCompare(down)`; while previewing, the belt's Move,
+  Rotate and Remove do nothing (or end the preview first, per the mode table); wire ToolBelt's
+  `onReplace`; when a locked tap pulses `works` buttons, scroll the belt so the first one is in
+  view; show an R key cap on the belt's Rotate when PreferredInput is KeyboardAndMouse and bind R
+  to rotate the selected item; add a few px of canvas padding so pulse and shake do not clip;
+  drop the unused `name` prop.
+- **From the task 17 review:** any tap while previewing restores the preview first, then acts as
+  in selected mode (another target selects it; empty floor deselects to idle).
 - **Done when:** check passes; Studio check: reface s3, refinish s5, refinish the dining floor,
   replace K_W (mold effect and spend jump), replace s2 with a shaker cabinet, undo each; spend
   in the top bar matches `Budget` after every step; time-up during a preview ends it cleanly.
@@ -926,3 +967,412 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Gate A:** does placing and rotating furniture feel good on a phone? Answer yes, or list
   what feels wrong; those items become the first tasks of phase 3.
 - **Taste question (no gate):** does fixing versus replacing feel like a real choice?
+
+## Fix tasks from the task 22 Studio pass
+
+### Task 24: React HUD fails to mount (nested child tables)
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (verified in Play):** the top bar throws `createTextInstance is unimplemented`, and
+  the whole `ReactHud` stays empty. React-lua does not accept a plain keyed table as the value
+  of a child key. `TopBar.luau` does this twice: `Content = props.children` in `DashedPanel`
+  and `Items = children` in `row`. Rendering either shape alone gives no instances.
+- **Files:** `src/client/ui/react/TopBar.luau` (and any other place in
+  `src/client/ui/react/` with the same shape).
+- **Change:** wrap each such table in `e(React.Fragment, nil, <table>)`. Layout order and
+  names of the rendered instances must not change otherwise.
+- **Done when:** check passes; no child key in `src/client/ui/react/` is given a plain table
+  of elements; Studio recheck by the controller (the HUD mounts, no React errors).
+- **Report:** `docs/plans/reports/phase2-24.md`.
+
+### Task 25: Tool belt covers other controls on a phone
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (seen at 667x375, touch emulation):** with an item selected the belt (about y 207 to
+  279) overlaps undo and redo (about y 177 to 221). During an item preview the belt's Replace
+  and Remove buttons (x 538 to 666) cover cancel and confirm, so a tap on confirm hits Remove
+  and the placement cannot be confirmed by touch.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, and `Mount.luau`, `useUi.luau` or the legacy
+  `Hud` layout only as needed.
+- **Change:** the belt must not share screen space with undo, redo, rotate, cancel or confirm
+  at 667x375. While an item preview (placing or replacing) is showing its commit controls, the
+  belt is hidden. With a selection and no preview, the belt fits to the left of or below the
+  history buttons; smaller spacing or a narrower belt is fine, buttons stay at least 44 px.
+  Desktop layout at 1920x1080 keeps the belt bottom centre.
+- **Done when:** check passes; Studio recheck at 667x375 (no overlap, confirm is tappable).
+- **Report:** `docs/plans/reports/phase2-25.md`.
+
+### Task 26: Belt press handlers use the wrong React event signature
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (console in Play):** every press on a belt button throws `UserInputType is not a
+  valid member of TextButton` (`ToolBelt.luau` `onLockMove` and `onInputEnded`). React event
+  handlers receive `(rbx, input)`; the handlers take `(input)`. So the lock info card never
+  opens on a touch long-press.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, and any other `React.Event.Input*` handler in
+  `src/client/ui/react/` with the same shape.
+- **Change:** handlers take `(_rbx, input)`. No behaviour change otherwise.
+- **Done when:** check passes; Studio recheck (no errors on tap or hold; holding a locked
+  button shows its card).
+- **Report:** `docs/plans/reports/phase2-26.md`.
+
+### Task 27: Draft receipt stretches across the whole screen
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (seen at 667x375 and 1920x1080):** the receipt panel is as wide as the screen. At
+  667x375 it also runs off the bottom. Likely the `UDim2.new(1, 0, ...)` rows and rule inside
+  an `AutomaticSize` parent (unverified).
+- **Files:** `src/client/ui/react/TopBar.luau`.
+- **Change:** the receipt is a compact card under the points chip, right aligned with the top
+  bar: fixed or content width no wider than about 220 px, rows and rule fill that width, and it
+  fits inside 667x375. Its rows and figures do not change.
+- **Done when:** check passes; Studio recheck at both sizes.
+- **Report:** `docs/plans/reports/phase2-27.md`.
+
+### Task 28: Wall flaw mark is drawn on the outside face
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (measured in Play):** `SurfacePainter.addMark` expects `opts.normal` to point from
+  the surface into the room. `HouseService.collectSurfaces` passes the wall model's `NormalX`
+  and `NormalZ`, which point away from the room (`RevealEffect.luau` treats them that way). On
+  `wall_K_W` the `Flaw` part sits at x = -0.434 while the wall is at x = -0.214, thickness 0.43,
+  so the stain is invisible from inside.
+- **Files:** `src/server/house/HouseService.luau` (negate the normal it passes), plus a spec if
+  a pure function is involved.
+- **Change:** the stain and painted-over marks sit on the room face. Mold blotches are already
+  correct and must stay as they are.
+- **Done when:** check passes; Studio recheck (the `Flaw` part is on the room side and visible).
+- **Report:** `docs/plans/reports/phase2-28.md`.
+
+### Task 29: Paint flaw marks float when their wall is cut away
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Cause (seen in Play):** after repainting `wall_K_W` the painted-over `Flaw` mark sits at
+  y = 4.3 studs, a child of `Full`. `Cutaway` fades `Full` with `LocalTransparencyModifier`,
+  which children ignore, so the mark hangs in the air above the 1.6 stud stub.
+- **Files:** `src/client/camera/Cutaway.luau`; `RevealEffect.luau` shows how the mold blotches
+  already follow the wall. `RenovateController.luau` only if its preview hiding (`flawHidden`)
+  writes the same property and needs to be respected.
+- **Change:** every `Flaw` child of a wall's `Full` follows that wall's cutaway alpha, including
+  marks created or recreated later by a repaint or undo. A mark hidden by a preview stays hidden.
+- **Done when:** check passes; Studio recheck (no mark visible above a cut wall, mark visible
+  when the wall is up).
+- **Report:** `docs/plans/reports/phase2-29.md`.
+
+## Fix tasks from Ari's phone check (task 23 feedback, 2026-12-17)
+
+Source: `docs/plans/reports/phase2-23.md` (Ari's notes) and the branding page
+https://claude.ai/artifact/7TM7y1eH31McowhfwJRr8Z (Workshop light, Keystone dark). Branch
+`claude/project-thread-26fcdk`, cut from `claude/nice-gates-szlgef` at 6d1567d. Left for later
+(do not build): furniture categories, countertop colour, auto-joining counters.
+
+### Decisions for tasks 30 to 38
+
+F1. **Drag targets a room, never a wall.** A drag or tap point picks the room under it (or the
+    nearest room rect when it lands in a wall, the gap or outside). The ghost centre is clamped
+    so its rotated footprint stays inside that room, then snapped to the grid inward. A ghost
+    therefore slides along a wall instead of entering it. The server check is unchanged.
+F2. **Snap auto-rotates (amends decision 6).** When the drag point is within
+    `footprint.z / 2 + 0.35 m` of a face of that room (perpendicular distance, measured to the
+    inner face), the ghost snaps flush to the nearest such face and turns to its facing rot,
+    whatever the current rot. Along the wall the centre follows the point, clamped so the width
+    fits inside the face segment (a face shorter than the item cannot snap). A snapped ghost
+    shows even when it overlaps another item (red, the other item pulses), so the player can
+    slide it along to a gap. Rotate and nudge-away still suppress snap until the next drag or tap.
+F3. **Theme.** One `Theme` module with two token sets of identical names: `light` (Workshop) and
+    `dark` (Keystone). Same layout, sizes, corner radii, icons and fonts in both; only colours
+    swap. Accent `#E8833A` in both. Default dark. Fonts: Montserrat Bold for timer, money,
+    points and tool names; Builder Sans Medium for rows, prices and small labels. World colours
+    (ghost blueprint, blocked brick, room outline) are not themed and live in `Theme.world`.
+F4. **Theme setting.** Saved per player on the server (DataStore, pcall, default dark), mirrored
+    to the player attribute `Theme` (`"dark"` or `"light"`). The HUD waits up to 3 s for the
+    attribute `SettingsLoaded` before it mounts, so it never flashes the wrong theme. A gear
+    button opens a small sheet with a sun and a moon button; no text.
+F5. **HUD layout (landscape, both sizes).** Everything hugs the safe-area edges (8 px margin on
+    Small, 12 px on Big). Top left: undo, redo, then gear. Top centre: timer pill with a fixed
+    width digit slot (no reflow on tick). Top right: budget panel, and under it the to-do panel.
+    Bottom left: the belt (catalog button first). Bottom right: the action cluster (round rotate
+    button with a turning-arrow icon unlike any nudge arrow, X, and Confirm, the only large
+    button, pulsing while a placement is pending). No on-screen nudge arrows on any device
+    (arrow keys still nudge). Small viewport sizes shrink to about 80 percent of today's.
+F6. **Points.** Nobody sees the 800 base or the design line. One to-do panel replaces the points
+    chip, the draft receipt and the inspector report panel: header is a star and the total
+    still to earn (`+180`); each row is a fix left with its icon and value (`+60`). A finished
+    fix ticks, fades out and the header counts down. Budget points (over or under) show as a
+    small tag on the budget bar (`-40` in the over colour, `+20` in the points colour), only
+    when non-zero. The state word (Under, Near, Over) goes; the bar colour speaks.
+    Row values come from `Budget.draftReceipt` lines (`UnfixedFix` lines as positive values to
+    earn); no multipliers reach the UI (hard rule 2).
+F7. **Belt.** No `$` band chips; prices stay. Pressing a belt button shows its name in a tag
+    above it for about 1 s (Montserrat Bold, tag colours from the theme). Tool names: Move,
+    Rotate, Keep, Clean, Repaint, Refinish, Reface, Replace, Remove, Catalog.
+F8. **Sticky tools (amends the mode table).** A tier picked on the belt stays armed. In
+    previewing: tapping empty floor or a wall that the tool does not fit does nothing (the
+    preview stays); tapping another target the armed tier fits moves the preview to that target
+    (the old one is restored, nothing is spent); confirm ok returns to selected on the same
+    target with the tier still armed and highlighted, so a tap on the next target previews it
+    straight away. Disarm only by X (cancel), Esc, tapping the armed tier again, picking another
+    tier or the catalog, undo or redo. While armed, targets the tier fits get the accent outline.
+F9. **Rooms in scope.** Room chips go. Each room in scope gets a thin accent outline on its
+    floor and its name in Montserrat Bold painted on the floor near the room centre (a
+    SurfaceGui on a thin non-colliding, non-query part). Out-of-scope rooms (none yet) would be
+    grey. Panning across the doorway still works as before.
+F10. **Reface.** Reface keeps fixing a broken door (design unchanged: a reface replaces every
+    door and handle with new good pieces, so `door` on s3 counts as fixed). The reface chips
+    draw each front in the item's current door colour and handle metal, so what you pick is
+    what you get. New doors are clean, so they look brighter than grimy neighbours until those
+    are cleaned; the report to Ari says so.
+
+### Task 30: Drag clamps to rooms and snaps with auto-rotate
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** Fix bugs 1 to 3 of task 23 with decisions F1 and F2.
+- **Files:** `src/shared/placement/PlaceMath.luau`, `src/client/placement/PlacementController.luau`,
+  `tests/shared/PlaceMath.spec.luau`.
+- **API:** `PlaceMath.dragTarget(zone, p: Vec2, footprint: Vec2, rot: number, allowSnap: boolean):
+  (cellX: number, cellZ: number, rot: number, wall: string?)`. Pure. `moveToPoint` uses it for
+  drag, tap and hover (hover passes `allowSnap = not snapSuppressed`, drag and tap clear
+  suppression first). `snapAt` and `PlaceMath.wallSnap` may be removed if nothing else uses
+  them (check `SelectionController`, tests).
+- **Rules:** keep `rotateOffWall`, nudge and keyboard behaviour. A wall result must pass
+  `Grid.check` apart from overlap (so never `bad_args` or `out_of_bounds`).
+- **Tests must cover:** point in the kitchen middle stays free and in bounds; point 0.1 m from
+  K_W with rot 0 snaps to K_W with rot 18; point inside the K_N wall (z 4.3) snaps to K_N rot 0;
+  point in the KD wall gap (x 5.47, z 1.0) picks a room and never returns out of bounds; a 0.9
+  item near the K_W/K_S corner snaps to the nearer face and its span stays inside the face;
+  KD_1 face from the kitchen (rot 6) and from the dining room (rot 18); a point beyond the
+  reach stays free; free result clamped inside the room for rot 0, 6 and 3 (45 degrees);
+  `allowSnap = false` never snaps; every result passes `Grid.check` with no other items.
+- **Done when:** `bash scripts/check.sh` passes. Studio check: drag a cabinet to each wall
+  by touch and mouse; it turns to face out and sits flush; it never enters a wall.
+- **Report:** `docs/plans/reports/phase2-30.md`.
+
+### Task 31: Theme tokens, light and dark
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F3. Replace `src/client/ui/Theme.luau` with the token module and move every
+  UI colour and font use in `src/client` onto it.
+- **Files:** `src/client/ui/Theme.luau`, new `src/shared/ui/ThemeTokens.luau` (pure token data
+  for both modes, Lune-tested), new `src/client/ui/react/useTheme.luau`, plus every file in
+  `src/client` that reads a colour or font (grep `Theme.`, `Color3.from`, `Enum.Font`).
+- **Tokens (light / dark):** panel `#F5EFE3` / `#1E2832` with panel transparency 0 / 0.14; ink
+  `#22303F` / `#F2E8D8`; mutedInk ink at 60 percent (expose `mutedTransparency = 0.4`); stroke
+  `#D9CFBD` / `#F2E8D8` at 0.86 transparency; secondaryIcon `#2F5A8C` / `#F2E8D8`; accent
+  `#E8833A` both; accentInk `#FFFFFF` / `#1E2832`; points `#2F5A8C` / `#F0A467`; under
+  `#8FAE7E` / `#7FC4A4`; over `#D0473E` / `#E5534B`; track `#E4DBCB` / `#F2E8D8` at 0.84
+  transparency; tagBg `#2F5A8C` / `#F2E8D8`; tagInk `#FFFFFF` / `#1E2832`. Fonts:
+  `Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)` and Builder Sans
+  Medium (`rbxasset://fonts/families/BuilderSans.json`, `Enum.FontWeight.Medium`), used through
+  `FontFace`. Keep `cornerRadius`, `iconStroke`, `minTouch`.
+- **API:** `Theme.mode(): "dark" | "light"`, `Theme.set(mode)`, `Theme.tokens()` (current set),
+  `Theme.changed(fn): () -> ()` (disconnect), `Theme.world = { blueprint, brick, outline }`.
+  React: `useTheme()` returns the current tokens and re-renders on change. The plain-Instance
+  `Hud` repaints its panels and buttons on `Theme.changed`.
+- **Done when:** check passes; no `Color3.from*` left in `src/client/ui` outside Theme and
+  world-colour uses; `tests/shared/ThemeTokens.spec.luau` checks both sets have the same keys
+  and the accent is identical.
+- **Report:** `docs/plans/reports/phase2-31.md`.
+
+### Task 32: Theme setting saved per player
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** Decision F4.
+- **Files:** new `src/server/settings/SettingsService.luau`, `src/server/Main.server.luau`,
+  `src/shared/Remotes.luau` (new RemoteEvent `SetTheme`), `src/client/Main.client.luau`, new
+  `src/client/ui/react/SettingsSheet.luau`, `src/client/ui/Icons.luau` (gear, sun, moon).
+- **Rules:** `SetTheme` takes one value: reject anything but the strings `"dark"` and
+  `"light"` (test with numbers, NaN, tables); rate-limit with `RateLimit` (at most 4 per 10 s).
+  DataStore `PlayerSettings_v1`, key `"u" .. userId`, value `{ theme = "dark" }`. Every
+  DataStore call in pcall; a failed load keeps the default; save on change (debounced 5 s)
+  and on leave; DataStore unavailable in Studio must not error. Set attribute `Theme` before
+  `SettingsLoaded = true`. Pure validation goes in `src/shared/ui/SettingsArgs.luau` with a Lune
+  spec.
+- **Done when:** check passes; Studio check: toggle to light, rejoin, still light.
+- **Report:** `docs/plans/reports/phase2-32.md`.
+
+### Task 33: HUD hugs the edges
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F5, and bug 4 (timer jitter).
+- **Files:** `src/client/ui/Hud.luau`, `src/client/ui/react/TopBar.luau`,
+  `src/client/ui/react/Metrics.luau`, `src/client/ui/Icons.luau` (rotate icon),
+  `src/shared/ui/BeltLayout.luau` and its spec if belt maths move.
+- **Rules:** keep every mode transition in the HUD modes table; keep keyboard nudge; the
+  timer digit slot is a fixed width measured once for `"0:00"` at the current text size.
+- **Done when:** check passes; Studio check at 667x375 and 1920x1080: nothing floats mid-screen,
+  the timer tick moves nothing else, no nudge arrows anywhere.
+- **Report:** `docs/plans/reports/phase2-33.md`.
+
+### Task 34: One to-do panel for points
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F6.
+- **Files:** new `src/shared/ui/TodoModel.luau` (pure: rows and header from
+  `Budget.fixStatus`/`Budget.draftReceipt`, plus the budget tag value) with
+  `tests/shared/TodoModel.spec.luau`; new `src/client/ui/react/TodoPanel.luau`;
+  `src/client/ui/react/TopBar.luau` (remove the points chip, draft receipt and state word, add
+  the budget tag); `src/client/ui/react/InspectorReport.luau` (retire the clipboard and panel;
+  keep any reveal hooks the surprise effect needs).
+- **Tests must cover:** no Design line and no base anywhere; header equals the sum of rows;
+  all fixes done gives an empty list and header `+0` (the panel then hides); budget tag nil
+  under grace, negative over, positive under (values from `Scoring`).
+- **Done when:** check passes.
+- **Report:** `docs/plans/reports/phase2-34.md`.
+
+### Task 35: Belt names and sticky tools
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decisions F7 and F8.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, `src/shared/ui/LadderModel.luau` (drop
+  `band`), its spec, `src/client/Main.client.luau`, `src/client/selection/SelectionController.luau`,
+  `src/client/renovate/RenovateController.luau`, `src/client/ui/UiStore.luau` (`armed: Tier?`).
+- **Folded from the task 31 review:** drop the belt's light-to-dark ladder ramp. Every belt
+  button is `panel` with a `secondaryIcon` glyph; the armed tier is `accent` with `accentInk`;
+  Remove keeps its glyph in `over`.
+- **Rules:** update the HUD modes table rows for previewing in the plan text of your report;
+  a drag still pans the camera; only a still tap applies.
+- **Done when:** check passes; Studio check: arm Clean, tap s1 then s2 then the floor; preview
+  follows, floor does nothing; X disarms.
+- **Report:** `docs/plans/reports/phase2-35.md`.
+
+### Task 36: Rooms in scope on the floor
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F9.
+- **Files:** `src/client/ui/react/RoomChips.luau` (delete) and its mount, `src/shared/ui/RoomChips.luau`
+  and spec (delete or keep only what the camera still uses), new
+  `src/client/camera/RoomMarks.luau`.
+- **Rules:** marks are client-side, Anchored, CanCollide, CanTouch and CanQuery off, CastShadow
+  off; they must follow the cutaway (never hide behind a cut wall) and never block a tap.
+- **Done when:** check passes; Studio check: both rooms outlined and named.
+- **Report:** `docs/plans/reports/phase2-36.md`.
+
+### Task 37: Reface chips show the real colour
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F10.
+- **Files:** `src/client/ui/react/OptionPicker.luau`, `src/shared/reno/Look.luau` if a helper
+  for "current door and handle colour of an item" is needed (Lune-test it in `Look.spec`).
+- **Folded from the task 35 review:** the Hud's catalog button shows the Catalog name tag on
+  press (same look as the belt tag, `LadderModel.toolName("catalog")`); `RenovateController.setSnapshot`
+  ends the preview and deselects when the previewed target no longer exists (its comment says so;
+  the code does not).
+- **Done when:** check passes; Studio check: reface chips on s3 show honey oak doors.
+- **Report:** `docs/plans/reports/phase2-37.md`.
+
+### Task 38 (needs-studio): Studio check of tasks 30 to 37
+- **Owner:** main, run through a Remote Control session on Ari's PC in the RoModel folder.
+- **Goal:** run every Studio check listed above at 667x375 (touch) and 1920x1080 (mouse), in
+  both themes; screenshots in `docs/plans/reports/phase2-38/`.
+- **Report:** `docs/plans/reports/phase2-38.md`.
+
+## Fix tasks from the task 38 Studio check (2026-12-17)
+
+Results: `docs/plans/reports/phase2-38.md`.
+
+### Task 39: Rotate steps off the wall; corners keep the current wall
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** Check 5 and the corner note in check 1.
+- **Files:** `src/client/placement/PlacementController.luau`, `src/shared/placement/PlaceMath.luau`,
+  `tests/shared/PlaceMath.spec.luau`.
+- **Rules:** (a) `rotateBy` on a wall-snapped ghost uses `PlaceMath.rotateOffWall` semantics: turn
+  about the flush centre, then step away from the wall (opposite the face normal) until the box
+  passes `Grid.check` ignoring overlaps, up to 3 cells; the result is unsnapped and suppresses
+  snap until the next drag (as today). A rotated ghost must never face into a wall and pass. The
+  fine rotate (15 degree steps) follows the same rule. (b) `dragTarget` takes an optional
+  `currentWall: string?`: when that wall is still a candidate it wins unless another face is
+  closer by more than 0.1 m (hysteresis), so a cabinet dragged into a corner does not flip onto
+  the side wall. PlacementController passes its current `wall`.
+- **Tests must cover:** rotate a K_N-flush cabinet by 6 and by 12: result unsnapped, inside the
+  room, back not into K_N; corner point (0.2, 3.95) with currentWall K_N stays K_N, with nil picks
+  the nearer face; hysteresis lets go when the other face is 0.15 m closer.
+- **Report:** `docs/plans/reports/phase2-39.md`.
+
+### Task 40: PC belt clears the catalog button; budget readable in dark
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Checks 12 and 6.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, `src/shared/ui/BeltLayout.luau` and spec,
+  `src/client/ui/react/Metrics.luau`, `src/client/ui/react/TopBar.luau`, `src/shared/ui/HudLayout.luau`.
+- **Rules:** the belt starts right of the catalog button plus the gap on every size (one shared
+  number from HudLayout used by both Hud and ToolBelt, with a spec case for 1920x1080 and
+  667x375). The budget block sits on a `panel` background (panelTransparency, stroke, corner),
+  as the to-do panel does, so its figures read on any sky.
+- **Report:** `docs/plans/reports/phase2-40.md`.
+
+### Task 41: Disarm works after confirm; catalog disarms; PC cancel keys
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Checks 18 and 19.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, `src/client/Main.client.luau`, `src/client/ui/Hud.luau`,
+  `src/client/placement/PlacementController.luau`, `src/client/renovate/RenovateController.luau`.
+- **Rules:** a tap on the armed tier's button always disarms, even when that tier is locked for
+  the selected target (the lock shake and lock card only show when the tier is not armed).
+  Opening the catalog drawer disarms (not only picking). Roblox keeps Escape for its own menu, so
+  cancel and disarm on PC also bind Backspace and a right click that is not a drag (keep Escape
+  bound where it works); the X key cap shows Backspace. Keep the HUD modes table true.
+- **Report:** `docs/plans/reports/phase2-41.md`.
+
+### Task 42: Readable room names
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Check 21.
+- **Files:** `src/client/camera/RoomMarks.luau`, `src/client/ui/Theme.luau` (world colours).
+- **Rules:** draw the name on the room's own floor part (`Floor_<roomId>` in the Room model, a
+  SurfaceGui with `Adornee` the floor part, Face Top, the label positioned at the room centre in
+  the face's scale coordinates, accounting for the floor running under the walls), so there is no
+  second surface to z-fight. `SizingMode` PixelsPerStud about 40, `LightInfluence` 0. Dark slate
+  text (`#1E2832` at 0.35 transparency) with no stroke, size about one third of the room width.
+  Check the face orientation so the text reads from the default camera (no mirror); write the
+  reasoning in the report.
+- **Report:** `docs/plans/reports/phase2-42.md`.
+
+### Task 43 (needs-studio): Studio recheck of tasks 39 to 42 (and 44 if built)
+- **Owner:** main, Remote Control on Ari's PC, Sonnet.
+- **Report:** append "Recheck" to `docs/plans/reports/phase2-38.md`.
+
+### Task 44: Flat cost per unfixed fix (pending Ari's pick, recommended option)
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** check 14 of task 38: to-do rows must show exactly what fixing them gives. Today each
+  unfixed fix multiplies by 0.9 in list order, so values depend on position and shift after a fix.
+- **Decision F11 (amends the scoring rule "each one costs 10%"):** each unfixed required fix costs
+  a flat 10 percent of the points after the budget multiplier: final = round(base * M * (1 - 0.1 *
+  k)), floored at 0. Every UnfixedFix line has the same value, round(base * M * 0.1), with the
+  last line absorbing rounding so lines still sum to final. **Amended by task 44:** every line is
+  exactly -round(base * M * 0.1) (clamped at 0), so rows never change when another fix is done;
+  final may differ from the exact formula by under k/2 points. Tuning gets `FixCost = 0.10` in place
+  of `FixFactor`. Players still see points only (hard rule 2).
+- **Files:** `src/shared/Scoring.luau`, `tests/Scoring.spec.luau`, `src/shared/reno/Budget.luau` and
+  `tests/shared/Budget.spec.luau` if they read `FixFactor`, `src/shared/ui/TodoModel.luau` and spec.
+- **Tests must cover:** k = 0..4 finals; lines sum to final; each row equal (rounding only on the
+  last); fixing one fix changes the header by exactly that row and leaves the other rows unchanged
+  (TodoModel spec); budget over and under combined with fixes; k large enough to floor at 0 is
+  not reachable with 4 fixes but the floor is tested with a synthetic list of 12.
+- **Report:** `docs/plans/reports/phase2-44.md`.
+
+## Fix tasks from the task 43 recheck
+
+### Task 45: Hover after rotate never faces a wall; room names follow the camera
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** the two task 43 failures in `docs/plans/reports/phase2-38.md` ("Recheck (task 43)").
+- **(a) Placement:** with snap suppressed (after a rotate), a hover or drag result whose front
+  edge is parallel to, facing and within 0.1 m of a face of its room must not stand: `dragTarget`
+  then returns the snapped result for that point as if `allowSnap` were true (the item turns to
+  face out). Reuse the front-facing test from `rotateFree` (one shared local helper). Spec: K_N
+  cabinet rotated to rot 12 (front toward +Z), hover point 0.2 m from K_N with snap suppressed
+  gives K_N rot 0; the same point with the front away from the wall stays free.
+- **(b) Room names:** observed at default yaw 45 with Rotation 135: text reads bottom to top
+  (its up points to screen left), and it is static, so it is upside down after an orbit. Set
+  `FloorLabel.rotationForYaw(yaw) = (270 - yaw) % 360` and update every label's Rotation when the
+  camera yaw changes (RenderStepped compare, write only on change of at least 1 degree), using
+  the same yaw convention the label code already uses. Spec the formula at yaw 45 (225) and 135.
+- **Files:** `src/shared/placement/PlaceMath.luau`, `tests/shared/PlaceMath.spec.luau`,
+  `src/shared/camera/FloorLabel.luau` and spec, `src/client/camera/RoomMarks.luau`.
+- **Report:** `docs/plans/reports/phase2-45.md`.
+
+### Task 46: Room names stay in view
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** task 45 recheck: the doorway wall hides "Dining" (fully at phone size from the
+  starting view) and "Kitchen" is very small on a phone.
+- **Rules:** the label sits on the camera-near half of its room: its position is the room centre
+  moved toward the camera by 25 percent of the room's extent along the camera's floor direction,
+  clamped so the text stays inside the room, updated with the same yaw watch that rotates it
+  (pure maths in `FloorLabel` with a spec). Text width about half the room width (was a third),
+  TextScaled, with a minimum so it never drops below about 18 px on a 667x375 screen at the
+  default zoom (estimate from the camera distance; state the estimate in the report).
+- **Files:** `src/shared/camera/FloorLabel.luau` and spec, `src/client/camera/RoomMarks.luau`.
+- **Report:** `docs/plans/reports/phase2-46.md`.
+
+### Task 47: Interior walls always cut away
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** task 46 recheck: the full-height kitchen-dining wall hides the dining room (and its
+  name) from the starting view. Decision F12: in the renovate view interior walls always show as
+  stubs, like the cutaway in build games; exterior walls keep the facing rule.
+- **Files:** `src/shared/camera/CutawayMath.luau` and its spec (interior walls always cut; drop the
+  eye/focus rule and the focus parameter if nothing else needs it), callers in
+  `src/client/camera/Cutaway.luau`.
+- **Rules:** wall flaw marks and selection already follow the cutaway (tasks 28, 29); keep that.
+- **Report:** `docs/plans/reports/phase2-47.md`.
