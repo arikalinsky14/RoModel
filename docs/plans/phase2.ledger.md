@@ -42,7 +42,7 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 
 | Task | Status | Base | Commit | Notes |
 |---|---|---|---|---|
-| 30 | todo | | | |
+| 30 | done | 26727a0 | 31255dc | reviewer CHANGES (doorway snapped to wall ends), round 2 read by controller. wallSnap and snapAt removed. Studio check collected for task 38. |
 | 31 | todo | | | |
 | 32 | todo | | | |
 | 33 | todo | | | |
