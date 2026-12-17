@@ -1,29 +1,44 @@
 --!strict
--- One private copy of the test room per player, in slot i at x = i * 400 studs.
+-- One copy of the test room per slot (human or bot), in slot i at x = i * 400 studs.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
+local RoundTuning = require(Shared.round.RoundTuning)
+local Types = require(Shared.Types)
 local TestZone = require(Shared.zones.TestZone)
 local Units = require(Shared.Units)
 local RoomBuilder = require("./RoomBuilder")
 
-local MAX_SLOTS = 8
+local MAX_SLOTS = RoundTuning.MAX_SLOTS
 local SLOT_SPACING = 400 -- studs
 local GROUND_MARGIN = 3 -- meters of walkable ground around the room
 local GROUND_DROP = 0.1 -- meters below the floor surface
 local SPAWN_OFFSET = 1.5 -- meters outside the west wall
 
-type Record = { slot: number, plot: Model, origin: CFrame, floor: Part, conn: RBXScriptConnection? }
+type Record = {
+	slot: number,
+	plot: Model,
+	origin: CFrame,
+	floor: Part,
+	player: Player?,
+	name: string,
+	bot: boolean,
+	conn: RBXScriptConnection?,
+}
+type AttachFn = (slot: number, plot: Model, origin: CFrame, player: Player?) -> ()
+type DetachFn = (slot: number) -> ()
 
 local PlotService = {}
 
 local records: { [Player]: Record } = {}
-local slots: { [number]: Player } = {}
+local slots: { [number]: Record } = {}
 local started = false
 local remotesRef: Remotes.Remotes? = nil
+local attachFn: AttachFn? = nil
+local detachFn: DetachFn? = nil
 
 local function freeSlot(): number?
 	for i = 0, MAX_SLOTS - 1 do
@@ -34,17 +49,19 @@ local function freeSlot(): number?
 	return nil
 end
 
-local function buildPlot(slot: number, player: Player, origin: CFrame): (Model, Part, Model)
+local function buildPlot(slot: number, ownerId: number, ownerName: string, bot: boolean, origin: CFrame): (Model, Part)
 	local plot = Instance.new("Model")
 	plot.Name = "Plot_" .. slot
-	plot:SetAttribute("OwnerUserId", player.UserId)
+	plot:SetAttribute("OwnerUserId", ownerId)
+	plot:SetAttribute("OwnerName", ownerName)
+	plot:SetAttribute("Bot", bot)
 	plot:SetAttribute("Slot", slot)
 
 	local room = RoomBuilder.build(TestZone, origin)
 	local floorInst = room:FindFirstChild("Floor_" .. TestZone.rooms[1].id)
 	assert(floorInst and floorInst:IsA("Part"), "PlotService: RoomBuilder produced no floor part")
 	local floor = floorInst
-	room.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	plot.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	local groundSize = Vector3.new(
 		Units.toStuds(TestZone.size.x + 2 * GROUND_MARGIN + 2 * SPAWN_OFFSET),
@@ -70,33 +87,106 @@ local function buildPlot(slot: number, player: Player, origin: CFrame): (Model, 
 	furniture.Name = "Furniture"
 	furniture.Parent = plot
 	plot.Parent = workspace:FindFirstChild("Plots") or error("PlotService: workspace.Plots missing")
-	return plot, floor, room
+	return plot, floor
+end
+
+local function create(player: Player?, name: string): Record?
+	local slot = freeSlot()
+	if slot == nil then
+		warn(string.format("PlotService: no free plot for %s (all %d slots in use)", name, MAX_SLOTS))
+		return nil
+	end
+	local origin = CFrame.new(slot * SLOT_SPACING, 0, 0)
+	local ownerId = if player then player.UserId else 0
+	local plot, floor = buildPlot(slot, ownerId, name, player == nil, origin)
+	local record: Record = {
+		slot = slot,
+		plot = plot,
+		origin = origin,
+		floor = floor,
+		player = player,
+		name = name,
+		bot = player == nil,
+	}
+	slots[slot] = record
+	return record
 end
 
 local function assign(player: Player): Record?
 	if records[player] then
 		return records[player]
 	end
-	local slot = freeSlot()
-	if slot == nil then
-		warn(string.format("PlotService: no free plot for %s (all %d slots in use)", player.Name, MAX_SLOTS))
+	local record = create(player, player.DisplayName)
+	if not record then
 		return nil
 	end
-	local origin = CFrame.new(slot * SLOT_SPACING, 0, 0)
-	local plot, floor, room = buildPlot(slot, player, origin)
-	slots[slot] = player
-	local record: Record = { slot = slot, plot = plot, origin = origin, floor = floor }
 	records[player] = record
-	room:AddPersistentPlayer(player)
-	player.ReplicationFocus = floor
+	player.ReplicationFocus = record.floor
 	-- the client reads its plot from these attributes; PlotOrigin goes last
 	player:SetAttribute("RoomId", TestZone.id)
-	player:SetAttribute("PlotSlot", slot)
-	player:SetAttribute("PlotOrigin", origin)
+	player:SetAttribute("PlotSlot", record.slot)
+	player:SetAttribute("PlotOrigin", record.origin)
 	if remotesRef then
-		remotesRef.PlotAssigned:FireClient(player, TestZone.id, origin)
+		remotesRef.PlotAssigned:FireClient(player, TestZone.id, record.origin)
 	end
 	return record
+end
+
+local function release(record: Record)
+	if slots[record.slot] ~= record then
+		return
+	end
+	slots[record.slot] = nil
+	if record.player then
+		records[record.player] = nil
+	end
+	if record.conn then
+		record.conn:Disconnect()
+	end
+	if detachFn then
+		local ok, err = pcall(detachFn, record.slot)
+		if not ok then
+			warn("PlotService: onDetach failed: " .. tostring(err))
+		end
+	end
+	record.plot:Destroy()
+end
+
+-- Add a bot plot. Returns its slot, or nil when every slot is taken.
+function PlotService.addBot(name: string): number?
+	assert(started, "PlotService.start not called")
+	local record = create(nil, name)
+	if not record then
+		return nil
+	end
+	if attachFn then
+		attachFn(record.slot, record.plot, record.origin, nil)
+	end
+	return record.slot
+end
+
+function PlotService.removeBot(slot: number)
+	local record = slots[slot]
+	if record and record.bot then
+		release(record)
+	end
+end
+
+function PlotService.slotOf(player: Player): number?
+	local record = records[player]
+	return if record then record.slot else nil
+end
+
+-- Every attached plot, slot ascending.
+function PlotService.houses(): { Types.HouseRef }
+	local out: { Types.HouseRef } = {}
+	for slot = 0, MAX_SLOTS - 1 do
+		local record = slots[slot]
+		if record then
+			table.insert(out, { slot = slot, name = record.name, bot = record.bot })
+		end
+	end
+	return out
 end
 
 function PlotService.getPlot(player: Player): (Model?, CFrame?)
@@ -108,10 +198,12 @@ function PlotService.getPlot(player: Player): (Model?, CFrame?)
 end
 
 -- Remotes come from Main, which is the only caller of Remotes.setupServer (it must run first).
-function PlotService.start(remotes: Remotes.Remotes, onAssigned: (player: Player, plot: Model, origin: CFrame) -> ())
+function PlotService.start(remotes: Remotes.Remotes, onAttach: AttachFn, onDetach: DetachFn)
 	assert(not started, "PlotService.start called twice")
 	started = true
 	remotesRef = remotes
+	attachFn = onAttach
+	detachFn = onDetach
 
 	if not workspace:FindFirstChild("Plots") then
 		local folder = Instance.new("Folder")
@@ -156,7 +248,7 @@ function PlotService.start(remotes: Remotes.Remotes, onAssigned: (player: Player
 		record.conn = player.CharacterAdded:Connect(function(character)
 			onCharacter(player, character)
 		end)
-		task.spawn(onAssigned, player, record.plot, record.origin)
+		task.spawn(onAttach, record.slot, record.plot, record.origin, player)
 		if player.Character then
 			task.spawn(onCharacter, player, player.Character)
 		end
@@ -170,12 +262,7 @@ function PlotService.start(remotes: Remotes.Remotes, onAssigned: (player: Player
 	Players.PlayerRemoving:Connect(function(player)
 		local record = records[player]
 		if record then
-			records[player] = nil
-			slots[record.slot] = nil
-			if record.conn then
-				record.conn:Disconnect()
-			end
-			record.plot:Destroy()
+			release(record)
 		end
 	end)
 end

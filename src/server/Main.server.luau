@@ -25,16 +25,21 @@ local function renovateSeconds(): number
 	return RenovateTimer.DEFAULT_SECONDS
 end
 
--- Temporary single-player wiring, replaced by RoundService (phase 3 task 8): each player
--- gets one renovate timer from the moment their house is attached (phase 2 behaviour).
--- HouseService detaches the slot itself when the player leaves.
-PlotService.start(remotes, function(player: Player, plot: Model, origin: CFrame)
-	local slot = plot:GetAttribute("Slot")
-	if type(slot) ~= "number" or player.Parent == nil then
+-- Temporary wiring, replaced by RoundService (phase 3 task 8): each human gets one renovate
+-- timer from the moment their house is attached (phase 2 behaviour). PlotService owns the
+-- single detach path (leave or removeBot calls onDetach).
+PlotService.start(remotes, function(slot: number, plot: Model, origin: CFrame, player: Player?)
+	if player ~= nil and player.Parent == nil then
 		return
 	end
 	HouseService.attach(slot, plot, origin, player)
+	if player == nil then
+		HouseService.beginRound(slot, TestZone.budget or 9000)
+		return
+	end
 	HouseService.beginRound(slot, TestZone.budget or 9000)
 	HouseService.unlock(slot, workspace:GetServerTimeNow() + renovateSeconds())
+end, function(slot: number)
+	HouseService.detach(slot)
 end)
 SettingsService.start(remotes)

@@ -528,10 +528,7 @@ function HouseService.start(remotes: Remotes.Remotes)
 
 	Players.PlayerRemoving:Connect(function(player)
 		limiter:forget(player)
-		local slot = slotOfPlayer[player]
-		if slot ~= nil then
-			HouseService.detach(slot)
-		end
+		-- the house is detached by PlotService (onDetach), the only detach path
 	end)
 end
 
