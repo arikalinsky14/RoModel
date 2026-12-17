@@ -54,6 +54,6 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 38 | done | 3634b67 | a378058 | Studio pass on Ari's PC via Remote Control (Sonnet). Fails: rotate faces into wall (39), PC belt over catalog (40), to-do values shift (44, waits on Ari's scoring pick), disarm after confirm and Esc (41), room names speckle (42). Also: dark budget figures unreadable (40), corner flips to side wall (39). Persisting theme untestable (API access off). |
 | 39 | done | a473e77 | 0d038ab | Read by controller: round 2 after the controller found a second rotate still ended facing the wall (new PlaceMath.rotateFree: front gap at least 0.45 m). Hysteresis 0.1 m on the current wall. Studio recheck in task 43. |
 | 40 | done | fcf5a81 | 9fc1a89 | Read by controller: APPROVE. Likely cause: useViewport kept the camera from mount, so the React belt stayed Small beside a Big catalog button; it now follows camera swaps (inferred, Studio recheck in 43). Budget block on the panel style. |
-| 41 | todo | | | |
+| 41 | done | 0c3d765 | 4a5e24f | Read by controller: APPROVE. Re-tap disarm checked before the lock branch; drawer open disarms; Backspace and a still right click cancel or disarm (Esc kept); X cap reads Bksp. Studio recheck in 43. |
 | 42 | todo | | | |
 | 43 | todo | | | needs-studio |
