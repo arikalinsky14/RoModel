@@ -31,8 +31,10 @@ local SelectionController = require("./selection/SelectionController")
 local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
+local NoticeModel = require(ReplicatedStorage.Shared.ui.NoticeModel)
 local Report = require(ReplicatedStorage.Shared.ui.Report)
 local BriefCard = require("./ui/react/BriefCard")
+local SurpriseNotice = require("./ui/react/SurpriseNotice")
 local InfoCard = require("./ui/react/InfoCard")
 local LobbyScreen = require("./ui/react/LobbyScreen")
 local Mount = require("./ui/react/Mount")
@@ -171,6 +173,7 @@ local function buildTree(phase: Types.RoundPhase?): any
 		LobbyScreen = React.createElement(LobbyScreen),
 		BriefCard = React.createElement(BriefCard),
 		TopBar = if renovating then React.createElement(TopBar) else nil,
+		SurpriseNotice = if renovating then React.createElement(SurpriseNotice) else nil,
 		SettingsSheet = React.createElement(SettingsSheet, {
 			onOpen = function()
 				hud:closeCatalog()
@@ -296,6 +299,8 @@ RenovateController.start({
 
 -- surprise ids already shown this session: a reveal plays once, never again on undo and redo
 local seenReveals: { [string]: boolean } = {}
+local noticeFeed = NoticeModel.new()
+local revealPhase: Types.RoundPhase? = nil
 applySnapshot = function(s: Types.Snapshot)
 	PlacementController.setSnapshot(s)
 	-- before selection: a preview whose target vanished clears the selection itself
@@ -332,15 +337,32 @@ local function playReveals(s: Types.Snapshot)
 		if gotSnapshot then
 			seeded = true
 			Report.takeNew(seenReveals, s.revealed)
+			NoticeModel.seed(noticeFeed, s.revealed)
 		end
 		return
 	end
 	for _, r in Report.takeNew(seenReveals, s.revealed) do
-		RevealEffect.play(roomModel, r.target)
+		RevealEffect.play(roomModel, r.target, r.good)
+	end
+	local fresh = NoticeModel.take(noticeFeed, s.revealed)
+	if #fresh > 0 then
+		UiStore.set({ notices = NoticeModel.enqueue(UiStore.get().notices, fresh) })
 	end
 end
 playReveals(snapshot)
 UiStore.subscribe(function(state: UiStore.UiState)
+	-- surprise ids repeat between rounds, so a new brief clears what was seen and any old notice
+	local phase = if state.round then state.round.phase else nil
+	if phase ~= revealPhase then
+		revealPhase = phase
+		if phase == "brief" then
+			table.clear(seenReveals)
+			NoticeModel.reset(noticeFeed)
+			if #state.notices > 0 then
+				UiStore.set({ notices = {} })
+			end
+		end
+	end
 	playReveals(state.snapshot)
 end)
 

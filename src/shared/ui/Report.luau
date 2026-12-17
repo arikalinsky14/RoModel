@@ -1,7 +1,7 @@
 --!strict
 -- Pure logic for the inspector report and the surprise reveal. No Roblox globals.
 
-export type Revealed = { id: string, target: string, cost: number }
+export type Revealed = { id: string, target: string, cost: number, label: string?, good: boolean? }
 export type FixDef = { id: string, target: string, part: number?, icon: string }
 export type FixStatus = { id: string, done: boolean }
 export type Row = { id: string, icon: string, label: string, done: boolean }

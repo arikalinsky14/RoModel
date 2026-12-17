@@ -70,7 +70,7 @@ local pools: { [string]: { Entry } } = {
 			good = false,
 			min = 500,
 			max = 1200,
-			label = "Water stain behind the window wall",
+			label = "Water stain behind the wall",
 		},
 		{
 			id = "trim",
@@ -78,7 +78,7 @@ local pools: { [string]: { Entry } } = {
 			good = true,
 			min = -250,
 			max = -100,
-			label = "Solid oak trim worth keeping",
+			label = "Solid oak framing behind the wall",
 		},
 	},
 	bath = {
@@ -91,7 +91,7 @@ local pools: { [string]: { Entry } } = {
 			good = true,
 			min = -200,
 			max = -100,
-			label = "Original tile under the vinyl",
+			label = "Solid subfloor under the tile",
 		},
 	},
 }
@@ -135,7 +135,7 @@ function ZoneSurprises.draw(zoneId: string, rng: Rng): { Drawn }
 	local count = if rng:NextNumber() < TWO_CHANCE then 2 else 1
 	local chosen: { Entry } = {}
 	local used: { [string]: boolean } = {}
-	local function take(list: { Entry }, r: Rng)
+	local function take(list: { Entry })
 		local open: { Entry } = {}
 		for _, e in list do
 			if not used[e.target] then
@@ -145,16 +145,16 @@ function ZoneSurprises.draw(zoneId: string, rng: Rng): { Drawn }
 		if #open == 0 then
 			return
 		end
-		local e = pick(open, r)
+		local e = pick(open, rng)
 		used[e.target] = true
 		table.insert(chosen, e)
 	end
 	if wantGood and #good > 0 then
-		take(good, rng)
+		take(good)
 	end
 	while #chosen < count do
 		local before = #chosen
-		take(bad, rng)
+		take(bad)
 		if #chosen == before then
 			break
 		end

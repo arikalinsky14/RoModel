@@ -139,7 +139,7 @@ return function(t: T.Api)
 				local state = HouseState.new(zone, zone, nil)
 				BotPlanner.run(state, plan, 0, 1e9)
 				ran += 1
-				t.ok(state:snapshot().spent >= -600)
+				t.ok(state:snapshot().spent >= 0)
 			end
 			t.eq(ran, 50)
 		end)

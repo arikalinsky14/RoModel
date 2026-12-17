@@ -249,6 +249,15 @@ local function publish(session: Session)
 	if not syncOk then
 		warn("HouseService: model sync failed: " .. tostring(err))
 	end
+	-- the owner's own push names each revealed surprise (label, good) for the notice; nothing
+	-- unrevealed is ever listed, and no other player gets this snapshot
+	for i, r in snapshot.revealed do
+		local entry = ZoneSurprises.entry(session.zoneId, r.id)
+		if entry then
+			snapshot.revealed[i] =
+				{ id = r.id, target = r.target, cost = r.cost, label = entry.label, good = entry.good }
+		end
+	end
 	push(session.player, snapshot)
 end
 
@@ -312,6 +321,7 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 	return res
 end
 
+-- Lobby houses (attach) have no surprises; the round draw comes from RoundService.
 local function newState(zoneId: Types.ZoneId, budget: number?, surprises: { ZoneSurprises.Drawn }?): HouseState.State
 	local zone = Zones.get(zoneId)
 	local content: HouseState.Content = {
@@ -380,7 +390,6 @@ function HouseService.detach(slot: number)
 	table.clear(session.shown)
 end
 
--- Lobby houses (attach) have no surprises. The round draw comes from RoundService.
 -- Fresh state for the round: locked at once, models and paint reset, snapshot pushed to a human owner.
 -- The plot's room shell must already be built for zoneId (PlotService.setZone runs first).
 function HouseService.beginRound(

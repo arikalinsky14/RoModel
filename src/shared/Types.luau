@@ -140,7 +140,8 @@ export type Surface = {
 -- icon: "door" | "counter" | "floor" | "stain"; part set for item fixes
 export type FixDef = { id: string, target: string, part: number?, icon: string }
 export type FixStatus = { id: string, done: boolean }
-export type Revealed = { id: string, target: string, cost: number }
+-- label and good are added by the server for the owner's own snapshot (the reveal notice).
+export type Revealed = { id: string, target: string, cost: number, label: string?, good: boolean? }
 export type Snapshot = {
 	placements: { Placement },
 	surfaces: { Surface },
