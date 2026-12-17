@@ -253,7 +253,7 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 		if #finishes > 0 then
 			add(0.4 + (1 - t), { renoRaw(targetId, "refinish", pick(rng, finishes)) })
 		end
-		local fronts = Ladder.options("item", "reface")
+		local fronts = Ladder.options("item", "reface", placement.itemId)
 		if #fronts > 0 then
 			add(0.3 + (1 - t), { renoRaw(targetId, "reface", pick(rng, fronts)) })
 		end

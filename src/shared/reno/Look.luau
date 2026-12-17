@@ -171,7 +171,7 @@ function Look.item(
 		local base = swatch.finishes[part.slot]
 		if fabricSwatch ~= nil then
 			local def = Pieces.byId[part.piece]
-			if def ~= nil and Ladder.coverKind(def) ~= "porcelain" and Ladder.covers("reface", def.kind) then
+			if def ~= nil and part.slot == "fabric" and Ladder.covers("reface", def.kind) then
 				base = fabricSwatch.finishes[part.slot] or base
 			end
 		end

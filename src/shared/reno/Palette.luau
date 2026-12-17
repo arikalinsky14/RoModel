@@ -74,8 +74,8 @@ local Palette = {
 		{ id = "floral", color = "#E8D9D2", material = "Plaster", materialId = "wallpaper_floral" } :: SurfaceFinish,
 	}),
 	floorFinishes = index({
-		{ id = "light_stain", color = "#C8A27A", material = "Wood", materialId = "plank_oak" } :: SurfaceFinish,
-		{ id = "dark_stain", color = "#5A4030", material = "Wood", materialId = "plank_oak" } :: SurfaceFinish,
+		{ id = "light_stain", color = "#C8A27A", material = "WoodPlanks", materialId = "plank_oak" } :: SurfaceFinish,
+		{ id = "dark_stain", color = "#5A4030", material = "WoodPlanks", materialId = "plank_oak" } :: SurfaceFinish,
 		{ id = "clear_coat", color = nil, material = "SmoothPlastic" } :: SurfaceFinish,
 	}),
 	surfaceReplace = {

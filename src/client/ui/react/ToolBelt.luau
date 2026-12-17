@@ -336,6 +336,12 @@ local function ToolBelt(props: Props)
 			kind = "item"
 		end
 	end
+	local itemId: string? = nil
+	for _, p in ui.snapshot.placements do
+		if p.id == target then
+			itemId = p.itemId
+		end
+	end
 	if kind ~= "item" then
 		for _, s in ui.snapshot.surfaces do
 			if s.id == target then
@@ -434,7 +440,7 @@ local function ToolBelt(props: Props)
 			end
 			return
 		end
-		local options = Ladder.options(kind, b.tier)
+		local options = Ladder.options(kind, b.tier, itemId)
 		if #options > 0 then
 			startPreview(
 				b.tier,
@@ -664,7 +670,9 @@ local function ToolBelt(props: Props)
 	contentW = math.max(contentW - layout.gap, 1)
 	local beltW = math.min(contentW, layout.maxW)
 
-	local showPicker = ui.mode == "previewing" and ui.preview ~= nil and #Ladder.options(kind, ui.preview.tier) > 0
+	local showPicker = ui.mode == "previewing"
+		and ui.preview ~= nil
+		and #Ladder.options(kind, ui.preview.tier, itemId) > 0
 
 	return e("Frame", {
 		BackgroundTransparency = 1,

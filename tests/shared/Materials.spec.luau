@@ -5,6 +5,7 @@ local T = require("../T")
 local Materials = require("../../src/shared/reno/Materials")
 local MaterialAssets = require("../../src/shared/reno/MaterialAssets")
 local Palette = require("../../src/shared/reno/Palette")
+local Catalog = require("../../src/shared/furniture/Catalog")
 
 local DIR = "src/materials"
 local SUFFIX = ".model.json"
@@ -59,6 +60,40 @@ return function(t: T.Api)
 		check(Palette.surfaceReplace.floor.list)
 		for _, f in Palette.itemFinishes.list do
 			t.ok(f.stone.materialId == nil or Materials.byId[f.stone.materialId] ~= nil)
+		end
+	end)
+
+	t.test("every finish material matches the base of its material id", function()
+		local function check(label: string, f: any)
+			if f.materialId ~= nil then
+				t.eq(Materials.base(f.materialId), f.material, label)
+			end
+		end
+		for _, list in
+			{
+				Palette.wallFinishes.list,
+				Palette.floorFinishes.list,
+				Palette.surfaceReplace.wall.list,
+				Palette.surfaceReplace.floor.list,
+			} :: { any }
+		do
+			for _, f in list do
+				check(f.id, f)
+			end
+		end
+		for _, f in Palette.itemFinishes.list do
+			for slotName, sf in f :: any do
+				if type(sf) == "table" then
+					check(f.id .. "." .. slotName, sf)
+				end
+			end
+		end
+		for _, item in Catalog.items do
+			for _, sw in item.swatches do
+				for slotName, sf in sw.finishes do
+					check(item.id .. "." .. slotName, sf)
+				end
+			end
 		end
 	end)
 

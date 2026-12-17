@@ -19,10 +19,8 @@ end
 for name, model in wanted do
 	fs.writeFile(DIR .. "/" .. name .. SUFFIX, serde.encode("json", model, true) .. "\n")
 end
-print("wrote " .. tostring(#Materials.list) .. " materials, variants with maps: " .. tostring(#(function()
-	local n = {}
-	for k in wanted do
-		table.insert(n, k)
-	end
-	return n
-end)()))
+local withMaps = 0
+for _ in wanted do
+	withMaps += 1
+end
+print("wrote " .. tostring(#Materials.list) .. " materials, variants with maps: " .. tostring(withMaps))

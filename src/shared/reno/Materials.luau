@@ -2,7 +2,7 @@
 -- Our own surface materials (phase 4 decision 8). Pure data. Each one names the Roblox base
 -- material it falls back to, the MaterialVariant name, the tile size, and the colour map asset id
 -- (nil until the texture is baked and listed in MaterialAssets). A variant exists in the game only
--- when the colour map exists: scripts/gen_material_variants.luau writes one Rojo model per such
+-- when the colour map exists: art/tools/gen_material_variants.luau writes one Rojo model per such
 -- material into src/materials, which default.project.json syncs into MaterialService.
 
 local MaterialAssets = require("./MaterialAssets")
@@ -75,7 +75,7 @@ function Materials.variantName(id: string?): string?
 end
 
 -- One Rojo model per material that has a colour map: file name (without .model.json) to the
--- model table. scripts/gen_material_variants.luau writes these and the spec checks them.
+-- model table. art/tools/gen_material_variants.luau writes these and the spec checks them.
 function Materials.variantModels(): { [string]: { [string]: any } }
 	local out: { [string]: { [string]: any } } = {}
 	for _, m in list do

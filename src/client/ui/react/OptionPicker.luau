@@ -173,10 +173,6 @@ local function OptionPicker(props: Props)
 	local theme = useTheme()
 	local edges = useEdges()
 	local tier = props.preview.tier
-	local options = Ladder.options(props.kind, tier)
-	if #options == 0 then
-		return nil
-	end
 	local placement: Types.Placement? = nil
 	if props.kind == "item" then
 		for _, p in props.snapshot.placements do
@@ -185,6 +181,10 @@ local function OptionPicker(props: Props)
 				break
 			end
 		end
+	end
+	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil)
+	if #options == 0 then
+		return nil
 	end
 	local costs: { [string]: number } = {}
 	local differ = false

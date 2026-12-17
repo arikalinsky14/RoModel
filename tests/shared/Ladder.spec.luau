@@ -211,6 +211,20 @@ return function(t: T.Api)
 		t.eq(#Ladder.options("item", "clean"), 0)
 	end)
 
+	t.test("a tier that covers no piece of the item is locked", function()
+		t.eq((Ladder.check({ itemId = "toilet_almond", damage = {}, reno = {} }, "repaint", "navy")), "locked")
+		t.eq((Ladder.check({ itemId = "plant_silk", damage = {}, reno = {} }, "refinish", "natural_oak")), "locked")
+		t.eq((Ladder.check({ itemId = ITEM, damage = {}, reno = {} }, "repaint", "navy")), "ok")
+	end)
+
+	t.test("swatch option must be canonical", function()
+		local target = { itemId = "sofa_floral", damage = {}, reno = {} }
+		t.eq((Ladder.check(target, "reface", "1")), "ok")
+		for _, bad in { "01", " 1", "1e0", "0x1" } do
+			t.eq((Ladder.check(target, "reface", bad)), "bad_args", bad)
+		end
+	end)
+
 	t.test("porcelain is cleaned and replaced, never repainted or refinished", function()
 		t.ok(Ladder.covers("clean", "porcelain"))
 		t.ok(Ladder.covers("replace", "porcelain"))

@@ -211,7 +211,7 @@ local function swatchOption(target: Target, option: any): boolean
 		return false
 	end
 	local n = tonumber(option)
-	return n ~= nil and n == math.floor(n) and n >= 1 and n <= #base.swatches
+	return n ~= nil and option == tostring(n) and n == math.floor(n) and n >= 1 and n <= #base.swatches
 end
 
 -- Is the option valid for this tier and target kind? Returns true when so.
@@ -293,6 +293,18 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 	end
 	if not offered then
 		return "locked", nil
+	end
+	if kind == "item" and (t == "repaint" or t == "refinish" or t == "reface") then
+		-- a tier that covers no piece of the item would be a free look change
+		local any = false
+		for _, row in rows do
+			if Ladder.covers(t, row.kind) then
+				any = true
+			end
+		end
+		if not any then
+			return "locked", nil
+		end
 	end
 	if not optionOk(kind, t, option, swatchOption(target, option)) then
 		return "bad_args", nil

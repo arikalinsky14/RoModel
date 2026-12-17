@@ -20,3 +20,16 @@ I could not test this from the cloud session. From memory of the Roblox docs: Ma
 - `.gitkeep` keeps `src/materials` present for Rojo; if Rojo ever warns about it, drop it once a model exists.
 - No baked textures yet, so the new wallpaper finishes look like plain plaster in game until ids exist.
 - Files changed outside the brief list: Types.luau (Finish.materialId, slot comment), Budget.luau, LadderModel.luau, Main.client.luau, default.project.json.
+
+## Round 2
+
+Status: done. `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` passes.
+
+- M1: ToolBelt (two sites, via a new `itemId` looked up from the target), OptionPicker and InfoCard now pass the placement's itemId to `Ladder.options`, so reupholster lists swatch indices from the main UI.
+- S1: floor finishes light_stain and dark_stain use `WoodPlanks`. New Materials spec: every palette and catalog finish with a materialId has `Materials.base(materialId) == finish.material`.
+- S2: `swatchOption` requires `option == tostring(n)`; spec rejects "01", " 1", "1e0", "0x1".
+- S3: `Ladder.check` returns "locked" (no condition icon) for item repaint, refinish and reface when no piece of the item is covered by that tier. LadderModel and ToolBelt already use `check`, so those tiers show the existing locked state (a locked button with no lock glyph card, since there is no condition to show). Specs: toilet repaint and plant refinish locked, cabinet repaint ok.
+- S4: BotPlanner passes `placement.itemId` to `Ladder.options` for reface.
+- Nits: generator path comments now `art/tools/...`; redundant porcelain check dropped in Look; Pieces toilet comment rewrapped; plain counter in `art/tools/gen_material_variants.luau`; Look recolours fabric swatches only for parts in the `fabric` slot, so wooden arm_slim keeps its wood.
+
+Unsure: Budget still prices `arm` pieces for reface regardless of slot, so a wood-armed lounge chair pays for an arm that does not change. Left as is (task scope); worth a follow-up in coverKind if wanted.

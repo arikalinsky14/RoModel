@@ -125,9 +125,11 @@ function InfoCard.Card()
 	local pickerUp = false
 	if ui.mode == "previewing" and ui.preview ~= nil and ui.target ~= nil then
 		local kind = "floor"
+		local itemId: string? = nil
 		for _, p in ui.snapshot.placements do
 			if p.id == ui.target then
 				kind = "item"
+				itemId = p.itemId
 			end
 		end
 		if kind ~= "item" then
@@ -137,7 +139,7 @@ function InfoCard.Card()
 				end
 			end
 		end
-		pickerUp = #Ladder.options(kind, ui.preview.tier) > 0
+		pickerUp = #Ladder.options(kind, ui.preview.tier, itemId) > 0
 	end
 
 	local children: { [string]: any } = {

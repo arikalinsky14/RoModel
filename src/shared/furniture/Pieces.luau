@@ -241,8 +241,9 @@ local list: { PieceDef } = {
 	}, "paint", 380),
 	bath("top_vanity_slab_60", "top", v(0.60, 0.08, 0.48), { TapSocket = v(0, 0.08, 0.13) }, "stone", 450),
 
-	-- Toilet: porcelain body (slot "porcelain": cleaned or replaced, never repainted) (bowl, pedestal, tank), seat with lid, flush lever. Round front is the
-	-- dated one, elongated the sold one.
+	-- Toilet: porcelain body (bowl, pedestal, tank; slot "porcelain", so it is cleaned or replaced,
+	-- never repainted), seat with lid, flush lever. Round front is the dated one, elongated the
+	-- sold one.
 	bath("toilet_body_round", "fixture", v(0.39, 0.78, 0.69), {
 		SeatSocket = v(0, 0.41, -0.095),
 		LeverSocket = v(-0.11, 0.70, 0.13),
