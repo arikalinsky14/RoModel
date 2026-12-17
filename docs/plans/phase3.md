@@ -103,7 +103,7 @@ Phase 2 decisions still hold unless named here. Each is easy to change later; am
     counted votes gets `Scoring.Tuning.PriorStars` (3.0).
 12. **Results.** Per house: adjusted stars, then `Scoring.buildReceipt(stars, spent, budget,
     unfixedIds)`. Rank by `final` descending; ties by adjusted stars, then by lower spend,
-    then by slot. Rows carry the owner's display name and whether it is a bot. No rewards,
+    then by slot. Rows carry the owner's display name (never a bot flag). No rewards,
     XP or cash (progression is out of the alpha).
 13. **Showcase.** Order is a random shuffle of the round's houses at showcase start. Each
     house: before view for 3 s, then after; voting unlocks at 5 s; 15 s total. The camera
@@ -199,8 +199,8 @@ Pure modules (Lune-testable, no `game` at load, relative string requires):
 `BotVoter.luau`, `src/shared/ui/ResultsModel.luau`. Server modules: `src/server/round/RoundService.luau`,
 `src/server/round/BotService.luau`. Client: `src/client/round/*`.
 
-Instance conventions: plots keep phase 1 names (`Plot_<slot>`, `Room`, `Furniture`) and gain
-attribute `Bot` (boolean); no owner name (decision 13). Bot plots have `OwnerUserId = 0`. Client
+Instance conventions: plots keep phase 1 names (`Plot_<slot>`, `Room`, `Furniture`) and carry only
+the `Slot` attribute: no owner name, user id or bot flag (decisions 9 and 13). Client
 rays still use `Camera:ScreenPointToRay`; no new rays this phase.
 
 ### Lessons applied from the phase 2 retro
@@ -289,7 +289,7 @@ Task 0 (main, done while planning): `docs/design/roadmap-phase3.md`.
 - **API:** `Ballots.new()`, `:vote(voterSlot: number?, show: ShowSlot?, at: number, slot: any,
   stars: any) -> Reason` (`voterSlot` nil for a spectator), `:drop(voterSlot)`,
   `:counted(order: { number }) -> Scoring.Ballots` (complete ballots only),
-  `Ballots.results(order, counted, houses: { [number]: { name, bot, spent, budget, unfixed } })
+  `Ballots.results(order, counted, houses: { [number]: { name, spent, budget, unfixed } })
   -> { ResultRow }`.
 - **Rules:** reject wrong types, NaN and inf (slot and stars); reject non-integers and values
   outside 1 to 5 (`bad_args`); `wrong_phase` when `show` is nil or `at < show.unlockAt` or
