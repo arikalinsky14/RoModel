@@ -111,8 +111,8 @@ def lathe_loop(bm, loop, seg=24):
             bm.faces.new((a[i], a[j], b[j], b[i]))
 
 
-def tube(bm, pts, r, seg=6):
-    """Round bar of radius r along a polyline (Roblox frame), capped at both ends."""
+def tube(bm, pts, r, seg=6, radii=None):
+    """Round bar of radius r (or per point radii, a taper) along a polyline (Roblox frame), capped at both ends."""
     rings = []
     for i, p in enumerate(pts):
         a = pts[max(i - 1, 0)]
@@ -124,7 +124,8 @@ def tube(bm, pts, r, seg=6):
         ring = []
         for k in range(seg):
             ang = 2 * math.pi * k / seg
-            off = add(mul(n1, r * math.cos(ang)), mul(n2, r * math.sin(ang)))
+            rr = radii[i] if radii else r
+            off = add(mul(n1, rr * math.cos(ang)), mul(n2, rr * math.sin(ang)))
             ring.append(V(bm, add(p, off)))
         rings.append(ring)
     for a, b in zip(rings, rings[1:]):
@@ -133,6 +134,108 @@ def tube(bm, pts, r, seg=6):
             bm.faces.new((a[k], a[j], b[j], b[k]))
     bm.faces.new(rings[0][::-1])
     bm.faces.new(rings[-1])
+
+
+# leaf attachment registry --------------------------------------------------------------
+# Every plant piece records its stems (segments with radii), soil solids and the base row of each leaf in the
+# raw frame shared by the pieces of one item. plant_check() fails the build when a leaf base row, or the start
+# of a branch, petiole or vine, is more than 1 cm from the stem or soil it grows from.
+
+REG = {}
+CUR = [None]
+PLANTS = {
+    "fiddle": ("pot_floor_round", "trunk_fiddle", "leaves_fiddle"),
+    "snake": ("pot_floor_round", "blades_snake"),
+    "silk": ("pot_basket", "trunk_silk", "leaves_silk"),
+    "pothos": ("pot_small", "leaves_pothos"),
+    "succulent": ("pot_small", "leaves_succulent"),
+}
+ATTACH_MAX = 0.01
+
+
+def begin(pid):
+    REG[pid] = {"segs": [], "soil": [], "anchors": [], "bases": []}
+    CUR[0] = pid
+
+
+def add_soil(r, ybot, ytop):
+    REG[CUR[0]]["soil"].append((r, ybot, ytop))
+
+
+def stem(bm, pts, r0, r1, seg=4, anchor=True):
+    """Tapered round stem along pts. Its first point must touch soil or another stem (checked)."""
+    n = len(pts)
+    radii = [r0 + (r1 - r0) * i / (n - 1) for i in range(n)]
+    tube(bm, pts, 0, seg=seg, radii=radii)
+    reg = REG[CUR[0]]
+    sid = (CUR[0], len(reg["segs"]))
+    for i in range(n - 1):
+        reg["segs"].append((pts[i], pts[i + 1], radii[i], radii[i + 1], sid))
+    if anchor:
+        reg["anchors"].append((pts[0], sid))
+    return sid
+
+
+def along(pts, s):
+    """Point and unit tangent at fraction s of a polyline's point index range."""
+    f = min(max(s, 0.0), 1.0) * (len(pts) - 1)
+    i = min(int(f), len(pts) - 2)
+    u = f - i
+    return add(pts[i], mul(sub(pts[i + 1], pts[i]), u)), norm(sub(pts[i + 1], pts[i]))
+
+
+def _seg_dist(p, a, b, ra, rb):
+    ab = sub(b, a)
+    L2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2
+    u = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / L2))
+    q = add(a, mul(ab, u))
+    d = math.sqrt(sum((p[k] - q[k]) ** 2 for k in range(3)))
+    return max(0.0, d - (ra + (rb - ra) * u))
+
+
+def _soil_dist(p, soil):
+    r, y0, y1 = soil
+    dy = max(y0 - p[1], 0.0, p[1] - y1)
+    dr = max(math.hypot(p[0], p[2]) - r, 0.0)
+    return math.hypot(dy, dr)
+
+
+def _nearest(p, item, skip=None):
+    best = 1e9
+    for pid in PLANTS[item]:
+        reg = REG.get(pid)
+        if not reg:
+            continue
+        for a, b, ra, rb, sid in reg["segs"]:
+            if sid != skip:
+                best = min(best, _seg_dist(p, a, b, ra, rb))
+        for so in reg["soil"]:
+            best = min(best, _soil_dist(p, so))
+    return best
+
+
+def plant_check():
+    """Returns a list of problems; empty when every leaf and branch start touches what it grows from."""
+    bad = []
+    for item, pids in PLANTS.items():
+        if not all(p in REG for p in pids):
+            continue
+        nb = 0
+        for pid in pids:
+            for row, tag in REG[pid]["bases"]:
+                nb += 1
+                for p in row:
+                    d = _nearest(p, item)
+                    if d > ATTACH_MAX:
+                        bad.append("%s %s leaf %s floats %.1f cm from stem or soil" % (item, pid, tag, d * 100))
+                        break
+            for p, sid in REG[pid]["anchors"]:
+                d = _nearest(p, item, skip=sid)
+                if d > ATTACH_MAX:
+                    bad.append("%s %s stem %s starts %.1f cm from stem or soil" % (item, pid, sid[1], d * 100))
+        if nb == 0:
+            bad.append("%s has no leaves registered" % item)
+    return bad
 
 
 def leaf(bm, base, d, length, width, thick, rings, droop=0.0):
@@ -176,6 +279,7 @@ def cleaf(bm, base, d, length, width, rows, bend=(0.0, 0.0, 0.0), fold=0.12, twi
     w0 = norm(cross(d, ref))
     n0 = cross(w0, d)
     front, back = [], []
+    row0 = None
     for t, wf, notch in rows:
         p = add(base, add(mul(d, length * t), mul(bend, length * t * t)))
         a = twist * t
@@ -184,8 +288,12 @@ def cleaf(bm, base, d, length, width, rows, bend=(0.0, 0.0, 0.0), fold=0.12, twi
         hw = width / 2 * wf
         mid = add(add(p, mul(n, -fold * width * wf)), mul(d, length * notch))
         row = (add(p, mul(w, hw)), mid, add(p, mul(w, -hw)))
+        if row0 is None:
+            row0 = row
         front.append([V(bm, q) for q in row])
         back.append([V(bm, add(q, mul(n, -thick))) for q in row])
+    if CUR[0] in REG:
+        REG[CUR[0]]["bases"].append((row0, "at (%.2f, %.2f, %.2f)" % tuple(base)))
     tp = add(base, add(mul(d, length), mul(bend, length)))
     ftip, btip = V(bm, tp), V(bm, add(tp, mul(n0, -thick)))
     for fr, tip, flip in ((front, ftip, False), (back, btip, True)):
@@ -356,35 +464,78 @@ def pot_profile(rb, rt, h, rim=0.012, wall=0.014):
 
 
 def build_pot_floor_round(pid):
+    begin(pid)
     bm = bmesh.new()
     lathe(bm, pot_profile(0.12, 0.165, 0.30), seg=24)
+    add_soil(0.14, 0.0, POT_FLOOR_TOP)  # the pot floor is the soil surface of the snake plant
     return done(pid, bm, "paint", "pot_floor")
 
 
 def soil(bm, r, y0):
     cyl(bm, 0, y0 + 0.01, 0, r, 0.02, seg=16)
+    add_soil(r, y0, y0 + 0.02)
+
+
+FIDDLE_TRUNK = [(0.0, POT_FLOOR_TOP - 0.01, 0.0), (0.015, 0.55, 0.01), (0.02, 0.85, 0.0), (0.0, 1.10, -0.015),
+                (-0.02, 1.30, -0.01)]
+FIDDLE_R = [0.026, 0.02, 0.015, 0.011, 0.006]
+
+
+def trunk_at(y):
+    pts = FIDDLE_TRUNK
+    for i in range(len(pts) - 1):
+        if pts[i][1] <= y <= pts[i + 1][1]:
+            u = (y - pts[i][1]) / (pts[i + 1][1] - pts[i][1])
+            return add(pts[i], mul(sub(pts[i + 1], pts[i]), u))
+    return pts[-1]
+
+
+def fiddle_branches():
+    """Short branches off the trunk: (start point, branch points, azimuth)."""
+    out = []
+    for i in range(8):
+        y = 0.80 + 0.06 * i
+        az = i * 2.399963 + 0.3
+        p = trunk_at(y)
+        o = (math.cos(az), 0.0, math.sin(az))
+        pts = [p, add(p, add(mul(o, 0.06), (0, 0.03, 0))), add(p, add(mul(o, 0.12), (0, 0.07, 0)))]
+        out.append((pts, az))
+    return out
 
 
 def build_trunk_fiddle(pid):
+    begin(pid)
     bm = bmesh.new()
     soil(bm, 0.145, POT_FLOOR_TOP - 0.005)
-    post(bm, 0, 0, 0.034, 0.02, 0.01, 0.018, POT_FLOOR_TOP + 0.01, 1.10)
-    post(bm, 0.02, 0.01, 0.018, 0.01, -0.02, 0.012, 1.10, 1.28)
+    tube(bm, FIDDLE_TRUNK, 0, seg=6, radii=FIDDLE_R)
+    reg = REG[pid]
+    reg["segs"].extend((FIDDLE_TRUNK[i], FIDDLE_TRUNK[i + 1], FIDDLE_R[i], FIDDLE_R[i + 1], (pid, "trunk"))
+                       for i in range(len(FIDDLE_TRUNK) - 1))
+    reg["anchors"].append((FIDDLE_TRUNK[0], (pid, "trunk")))
+    for pts, az in fiddle_branches():
+        stem(bm, pts, 0.008, 0.004)
     return done(pid, bm, "wood", "pot_floor", K.COLORS["wood"])
 
 
 def build_leaves_fiddle(pid):
     rnd = random.Random(7)
+    begin(pid)
     bm = bmesh.new()
-    n = 22
-    rows = [(0.0, 0.35, 0.0), (0.22, 0.8, 0.0), (0.5, 1.0, 0.0), (0.78, 0.7, 0.0)]
-    for i in range(n):
-        f = i / (n - 1)
-        y = 0.80 + 0.52 * f
-        az = i * 2.399963 + 0.4
+    rows = [(0.0, 0.1, 0.0), (0.22, 0.8, 0.0), (0.5, 1.0, 0.0), (0.78, 0.7, 0.0)]
+    # (stem point, azimuth) for 22 leaves: two per branch (middle and tip), then six straight off the upper trunk
+    spots = []
+    for pts, az in fiddle_branches():
+        spots.append((pts[2], az + 0.5))
+        spots.append((pts[1], az - 0.6))
+    for k in range(6):
+        spots.append((trunk_at(1.14 + 0.03 * k), k * 2.399963 + 1.0))
+    spots.sort(key=lambda sp: sp[0][1])
+    for i, (sp, az) in enumerate(spots):
+        f = i / (len(spots) - 1)
         el = math.radians(34 + 14 * (1 - f) - 8 * f) + rnd.uniform(-0.12, 0.12)
-        rad = 0.02 * (1 - f)
-        base = (rad * math.cos(az), y, rad * math.sin(az))
+        pd = polar(az, math.radians(28))
+        base = add(sp, mul(pd, 0.05))
+        stem(bm, [sp, base], 0.0045, 0.003)
         ln = 0.30 - 0.05 * f
         cleaf(bm, base, polar(az, el), ln, 0.19 - 0.03 * f, rows, bend=(0, -0.55 - rnd.uniform(0, 0.15), 0),
               fold=0.13, twist=rnd.uniform(-0.35, 0.35), thick=0.004)
@@ -393,6 +544,7 @@ def build_leaves_fiddle(pid):
 
 def build_blades_snake(pid):
     rnd = random.Random(3)
+    begin(pid)
     bm = bmesh.new()
     n = 15
     rows = [(0.0, 0.75, 0.0), (0.3, 1.0, 0.0), (0.62, 0.9, 0.0), (0.88, 0.5, 0.0)]
@@ -412,47 +564,70 @@ def build_blades_snake(pid):
 
 
 def build_pot_basket(pid):
+    begin(pid)
     bm = bmesh.new()
     prof = [(0, 0), (0.17, 0), (0.20, 0.02), (0.21, 0.30), (0.225, 0.32), (0.21, 0.32), (0.195, 0.29), (0, 0.29)]
     lathe(bm, prof, seg=24)
+    add_soil(0.18, 0.0, BASKET_TOP)
     return done(pid, bm, "paint", "basket")
 
 
 BASKET_TOP = 0.29
+SILK_STEMS = 8
+SILK_LEAVES = 11
+
+
+def silk_stem(j):
+    az = j * 2.399963 + 0.5
+    frac = j / (SILK_STEMS - 1)
+    reach = 0.16 + 0.17 * ((j * 5) % SILK_STEMS) / (SILK_STEMS - 1)
+    height = 0.72 + 0.26 * frac
+    out = (math.cos(az), 0.0, math.sin(az))
+    pts = []
+    for i in range(6):
+        s = i / 5
+        r = 0.02 + reach * s ** 1.4
+        pts.append((out[0] * r, BASKET_TOP - 0.01 + height * s - 0.06 * s * s, out[2] * r))
+    return pts, az
 
 
 def build_trunk_silk(pid):
+    begin(pid)
     bm = bmesh.new()
     soil(bm, 0.18, BASKET_TOP - 0.005)
-    for ax, az_, tx, tz, top in ((0.03, 0.0, 0.10, 0.04, 1.15), (-0.03, 0.02, -0.12, 0.04, 1.28),
-                                 (0.0, -0.03, 0.02, -0.12, 1.20)):
-        post(bm, ax, az_, 0.03, tx, tz, 0.014, BASKET_TOP + 0.01, top)
+    for j in range(SILK_STEMS):
+        pts, az = silk_stem(j)
+        stem(bm, pts, 0.008, 0.004)
     return done(pid, bm, "wood", "basket", K.COLORS["wood"])
 
 
 def build_leaves_silk(pid):
     rnd = random.Random(11)
+    begin(pid)
     bm = bmesh.new()
-    centre = (0.0, 1.02, 0.0)
-    rows = [(0.0, 0.5, 0.0), (0.45, 1.0, 0.0), (0.8, 0.6, 0.0)]
-    for i in range(96):
-        # points on a squashed sphere shell around the crown, pointing outward
-        u = (i + 0.5) / 96
-        el = math.asin(2 * u - 1) * 0.95
-        az = i * 2.399963
-        r = 0.34 + rnd.uniform(-0.03, 0.03)
-        p = (centre[0] + r * math.cos(el) * math.cos(az) * 0.95, centre[1] + r * math.sin(el) * 1.15,
-             centre[2] + r * math.cos(el) * math.sin(az) * 0.95)
-        d = norm(sub(p, (0, 0.88, 0)))
-        base = sub(p, mul(d, 0.09))
-        cleaf(bm, base, d, 0.15, 0.095, rows, bend=(0, -0.35 - rnd.uniform(0, 0.1), 0), fold=0.13,
-              twist=rnd.uniform(-0.5, 0.5), thick=0.003)
+    rows = [(0.0, 0.1, 0.0), (0.45, 1.0, 0.0), (0.8, 0.6, 0.0)]
+    for j in range(SILK_STEMS):
+        pts, az = silk_stem(j)
+        out = (math.cos(az), 0.0, math.sin(az))
+        side = (-math.sin(az), 0.0, math.cos(az))
+        for k in range(SILK_LEAVES):
+            s = 0.28 + 0.72 * k / (SILK_LEAVES - 1)
+            p, tan = along(pts, s)
+            sg = 1 if k % 2 else -1
+            if k == SILK_LEAVES - 1:
+                d = norm(add(mul(tan, 0.8), mul(out, 0.4)))
+            else:
+                d = norm(add(add(mul(tan, 0.35), mul(out, 0.5)), add(mul(side, 0.8 * sg), (0, 0.1, 0))))
+            cleaf(bm, p, d, 0.15, 0.095, rows, bend=(0, -0.35 - rnd.uniform(0, 0.1), 0), fold=0.13,
+                  twist=rnd.uniform(-0.5, 0.5), thick=0.003)
     return done(pid, bm, "leaf", "basket")
 
 
 def build_pot_small(pid):
+    begin(pid)
     bm = bmesh.new()
     lathe(bm, pot_profile(0.045, 0.063, 0.11, rim=0.008, wall=0.008), seg=20)
+    add_soil(0.055, 0.0, SMALL_TOP)  # the inside floor of the small pot is its soil surface
     return done(pid, bm, "paint", "pot_small")
 
 
@@ -461,48 +636,62 @@ SMALL_TOP = 0.08
 
 def build_leaves_pothos(pid):
     rnd = random.Random(5)
+    begin(pid)
     bm = bmesh.new()
-    heart = [(0.0, 0.35, 0.12), (0.28, 1.0, 0.0), (0.62, 0.65, 0.0)]
-    for i in range(14):
-        az = i * 2.399963
-        el = math.radians(48 + 38 * ((i % 4) / 3) + rnd.uniform(-6, 6))
-        rad = 0.01 + 0.015 * (i % 3)
-        base = (rad * math.cos(az), SMALL_TOP - 0.005, rad * math.sin(az))
-        cleaf(bm, base, polar(az, el), 0.105, 0.07, heart, bend=(0, -0.3, 0), fold=0.12,
-              twist=rnd.uniform(-0.4, 0.4), thick=0.003)
+    heart = [(0.0, 0.12, 0.1), (0.28, 1.0, 0.0), (0.62, 0.65, 0.0)]
+    # five short upright stems from the soil carry the mound leaves
+    for i in range(5):
+        az = i * 2.399963 + 0.4
+        o = (math.cos(az), 0.0, math.sin(az))
+        r0 = 0.012 + 0.006 * (i % 3)
+        top = 0.05 + 0.012 * (i % 3)
+        pts = [add(mul(o, r0), (0, SMALL_TOP - 0.006, 0)),
+               add(mul(o, r0 + 0.012), (0, SMALL_TOP + top * 0.55, 0)),
+               add(mul(o, r0 + 0.028), (0, SMALL_TOP + top, 0))]
+        stem(bm, pts, 0.003, 0.002, seg=4)
+        for k, (s, el) in enumerate(((0.55, 40), (1.0, 66), (1.0, 28))):
+            if i * 3 + k >= 14:
+                break
+            p, tan = along(pts, s)
+            a2 = az + (0.0 if k == 1 else (0.8 if k == 0 else -0.8))
+            cleaf(bm, p, polar(a2, math.radians(el + rnd.uniform(-5, 5))), 0.105, 0.07, heart,
+                  bend=(0, -0.3, 0), fold=0.12, twist=rnd.uniform(-0.4, 0.4), thick=0.003)
     for az in (0.6, 3.5, 5.2):
+        # vine: starts in the soil, climbs over the rim and trails down the outside of the pot
+        raw = [(0.035, 0.078), (0.055, 0.100), (0.066, 0.1175), (0.077, 0.105), (0.075, 0.090), (0.074, 0.072),
+               (0.073, 0.055)]
         path = []
-        for k in range(7):
-            s = k / 6
-            y = SMALL_TOP + 0.012 - 0.04 * s
-            rad = 0.045 + 0.018 * min(1.0, y / 0.09) + 0.008  # hugs the flared pot wall
-            path.append((rad * math.cos(az + 0.25 * s), y, rad * math.sin(az + 0.25 * s)))
-        tube(bm, path, 0.0025, seg=4)
-        for k in range(1, 7):
+        for k, (rad, y) in enumerate(raw):
+            a2 = az + 0.25 * k / 6
+            path.append((rad * math.cos(a2), y, rad * math.sin(a2)))
+        stem(bm, path, 0.0025, 0.0025, seg=4)
+        for k in range(3, 7):
             p = path[k]
             a2 = az + 0.25 * k / 6
             sideways = (-math.sin(a2), 0.0, math.cos(a2))
             out = (math.cos(a2), 0.0, math.sin(a2))
             sg = 1 if k % 2 else -1
             d = norm(add(add(mul(sideways, 0.45 * sg), mul(out, 0.3)), (0, -0.85, 0)))
-            cleaf(bm, p, d, 0.05, 0.04, [(0.0, 0.3, 0.1), (0.3, 1.0, 0.0), (0.65, 0.6, 0.0)],
+            cleaf(bm, p, d, 0.05, 0.04, [(0.0, 0.2, 0.1), (0.3, 1.0, 0.0), (0.65, 0.6, 0.0)],
                   fold=0.1, twist=rnd.uniform(-0.4, 0.4), thick=0.0025)
     return done(pid, bm, "leaf", "pot_small")
 
 
 def build_leaves_succulent(pid):
     rnd = random.Random(9)
+    begin(pid)
     bm = bmesh.new()
     y0 = SMALL_TOP - 0.004
     rows = [(0.0, 0.5, 0.0), (0.4, 1.0, 0.0), (0.8, 0.75, 0.0)]
     for ring, (n, el, ln, wd) in enumerate(((7, 14, 0.062, 0.036), (6, 42, 0.056, 0.034), (5, 68, 0.045, 0.03))):
         for i in range(n):
             az = i * 2 * math.pi / n + ring * 0.5
-            base = (0.006 * math.cos(az), y0 + 0.012 * ring, 0.006 * math.sin(az))
-            # thick rosette leaf, cupped upward, tip curling up a little
+            # every leaf springs from the soil, the steeper rings closer to the centre
+            rb = 0.010 - 0.003 * ring
+            base = (rb * math.cos(az), y0, rb * math.sin(az))
             cleaf(bm, base, polar(az, math.radians(el + rnd.uniform(-4, 4))), ln, wd, rows,
                   bend=(0, 0.2 - 0.05 * ring, 0), fold=0.2, thick=0.008)
-    cleaf(bm, (0, y0 + 0.02, 0), (0, 1, 0), 0.04, 0.022, rows, fold=0.1, thick=0.006)
+    cleaf(bm, (0, y0, 0), (0, 1, 0), 0.06, 0.022, rows, fold=0.1, thick=0.006)
     return done(pid, bm, "leaf", "pot_small")
 
 
@@ -844,6 +1033,9 @@ def main(out_root):
     for line in socket_check(spec):
         failed = True
         print("SOCKET FAIL", line)
+    for line in plant_check():
+        failed = True
+        print("ATTACH FAIL", line)
     print("DECOR PIECES", "FAILED" if failed else "OK")
     if failed:
         sys.exit(1)

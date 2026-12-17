@@ -76,3 +76,17 @@ Ari's note: leaves looked weird, add slight curvature. All five plant foliage pi
 - `art/decor/preview.py` got a `close` argument that renders the five plants on one row (the two small ones on plinths) to `plants_close.png`.
 
 Triangles: leaves_fiddle 616, blades_snake 420, leaves_silk 1920, leaves_pothos 796, leaves_succulent 380. Items: plant_silk 2304 (still the heaviest, same as before), plant_fiddle 988, plant_snake 708, plant_pothos 1036, plant_succulent 620. Still at most 4 MeshParts per plant, all under 3,000. Renders: `art/out/decor/preview.png`, `art/out/decor/plants_close.png` (Cycles CPU, 24 samples).
+
+## Taste fix 2: leaves attach to soil or stems
+
+Ari's note: leaves were floating; they should attach to the pot dirt or a branch. Changes in `art/decor/pieces.py` (plus regenerated `Pieces.luau` sizes and sockets, and `art/out/pieces.json`):
+
+- Fiddle: tapered trunk (26 mm to 6 mm) with 8 short branches; every leaf sits on a 5 cm petiole that starts on a branch or on the upper trunk. 22 leaves.
+- Silk: 8 thin tapered stems from the soil, 11 leaves per stem with their bases on the stem (88 leaves, was 96).
+- Pothos: 5 short stems from the soil carry the mound leaves; 3 vines start inside the soil, climb over the rim and trail down the outside, vine leaves have their bases on the vine.
+- Snake: blade bases start 5 mm below the soil surface. Succulent: every rosette leaf and the bud springs from the soil (the upper rings used to float 12 to 24 mm above it); steeper rings start nearer the centre.
+- Stem leaves have a narrow base row (10 to 20 percent of the width) so the row really meets the stem.
+- Automated check: `plant_check` in `pieces.py` (runs in the piece build, so `check.sh` fails on it). For each leaf, all three vertices of its base row must be within 1 cm of a stem segment (radius subtracted) or a soil solid, and the first point of every stem, branch, petiole and vine must touch another stem or soil. Verified it fails: lifting the succulent leaves 3 cm produced failures.
+- Snake and the two small pots have no soil mesh (it would need a new piece and material); their pot floor, top at the soil height, counts as the soil disc. Concern for Ari: they show the pot colour inside rather than dirt.
+
+Triangles: leaves_fiddle 880, trunk_fiddle 276, blades_snake 420, leaves_silk 1760, trunk_silk 412, leaves_pothos 776, leaves_succulent 380. Items: plant_silk 2460 (heaviest), plant_fiddle 1444, plant_snake 708, plant_pothos 1016, plant_succulent 620. At most 4 MeshParts per plant. Renders: `art/out/decor/plants_close.png`, `art/out/decor/preview.png` (Cycles CPU), copied to `/mnt/project-files/phase4-renders/plants_close.png` and `decor.png`.
