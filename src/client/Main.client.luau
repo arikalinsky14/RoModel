@@ -334,28 +334,9 @@ local function invoke(remote: RemoteFunction)
 end
 
 -- 6. Teaching: pulse the next control, no text.
--- Session start: the clipboard pulses (TopBar) until the report is first opened; then the phase 1
--- catalog pulse takes over, unless the player already picked something from the catalog.
+-- Session start: the catalog button pulses until the first pick or placement.
 local firstPlacingDone = false
-local catalogPicked = false
-local function pulseCatalogAfterReport()
-	if not catalogPicked and not firstPlacingDone then
-		hud:pulse("catalog")
-	end
-end
-if UiStore.get().reportSeen then
-	pulseCatalogAfterReport()
-else
-	local off: (() -> ())? = nil
-	off = UiStore.subscribe(function(state: UiStore.UiState)
-		if state.reportSeen then
-			if off then
-				off()
-			end
-			pulseCatalogAfterReport()
-		end
-	end)
-end
+hud:pulse("catalog")
 hud.onDrawerOpened.connect(function()
 	UiStore.set({ drawerOpen = true })
 end)
@@ -367,7 +348,6 @@ hud.onCatalogPick.connect(function(itemId: string, swatch: number)
 	if UiStore.get().snapshot.locked then
 		return
 	end
-	catalogPicked = true
 	hud:stopPulse()
 	local replaceId = pendingReplace
 	pendingReplace = nil

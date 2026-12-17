@@ -15,9 +15,6 @@ export type UiState = {
 	preview: Preview?,
 	ghostCost: number?,
 	endsAt: number?,
-	reportOpen: boolean,
-	reportSeen: boolean,
-	receiptOpen: boolean, -- the draft receipt under the points chip
 	drawerOpen: boolean, -- the Hud's catalog drawer
 	info: InfoRows.Info?,
 }
@@ -35,9 +32,6 @@ local initial: UiState = {
 		locked = false,
 	},
 	mode = "idle",
-	reportOpen = false,
-	reportSeen = false,
-	receiptOpen = false,
 	drawerOpen = false,
 }
 

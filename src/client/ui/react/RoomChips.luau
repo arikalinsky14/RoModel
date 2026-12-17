@@ -12,7 +12,6 @@ local Icon = require("./Icon")
 local Icons = require("../Icons")
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
-local UiStore = require("../UiStore")
 local useTheme = require("./useTheme")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
@@ -71,7 +70,6 @@ local function RoomChips()
 			Size = UDim2.fromOffset(0, height),
 			LayoutOrder = i,
 			[React.Event.Activated] = function()
-				UiStore.set({ reportOpen = false, receiptOpen = false })
 				DollhouseCamera.focusRoom(room.id)
 			end,
 		}, {
