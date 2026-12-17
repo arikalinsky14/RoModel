@@ -106,6 +106,15 @@ local function cellIn(v: number, lo: number, hi: number): number?
 	return math.clamp(math.floor(v / Units.GRID + 0.5), cLo, cHi)
 end
 
+local OUT_OF_SPAN = 0.1
+
+local function fixedFootprint(fp: Vec2): (string) -> Vec2?
+	return function(_: string): Vec2?
+		return fp
+	end
+end
+
+-- Returns cellX, cellZ, rot and a score (the perpendicular distance, lower wins), or nils.
 local function wallCandidate(
 	zone: ZoneDef,
 	room: RoomRect,
@@ -123,29 +132,29 @@ local function wallCandidate(
 	end
 	local rot = Grid.facingRot(n)
 	local flush: Vec2
-	local alongCell: number?
-	local lo, hi, along
+	local lo: number, hi: number, along: number
 	if n.x ~= 0 then
 		lo, hi, along = math.min(a.z, b.z), math.max(a.z, b.z), p.z
-		alongCell = cellIn(along, lo + fp.x / 2, hi - fp.x / 2)
 		flush = { x = a.x - n.x * fp.z / 2, z = 0 }
 	else
 		lo, hi, along = math.min(a.x, b.x), math.max(a.x, b.x), p.x
-		alongCell = cellIn(along, lo + fp.x / 2, hi - fp.x / 2)
 		flush = { x = 0, z = a.z - n.z * fp.z / 2 }
 	end
+	if math.max(lo - along, 0, along - hi) > OUT_OF_SPAN then
+		return nil, nil, nil, math.huge
+	end
+	local alongCell = cellIn(along, lo + fp.x / 2, hi - fp.x / 2)
 	if not alongCell then
 		return nil, nil, nil, math.huge
 	end
 	local fx, fz = Grid.snap(flush)
-	local cx, cz
+	local cx: number, cz: number
 	if n.x ~= 0 then
 		cx, cz = fx, alongCell
 	else
 		cx, cz = alongCell, fz
 	end
-	local outside = math.max(lo - along, 0, along - hi)
-	return cx, cz, rot, dist + outside * 1e-3
+	return cx, cz, rot, dist
 end
 
 -- Where a dragged ghost goes for the drag point p. Picks the room under p (or the nearest one),
@@ -168,15 +177,12 @@ function PlaceMath.dragTarget(
 		local bestId: string? = nil
 		local bx, bz, br = 0, 0, rot
 		local bestScore = math.huge
-		local fpOf = function(_: string): Vec2?
-			return footprint
-		end
 		for _, w in zone.walls do
 			local cx, cz, r, score = wallCandidate(zone, room, w.id, p, footprint)
 			if cx and cz and r and score < bestScore then
 				local cand: Types.Placement =
 					{ id = "drag", itemId = "drag", swatch = 1, cellX = cx, cellZ = cz, rot = r, wall = w.id }
-				local reason = Grid.check(zone, fpOf, {}, cand, nil)
+				local reason = Grid.check(zone, fixedFootprint(footprint), {}, cand, nil)
 				if reason == "ok" then
 					bestId, bx, bz, br, bestScore = w.id, cx, cz, r, score
 				end
@@ -192,6 +198,7 @@ function PlaceMath.dragTarget(
 	local hz = s * footprint.x / 2 + c * footprint.z / 2
 	local x0, x1 = room.min.x + hx, room.min.x + room.size.x - hx
 	local z0, z1 = room.min.z + hz, room.min.z + room.size.z - hz
+	-- The middle fallback cannot occur with the current rooms (all fit any catalog footprint).
 	local midX, midZ = room.min.x + room.size.x / 2, room.min.z + room.size.z / 2
 	local cellX: number = cellIn(p.x, x0, x1) or math.floor(midX / Units.GRID + 0.5)
 	local cellZ: number = cellIn(p.z, z0, z1) or math.floor(midZ / Units.GRID + 0.5)

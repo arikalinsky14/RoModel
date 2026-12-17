@@ -22,6 +22,14 @@
 Studio check (drag to each wall by touch and mouse) not done here.
 
 ## Notes
-- Tie-break between faces: smaller perpendicular distance, then distance of the point beyond the
-  face's along range (1e-3 weight).
+- Tie-break between faces: smaller perpendicular distance.
 - A point in the doorway gap near KD_1/KD_2 snaps to the nearer face end, clamped along the segment.
+
+## Round 2
+- `wallCandidate` now rejects a face when the point is more than 0.1 m beyond its span along the
+  wall (no candidate); the 1e-3 out-of-span score term is gone, score is the perpendicular distance.
+  Doorway points (5.2, 2.1) and (5.47, 2.1) stay free with rot 0.
+- Nits: typed `lo`, `hi`, `along`, `cx`, `cz`; `alongCell` computed once; comment on the score
+  return; `fixedFootprint` moved to module level; comment that the room-middle fallback cannot occur.
+- Test added: doorway points free, (5.2, 1.6) snaps to KD_1, (-0.05, -0.05) snaps.
+- The earlier note about a doorway point snapping to the nearer face end no longer applies.
