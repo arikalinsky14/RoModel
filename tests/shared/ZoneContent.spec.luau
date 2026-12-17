@@ -160,7 +160,13 @@ return function(t: T.Api)
 		t.eq(h:renovate("floor_living", "replace", "carpet").ok, true)
 		local snap = h:snapshot()
 		t.eq(snap.revealed[1].id, "hardwood")
-		t.ok(snap.spent > 0)
+		local lfloor
+		for _, sf in snap.surfaces do
+			if sf.id == "floor_living" then
+				lfloor = sf
+			end
+		end
+		t.eq(snap.spent, Budget.surfaceCost(living, lfloor) - 600)
 		local bath = Zones.get("bath")
 		local b = HouseState.new(bath, bath, ZoneSurprises.get("bath"))
 		t.eq(b:renovate("floor_bath", "replace", "tile").ok, true)

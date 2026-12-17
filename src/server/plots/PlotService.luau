@@ -196,21 +196,23 @@ function PlotService.setZone(zoneId: Types.ZoneId)
 	assert(Zones.isZoneId(zoneId) and table.find(Zones.available(), zoneId) ~= nil, "PlotService.setZone: bad zone")
 	local zone = Zones.get(zoneId)
 	-- Build every fresh shell first: a failure here leaves all plots and currentZone untouched.
-	local fresh: { [Record]: Model } = {}
+	local fresh: { [Record]: { model: Model, floor: Part } } = {}
 	local ok, err = pcall(function()
 		for _, record in slots do
 			if record.zoneId ~= zoneId then
-				fresh[record] = RoomBuilder.build(zone, record.origin)
+				local model = RoomBuilder.build(zone, record.origin)
+				fresh[record] = { model = model, floor = floorOf(model, zone) }
 			end
 		end
 	end)
 	if not ok then
-		for _, model in fresh do
-			model:Destroy()
+		for _, built in fresh do
+			built.model:Destroy()
 		end
 		error(err, 0)
 	end
-	for record, model in fresh do
+	for record, built in fresh do
+		local model = built.model
 		local oldRoom = record.plot:FindFirstChild("Room")
 		if oldRoom ~= nil then
 			oldRoom:ClearAllChildren()
@@ -219,11 +221,11 @@ function PlotService.setZone(zoneId: Types.ZoneId)
 			end
 			oldRoom:SetAttribute("ZoneId", zoneId) -- last, after the new parts
 			model:Destroy()
-			record.floor = floorOf(oldRoom :: Model, zone)
+			record.floor = built.floor -- the floor part keeps its identity when reparented
 		else
 			model:SetAttribute("ZoneId", zoneId)
 			model.Parent = record.plot
-			record.floor = floorOf(model, zone)
+			record.floor = built.floor
 		end
 		local size = groundSizeOf(zone)
 		record.ground.Size = size

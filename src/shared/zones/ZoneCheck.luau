@@ -55,7 +55,7 @@ function ZoneCheck.problems(zone: Types.ZoneDef): { string }
 		-- RoomBuilder assumes every inside end of a Z-normal wall touches the interior wall
 		if w.normal.x == 0 then
 			for _, p in { w.a, w.b } do
-				local atEdge = p.x == 0 or p.x == zone.size.x
+				local atEdge = math.abs(p.x) < EPS or math.abs(p.x - zone.size.x) < EPS
 				local atMid = math.abs(p.x - midLine) < EPS or math.abs(p.x - second.min.x) < EPS
 				if not atEdge and not atMid then
 					add("wall " .. w.id .. " ends away from the zone edge and the interior wall")

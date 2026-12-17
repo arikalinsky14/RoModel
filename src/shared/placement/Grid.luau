@@ -11,6 +11,9 @@ type ZoneDef = Types.ZoneDef
 type RoomRect = Types.RoomRect
 type Reason = Types.Reason
 
+-- The part of a zone wall-flush maths reads, so zone data can use it while still being built.
+export type WallGeo = { rooms: { RoomRect }, walls: { Types.Wall }, interiorThickness: number }
+
 local EPS = 1e-4
 
 local Grid = {}
@@ -83,7 +86,7 @@ local function inRect(p: Vec2, r: RoomRect): boolean
 end
 
 -- The room containing p (1e-4 tolerance), or nil for the gap, a wall or outside the zone.
-function Grid.roomAt(zone: ZoneDef, p: Vec2): RoomRect?
+function Grid.roomAt(zone: WallGeo, p: Vec2): RoomRect?
 	for _, r in zone.rooms do
 		if inRect(p, r) then
 			return r
@@ -123,7 +126,7 @@ function Grid.facingRot(normal: Vec2): number
 	error("wall normal is not axis aligned")
 end
 
-local function findWall(zone: ZoneDef, wallId: string): Types.Wall?
+local function findWall(zone: WallGeo, wallId: string): Types.Wall?
 	for _, w in zone.walls do
 		if w.id == wallId then
 			return w
@@ -134,7 +137,7 @@ end
 
 -- The face segment (a, b) and normal (pointing away from the room, into the wall) of a wall as
 -- seen from a room. An interior wall's other face is offset by interiorThickness, normal reversed.
-function Grid.wallFace(zone: ZoneDef, wallId: string, roomId: string): (Vec2?, Vec2?, Vec2?)
+function Grid.wallFace(zone: WallGeo, wallId: string, roomId: string): (Vec2?, Vec2?, Vec2?)
 	local w = findWall(zone, wallId)
 	if not w then
 		return nil, nil, nil
@@ -172,7 +175,7 @@ function Grid.spanInFace(center: Vec2, footprint: Vec2, a: Vec2, b: Vec2, n: Vec
 end
 
 -- Resolves a wall-flush placement: centre, face segment and normal; or the failing reason.
-local function resolveWall(p: Placement, fp: Vec2, zone: ZoneDef): (Reason, Vec2?, Vec2?, Vec2?, Vec2?)
+local function resolveWall(p: Placement, fp: Vec2, zone: WallGeo): (Reason, Vec2?, Vec2?, Vec2?, Vec2?)
 	local wallId: any = p.wall
 	if type(wallId) ~= "string" or not findWall(zone, wallId) then
 		return "bad_args", nil, nil, nil, nil
@@ -196,7 +199,7 @@ local function resolveWall(p: Placement, fp: Vec2, zone: ZoneDef): (Reason, Vec2
 end
 
 -- Centre of a placement: the cell centre, or the wall-flush centre when p.wall is set.
-function Grid.center(p: Placement, footprint: Vec2, zone: ZoneDef): Vec2?
+function Grid.center(p: Placement, footprint: Vec2, zone: WallGeo): Vec2?
 	if p.wall == nil then
 		return Grid.cellCenter(p.cellX, p.cellZ)
 	end

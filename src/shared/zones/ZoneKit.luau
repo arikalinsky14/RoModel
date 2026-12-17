@@ -59,7 +59,7 @@ end
 -- the south and north walls, z for the east and west walls). `geo` needs rooms, walls and
 -- interiorThickness; the owning room's wall face is used.
 function ZoneKit.onWall(
-	geo: { rooms: { Types.RoomRect }, walls: { Types.Wall }, interiorThickness: number },
+	geo: Grid.WallGeo,
 	id: string,
 	itemId: string,
 	wallId: string,
@@ -73,7 +73,6 @@ function ZoneKit.onWall(
 		end
 	end
 	assert(wall ~= nil, "ZoneKit: no wall " .. wallId)
-	local zone: Types.ZoneDef = geo :: any
 	local fp = footprint(itemId)
 	local n = wall.normal
 	local alongCell = math.floor(along / Units.GRID + 0.5)
@@ -95,7 +94,7 @@ function ZoneKit.onWall(
 		p.cellX = math.floor((wall.a.x - n.x * 0.3) / Units.GRID + 0.5)
 		p.cellZ = alongCell
 	end
-	local c = Grid.center(p, fp, zone)
+	local c = Grid.center(p, fp, geo)
 	assert(c ~= nil, "ZoneKit: " .. id .. " does not resolve on " .. wallId)
 	local cx, cz = Grid.snap(c)
 	if n.x == 0 then

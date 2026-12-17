@@ -9,7 +9,7 @@ Zones (shared)
 - `LivingZone.luau` (living 5.7 x 4.5 + entry 2.4 x 4.5, 1.2 m cased opening as two interior wall segments, reference and budget 8000) and `BathZone.luau` (bath 3.0 x 2.4 + hall 1.2 x 2.4, 0.75 m gap, 6500). Rooms carry categories (living, decor for entry, bath, bath). Era colours from the doc. Registered in `Zones`.
 - Living fixes: sofa cushion (s1 part 2, broken; replace only), cracked wall L_S, stained carpet, cracked entry floor. Bath fixes: tap (vanity part 6, broken; replace only), mildew on B_N, cracked bath tile.
 - `ZoneCheck.luau`: pure validator (two rooms side by side along x, shared depth, walls axis aligned and ending at the edge or the interior wall, start items pass Grid.check, fixes target real things). `Main.server` runs it for every registered zone at start and errors if any fails.
-- Surprises in `ZoneSurprises.luau`: living `hardwood` target `floor_living` cost -600 (a saving, a negative cost; Budget just sums it, RevealEffect plays on any reveal), bath `subfloor` target `floor_bath` cost 900.
+- Surprises in `ZoneSurprises.luau`: living `hardwood` target `floor_living` cost -600 (a saving, a negative cost; Budget just sums it, RevealEffect plays only on walls named `Full`; floor surprises play nothing, see Round 2), bath `subfloor` target `floor_bath` cost 900.
 - Report labels added for the new fix ids (sofa, crack, carpet, entry, tap, mildew, tile).
 
 Kitchen (TestZone)
@@ -37,3 +37,11 @@ SLOT_SPACING: 400 studs (112 m). Widest zone is the kitchen, 9.75 m + 2 x 4.5 m 
 - Flaw "torn" and "mildew" do not exist; used crack and water.
 - Dining/kitchen sink on K_S, not K_N as the doc says (north run is full and specs place on it).
 - Untested in Studio (no Studio here): the new zones' look, wall flush of the range and fridge, plot rebuild between all three zones.
+
+## Round 2
+- PlotService.setZone: `floorOf` now runs for each fresh model inside the build pcall and the floor part is carried into the swap, so nothing in the swap can throw partway.
+- Report correction: RevealEffect only plays on walls named `Full`, so the floor surprises (living hardwood, bath subfloor) play no effect. No floor effect built now; a later task.
+- ZoneContent spec: the bot test now asserts every run spends more than 0 and every run completes at least one fix (true for all 50 seeds per zone). The living surprise test asserts the exact `Budget.surfaceCost(living, floor) - 600`.
+- Grid exports `WallGeo` (rooms, walls, interiorThickness); `Grid.center`, `wallFace`, `roomAt` and the internal wall helpers take it, so ZoneKit.onWall drops the `:: any` cast. Touched Grid.luau outside the listed files.
+- ZoneCheck compares wall ends to the zone edges with EPS.
+- Checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` passes.
