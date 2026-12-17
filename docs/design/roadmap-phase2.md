@@ -27,13 +27,13 @@ Notes on reading the excerpts:
 
 ### Budget and scoring
 
-Final score = adjusted star rating × budget multiplier × required-fix multiplier. Voters rate looks blind; the multipliers land during the results reveal.
+Final score = adjusted star rating × budget multiplier, minus a flat cost for each required fix left undone. Voters rate looks blind; the multipliers land during the results reveal.
 
 **Adjusted stars.** A shrunk average so a few votes can't swing it: (3 × 3.0 + sum of stars) ÷ (3 + number of votes). A voter who gives every house the same rating is ignored for that round.
 
 **Overrun.** r = (spent − budget) ÷ budget.
 
-**Required fixes.** k = required fixes left undone; each one costs 10%.
+**Required fixes.** Each required fix left undone costs a flat 10% of the score after the budget step (not compounding), so every fix is worth the same points and the to-do panel's rows never shift. Decided by Ari 2026-12-17.
 
 The curve is smooth on purpose: a stepped penalty would teach players to stop at 9.9% over. The two strategies stay close: a 4.8-star house 10% over scores about 4.43, and a 4.2-star house 20% under scores about 4.41.
 
@@ -146,7 +146,7 @@ A 1950s cottage (pink bathroom tile, linoleum) is the first post-launch house.
 
 Jitter is ±5%. The tier name appears on the brief, so players know what kind of round they're in. Pro briefs draw Tight more often.
 
-**Required fixes.** Each round has 2 to 4, listed in the inspector's report and shown through real damage, never red tags: a leak under the sink, a broken window, exposed wiring, a rotted floorboard. Each one left undone costs 10% at results.
+**Required fixes.** Each round has 2 to 4, listed in the inspector's report and shown through real damage, never red tags: a leak under the sink, a broken window, exposed wiring, a rotted floorboard. Each one left undone costs a flat 10% at results.
 
 **Surprises.** Demolishing or opening certain spots reveals something, like on a reno show. Most cost money (mold behind a wall, old wiring); some help (hardwood under the carpet, cheap to refinish). Surprises are fixed per zone, not random, so every player faces the same hidden conditions. Fair rounds, and experienced players learn where they hide, which is mastery rather than luck.
 
