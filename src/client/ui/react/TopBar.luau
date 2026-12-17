@@ -218,10 +218,20 @@ local function TopBar()
 			Padding = UDim.new(0, 6),
 		}),
 		Budget = e("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(m.barWidth, m.row),
+			BackgroundColor3 = theme.panel,
+			BackgroundTransparency = theme.panelTransparency,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(m.barWidth, m.row + 12),
 			LayoutOrder = 1,
 		}, {
+			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+			Stroke = e("UIStroke", { Color = theme.stroke, Thickness = 2, Transparency = theme.strokeTransparency }),
+			Pad = e("UIPadding", {
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
+				PaddingTop = UDim.new(0, 6),
+				PaddingBottom = UDim.new(0, 6),
+			}),
 			Figures = e("TextLabel", {
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, 0, 0, m.text + 2),

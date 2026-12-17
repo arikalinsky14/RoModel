@@ -32,9 +32,15 @@ function HudLayout.gearLeft(small: boolean): number
 	return HudLayout.margin(small) + 2 * (b + g)
 end
 
--- X of the belt and the option picker: after the catalog button, which sits at the margin.
+-- Right edge of the catalog button, which sits at the margin.
+function HudLayout.catalogRight(small: boolean): number
+	return HudLayout.margin(small) + HudLayout.button(small)
+end
+
+-- X of the belt and the option picker: the catalog button's right edge plus the gap. Hud and
+-- ToolBelt both derive from this one number, each with the same Viewport.isSmall class.
 function HudLayout.beltLeft(small: boolean): number
-	return HudLayout.margin(small) + HudLayout.button(small) + HudLayout.gap(small)
+	return HudLayout.catalogRight(small) + HudLayout.gap(small)
 end
 
 -- Distance from the bottom edge to the bottom of the belt buttons (the labels hang below them).

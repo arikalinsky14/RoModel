@@ -1,6 +1,7 @@
 --!strict
 local T = require("../T")
 local HudLayout = require("../../src/shared/ui/HudLayout")
+local Viewport = require("../../src/shared/ui/Viewport")
 
 return function(t: T.Api)
 	t.test("margins are 8 on Small and 12 on Big", function()
@@ -26,6 +27,14 @@ return function(t: T.Api)
 		t.eq(HudLayout.gearLeft(true), 8 + 2 * (44 + 6))
 		t.eq(HudLayout.beltLeft(true), 8 + 44 + 6)
 		t.eq(HudLayout.beltLeft(false), 12 + 56 + 10)
+	end)
+	t.test("belt clears the catalog button plus the gap at 1920x1080 and 667x375", function()
+		for _, y in { 1080, 375 } do
+			local small = Viewport.isSmall(y)
+			t.eq(HudLayout.beltLeft(small), HudLayout.catalogRight(small) + HudLayout.gap(small))
+		end
+		t.eq(HudLayout.beltLeft(Viewport.isSmall(1080)), 78)
+		t.eq(HudLayout.beltLeft(Viewport.isSmall(375)), 58)
 	end)
 	t.test("belt buttons sit above their cost labels", function()
 		t.eq(HudLayout.beltBottom(true), 8 + 28)
