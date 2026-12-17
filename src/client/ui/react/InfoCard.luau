@@ -13,6 +13,7 @@ local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Icon = require("./Icon")
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
+local useTheme = require("./useTheme")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
 
@@ -20,12 +21,9 @@ local e = React.createElement
 
 local MAX_ROWS = 5
 
-local COND_COLOR: { [string]: Color3 } = {
-	good = Theme.sage,
-	worn = Theme.amber,
-	damaged = Theme.orange,
-	broken = Theme.brick,
-}
+local function condColors(t: Theme.Tokens): { [string]: Color3 }
+	return { good = t.under, worn = t.points, damaged = t.accent, broken = t.over }
+end
 
 local TIER_ICON: { [string]: string } = {
 	keep = "revert",
@@ -44,6 +42,7 @@ local function Row(props: {
 	text: number,
 	icon: number,
 })
+	local theme = useTheme()
 	local children: { [string]: any } = {
 		Layout = e("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -57,10 +56,10 @@ local function Row(props: {
 	end
 	children.Word = e("TextLabel", {
 		BackgroundTransparency = 1,
-		Font = Theme.font,
+		FontFace = Theme.fontMedium,
 		Text = props.word,
 		TextSize = props.text,
-		TextColor3 = Theme.charcoal,
+		TextColor3 = theme.ink,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromOffset(props.text * 5, props.text + 4),
 		LayoutOrder = 10,
@@ -75,14 +74,9 @@ end
 
 local InfoCard = {}
 
--- Distance above the belt's bottom edge (0.97 of the height) to the card: clear of the belt and,
--- while a tier with options is previewed, of the option picker (heights in Metrics).
-local function bottomOffset(viewportY: number, picker: boolean): number
-	local size = Metrics.beltSize(viewportY)
-	return Metrics.beltBlock(size) + (if picker then Metrics.pickerBlock(size) else 0) + 8
-end
-
 function InfoCard.Card()
+	local theme = useTheme()
+	local COND_COLOR = condColors(theme)
 	local ui = useUi(function(s)
 		return { info = s.info, snapshot = s.snapshot, mode = s.mode, target = s.target, preview = s.preview }
 	end)
@@ -98,7 +92,7 @@ function InfoCard.Card()
 	if info.kind == "lock" then
 		table.insert(rows, {
 			icons = {
-				{ name = TIER_ICON[info.tier] or "good", color = Theme.charcoal },
+				{ name = TIER_ICON[info.tier] or "good", color = theme.ink },
 				{ name = info.cond, color = COND_COLOR[info.cond] },
 			},
 			word = InfoRows.word(info.cond),
@@ -113,14 +107,14 @@ function InfoCard.Card()
 				break
 			end
 			local icons: { { name: string, color: Color3? } } = {
-				{ name = InfoRows.pieceIcon(r.pieceKind), color = Theme.charcoal },
+				{ name = InfoRows.pieceIcon(r.pieceKind), color = theme.ink },
 				{ name = r.cond, color = COND_COLOR[r.cond] },
 			}
 			if r.paintedOver then
-				table.insert(icons, { name = "roller", color = Theme.muted })
+				table.insert(icons, { name = "roller", color = theme.muted })
 			end
 			if r.required then
-				table.insert(icons, { name = "clipboard", color = Theme.blueprint })
+				table.insert(icons, { name = "clipboard", color = theme.secondaryIcon })
 			end
 			table.insert(rows, { icons = icons, word = r.word })
 		end
@@ -152,17 +146,22 @@ function InfoCard.Card()
 			PaddingBottom = UDim.new(0, 6),
 		}),
 		Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
-		Stroke = e("UIStroke", { Color = Theme.muted, Thickness = 2, Transparency = 0.3 }),
+		Stroke = e("UIStroke", { Color = theme.stroke, Thickness = 2, Transparency = theme.strokeTransparency }),
 	}
 	for i, row in rows do
 		children["Row" .. i] =
 			e(Row, { order = i, icons = row.icons, word = row.word, text = textSize, icon = iconSize })
 	end
 	return e("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.97, -bottomOffset(viewport.Y, pickerUp)),
-		BackgroundColor3 = Theme.plaster,
-		BackgroundTransparency = 0.05,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(
+			0,
+			Metrics.beltLeft(viewport.Y),
+			1,
+			-Metrics.cardBottom(viewport.Y, if pickerUp then Metrics.beltSize(viewport.Y) + Metrics.COST_H else nil)
+		),
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.fromOffset(0, 0),

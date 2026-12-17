@@ -39,8 +39,8 @@ export type Context = {
 	furniture: Folder,
 }
 
-local BLUEPRINT = Theme.blueprint
-local BRICK = Color3.fromHex("#C0463C")
+local BLUEPRINT = Theme.world.blueprint
+local BRICK = Theme.world.brick
 local GRAB_MARGIN = 0.15
 local PULSE_SECONDS = 0.6
 local KEY_ACTIONS = { "place_rotate90", "place_rotateL", "place_rotateR", "place_cancel", "place_confirm" }
@@ -207,23 +207,6 @@ local function setCell(cx: number, cz: number, r: number, w: string?)
 	evaluate()
 end
 
--- The wall and facing rot the ghost snaps to at this cell, or nil and the given rot. A snap
--- only shows when its snapped placement passes the same local check as the ghost itself.
-local function snapAt(cx: number, cz: number, r: number): (string?, number)
-	local c, fp = ctx, footprintOf(itemId)
-	if not (c and fp) then
-		return nil, r
-	end
-	local id, sr = PlaceMath.wallSnap(Grid.cellCenter(cx, cz), r, fp, c.room)
-	if id then
-		local reason = Grid.check(c.room, footprintOf, snapshot.placements, candidateAt(cx, cz, sr, id), movingId)
-		if reason == "ok" then
-			return id, sr
-		end
-	end
-	return nil, r
-end
-
 -- Leaves the wall: the cell becomes the one nearest the flush centre, rot stays.
 local function unsnap()
 	snapSuppressed = true
@@ -240,17 +223,14 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 	if not c or pending then
 		return
 	end
-	local cx, cz = Grid.snap({
-		x = math.clamp(p.x, 0, c.room.size.x),
-		z = math.clamp(p.z, 0, c.room.size.z),
-	})
+	local fp = footprintOf(itemId)
+	if not fp then
+		return
+	end
 	if explicit then
 		snapSuppressed = false
 	end
-	local w, r = nil, rot
-	if not snapSuppressed then
-		w, r = snapAt(cx, cz, rot)
-	end
+	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed, wall)
 	setCell(cx, cz, r, w)
 end
 
@@ -340,10 +320,29 @@ local function confirm()
 end
 
 local function rotateBy(delta: number)
-	if active and not pending then
-		unsnap()
-		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
+	local c = ctx
+	if not (c and active) or pending then
+		return
 	end
+	if wall then
+		-- turn about the flush centre, then step off the wall; overlaps are ignored here (the
+		-- ghost may show red for them) but a box leaving the room never passes
+		local turned = PlaceMath.rotateOffWall(c.room, footprintOf, {}, candidateAt(cellX, cellZ, rot, wall), delta)
+		if turned then
+			snapSuppressed = true
+			setCell(turned.cellX, turned.cellZ, turned.rot, nil)
+			return
+		end
+	end
+	unsnap()
+	local cand = candidateAt(cellX, cellZ, rot, nil)
+	local fp = footprintOf(cand.itemId)
+	if not fp then
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
+		return
+	end
+	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta)
+	setCell(freed.cellX, freed.cellZ, freed.rot, nil)
 end
 
 local function nudge(dx: number, dz: number)
@@ -482,7 +481,6 @@ local function startSession(
 			rotateBy(if kind == "hold" then 1 else 6)
 		end)
 	)
-	table.insert(conns, hud.onNudge.connect(nudge))
 	InputActions.bindKey("place_rotate90", { Enum.KeyCode.R }, function()
 		rotateBy(6)
 	end)
@@ -492,7 +490,7 @@ local function startSession(
 	InputActions.bindKey("place_rotateR", { Enum.KeyCode.E }, function()
 		rotateBy(1)
 	end)
-	InputActions.bindKey("place_cancel", { Enum.KeyCode.Escape }, function()
+	InputActions.bindKey("place_cancel", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, function()
 		PlacementController.cancel()
 	end)
 	InputActions.bindKey("place_confirm", { Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter }, confirm)

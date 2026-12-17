@@ -1,6 +1,6 @@
 --!strict
 -- Pure model of the tool belt (phase 2 task 16): one button per ladder tier for a target, with
--- cost, band, lock and which tiers would fix what. The React belt only renders this.
+-- cost, lock and which tiers would fix what. The React belt only renders this.
 
 local Types = require("../Types")
 local Budget = require("../reno/Budget")
@@ -16,7 +16,6 @@ export type Button = {
 	tier: Tier,
 	-- delta against the current state; nil when it depends on a later choice (item replace)
 	cost: number?,
-	band: number?,
 	locked: boolean,
 	lockIcon: Condition?,
 	-- tier fixes every unfixed piece it is meant to (see LadderModel.build)
@@ -197,7 +196,6 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 		table.insert(buttons, {
 			tier = tier,
 			cost = cost,
-			band = if cost ~= nil then Budget.band(math.abs(cost)) else nil,
 			locked = locked,
 			lockIcon = if locked then lockIcon else nil,
 			works = works,
@@ -205,6 +203,67 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 		})
 	end
 	return { buttons = buttons, move = placement ~= nil, rotate = placement ~= nil }
+end
+
+local TOOL_NAMES: { [string]: string } = {
+	move = "Move",
+	rotate = "Rotate",
+	keep = "Keep",
+	clean = "Clean",
+	repaint = "Repaint",
+	refinish = "Refinish",
+	reface = "Reface",
+	replace = "Replace",
+	remove = "Remove",
+	catalog = "Catalog",
+}
+
+-- Name shown in the tag over a belt button; nil for an unknown tool.
+function LadderModel.toolName(tool: string): string?
+	return TOOL_NAMES[tool]
+end
+
+-- True when `tier` can be armed on this target: it is offered, unlocked and would change
+-- something. Item remove and replace are never sticky (they leave the target or open the catalog).
+function LadderModel.fits(targetId: string, snapshot: Budget.SnapshotLike, tier: Tier): boolean
+	if tier == "remove" then
+		return false
+	end
+	for _, p in snapshot.placements do
+		if p.id == targetId then
+			if tier == "replace" or (tier == "keep" and unchanged(p.reno)) then
+				return false
+			end
+			local target = { itemId = p.itemId, damage = p.damage, reno = p.reno } :: Ladder.Target
+			return (Ladder.check(target, tier, (Ladder.options("item", tier))[1])) == "ok"
+		end
+	end
+	for _, s in snapshot.surfaces do
+		if s.id == targetId then
+			if tier == "keep" and unchanged(s.reno) then
+				return false
+			end
+			local target = { kind = s.kind, cond = s.cond, reno = s.reno } :: Ladder.Target
+			return (Ladder.check(target, tier, (Ladder.options(s.kind, tier))[1])) == "ok"
+		end
+	end
+	return false
+end
+
+-- Ids of every target `tier` fits, items first then surfaces.
+function LadderModel.fitting(snapshot: Budget.SnapshotLike, tier: Tier): { string }
+	local out: { string } = {}
+	for _, p in snapshot.placements do
+		if LadderModel.fits(p.id, snapshot, tier) then
+			table.insert(out, p.id)
+		end
+	end
+	for _, s in snapshot.surfaces do
+		if LadderModel.fits(s.id, snapshot, tier) then
+			table.insert(out, s.id)
+		end
+	end
+	return out
 end
 
 -- Cost delta of one option of a tier against the current state of the target (the number the

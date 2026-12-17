@@ -5,7 +5,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
+local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
+local Look = require(ReplicatedStorage.Shared.reno.Look)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Palette = require(ReplicatedStorage.Shared.reno.Palette)
@@ -14,6 +16,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
+local useTheme = require("./useTheme")
 
 local e = React.createElement
 
@@ -27,18 +30,29 @@ export type Props = {
 	size: number,
 	maxWidth: number,
 	-- distance from the bottom of the screen safe area to the bottom of the picker, pixels
-	bottomOffset: number,
+	viewportY: number,
 }
 
 local function hex(color: string?): Color3
 	if color == nil then
-		return Theme.plasterDark
+		return Theme.tokens().track
 	end
 	return Color3.fromHex(color)
 end
 
--- A small drawn cabinet front: raised or shaker door with a knob or a bar pull.
-local function FrontThumb(props: { front: Palette.Front, size: number })
+-- Panel and frame line: a little darker than the door, a little lighter on a dark door.
+local function detail(door: Color3): Color3
+	local lum = 0.299 * door.R + 0.587 * door.G + 0.114 * door.B
+	return if lum < 0.25 then door:Lerp(Color3.new(1, 1, 1), 0.3) else door:Lerp(Color3.new(0, 0, 0), 0.25)
+end
+
+-- A small drawn cabinet front: raised or shaker door with a knob or a bar pull, in the colours
+-- the new front would really have on the target. Without colours it falls back to theme colours.
+local function FrontThumb(props: { front: Palette.Front, size: number, colors: { door: string, handle: string }? })
+	local theme = useTheme()
+	local doorColor = if props.colors ~= nil then Color3.fromHex(props.colors.door) else theme.panel
+	local handleColor = if props.colors ~= nil then Color3.fromHex(props.colors.handle) else nil
+	local line = if props.colors ~= nil then detail(doorColor) else theme.muted
 	local raised = string.find(props.front.door45, "raised", 1, true) ~= nil
 	local knob = string.find(props.front.handle, "knob", 1, true) ~= nil
 	local pad = math.floor(props.size * 0.2)
@@ -48,7 +62,7 @@ local function FrontThumb(props: { front: Palette.Front, size: number })
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.55, 0.55),
-			BackgroundColor3 = Theme.muted,
+			BackgroundColor3 = line,
 			BorderSizePixel = 0,
 		})
 		else e("Frame", {
@@ -58,14 +72,14 @@ local function FrontThumb(props: { front: Palette.Front, size: number })
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 		}, {
-			Outline = e("UIStroke", { Color = Theme.muted, Thickness = 3 }),
+			Outline = e("UIStroke", { Color = line, Thickness = 3 }),
 		})
 	local handle = if knob
 		then e("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -math.floor(inner * 0.16), 0.5, 0),
 			Size = UDim2.fromOffset(8, 8),
-			BackgroundColor3 = Theme.amber,
+			BackgroundColor3 = handleColor or theme.points,
 			BorderSizePixel = 0,
 			ZIndex = 2,
 		}, {
@@ -75,20 +89,20 @@ local function FrontThumb(props: { front: Palette.Front, size: number })
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -math.floor(inner * 0.16), 0.5, 0),
 			Size = UDim2.fromOffset(4, math.floor(inner * 0.4)),
-			BackgroundColor3 = Theme.charcoal,
+			BackgroundColor3 = handleColor or theme.ink,
 			BorderSizePixel = 0,
 			ZIndex = 2,
 		})
 	return e("Frame", {
 		Position = UDim2.fromOffset(pad, pad),
 		Size = UDim2.fromOffset(inner, inner),
-		BackgroundColor3 = Theme.plaster,
+		BackgroundColor3 = doorColor,
 		BorderSizePixel = 0,
 	}, { Panel = panel, Handle = handle, Corner = e("UICorner", { CornerRadius = UDim.new(0, 6) }) })
 end
 
 -- The visual for one option, drawn inside a square chip.
-local function swatch(kind: string, tier: string, id: string, size: number): any
+local function swatch(kind: string, tier: string, id: string, size: number, target: Types.Placement?): any
 	if tier == "repaint" then
 		local paint = Palette.paints.byId[id]
 		return e("Frame", {
@@ -100,7 +114,16 @@ local function swatch(kind: string, tier: string, id: string, size: number): any
 		}, { Round = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
 	elseif tier == "reface" then
 		local front = Palette.fronts.byId[id]
-		return if front ~= nil then e(FrontThumb, { front = front, size = size }) else nil
+		if front == nil then
+			return nil
+		end
+		local colors: { door: string, handle: string }? = nil
+		local item = if target ~= nil then Catalog.byId[target.itemId] else nil
+		local sw = if item ~= nil and target ~= nil then item.swatches[target.swatch] else nil
+		if target ~= nil and sw ~= nil then
+			colors = Look.frontColors(target.itemId, sw, target.reno, id)
+		end
+		return e(FrontThumb, { front = front, size = size, colors = colors })
 	elseif tier == "refinish" and kind == "item" then
 		local finish = Palette.itemFinishes.byId[id]
 		if finish == nil then
@@ -145,10 +168,20 @@ local function swatch(kind: string, tier: string, id: string, size: number): any
 end
 
 local function OptionPicker(props: Props)
+	local theme = useTheme()
 	local tier = props.preview.tier
 	local options = Ladder.options(props.kind, tier)
 	if #options == 0 then
 		return nil
+	end
+	local placement: Types.Placement? = nil
+	if props.kind == "item" then
+		for _, p in props.snapshot.placements do
+			if p.id == props.target then
+				placement = p
+				break
+			end
+		end
 	end
 	local costs: { [string]: number } = {}
 	local differ = false
@@ -189,16 +222,17 @@ local function OptionPicker(props: Props)
 			Chip = e("Frame", {
 				LayoutOrder = 1,
 				Size = UDim2.fromOffset(chipW, chipW),
-				BackgroundColor3 = Theme.plasterDark,
+				BackgroundColor3 = theme.track,
+				BackgroundTransparency = theme.trackTransparency,
 				BorderSizePixel = 0,
 			}, {
 				Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 				Ring = e("UIStroke", {
-					Color = if chosen then Theme.orange else Theme.charcoal,
+					Color = if chosen then theme.accent else theme.stroke,
 					Thickness = if chosen then 4 else 1,
-					Transparency = if chosen then 0 else 0.7,
+					Transparency = if chosen then 0 else theme.strokeTransparency,
 				}),
-				Swatch = swatch(props.kind, tier, id, chipW),
+				Swatch = swatch(props.kind, tier, id, chipW, placement),
 			}),
 		}
 		if differ then
@@ -206,10 +240,10 @@ local function OptionPicker(props: Props)
 				LayoutOrder = 2,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(chipW + GAP, Metrics.COST_H),
-				Font = Theme.font,
+				FontFace = Theme.fontMedium,
 				Text = Money.format(costs[id]),
 				TextSize = 12,
-				TextColor3 = Theme.charcoal,
+				TextColor3 = theme.ink,
 			})
 		end
 		children["Option_" .. id] = e("TextButton", {
@@ -229,11 +263,11 @@ local function OptionPicker(props: Props)
 	end
 
 	return e("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.97, -props.bottomOffset),
-		Size = UDim2.fromOffset(width, rowH + Metrics.PICKER_PAD),
-		BackgroundColor3 = Theme.plaster,
-		BackgroundTransparency = 0.1,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, Metrics.beltLeft(props.viewportY), 1, -Metrics.margin(props.viewportY)),
+		Size = UDim2.fromOffset(width, Metrics.pickerHeight(rowH)),
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,
 	}, {
 		Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),

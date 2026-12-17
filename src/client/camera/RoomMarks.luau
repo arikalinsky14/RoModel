@@ -1,0 +1,67 @@
+--!strict
+-- Decision F9, trimmed 2026-12-17 (Ari: no room name labels): each room in scope gets a thin
+-- accent outline on its floor. Built once when the plot is known, client only. The parts sit on
+-- the floor below every cut wall stub, so they follow the cutaway without any code. Selection
+-- raycasts use an Include list and the parts have CanQuery off, so they never block a tap.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Types = require(ReplicatedStorage.Shared.Types)
+local Units = require(ReplicatedStorage.Shared.Units)
+local Theme = require("../ui/Theme")
+
+local FOLDER_NAME = "RoomMarks"
+local LINE_WIDTH = 0.06 -- meters
+local LINE_HEIGHT = 0.005
+local LIFT = 0.003
+local INSET = 0.03
+local TRANSPARENCY = 0.15
+
+local RoomMarks = {}
+
+local folder: Folder? = nil
+
+local function flat(part: BasePart)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+end
+
+local function line(parent: Instance, name: string, origin: CFrame, cx: number, cz: number, sx: number, sz: number)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = Vector3.new(Units.toStuds(sx), Units.toStuds(LINE_HEIGHT), Units.toStuds(sz))
+	p.CFrame = origin * CFrame.new(Units.toStuds(cx), Units.toStuds(LIFT + LINE_HEIGHT / 2), Units.toStuds(cz))
+	p.Color = Theme.world.outline
+	p.Material = Enum.Material.SmoothPlastic
+	p.Transparency = TRANSPARENCY
+	flat(p)
+	p.Parent = parent
+end
+
+function RoomMarks.stop()
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+end
+
+function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame)
+	RoomMarks.stop()
+	local f = Instance.new("Folder")
+	f.Name = FOLDER_NAME
+	for _, room in zone.rooms do
+		local x0, z0 = room.min.x + INSET, room.min.z + INSET
+		local w, d = room.size.x - 2 * INSET, room.size.z - 2 * INSET
+		local cx, cz = x0 + w / 2, z0 + d / 2
+		line(f, "Top_" .. room.id, origin, cx, z0 + LINE_WIDTH / 2, w, LINE_WIDTH)
+		line(f, "Bottom_" .. room.id, origin, cx, z0 + d - LINE_WIDTH / 2, w, LINE_WIDTH)
+		line(f, "Left_" .. room.id, origin, x0 + LINE_WIDTH / 2, cz, LINE_WIDTH, d)
+		line(f, "Right_" .. room.id, origin, x0 + w - LINE_WIDTH / 2, cz, LINE_WIDTH, d)
+	end
+	f.Parent = workspace
+	folder = f
+end
+
+return RoomMarks

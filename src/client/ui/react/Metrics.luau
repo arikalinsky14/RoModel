@@ -1,13 +1,14 @@
 --!strict
--- Heights shared by the tool belt, the option picker and the info card (which sits above both).
+-- Sizes and edge offsets shared by the React bars, the tool belt, the option picker and the info
+-- card (which sits above both). The maths lives in shared/ui/HudLayout so Lune can test it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HudLayout = require(ReplicatedStorage.Shared.ui.HudLayout)
 local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
-local Theme = require("../Theme")
 
 local Metrics = {}
 
-Metrics.LABEL_H = 28 -- cost and band labels under a belt button
+Metrics.LABEL_H = HudLayout.LABEL_H -- cost labels under a belt button
 Metrics.PAD = 8 -- room around the belt row
 Metrics.COST_H = 14 -- option cost label under a picker chip
 Metrics.PICKER_PAD = 12 -- picker frame padding added to its row height
@@ -17,19 +18,46 @@ function Metrics.isBig(viewportY: number): boolean
 	return not Viewport.isSmall(viewportY)
 end
 
--- Belt button size for a viewport height.
+function Metrics.margin(viewportY: number): number
+	return HudLayout.margin(Viewport.isSmall(viewportY))
+end
+
+function Metrics.gap(viewportY: number): number
+	return HudLayout.gap(Viewport.isSmall(viewportY))
+end
+
+-- Belt button size, and the size of every other normal HUD button, for a viewport height.
 function Metrics.beltSize(viewportY: number): number
-	return if Metrics.isBig(viewportY) then 56 else Theme.minTouch
+	return HudLayout.button(Viewport.isSmall(viewportY))
 end
 
--- Belt block height plus the 8 px gap the picker leaves above it.
-function Metrics.beltBlock(size: number): number
-	return size + Metrics.LABEL_H + 2 * Metrics.PAD + 8
+-- X of the gear (after undo and redo), and of the belt, picker and info card.
+function Metrics.gearLeft(viewportY: number): number
+	return HudLayout.gearLeft(Viewport.isSmall(viewportY))
 end
 
--- Tallest picker (with cost labels) plus a gap.
-function Metrics.pickerBlock(size: number): number
-	return size + Metrics.COST_H + Metrics.PICKER_PAD + 8
+function Metrics.beltLeft(viewportY: number): number
+	return HudLayout.beltLeft(Viewport.isSmall(viewportY))
+end
+
+-- Distance from the bottom edge to the bottom of the belt buttons.
+function Metrics.beltBottom(viewportY: number): number
+	return HudLayout.beltBottom(Viewport.isSmall(viewportY))
+end
+
+-- Picker frame height for a row height.
+function Metrics.pickerHeight(rowH: number): number
+	return rowH + Metrics.PICKER_PAD
+end
+
+-- Distance from the bottom edge to the bottom of the info card: above the belt buttons, or above
+-- the option picker while previewing (the belt is hidden then).
+function Metrics.cardBottom(viewportY: number, pickerRowH: number?): number
+	local small = Viewport.isSmall(viewportY)
+	if pickerRowH ~= nil then
+		return HudLayout.margin(small) + Metrics.pickerHeight(pickerRowH) + 8
+	end
+	return HudLayout.beltBottom(small) + HudLayout.button(small) + 8
 end
 
 return Metrics

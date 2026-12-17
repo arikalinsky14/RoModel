@@ -16,6 +16,7 @@ local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
 local Theme = require("../ui/Theme")
@@ -30,7 +31,7 @@ export type Context = {
 	selection: { clear: () -> (), selected: () -> string? },
 }
 
-local BLUEPRINT = Theme.blueprint
+local BLUEPRINT = Theme.world.blueprint
 
 local RenovateController = {}
 
@@ -432,11 +433,13 @@ local function confirm()
 	end)
 end
 
--- The cancel button and Esc: ignored while a confirm is in flight, so its reply decides.
+-- The cancel button, Esc and Backspace: ignored while a confirm is in flight, so its reply decides.
+-- Cancelling also disarms the tier (decision F8).
 local function cancel()
 	if not active or pending then
 		return
 	end
+	UiStore.set({ armed = Store.CLEAR })
 	finish("selected")
 end
 
@@ -444,6 +447,11 @@ end
 
 function RenovateController.isPreviewing(): boolean
 	return active
+end
+
+-- Cancel from outside the HUD (right click): same as the X button.
+function RenovateController.cancelPreview()
+	cancel()
 end
 
 -- Restores the preview and returns to the selected mode even with a confirm in flight (undo,
@@ -525,7 +533,7 @@ function RenovateController.start(context: Context)
 			end
 		end)
 	)
-	InputActions.bindKey("preview_cancel", { Enum.KeyCode.Escape }, cancel)
+	InputActions.bindKey("preview_cancel", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, cancel)
 	InputActions.bindKey("preview_confirm", { Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter }, confirm)
 end
 

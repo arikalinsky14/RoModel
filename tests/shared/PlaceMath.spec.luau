@@ -40,6 +40,100 @@ return function(t: T.Api)
 			nil
 		)
 	end)
+	t.test("rotateOffWall by 6 and 12 leaves K_N unsnapped and inside", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local Grid = require("../../src/shared/placement/Grid")
+		local fp = { x = 0.9, z = 0.58 }
+		local function fpOf(id: string): { x: number, z: number }?
+			return if id == "c90" then fp else nil
+		end
+		local p: any = { id = "p1", itemId = "c90", swatch = 1, cellX = 20, cellZ = 10, rot = 0, wall = "K_N" }
+		local c = Grid.center(p, fp, TestZone) :: any
+		p.cellX, p.cellZ = Grid.snap(c)
+		for _, d in { 6, 12 } do
+			local out = PlaceMath.rotateOffWall(TestZone, fpOf, {}, p, d)
+			t.ok(out ~= nil, "rotates by " .. d)
+			if out then
+				t.eq(out.wall, nil)
+				t.eq(out.rot, PlaceMath.stepRot(0, d))
+				t.eq(Grid.check(TestZone, fpOf, {}, out, nil), "ok")
+			end
+		end
+	end)
+	t.test("dragTarget keeps the current wall in a corner", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local fp = { x = 0.9, z = 0.58 }
+		local _, _, _, w1 = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.95 }, fp, 0, true, "K_N")
+		local _, _, _, w2 = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.95 }, fp, 0, true, nil)
+		t.eq(w1, "K_N")
+		t.eq(w2, "K_W")
+	end)
+	t.test("dragTarget releases the wall past the 0.1 m hysteresis", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local fp = { x = 0.9, z = 0.58 }
+		-- near the K_W corner but well off K_N: keeping K_N would not be within 0.1 m of K_W
+		local _, _, _, w = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.65 }, fp, 0, true, "K_N")
+		local _, _, _, wFree = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.65 }, fp, 0, true, nil)
+		t.ok(w ~= nil and wFree ~= nil, "both snap")
+		local _, _, _, w2 = PlaceMath.dragTarget(TestZone, { x = 0.05, z = 3.65 }, fp, 0, true, "K_N")
+		t.eq(w2, "K_W")
+	end)
+	t.test("dragTarget with snap suppressed still turns a front facing the wall", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local Grid = require("../../src/shared/placement/Grid")
+		local fp = { x = 0.9, z = 0.58 }
+		local a = Grid.wallFace(TestZone, "K_N", "kitchen") :: any
+		local z = a.z - 0.2
+		local _, _, r, w = PlaceMath.dragTarget(TestZone, { x = 2.7, z = z }, fp, 12, false, nil)
+		t.eq(r, 0)
+		t.eq(w, "K_N")
+		local _, _, r2, w2 = PlaceMath.dragTarget(TestZone, { x = 2.7, z = z }, fp, 0, false, nil)
+		t.eq(r2, 0)
+		t.eq(w2, nil)
+	end)
+	t.test("rotateFree never ends with the front flush to a wall", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local Grid = require("../../src/shared/placement/Grid")
+		local fp = { x = 0.6, z = 0.58 }
+		local function fpOf(_: string): { x: number, z: number }?
+			return fp
+		end
+		local p: any = { id = "p1", itemId = "c60", swatch = 1, cellX = 10, cellZ = 10, rot = 0, wall = "K_N" }
+		local c = Grid.center(p, fp, TestZone) :: any
+		p.cellX, p.cellZ = Grid.snap(c)
+		local one = PlaceMath.rotateOffWall(TestZone, fpOf, {}, p, 6) :: any
+		local two = PlaceMath.rotateFree(TestZone, one, fp, 6)
+		t.eq(two.rot, 12)
+		t.eq(two.wall, nil)
+		t.eq(Grid.check(TestZone, fpOf, {}, two, nil), "ok")
+		local ctr = Grid.cellCenter(two.cellX, two.cellZ)
+		local a, _, n = Grid.wallFace(TestZone, "K_N", "kitchen")
+		if not (a and n) then
+			local room = Grid.roomAt(TestZone, ctr) :: any
+			a, _, n = Grid.wallFace(TestZone, "K_N", room.id)
+		end
+		t.ok(a ~= nil and n ~= nil, "face found")
+		if a and n then
+			local gap = a.x * n.x + a.z * n.z - (ctr.x * n.x + ctr.z * n.z) - fp.z / 2
+			t.ok(gap >= 0.45 - 1e-6, "front gap " .. gap)
+		end
+	end)
+	t.test("rotateFree leaves middle and non axis aligned turns in place", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local fp = { x = 0.6, z = 0.58 }
+		local mid: any = { id = "p1", itemId = "c60", swatch = 1, cellX = 18, cellZ = 14, rot = 0 }
+		for _, d in { 6, 12, 3 } do
+			local out = PlaceMath.rotateFree(TestZone, mid, fp, d)
+			t.eq(out.cellX, 18)
+			t.eq(out.cellZ, 14)
+			t.eq(out.rot, d)
+		end
+		local near: any = { id = "p1", itemId = "c60", swatch = 1, cellX = 10, cellZ = 18, rot = 9 }
+		local out = PlaceMath.rotateFree(TestZone, near, fp, 3)
+		t.eq(out.cellX, 10)
+		t.eq(out.cellZ, 18)
+		t.eq(out.rot, 12 % 24)
+	end)
 	local square = { { x = 0, z = 0 }, { x = 1, z = 0 }, { x = 1, z = 1 }, { x = 0, z = 1 } }
 	t.test("insideGrown", function()
 		t.ok(PlaceMath.insideGrown({ x = 0.5, z = 0.5 }, square, 0))
@@ -90,49 +184,118 @@ return function(t: T.Api)
 		t.eq(PlaceMath.stepRot(5, 1), 6)
 	end)
 
-	t.test("wallSnap distance threshold", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
-		local fp = { x = 0.6, z = 0.58 }
-		-- back edge at z = cz + 0.29; K_N face at 4.2
-		local id, rot = PlaceMath.wallSnap({ x = 3, z = 4.2 - 0.29 - 0.24 }, 0, fp, TestZone)
-		t.eq(id, "K_N")
-		t.eq(rot, 0)
-		id, rot = PlaceMath.wallSnap({ x = 3, z = 4.2 - 0.29 - 0.26 }, 0, fp, TestZone)
-		t.eq(id, nil)
-		t.eq(rot, 0)
+	local TestZone = require("../../src/shared/zones/TestZone")
+	local Grid = require("../../src/shared/placement/Grid")
+	local Units = require("../../src/shared/Units")
+	local fp06 = { x = 0.6, z = 0.58 }
+	local fp09 = { x = 0.9, z = 0.58 }
+	local function fpFor(fp: { x: number, z: number }): (string) -> { x: number, z: number }?
+		return function(_: string)
+			return fp
+		end
+	end
+	local function drag(x: number, z: number, fp: { x: number, z: number }, rot: number, snap: boolean)
+		local cx, cz, r, w = PlaceMath.dragTarget(TestZone, { x = x, z = z }, fp, rot, snap)
+		local cand: any = { id = "g", itemId = "i", swatch = 1, cellX = cx, cellZ = cz, rot = r, wall = w }
+		local reason = Grid.check(TestZone, fpFor(fp), {}, cand, nil)
+		return cx, cz, r, w, reason
+	end
+
+	t.test("dragTarget keeps a kitchen middle point free", function()
+		local cx, cz, r, w, reason = drag(2.7, 2.1, fp06, 0, true)
+		t.eq(w, nil)
+		t.eq(r, 0)
+		t.eq(cx, 18)
+		t.eq(cz, 14)
+		t.eq(reason, "ok")
 	end)
-	t.test("wallSnap rotation window uses circular distance", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
-		local fp = { x = 0.6, z = 0.58 }
-		local c = { x = 3, z = 4.2 - 0.29 }
-		t.eq((PlaceMath.wallSnap(c, 3, fp, TestZone)), "K_N")
-		t.eq((PlaceMath.wallSnap(c, 21, fp, TestZone)), "K_N")
-		local id, rot = PlaceMath.wallSnap(c, 4, fp, TestZone)
-		t.eq(id, nil)
-		t.eq(rot, 4)
-		t.eq((PlaceMath.wallSnap(c, 20, fp, TestZone)), nil)
+	t.test("dragTarget snaps to K_W with rot 18 from rot 0", function()
+		local _, _, r, w, reason = drag(0.1, 2.0, fp06, 0, true)
+		t.eq(w, "K_W")
+		t.eq(r, 18)
+		t.eq(reason, "ok")
 	end)
-	t.test("wallSnap picks the nearest wall in a corner", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
-		local fp = { x = 0.6, z = 0.58 }
-		-- rot 21 is 3 steps from K_N (0) and 3 from K_W (18), and 9 from K_S (12)
-		local id, rot = PlaceMath.wallSnap({ x = 0.29 + 0.1, z = 4.2 - 0.5 }, 21, fp, TestZone)
-		t.eq(id, "K_W")
-		t.eq(rot, 18)
-		id, rot = PlaceMath.wallSnap({ x = 0.9, z = 4.2 - 0.29 - 0.02 }, 21, fp, TestZone)
-		t.eq(id, "K_N")
-		t.eq(rot, 0)
+	t.test("dragTarget snaps a point inside the K_N wall to K_N", function()
+		local _, _, r, w, reason = drag(3, 4.3, fp06, 9, true)
+		t.eq(w, "K_N")
+		t.eq(r, 0)
+		t.eq(reason, "ok")
 	end)
-	t.test("wallSnap uses the item's side of an interior wall", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
-		local fp = { x = 0.6, z = 0.58 }
-		local id, rot = PlaceMath.wallSnap({ x = 5.4 - 0.29, z = 0.5 }, 6, fp, TestZone)
-		t.eq(id, "KD_1")
-		t.eq(rot, 6)
-		id, rot = PlaceMath.wallSnap({ x = 5.55 + 0.29, z = 0.5 }, 18, fp, TestZone)
-		t.eq(id, "KD_1")
-		t.eq(rot, 18)
-		-- beside the doorway the span leaves the segment
-		t.eq((PlaceMath.wallSnap({ x = 5.4 - 0.29, z = 1.5 }, 6, fp, TestZone)), nil)
+	t.test("dragTarget in the doorway gap picks a room and stays in bounds", function()
+		local _, _, _, _, reason = drag(5.47, 1.0, fp06, 0, true)
+		t.eq(reason, "ok")
+		_, _, _, _, reason = drag(5.47, 1.0, fp06, 0, false)
+		t.eq(reason, "ok")
+		_, _, _, _, reason = drag(5.47, 2.1, fp09, 3, true)
+		t.eq(reason, "ok")
+	end)
+	t.test("dragTarget near a corner picks the nearer face and keeps the span", function()
+		local cx, cz, r, w, reason = drag(0.2, 0.5, fp09, 0, true)
+		t.eq(w, "K_W")
+		t.eq(r, 18)
+		t.eq(reason, "ok")
+		t.ok(cz * Units.GRID - 0.45 >= -1e-6, "span stays in the face")
+		cx, cz, r, w, reason = drag(0.5, 0.2, fp09, 0, true)
+		t.eq(w, "K_S")
+		t.eq(r, 12)
+		t.eq(reason, "ok")
+		t.ok(cx * Units.GRID - 0.45 >= -1e-6, "span stays in the face")
+	end)
+	t.test("dragTarget snaps to KD_1 from both sides", function()
+		local _, _, r, w, reason = drag(5.2, 0.8, fp06, 0, true)
+		t.eq(w, "KD_1")
+		t.eq(r, 6)
+		t.eq(reason, "ok")
+		_, _, r, w, reason = drag(5.75, 0.8, fp06, 0, true)
+		t.eq(w, "KD_1")
+		t.eq(r, 18)
+		t.eq(reason, "ok")
+	end)
+	t.test("dragTarget in the doorway span does not jump to a face end", function()
+		for _, x in { 5.2, 5.47 } do
+			local _, _, r, w, reason = drag(x, 2.1, fp06, 0, true)
+			t.eq(w, nil)
+			t.eq(r, 0)
+			t.eq(reason, "ok")
+		end
+		local _, _, r, w, reason = drag(5.2, 1.6, fp06, 0, true)
+		t.eq(w, "KD_1")
+		t.eq(r, 6)
+		t.eq(reason, "ok")
+		_, _, _, w, reason = drag(-0.05, -0.05, fp06, 0, true)
+		t.ok(w ~= nil, "corner still snaps")
+		t.eq(reason, "ok")
+	end)
+	t.test("dragTarget beyond the reach stays free", function()
+		local _, _, r, w, reason = drag(1.5, 2.1, fp06, 5, true)
+		t.eq(w, nil)
+		t.eq(r, 5)
+		t.eq(reason, "ok")
+	end)
+	t.test("dragTarget clamps a free ghost inside the room for rot 0, 6 and 3", function()
+		for _, rot in { 0, 6, 3 } do
+			for _, pt in { { 0.0, 0.0 }, { 5.4, 4.2 }, { 9, 9 }, { -3, 2 }, { 7.0, 4.0 } } do
+				-- a front facing a wall within 0.1 m still snaps (task 45), so w is not checked
+				local _, _, _, _, reason = drag(pt[1], pt[2], fp09, rot, false)
+				t.eq(reason, "ok")
+			end
+		end
+	end)
+	t.test("dragTarget allowSnap false never snaps", function()
+		local _, _, r, w = drag(0.1, 2.0, fp06, 0, false)
+		t.eq(w, nil)
+		t.eq(r, 0)
+	end)
+	t.test("dragTarget results always pass Grid.check", function()
+		for _, snap in { true, false } do
+			for _, rot in { 0, 3, 6, 12, 18 } do
+				for x = -1, 11, 0.37 do
+					for z = -1, 5, 0.41 do
+						local _, _, _, _, reason = drag(x, z, fp09, rot, snap)
+						t.eq(reason, "ok", `x={x} z={z} rot={rot}`)
+					end
+				end
+			end
+		end
 	end)
 end

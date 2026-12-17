@@ -13,11 +13,10 @@ export type UiState = {
 	mode: Mode,
 	target: string?,
 	preview: Preview?,
+	-- the belt tier that stays picked between targets (decision F8); nil when disarmed
+	armed: Types.Tier?,
 	ghostCost: number?,
 	endsAt: number?,
-	reportOpen: boolean,
-	reportSeen: boolean,
-	receiptOpen: boolean, -- the draft receipt under the points chip
 	drawerOpen: boolean, -- the Hud's catalog drawer
 	info: InfoRows.Info?,
 }
@@ -35,9 +34,6 @@ local initial: UiState = {
 		locked = false,
 	},
 	mode = "idle",
-	reportOpen = false,
-	reportSeen = false,
-	receiptOpen = false,
 	drawerOpen = false,
 }
 

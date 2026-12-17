@@ -13,15 +13,29 @@ local function useViewport(): Vector2
 		return if cam then cam.ViewportSize else Vector2.new(1280, 720)
 	end)
 	useEffect(function()
-		local cam = workspace.CurrentCamera
-		if not cam then
-			return function() end
+		-- Follow the current camera itself: the camera can be swapped after mount, and the plain
+		-- Hud already rewatches it, so both must agree on the size class.
+		local sizeConn: RBXScriptConnection? = nil
+		local function watch()
+			if sizeConn then
+				sizeConn:Disconnect()
+				sizeConn = nil
+			end
+			local cam = workspace.CurrentCamera
+			if cam then
+				setSize(cam.ViewportSize)
+				sizeConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+					setSize(cam.ViewportSize)
+				end)
+			end
 		end
-		local conn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			setSize(cam.ViewportSize)
-		end)
+		local swapConn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch)
+		watch()
 		return function()
-			conn:Disconnect()
+			swapConn:Disconnect()
+			if sizeConn then
+				sizeConn:Disconnect()
+			end
 		end
 	end, {})
 	return size

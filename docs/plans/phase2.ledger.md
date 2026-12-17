@@ -35,3 +35,33 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 | 27 | done | eeee87d | e0863de | Draft receipt full screen width. |
 | 28 | done | b0a2a70 | 00a5fbd | Wall flaw mark on the outside face. |
 | 29 | done | 63382ac | 62d1ecb | Paint flaw marks float on a cut wall. |
+
+Fix round from Ari's phone feedback: branch `claude/project-thread-26fcdk`, cut from
+`claude/nice-gates-szlgef` at 6d1567d. Tools installed by hand in the cloud container (no rokit);
+selene runs with a `std = "luau"` config (Roblox std download blocked), art counts skipped.
+
+| Task | Status | Base | Commit | Notes |
+|---|---|---|---|---|
+| 30 | done | 26727a0 | 31255dc | reviewer CHANGES (doorway snapped to wall ends), round 2 read by controller. wallSnap and snapAt removed. Studio check collected for task 38. |
+| 31 | done | 9a8afb2 | 598f82f | sonnet-review APPROVE with one fix folded into task 35: the belt ladder ramp text flip at t 0.5 has poor contrast in both modes; task 35 drops the ramp (all belt buttons panel with secondaryIcon, armed one accent with accentInk, per the branding page). Nit: worn and Near now use the points colour (blue in light); Studio look in task 38. |
+| 32 | done | 58b2b1c | 419ea1a | reviewer CHANGES (BindToClose did not wait for saves in flight), round 2 read by controller; debounce 6 s (Roblox per-key write limit, amends the brief), client throttle and echo guard. Studio check (toggle, rejoin) collected for task 38. |
+| 33 | done | dbd9338 | f3f73c7 | sonnet-review APPROVE. Hud now uses Viewport.isSmall on camera height (same cut as React). New HudLayout with spec. Minor: drawer can overlap gear sheet and info card on the left; catalog and belt sit 28 px above the margin (cost labels hang below). Studio checks collected for task 38. |
+| 34 | done | 93fe60f | 0095e78 | Read by controller (UI plus a small pure model with spec): APPROVE. InspectorReport deleted; reportOpen, reportSeen, receiptOpen removed from UiStore; catalog pulse now starts at session start. Studio checks (tick and fade, budget tag clipping at 667) collected for task 38. |
+| 35 | done | fbf4bbc | de3b3d1 | sonnet-review APPROVE. New ArmedOutline (cap 24). With a tier armed, tapping the floor no longer deselects. Folded into task 37: Catalog name tag in Hud, RenovateController.setSnapshot ends a preview whose target vanished (pre-existing). Studio checks collected for task 38. |
+| 36 | done | a9f1966 | 20bad93 | Read by controller: APPROVE. RoomChips (React and pure helper with spec) deleted. Name text orientation on the Top face untested (Studio check in task 38). Icons.room now unused. |
+| 37 | done | eb8f0e3 | c032896 | Read by controller: APPROVE. Look.frontColors with spec. Folded (b) needed no change: setSnapshot already ends a preview whose target is gone (the task 35 review misread it); Studio check kept. |
+| 37b | done | c032896 | 3634b67 | Whole-round review (Opus) CHANGES: a hold ended a sticky preview (must-fix), catalog tag under the drawer, settings sheet vs drawer overlap, belt tag vs to-do panel, to-do rows capped at 4, tag x offset, RoomMarks colours to Theme.world. Read by controller. |
+| 38 | done | 3634b67 | a378058 | Studio pass on Ari's PC via Remote Control (Sonnet). Fails: rotate faces into wall (39), PC belt over catalog (40), to-do values shift (44, waits on Ari's scoring pick), disarm after confirm and Esc (41), room names speckle (42). Also: dark budget figures unreadable (40), corner flips to side wall (39). Persisting theme untestable (API access off). |
+| 39 | done | a473e77 | 0d038ab | Read by controller: round 2 after the controller found a second rotate still ended facing the wall (new PlaceMath.rotateFree: front gap at least 0.45 m). Hysteresis 0.1 m on the current wall. Studio recheck in task 43. |
+| 40 | done | fcf5a81 | 9fc1a89 | Read by controller: APPROVE. Likely cause: useViewport kept the camera from mount, so the React belt stayed Small beside a Big catalog button; it now follows camera swaps (inferred, Studio recheck in 43). Budget block on the panel style. |
+| 41 | done | 0c3d765 | 4a5e24f | Read by controller: APPROVE. Re-tap disarm checked before the lock branch; drawer open disarms; Backspace and a still right click cancel or disarm (Esc kept); X cap reads Bksp. Studio recheck in 43. |
+| 42 | done | 5ebf2ee | 7d9e06b | Read by controller: APPROVE. Name is a SurfaceGui on the room floor part (no second surface), rotated upright for the default camera yaw (FloorLabel, pure with spec). Orientation unverified: Studio recheck in 43. |
+| 44 | done | 5d8fbbd | b779c1e | Read by controller: APPROVE, built on the recommended option while Ari's pick is open (revert this commit if Ari keeps compounding). Flat FixCost 0.10, every row equal and stable. docs/design/roadmap-phase2.md lines 36 and 149 now differ. |
+| 43 | done | 5a9fd77 | 1d8fb1f | Studio recheck on Ari's PC. Pass: corners, phone rotate, budget panel, PC belt, to-do rows, disarm, keys. Fail: PC hover after rotate faces a wall (45), room names sideways and static (45). |
+| 45 | done | 20f373a | febe6a3 | Read by controller: APPROVE pending Studio. Hover with snap suppressed snaps when the front would face a wall; names follow camera yaw (look vector, atan2(x, z)); if they read upside down the yaw convention is off by 180 (change the constant in FloorLabel.rotationForYaw). |
+| 45r | done | 6621247 | 44961e1 | Studio recheck: PC hover after rotate passes; names upright through an orbit. Fail: doorway wall hides Dining, Kitchen tiny on phone (46). |
+| 46 | done | b00f01e | b273ddf | Read by controller: APPROVE pending Studio. Label moves to the camera-near half of its room with the yaw watch; width half the room with an 18 px estimate floor. |
+| 46r | done | 8a8f4e4 | (task46-results) | Studio recheck: Kitchen readable on phone, names upright through orbit; Dining still hidden by the full-height interior wall (47). |
+| 47 | done | b447032 | 54c094f | Read by controller: APPROVE pending Studio. Interior walls always cut; focus parameter removed. |
+| 47r | done | 5d15aa7 | (task47-results) | Studio recheck: pass. Interior wall a stub, Dining visible at both sizes, stub selectable, exterior cutaway unchanged. Nit: at one angle cabinets cover the end of "Kitchen". |
+| 48 | done | 46e5b44 | (this commit) | Main (controller), on Ari's word: room name labels removed (FloorLabel and spec deleted); floor outlines kept. |

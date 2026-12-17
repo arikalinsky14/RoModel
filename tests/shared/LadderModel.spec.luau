@@ -96,11 +96,34 @@ return function(t: T.Api)
 		t.eq(btn(build("floor_dining"), "replace").cost, 529)
 		t.eq(btn(build("s2"), "remove").cost, 73)
 		t.eq(btn(build("s2"), "replace").cost, nil)
-		t.eq(btn(build("s2"), "replace").band, nil)
-		t.eq(btn(s1, "clean").band, 1)
-		t.eq(btn(s1, "repaint").band, 1)
-		t.eq(btn(build("s2"), "reface").band, 2)
-		t.eq(btn(build("floor_dining"), "replace").band, 2)
+	end)
+
+	t.test("buttons carry no band", function()
+		t.eq((btn(build("s1"), "clean") :: any).band, nil)
+	end)
+
+	t.test("tool names", function()
+		t.eq(LadderModel.toolName("refinish"), "Refinish")
+		t.eq(LadderModel.toolName("catalog"), "Catalog")
+		t.eq(LadderModel.toolName("nope"), nil)
+	end)
+
+	t.test("fits mirrors the unlocked buttons and never arms remove or item replace", function()
+		local snap = startSnap()
+		for _, id in { "s1", "s2", "wall_K_W", "floor_dining" } do
+			for _, b in build(id, snap).buttons do
+				if b.tier ~= "remove" and b.tier ~= "keep" and not (id:sub(1, 1) == "s" and b.tier == "replace") then
+					t.eq(LadderModel.fits(id, snap, b.tier), not b.locked)
+				end
+			end
+		end
+		t.eq(LadderModel.fits("s2", snap, "remove"), false)
+		t.eq(LadderModel.fits("s2", snap, "replace"), false)
+		t.eq(LadderModel.fits("s1", snap, "keep"), false)
+		t.eq(LadderModel.fits("nope", snap, "clean"), false)
+		local ids = LadderModel.fitting(snap, "clean")
+		t.eq(table.find(ids, "s1") ~= nil, LadderModel.fits("s1", snap, "clean"))
+		t.eq(table.find(ids, "nope"), nil)
 	end)
 
 	t.test("keep is absent when unchanged and negative when changed", function()
@@ -111,7 +134,6 @@ return function(t: T.Api)
 		local m = build("s3", snap)
 		t.eq(order(m)[1], "keep")
 		t.eq(btn(m, "keep").cost, -460)
-		t.eq(btn(m, "keep").band, 2)
 		t.eq(btn(m, "keep").locked, false)
 		-- the next tier's cost is a delta on top of what is already spent
 		t.eq(btn(m, "clean").cost, Budget.itemCost("cab_base60_oak", { front = "shaker_bar", cleaned = true }) - 460)
