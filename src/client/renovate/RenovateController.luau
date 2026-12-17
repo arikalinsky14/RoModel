@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -140,8 +141,13 @@ local function buildItemPreview()
 		return -- the server's rebuilt model has not arrived yet; ChildAdded retries
 	end
 	local reno = Ladder.apply(p.reno, tier, option)
+	local ext = CounterJoin.compute(ZoneClient.get(), snapshot.placements)[p.id]
 	local ok, model = pcall(function()
-		return Assembler.build(p.itemId, p.swatch, { damage = p.damage, reno = reno, topSwatch = p.topSwatch })
+		return Assembler.build(
+			p.itemId,
+			p.swatch,
+			{ damage = p.damage, reno = reno, topSwatch = p.topSwatch, topExtend = ext }
+		)
 	end)
 	if not ok then
 		warn("RenovateController: cannot build preview for " .. p.itemId)

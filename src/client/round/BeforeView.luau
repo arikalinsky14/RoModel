@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
 local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local World = require(ReplicatedStorage.Shared.placement.World)
@@ -90,9 +91,10 @@ local function build(plot: Model, origin: CFrame): Built?
 	furniture.Parent = container
 	repaint(room)
 	local starts = ZoneClient.get().startItems or {}
+	local joins = CounterJoin.compute(ZoneClient.get(), starts)
 	for _, p in starts do
 		local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
-		local opts: Assembler.Options = { damage = p.damage }
+		local opts: Assembler.Options = { damage = p.damage, topExtend = joins[p.id] }
 		local ok, model = pcall(Assembler.build, p.itemId, p.swatch, opts)
 		if ok then
 			local m = model :: Model

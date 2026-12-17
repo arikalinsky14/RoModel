@@ -8,6 +8,7 @@ local Types = require("../Types")
 local Units = require("../Units")
 local Recipe = require("./Recipe")
 local Look = require("../reno/Look")
+local CounterJoin = require("./CounterJoin")
 
 local GHOST_TRANSPARENCY = 0.5
 -- Decision 19: at most two extra plain Parts per item for flaws, on top of the 6 MeshPart cap.
@@ -17,7 +18,13 @@ local CRACK_COLOR = "#1E1A17"
 local Assembler = {}
 
 -- damage is the placement's starting damage, reno its renovation; both optional (a clean item).
-export type Options = { ghost: boolean?, damage: { Types.PieceDamage }?, reno: Types.Reno?, topSwatch: number? }
+export type Options = {
+	ghost: boolean?,
+	damage: { Types.PieceDamage }?,
+	reno: Types.Reno?,
+	topSwatch: number?,
+	topExtend: CounterJoin.Extension?,
+}
 
 local function piecesFolder(): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -111,11 +118,19 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 
 	local folder = piecesFolder()
 	local extras = 0
+	-- Counters that join (phase 4 decision 10): the top piece stretches over the gap to a neighbour.
+	local ext = if opts ~= nil then opts.topExtend else nil
+	local topIndex = if ext ~= nil then CounterJoin.topPartIndex(resolved.parts) else nil
 	for i, part in resolved.parts do
 		local pl = look.parts[i]
 		local finish: Types.Finish = { color = pl.color, material = pl.material }
 		local ox, oy, oz = Units.toStuds(part.offset.x), Units.toStuds(part.offset.y), Units.toStuds(part.offset.z)
 		local w, h, d = Units.toStuds(part.size.x), Units.toStuds(part.size.y), Units.toStuds(part.size.z)
+		if ext ~= nil and i == topIndex then
+			-- Size is set below from w, and the mesh scales to it; only width and centre change.
+			ox += Units.toStuds(ext.right - ext.left) / 2
+			w += Units.toStuds(ext.left + ext.right)
+		end
 		local template = if folder then folder:FindFirstChild(part.piece) else nil
 		local visual = if pl.flaw ~= nil then Look.flawVisual(pl.flaw) else nil
 

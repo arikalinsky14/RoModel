@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local CameraMath = require(ReplicatedStorage.Shared.camera.CameraMath)
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
@@ -84,6 +85,7 @@ local surface: string? = nil -- the item a decor piece sits on
 -- never snaps while it is set. Only moveToPoint snaps.
 local snapSuppressed = false
 local ghost: Model? = nil
+local ghostExtKey = "" -- counter join extension the ghost was built with
 local highlight: Highlight? = nil
 local conns: { () -> () } = {}
 local rconns: { RBXScriptConnection } = {}
@@ -208,7 +210,45 @@ local function evaluate()
 	c.hud:setBlocked(blocked)
 end
 
+-- The ghost's top stretches to its neighbours like the real counter will, so the ghost is rebuilt
+-- when the join it would make changes (the real neighbours update when the server confirms).
+local function refreshGhostJoin()
+	local c, g = ctx, ghost
+	if not (c and g) or mountKind() ~= "floor" then
+		return
+	end
+	local others: { Placement } = {}
+	for _, p in snapshot.placements do
+		if p.id ~= movingId then
+			table.insert(others, p)
+		end
+	end
+	local cand = candidateAt(cellX, cellZ, rot, wall, surface)
+	table.insert(others, cand)
+	local ext = CounterJoin.compute(c.room, others)[cand.id]
+	local key = CounterJoin.key(ext)
+	if key == ghostExtKey then
+		return
+	end
+	local ok, model = pcall(function()
+		return Assembler.build(itemId, swatch, { ghost = true, topSwatch = topSwatch, topExtend = ext })
+	end)
+	if not ok then
+		return
+	end
+	ghostExtKey = key
+	model.Parent = g.Parent
+	model:PivotTo(g:GetPivot())
+	if highlight then
+		highlight.Adornee = model
+		highlight.Parent = model
+	end
+	g:Destroy()
+	ghost = model
+end
+
 local function applyPose()
+	refreshGhostJoin()
 	local c, g = ctx, ghost
 	if c and g then
 		local fp = footprintOf(itemId) or { x = 0, z = 0 }
@@ -544,6 +584,7 @@ local function startSession(
 	cellX, cellZ, rot, wall, surface = cx, cz, r, w, sf
 	pending, refused, dragging, blocked = false, false, false, false
 	ghost = model
+	ghostExtKey = ""
 	model.Parent = cam
 	local hl = Instance.new("Highlight")
 	hl.FillColor = BLUEPRINT

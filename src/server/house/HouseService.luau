@@ -18,6 +18,7 @@ local RenovateTimer = require(Shared.house.RenovateTimer)
 local Grid = require(Shared.placement.Grid)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
+local CounterJoin = require(Shared.furniture.CounterJoin)
 local Recipe = require(Shared.furniture.Recipe)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
@@ -32,7 +33,7 @@ type Placement = Types.Placement
 type Result = Types.Result
 type Reno = Types.Reno
 
-type Shown = { placement: Placement, model: Model }
+type Shown = { placement: Placement, model: Model, extKey: string }
 type SurfaceShown = { parts: { BasePart }, normal: Vector3?, reno: Reno? }
 type Session = {
 	slot: number,
@@ -104,8 +105,13 @@ local function damageEqual(a: { Types.PieceDamage }?, b: { Types.PieceDamage }?)
 	return true
 end
 
-local function buildModel(session: Session, p: Placement, placements: { Placement }): Model?
-	local opts: Assembler.Options = { damage = p.damage, reno = p.reno, topSwatch = p.topSwatch }
+local function buildModel(
+	session: Session,
+	p: Placement,
+	placements: { Placement },
+	ext: CounterJoin.Extension?
+): Model?
+	local opts: Assembler.Options = { damage = p.damage, reno = p.reno, topSwatch = p.topSwatch, topExtend = ext }
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, opts)
 	if not ok then
 		if session.warned[p.id] then
@@ -128,16 +134,21 @@ end
 -- Diff the new snapshot against what is shown, keyed by placement id.
 local function sync(session: Session, snapshot: Types.Snapshot)
 	local seen: { [string]: boolean } = {}
+	-- Counters that join: tops stretch over small gaps, so a neighbour changing rebuilds this model.
+	local joins = CounterJoin.compute(session.zone, snapshot.placements)
 	for _, p in snapshot.placements do
 		seen[p.id] = true
 		local current = session.shown[p.id]
+		local ext = joins[p.id]
+		local extKey = CounterJoin.key(ext)
 		if current == nil then
-			local model = buildModel(session, p, snapshot.placements)
+			local model = buildModel(session, p, snapshot.placements, ext)
 			if model then
-				session.shown[p.id] = { placement = p, model = model }
+				session.shown[p.id] = { placement = p, model = model, extKey = extKey }
 			end
 		elseif
-			current.placement.itemId ~= p.itemId
+			current.extKey ~= extKey
+			or current.placement.itemId ~= p.itemId
 			or current.placement.swatch ~= p.swatch
 			or current.placement.topSwatch ~= p.topSwatch
 			or not renoEqual(current.placement.reno, p.reno)
@@ -145,9 +156,9 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 		then
 			current.model:Destroy()
 			session.shown[p.id] = nil
-			local model = buildModel(session, p, snapshot.placements)
+			local model = buildModel(session, p, snapshot.placements, ext)
 			if model then
-				session.shown[p.id] = { placement = p, model = model }
+				session.shown[p.id] = { placement = p, model = model, extKey = extKey }
 			end
 		elseif
 			current.placement.cellX ~= p.cellX
