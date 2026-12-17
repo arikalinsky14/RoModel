@@ -75,7 +75,7 @@ return function(t: T.Api)
 		local e = SafeEdges.compute(iphone())
 		t.eq(SafeEdges.gearLeft(e), 178 + 2 * (44 + 6))
 		t.eq(SafeEdges.beltLeft(e), 16 + 44 + 6)
-		t.eq(SafeEdges.beltBottom(e), 21 + 28)
+		t.eq(SafeEdges.beltBottom(e), 21)
 		t.eq(SafeEdges.sideForEdges(e, 9, 200), 51)
 	end)
 end

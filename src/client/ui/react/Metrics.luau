@@ -58,7 +58,7 @@ function Metrics.cardBottom(viewportY: number, pickerRowH: number?): number
 	if pickerRowH ~= nil then
 		return HudLayout.margin(small) + Metrics.pickerHeight(pickerRowH) + 8
 	end
-	return HudLayout.beltBottom(small) + HudLayout.button(small) + 8
+	return HudLayout.beltBottom(small) + Metrics.LABEL_H + HudLayout.button(small) + 8
 end
 
 -- Same as cardBottom, from the live screen edges (bottom inset included).
@@ -66,7 +66,7 @@ function Metrics.cardBottomAt(edges: SafeEdges.Edges, pickerRowH: number?): numb
 	if pickerRowH ~= nil then
 		return edges.bottomLeft.y + Metrics.pickerHeight(pickerRowH) + 8
 	end
-	return SafeEdges.beltBottom(edges) + HudLayout.button(edges.small) + 8
+	return SafeEdges.beltBottom(edges) + Metrics.LABEL_H + HudLayout.button(edges.small) + 8
 end
 
 return Metrics

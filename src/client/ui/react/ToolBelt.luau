@@ -120,6 +120,7 @@ local function ToolButton(props: ToolButtonProps)
 		Layout = e("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		}),
 		Face = e("Frame", {
 			LayoutOrder = 1,
@@ -176,9 +177,9 @@ local function ToolButton(props: ToolButtonProps)
 	}
 	if props.cost ~= nil then
 		children.Cost = e("TextLabel", {
-			LayoutOrder = 2,
+			LayoutOrder = 0,
 			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(width, 14),
+			Size = UDim2.fromOffset(width, Metrics.LABEL_H),
 			FontFace = Theme.fontMedium,
 			Text = Money.format(props.cost),
 			TextSize = 12,
@@ -672,7 +673,7 @@ local function ToolBelt(props: Props)
 			Visible = BeltLayout.beltVisible(ui.mode),
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0, 1),
-			-- the belt buttons line up with the catalog button; the cost labels hang below them
+			-- the belt buttons line up with the catalog button; the cost labels sit above them
 			Position = UDim2.new(0, SafeEdges.beltLeft(edges) - Metrics.PAD, 1, -(edges.bottomLeft.y - Metrics.PAD)),
 			Size = UDim2.fromOffset(beltW + 2 * Metrics.PAD, beltH + 2 * Metrics.PAD),
 			BackgroundTransparency = 1,

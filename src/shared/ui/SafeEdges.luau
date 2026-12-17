@@ -102,14 +102,14 @@ function SafeEdges.beltLeft(edges: Edges): number
 	return edges.bottomLeft.x + HudLayout.button(edges.small) + HudLayout.gap(edges.small)
 end
 
--- Distance from the bottom edge to the bottom of the belt buttons (labels hang below).
+-- Distance from the bottom edge to the bottom of the belt buttons (they sit on the safe edge).
 function SafeEdges.beltBottom(edges: Edges): number
-	return edges.bottomLeft.y + HudLayout.LABEL_H
+	return edges.bottomLeft.y
 end
 
 -- Bottom of the row of the top-left controls, from the top edge, plus a gap.
 function SafeEdges.topRowBottom(edges: Edges): number
-	return edges.topLeftRow.y + HudLayout.button(edges.small) + HudLayout.gap(edges.small)
+	return edges.topLeftRow.y + HudLayout.button(edges.small) + HudLayout.gap(edges.small) + HudLayout.KEYCAP_ROOM
 end
 
 -- Width of the bottom-right action cluster from the right edge.

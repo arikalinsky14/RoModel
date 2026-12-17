@@ -5,7 +5,8 @@
 local HudLayout = {}
 
 HudLayout.MIN_TOUCH = 44
-HudLayout.LABEL_H = 28 -- cost labels under a belt button
+HudLayout.LABEL_H = 14 -- cost label height, drawn inside the belt button column above the face
+HudLayout.KEYCAP_ROOM = 22 -- key label hanging under undo and redo
 HudLayout.CONFIRM_RATIO = 1.6 -- Confirm against a normal button
 
 function HudLayout.margin(small: boolean): number
@@ -43,9 +44,10 @@ function HudLayout.beltLeft(small: boolean): number
 	return HudLayout.catalogRight(small) + HudLayout.gap(small)
 end
 
--- Distance from the bottom edge to the bottom of the belt buttons (the labels hang below them).
+-- Distance from the bottom edge to the bottom of the belt buttons: they sit on the safe edge.
+-- Cost labels sit above the button face, never below it.
 function HudLayout.beltBottom(small: boolean): number
-	return HudLayout.margin(small) + HudLayout.LABEL_H
+	return HudLayout.margin(small)
 end
 
 -- Width of the bottom-right action cluster from the right edge: edge offset (margin by default), rotate, X, Confirm.
@@ -57,6 +59,12 @@ end
 -- Vertical room the top-left history row takes, from the top edge.
 function HudLayout.topRowBottom(small: boolean): number
 	return HudLayout.margin(small) + HudLayout.button(small) + HudLayout.gap(small)
+end
+
+-- Top of the open catalog drawer: under the undo and redo row and the key labels hanging below
+-- it, so the drawer never covers Ctrl Z and Ctrl Y.
+function HudLayout.drawerTop(small: boolean): number
+	return HudLayout.topRowBottom(small) + HudLayout.KEYCAP_ROOM
 end
 
 return HudLayout
