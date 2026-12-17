@@ -192,13 +192,6 @@ return function(t: T.Api)
 		t.eq(spent(snap), 1880)
 	end)
 
-	t.test("preview points", function()
-		t.eq(Budget.previewPoints(TestZone, 9900, 9000, allDone()), -62)
-		local fixes = allDone()
-		fixes[1].done = false
-		t.eq(Budget.previewPoints(TestZone, 9900, 9000, fixes), -136)
-	end)
-
 	t.test("draft receipt sums and orders unfixed fixes", function()
 		local fixes = allDone()
 		fixes[4].done = false

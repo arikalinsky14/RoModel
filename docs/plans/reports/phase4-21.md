@@ -21,3 +21,14 @@ frame colour (maybe by design), brief zone icon (needs art), gap grid limit, cou
 camera yaw carry-over, asset console noise.
 
 Checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh --fix` all pass (551 unit tests).
+
+## Round 2
+
+1. `PieceLoader`: removed `mesh.CollisionFidelity = ...` (scripts cannot set it, see phase1-15 report). Each `loadOne` call in the worker loop is now in a `pcall`, so a failure never kills a worker and `onDone` always fires. Note: CLAUDE.md load speed 3 (box or hull fidelity) is not met for uploaded meshes, because fidelity comes from the upload and scripts cannot change it. It does not matter for physics since `CanCollide` and `CanTouch` are off. Revisit with `AssetService:CreateMeshPartAsync` and its CollisionFidelity option in a later phase.
+2. B1: `PlaceMath.rotateOffWall` now passes `Recipe.mountInfo` to `Grid.check` and keeps `surface` on the candidate. Spec added for a sofa on a rug, a rug under a table and a base cabinet under a wall cabinet.
+3. `HouseService.rebuildGreybox` overwrites `session.shown` entries in place (no nil then reassign), comments why, and pushes the owner's snapshot afterwards so clients refresh model references.
+4. `usesGreybox` uses `Recipe.resolved` when the recipe is the base item, as `Assembler.build` does.
+5. `OptionPicker` uses the fabric slot colour only; no chip without it.
+6. Deleted `Budget.previewPoints` and its spec.
+
+Checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh --fix` passes.

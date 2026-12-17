@@ -239,12 +239,6 @@ function Budget.draftReceipt(zone: ZoneDef, spent: number, budget: number, fixes
 	return Scoring.buildReceipt(Budget.PREVIEW_STARS, spent, budget, unfixedIds(zone, fixes))
 end
 
--- Receipt final minus design points: what the house would lose at results at 4 stars.
-function Budget.previewPoints(zone: ZoneDef, spent: number, budget: number, fixes: { FixStatus }): number
-	local receipt = Budget.draftReceipt(zone, spent, budget, fixes)
-	return receipt.final - receipt.lines[1].points
-end
-
 -- 1 to 4: under $250, under $1,000, under $3,000, otherwise.
 function Budget.band(cost: number): number
 	for i, bound in Tuning.bandBounds do

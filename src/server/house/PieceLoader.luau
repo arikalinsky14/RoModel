@@ -52,7 +52,6 @@ local function loadOne(pieces: Folder, id: string, assetId: number)
 		mesh.Anchored = true
 		mesh.CanCollide = false
 		mesh.CanTouch = false
-		mesh.CollisionFidelity = Enum.CollisionFidelity.Box
 		mesh.TextureID = ""
 		for _, d in mesh:GetDescendants() do
 			if d:IsA("SurfaceAppearance") then
@@ -94,7 +93,10 @@ function PieceLoader.start(onDone: (() -> ())?)
 			while nextIndex <= #queue do
 				local job = queue[nextIndex]
 				nextIndex += 1
-				loadOne(pieces, job.id, job.assetId)
+				local okJob, err = pcall(loadOne, pieces, job.id, job.assetId)
+				if not okJob then
+					warn("PieceLoader: " .. job.id .. " failed: " .. tostring(err))
+				end
 			end
 			workers -= 1
 			if workers == 0 and onDone ~= nil then

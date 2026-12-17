@@ -120,7 +120,7 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 			-- Reupholstering: the option is a swatch index, shown as its fabric colour.
 			local upItem = if target ~= nil then Catalog.byId[target.itemId] else nil
 			local upSwatch = if upItem ~= nil then upItem.swatches[tonumber(id) or 0] else nil
-			local fin = if upSwatch ~= nil then (upSwatch.finishes.fabric or upSwatch.finishes.paint) else nil
+			local fin = if upSwatch ~= nil then upSwatch.finishes.fabric else nil
 			if fin == nil then
 				return nil
 			end

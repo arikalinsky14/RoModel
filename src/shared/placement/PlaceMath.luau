@@ -4,6 +4,7 @@
 local Types = require("../Types")
 local Units = require("../Units")
 local Grid = require("./Grid")
+local Recipe = require("../furniture/Recipe")
 
 type Vec2 = Types.Vec2
 type ZoneDef = Types.ZoneDef
@@ -394,8 +395,10 @@ function PlaceMath.rotateOffWall(
 			cellZ = cz + sz * k,
 			rot = rot,
 			wall = nil,
+			surface = p.surface,
 		}
-		if (Grid.check(zone, footprintOf, placements, cand, p.id)) == "ok" then
+		-- the same mount rules the server applies, so the button allows what the server allows
+		if (Grid.check(zone, footprintOf, placements, cand, p.id, Recipe.mountInfo)) == "ok" then
 			return cand
 		end
 	end

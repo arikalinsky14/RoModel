@@ -111,7 +111,8 @@ local function usesGreybox(p: Placement): boolean
 	local folder = ReplicatedStorage:FindFirstChild("Assets")
 	local pieces = if folder then folder:FindFirstChild("Pieces") else nil
 	local recipe = Look.recipe(p.itemId, p.reno)
-	local resolved = if recipe ~= nil then Recipe.resolve(recipe) else Recipe.resolved(p.itemId)
+	local base = Recipe.get(p.itemId)
+	local resolved = if recipe ~= nil and recipe ~= base then Recipe.resolve(recipe) else Recipe.resolved(p.itemId)
 	if resolved == nil then
 		return false
 	end
@@ -517,14 +518,19 @@ function HouseService.rebuildGreybox()
 			if shown.grey then
 				local p = shown.placement
 				shown.model:Destroy()
-				session.shown[id] = nil
 				local model = buildModel(session, p, snapshot.placements, joins[id])
+				-- overwrite in place: assigning to an existing key is safe while iterating.
+				-- Clients may hold references to the old models for the first seconds, which
+				-- is why the snapshot is pushed again below.
 				if model then
 					session.shown[id] =
 						{ placement = p, model = model, extKey = CounterJoin.key(joins[id]), grey = usesGreybox(p) }
+				else
+					shown.grey = false
 				end
 			end
 		end
+		push(session.player, snapshot)
 	end
 end
 

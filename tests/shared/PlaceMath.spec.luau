@@ -343,4 +343,21 @@ return function(t: T.Api)
 			PlaceMath.surfaceTarget(TestZone, Recipe.footprintOf, Recipe.mountInfo, list, decor, { x = 6.0, z = 2.1 })
 		t.eq(none, nil)
 	end)
+
+	t.test("rotateOffWall follows the server mount rules", function()
+		local Recipe = require("../../src/shared/furniture/Recipe")
+		local function at(id: string, itemId: string, cx: number, cz: number, wall: string?): any
+			return { id = id, itemId = itemId, swatch = 1, cellX = cx, cellZ = cz, rot = 0, wall = wall }
+		end
+		-- a sofa on a rug
+		local rug, sofa = at("p1", "rug_rect", 20, 14), at("p2", "sofa_track", 20, 14)
+		t.ok(PlaceMath.rotateOffWall(TestZone, Recipe.footprintOf, { rug, sofa }, sofa) ~= nil, "sofa on rug")
+		-- a rug under a table
+		local tbl = at("p2", "table_dining6", 20, 14)
+		t.ok(PlaceMath.rotateOffWall(TestZone, Recipe.footprintOf, { rug, tbl }, rug) ~= nil, "rug under table")
+		-- a base cabinet under a wall cabinet
+		local base, wallCab = at("p1", "cab_base60_shaker", 24, 26, "K_N"), at("p2", "cab_wall60_shaker", 24, 26, "K_N")
+		local out = PlaceMath.rotateOffWall(TestZone, Recipe.footprintOf, { base, wallCab }, base)
+		t.ok(out ~= nil, "base under wall cabinet")
+	end)
 end
