@@ -1332,3 +1332,23 @@ Results: `docs/plans/reports/phase2-38.md`.
   (TodoModel spec); budget over and under combined with fixes; k large enough to floor at 0 is
   not reachable with 4 fixes but the floor is tested with a synthetic list of 12.
 - **Report:** `docs/plans/reports/phase2-44.md`.
+
+## Fix tasks from the task 43 recheck
+
+### Task 45: Hover after rotate never faces a wall; room names follow the camera
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** the two task 43 failures in `docs/plans/reports/phase2-38.md` ("Recheck (task 43)").
+- **(a) Placement:** with snap suppressed (after a rotate), a hover or drag result whose front
+  edge is parallel to, facing and within 0.1 m of a face of its room must not stand: `dragTarget`
+  then returns the snapped result for that point as if `allowSnap` were true (the item turns to
+  face out). Reuse the front-facing test from `rotateFree` (one shared local helper). Spec: K_N
+  cabinet rotated to rot 12 (front toward +Z), hover point 0.2 m from K_N with snap suppressed
+  gives K_N rot 0; the same point with the front away from the wall stays free.
+- **(b) Room names:** observed at default yaw 45 with Rotation 135: text reads bottom to top
+  (its up points to screen left), and it is static, so it is upside down after an orbit. Set
+  `FloorLabel.rotationForYaw(yaw) = (270 - yaw) % 360` and update every label's Rotation when the
+  camera yaw changes (RenderStepped compare, write only on change of at least 1 degree), using
+  the same yaw convention the label code already uses. Spec the formula at yaw 45 (225) and 135.
+- **Files:** `src/shared/placement/PlaceMath.luau`, `tests/shared/PlaceMath.spec.luau`,
+  `src/shared/camera/FloorLabel.luau` and spec, `src/client/camera/RoomMarks.luau`.
+- **Report:** `docs/plans/reports/phase2-45.md`.
