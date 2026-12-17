@@ -64,8 +64,8 @@ function BotService.beginRenovate(now: number, renovateSeconds: number, rng: Ran
 	renovateStart = now
 	table.clear(plans)
 	for slot in isBot do
-		local personality = BotPlanner.personality(rng)
-		plans[slot] = { actions = BotPlanner.plan(TestZone, personality, rng, renovateSeconds), lastT = 0 }
+		local personality = BotPlanner.personality(rng :: any)
+		plans[slot] = { actions = BotPlanner.plan(TestZone, personality, rng :: any, renovateSeconds), lastT = 0 }
 	end
 end
 
@@ -101,7 +101,7 @@ function BotService.scheduleVotes(order: { number }, show: { Types.ShowSlot }, r
 	end
 	for voter in isBot do
 		if showOf[voter] ~= nil then
-			local stars = BotVoter.ballot(snapshots, voter, order, TestZone, rng)
+			local stars = BotVoter.ballot(snapshots, voter, order, TestZone, rng :: any)
 			for slot, count in stars do
 				local s = showOf[slot]
 				if s ~= nil then
@@ -111,7 +111,7 @@ function BotService.scheduleVotes(order: { number }, show: { Types.ShowSlot }, r
 			end
 		end
 	end
-	table.sort(pending, function(a, b)
+	table.sort(pending, function(a: PendingVote, b: PendingVote)
 		return a.at < b.at
 	end)
 end

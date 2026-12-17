@@ -104,7 +104,7 @@ local function humanCount(): number
 end
 
 local function enterBrief()
-	brief = RoundBrief.draw(TestZone.budget, rng)
+	brief = RoundBrief.draw(TestZone.budget or 9000, rng)
 	ballots = Ballots.new()
 	results = nil
 	show = {}
