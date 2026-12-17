@@ -166,6 +166,37 @@ def polar(az, elev):
     return (math.cos(elev) * math.cos(az), math.sin(elev), math.cos(elev) * math.sin(az))
 
 
+def cleaf(bm, base, d, length, width, rows, bend=(0.0, 0.0, 0.0), fold=0.12, twist=0.0, thick=0.004):
+    """Curved double sided leaf strip. rows = [(t, width factor, notch)] then a tip point.
+    The midrib follows base + d*L*t + bend*L*t^2 (arch then droop). The centre vertex row is lowered by
+    fold * width (a shallow cup; negative gives a ridge). twist rolls the strip about its length.
+    A back face offset by thick makes the leaf read from both sides."""
+    d = norm(d)
+    ref = (0, 1, 0) if abs(d[1]) < 0.95 else (1, 0, 0)
+    w0 = norm(cross(d, ref))
+    n0 = cross(w0, d)
+    front, back = [], []
+    for t, wf, notch in rows:
+        p = add(base, add(mul(d, length * t), mul(bend, length * t * t)))
+        a = twist * t
+        w = add(mul(w0, math.cos(a)), mul(n0, math.sin(a)))
+        n = add(mul(n0, math.cos(a)), mul(w0, -math.sin(a)))
+        hw = width / 2 * wf
+        mid = add(add(p, mul(n, -fold * width * wf)), mul(d, length * notch))
+        row = (add(p, mul(w, hw)), mid, add(p, mul(w, -hw)))
+        front.append([V(bm, q) for q in row])
+        back.append([V(bm, add(q, mul(n, -thick))) for q in row])
+    tp = add(base, add(mul(d, length), mul(bend, length)))
+    ftip, btip = V(bm, tp), V(bm, add(tp, mul(n0, -thick)))
+    for fr, tip, flip in ((front, ftip, False), (back, btip, True)):
+        for a, b in zip(fr, fr[1:]):
+            for q in ((a[0], b[0], b[1], a[1]), (a[1], b[1], b[2], a[2])):
+                bm.faces.new(q[::-1] if flip else q)
+        a = fr[-1]
+        for tri in ((a[0], tip, a[1]), (a[1], tip, a[2])):
+            bm.faces.new(tri[::-1] if flip else tri)
+
+
 def dome_profile(r, h, n=7):
     pts = [(0.0, 0.0)]
     for i in range(n + 1):
@@ -345,16 +376,18 @@ def build_trunk_fiddle(pid):
 def build_leaves_fiddle(pid):
     rnd = random.Random(7)
     bm = bmesh.new()
-    n = 24
+    n = 22
+    rows = [(0.0, 0.35, 0.0), (0.22, 0.8, 0.0), (0.5, 1.0, 0.0), (0.78, 0.7, 0.0)]
     for i in range(n):
         f = i / (n - 1)
         y = 0.80 + 0.52 * f
         az = i * 2.399963 + 0.4
-        el = math.radians(28 + 14 * (1 - f) - 10 * f) + rnd.uniform(-0.1, 0.1)
+        el = math.radians(34 + 14 * (1 - f) - 8 * f) + rnd.uniform(-0.12, 0.12)
         rad = 0.02 * (1 - f)
         base = (rad * math.cos(az), y, rad * math.sin(az))
-        leaf(bm, base, polar(az, el), 0.30 - 0.05 * f, 0.19 - 0.03 * f, 0.012,
-             [(0.25, 0.55), (0.62, 1.0), (0.85, 0.6)], droop=0.35)
+        ln = 0.30 - 0.05 * f
+        cleaf(bm, base, polar(az, el), ln, 0.19 - 0.03 * f, rows, bend=(0, -0.55 - rnd.uniform(0, 0.15), 0),
+              fold=0.13, twist=rnd.uniform(-0.35, 0.35), thick=0.004)
     return done(pid, bm, "leaf", "pot_floor")
 
 
@@ -362,13 +395,19 @@ def build_blades_snake(pid):
     rnd = random.Random(3)
     bm = bmesh.new()
     n = 15
+    rows = [(0.0, 0.75, 0.0), (0.3, 1.0, 0.0), (0.62, 0.9, 0.0), (0.88, 0.5, 0.0)]
     for i in range(n):
         az = i * 2.399963
         rad = 0.02 + 0.07 * math.sqrt(i / n)
         base = (rad * math.cos(az), POT_FLOOR_TOP - 0.005, rad * math.sin(az))
-        el = math.radians(80 - 14 * (i / n) + rnd.uniform(-4, 4))
+        el = math.radians(82 - 12 * (i / n) + rnd.uniform(-4, 4))
         length = 0.78 - 0.34 * (i / n) + rnd.uniform(-0.05, 0.05)
-        leaf(bm, base, polar(az, el), length, 0.085, 0.014, [(0.3, 0.95), (0.68, 0.8)], droop=0.12)
+        lean = rnd.uniform(0.04, 0.12)
+        out = (math.cos(az), 0.0, math.sin(az))
+        side = (-math.sin(az), 0.0, math.cos(az))
+        bend = add(add(mul(out, lean), mul(side, rnd.uniform(-0.06, 0.06))), (0, -0.04, 0))
+        cleaf(bm, base, polar(az, el), length, 0.085, rows, bend=bend, fold=0.14,
+              twist=rnd.uniform(-0.5, 0.5), thick=0.005)
     return done(pid, bm, "leaf", "pot_floor")
 
 
@@ -395,9 +434,10 @@ def build_leaves_silk(pid):
     rnd = random.Random(11)
     bm = bmesh.new()
     centre = (0.0, 1.02, 0.0)
-    for i in range(120):
+    rows = [(0.0, 0.5, 0.0), (0.45, 1.0, 0.0), (0.8, 0.6, 0.0)]
+    for i in range(96):
         # points on a squashed sphere shell around the crown, pointing outward
-        u = (i + 0.5) / 120
+        u = (i + 0.5) / 96
         el = math.asin(2 * u - 1) * 0.95
         az = i * 2.399963
         r = 0.34 + rnd.uniform(-0.03, 0.03)
@@ -405,7 +445,8 @@ def build_leaves_silk(pid):
              centre[2] + r * math.cos(el) * math.sin(az) * 0.95)
         d = norm(sub(p, (0, 0.88, 0)))
         base = sub(p, mul(d, 0.09))
-        leaf(bm, base, d, 0.14, 0.085, 0.008, [(0.4, 0.9), (0.75, 0.7)], droop=0.25)
+        cleaf(bm, base, d, 0.15, 0.095, rows, bend=(0, -0.35 - rnd.uniform(0, 0.1), 0), fold=0.13,
+              twist=rnd.uniform(-0.5, 0.5), thick=0.003)
     return done(pid, bm, "leaf", "basket")
 
 
@@ -421,12 +462,14 @@ SMALL_TOP = 0.08
 def build_leaves_pothos(pid):
     rnd = random.Random(5)
     bm = bmesh.new()
-    for i in range(16):
+    heart = [(0.0, 0.35, 0.12), (0.28, 1.0, 0.0), (0.62, 0.65, 0.0)]
+    for i in range(14):
         az = i * 2.399963
         el = math.radians(48 + 38 * ((i % 4) / 3) + rnd.uniform(-6, 6))
         rad = 0.01 + 0.015 * (i % 3)
         base = (rad * math.cos(az), SMALL_TOP - 0.005, rad * math.sin(az))
-        leaf(bm, base, polar(az, el), 0.105, 0.065, 0.006, [(0.4, 1.0), (0.75, 0.7)], droop=0.3)
+        cleaf(bm, base, polar(az, el), 0.105, 0.07, heart, bend=(0, -0.3, 0), fold=0.12,
+              twist=rnd.uniform(-0.4, 0.4), thick=0.003)
     for az in (0.6, 3.5, 5.2):
         path = []
         for k in range(7):
@@ -442,19 +485,24 @@ def build_leaves_pothos(pid):
             out = (math.cos(a2), 0.0, math.sin(a2))
             sg = 1 if k % 2 else -1
             d = norm(add(add(mul(sideways, 0.45 * sg), mul(out, 0.3)), (0, -0.85, 0)))
-            leaf(bm, p, d, 0.05, 0.036, 0.005, [(0.45, 1.0)])
+            cleaf(bm, p, d, 0.05, 0.04, [(0.0, 0.3, 0.1), (0.3, 1.0, 0.0), (0.65, 0.6, 0.0)],
+                  fold=0.1, twist=rnd.uniform(-0.4, 0.4), thick=0.0025)
     return done(pid, bm, "leaf", "pot_small")
 
 
 def build_leaves_succulent(pid):
+    rnd = random.Random(9)
     bm = bmesh.new()
     y0 = SMALL_TOP - 0.004
-    for ring, (n, el, ln, wd) in enumerate(((7, 12, 0.062, 0.034), (6, 42, 0.056, 0.032), (5, 70, 0.045, 0.028))):
+    rows = [(0.0, 0.5, 0.0), (0.4, 1.0, 0.0), (0.8, 0.75, 0.0)]
+    for ring, (n, el, ln, wd) in enumerate(((7, 14, 0.062, 0.036), (6, 42, 0.056, 0.034), (5, 68, 0.045, 0.03))):
         for i in range(n):
             az = i * 2 * math.pi / n + ring * 0.5
             base = (0.006 * math.cos(az), y0 + 0.012 * ring, 0.006 * math.sin(az))
-            leaf(bm, base, polar(az, math.radians(el)), ln, wd, 0.016, [(0.55, 1.0)], droop=0.1)
-    leaf(bm, (0, y0 + 0.02, 0), (0, 1, 0), 0.04, 0.02, 0.012, [(0.5, 0.9)])
+            # thick rosette leaf, cupped upward, tip curling up a little
+            cleaf(bm, base, polar(az, math.radians(el + rnd.uniform(-4, 4))), ln, wd, rows,
+                  bend=(0, 0.2 - 0.05 * ring, 0), fold=0.2, thick=0.008)
+    cleaf(bm, (0, y0 + 0.02, 0), (0, 1, 0), 0.04, 0.022, rows, fold=0.1, thick=0.006)
     return done(pid, bm, "leaf", "pot_small")
 
 

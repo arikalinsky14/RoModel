@@ -1,6 +1,6 @@
 """Contact sheet of every lights and decor catalog item built by the decor kit.
 
-Run: bash scripts/blender.sh --background --python art/decor/preview.py -- [out.png] [width] [cycles|workbench]
+Run: bash scripts/blender.sh --background --python art/decor/preview.py -- [out.png] [width] [cycles|workbench] [close]
 Same assembly and light as the kitchen sheet (it reuses its assemble and material helpers): each item
 is assembled from the pieces with the pieces.json sockets and coloured from the catalog swatch.
 Back wall: prints, sconces and the light bar at their mount heights; then floor lamps and plants; then
@@ -40,6 +40,10 @@ TABLE = [("table_lamp", 1, 0), ("table_lamp", 2, 0), ("table_lamp", 3, 0), ("pla
 RUGS = [("rug_rect", 1, 0), ("rug_rect", 2, 0), ("rug_rect", 3, 0), ("rug_rect", 4, 0)]
 ROUND = [("rug_round", 1, 0), ("rug_round", 2, 0)]
 TABLE_H = 0.75
+# close-up of the five plants: (item, swatch, extra gap); the two small ones stand on a plinth
+CLOSE = [("plant_silk", 1, 0), ("plant_fiddle", 1, 0), ("plant_snake", 1, 0), ("plant_pothos", 1, 0),
+         ("plant_succulent", 1, 0)]
+SMALL_H = 0.3
 
 
 def size_of(spec, item):
@@ -58,7 +62,7 @@ def layout(spec, items, row):
     return pos, x - GAP
 
 
-def main(out, width, engine):
+def main(out, width, engine, close=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     spec, objs = DP.build_all()
     for ob in objs.values():
@@ -75,11 +79,19 @@ def main(out, width, engine):
                         (it.get("mountHeight") or 0.0) if wall else y0)
         return total
 
-    put(WALL, WALL_Z, wall=True)
-    put(FLOOR, 1.9)
-    tw = put(TABLE, 0.2, y0=TABLE_H)
-    put(RUGS, -1.9)
-    put(ROUND, -4.0)
+    if close:
+        pos, total = layout(spec, items, CLOSE)
+        for (iid, sw, extra), cx in zip(CLOSE, pos):
+            it = items[iid]
+            KV.assemble(spec, objs, it, it["swatches"][sw - 1], cx - total / 2, 0.0,
+                        SMALL_H if iid in ("plant_pothos", "plant_succulent") else 0.0)
+        tw = 0.0
+    else:
+        put(WALL, WALL_Z, wall=True)
+        put(FLOOR, 1.9)
+        tw = put(TABLE, 0.2, y0=TABLE_H)
+        put(RUGS, -1.9)
+        put(ROUND, -4.0)
 
     wallcol = KV.plain((0.82, 0.77, 0.66, 1), "wall")  # almond beige, like the living zone
     floorcol = KV.plain((0.76, 0.70, 0.60, 1), "floor")  # oatmeal carpet
@@ -93,20 +105,24 @@ def main(out, width, engine):
 
     slab(0, -0.025, -0.5, 18, 0.05, 11, floorcol)
     slab(0, 1.4, WALL_Z + 0.03, 18, 2.8, 0.06, wallcol)
-    slab(0, TABLE_H / 2 - 0.01, 0.2, tw + 0.3, TABLE_H - 0.02, 0.5, plinth)
+    if close:
+        for cx in layout(spec, items, CLOSE)[0][3:]:
+            slab(cx - layout(spec, items, CLOSE)[1] / 2, SMALL_H / 2 - 0.01, 0.0, 0.3, SMALL_H - 0.02, 0.3, plinth)
+    else:
+        slab(0, TABLE_H / 2 - 0.01, 0.2, tw + 0.3, TABLE_H - 0.02, 0.5, plinth)
 
     sc = bpy.context.scene
     cam = bpy.data.cameras.new("cam")
     cam.lens = 36
     co = bpy.data.objects.new("cam", cam)
     sc.collection.objects.link(co)
-    co.location = (0.0, -10.0, 8.4)
-    tgt = Vector((0.0, 0.3, 0.7))
+    co.location = (0.0, -3.6, 1.4) if close else (0.0, -10.0, 8.4)
+    tgt = Vector((0.0, 0.0, 0.5)) if close else Vector((0.0, 0.3, 0.7))
     co.rotation_euler = (tgt - co.location).to_track_quat("-Z", "Y").to_euler()
     sc.camera = co
 
     sc.render.resolution_x = width
-    sc.render.resolution_y = int(width * 0.75)
+    sc.render.resolution_y = int(width * (0.625 if close else 0.75))
     sc.view_settings.view_transform = "Standard"
     sc.render.image_settings.file_format = "PNG"
     sc.render.filepath = out
@@ -140,4 +156,5 @@ def main(out, width, engine):
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = a[0] if a else os.path.join(HERE, "..", "out", "decor", "preview.png")
-    main(os.path.abspath(out), int(a[1]) if len(a) > 1 else 800, a[2] if len(a) > 2 else "cycles")
+    main(os.path.abspath(out), int(a[1]) if len(a) > 1 else 800, a[2] if len(a) > 2 else "cycles",
+         len(a) > 3 and a[3] == "close")

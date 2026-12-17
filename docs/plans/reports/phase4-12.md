@@ -62,3 +62,17 @@ Max item: plant_silk at 2304 triangles. Max part count: 5 (the prints). All unde
 - Pot soil is a dark brown disc on the big plants only; the small pots show their own colour inside.
 - Swatches not shown on the sheet: none except the second pot colours of the small plants are shown, charcoal snake pot is shown, the third (charcoal) fiddle pot is not.
 - Mount heights: sconce 1.7, light bar 1.84 (sits above the bath mirror at 1.05 + 0.75), prints 1.25. Say if the prints should hang higher over a sofa.
+
+## Taste fix 1: plant leaves
+
+Ari's note: leaves looked weird, add slight curvature. All five plant foliage pieces now use one new generator helper, `cleaf` in `art/decor/pieces.py`, replacing the flat closed lens `leaf` for plants.
+
+- Each leaf is a strip of 3 to 4 rows along its length, three vertices per row (left edge, centre, right edge), ending in a tip point. The midrib arcs (`base + d*L*t + bend*L*t^2`), so leaves arch out and droop at the tip.
+- The centre vertex row is lowered by 10 to 20 percent of the width, a shallow cup across the width. Rows taper to a point.
+- Each leaf gets random pitch (as before) plus a random twist about its length, so silhouettes differ.
+- A thin back face (3 to 8 mm behind the front, reversed winding) makes every leaf read lit from both sides. Flat shading is unchanged.
+- Fiddle: 22 broad leaves, strong droop, cup 13 percent. Silk: 96 leaves (was 120), 3 rows each, curved and twisted. Snake: 15 blades with a lean outward of 4 to 12 percent of the length, a sideways wobble, a 14 percent cup and a twist. Pothos: top leaves and vine leaves are hearts (base notch, widest near a quarter of the length, tapering tip), trailing along the three vines. Succulent: 18 thick rosette leaves (8 mm shell), cupped 20 percent, tips curling up, plus a centre bud.
+- Pieces.luau: sizes of the five foliage pieces and the leaf, blade and succulent sockets on the pots were updated from `emit`; `art/out/pieces.json` regenerated.
+- `art/decor/preview.py` got a `close` argument that renders the five plants on one row (the two small ones on plinths) to `plants_close.png`.
+
+Triangles: leaves_fiddle 616, blades_snake 420, leaves_silk 1920, leaves_pothos 796, leaves_succulent 380. Items: plant_silk 2304 (still the heaviest, same as before), plant_fiddle 988, plant_snake 708, plant_pothos 1036, plant_succulent 620. Still at most 4 MeshParts per plant, all under 3,000. Renders: `art/out/decor/preview.png`, `art/out/decor/plants_close.png` (Cycles CPU, 24 samples).
