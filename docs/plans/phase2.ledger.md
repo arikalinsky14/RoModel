@@ -51,4 +51,9 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 36 | done | a9f1966 | 20bad93 | Read by controller: APPROVE. RoomChips (React and pure helper with spec) deleted. Name text orientation on the Top face untested (Studio check in task 38). Icons.room now unused. |
 | 37 | done | eb8f0e3 | c032896 | Read by controller: APPROVE. Look.frontColors with spec. Folded (b) needed no change: setSnapshot already ends a preview whose target is gone (the task 35 review misread it); Studio check kept. |
 | 37b | done | c032896 | 3634b67 | Whole-round review (Opus) CHANGES: a hold ended a sticky preview (must-fix), catalog tag under the drawer, settings sheet vs drawer overlap, belt tag vs to-do panel, to-do rows capped at 4, tag x offset, RoomMarks colours to Theme.world. Read by controller. |
-| 38 | todo | | | needs-studio: steps in reports/phase2-38.md |
+| 38 | done | 3634b67 | a378058 | Studio pass on Ari's PC via Remote Control (Sonnet). Fails: rotate faces into wall (39), PC belt over catalog (40), to-do values shift (44, waits on Ari's scoring pick), disarm after confirm and Esc (41), room names speckle (42). Also: dark budget figures unreadable (40), corner flips to side wall (39). Persisting theme untestable (API access off). |
+| 39 | todo | | | |
+| 40 | todo | | | |
+| 41 | todo | | | |
+| 42 | todo | | | |
+| 43 | todo | | | needs-studio |

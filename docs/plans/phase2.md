@@ -1251,3 +1251,65 @@ F10. **Reface.** Reface keeps fixing a broken door (design unchanged: a reface r
 - **Goal:** run every Studio check listed above at 667x375 (touch) and 1920x1080 (mouse), in
   both themes; screenshots in `docs/plans/reports/phase2-38/`.
 - **Report:** `docs/plans/reports/phase2-38.md`.
+
+## Fix tasks from the task 38 Studio check (2026-12-17)
+
+Results: `docs/plans/reports/phase2-38.md`.
+
+### Task 39: Rotate steps off the wall; corners keep the current wall
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** Check 5 and the corner note in check 1.
+- **Files:** `src/client/placement/PlacementController.luau`, `src/shared/placement/PlaceMath.luau`,
+  `tests/shared/PlaceMath.spec.luau`.
+- **Rules:** (a) `rotateBy` on a wall-snapped ghost uses `PlaceMath.rotateOffWall` semantics: turn
+  about the flush centre, then step away from the wall (opposite the face normal) until the box
+  passes `Grid.check` ignoring overlaps, up to 3 cells; the result is unsnapped and suppresses
+  snap until the next drag (as today). A rotated ghost must never face into a wall and pass. The
+  fine rotate (15 degree steps) follows the same rule. (b) `dragTarget` takes an optional
+  `currentWall: string?`: when that wall is still a candidate it wins unless another face is
+  closer by more than 0.1 m (hysteresis), so a cabinet dragged into a corner does not flip onto
+  the side wall. PlacementController passes its current `wall`.
+- **Tests must cover:** rotate a K_N-flush cabinet by 6 and by 12: result unsnapped, inside the
+  room, back not into K_N; corner point (0.2, 3.95) with currentWall K_N stays K_N, with nil picks
+  the nearer face; hysteresis lets go when the other face is 0.15 m closer.
+- **Report:** `docs/plans/reports/phase2-39.md`.
+
+### Task 40: PC belt clears the catalog button; budget readable in dark
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Checks 12 and 6.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, `src/shared/ui/BeltLayout.luau` and spec,
+  `src/client/ui/react/Metrics.luau`, `src/client/ui/react/TopBar.luau`, `src/shared/ui/HudLayout.luau`.
+- **Rules:** the belt starts right of the catalog button plus the gap on every size (one shared
+  number from HudLayout used by both Hud and ToolBelt, with a spec case for 1920x1080 and
+  667x375). The budget block sits on a `panel` background (panelTransparency, stroke, corner),
+  as the to-do panel does, so its figures read on any sky.
+- **Report:** `docs/plans/reports/phase2-40.md`.
+
+### Task 41: Disarm works after confirm; catalog disarms; PC cancel keys
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Checks 18 and 19.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, `src/client/Main.client.luau`, `src/client/ui/Hud.luau`,
+  `src/client/placement/PlacementController.luau`, `src/client/renovate/RenovateController.luau`.
+- **Rules:** a tap on the armed tier's button always disarms, even when that tier is locked for
+  the selected target (the lock shake and lock card only show when the tier is not armed).
+  Opening the catalog drawer disarms (not only picking). Roblox keeps Escape for its own menu, so
+  cancel and disarm on PC also bind Backspace and a right click that is not a drag (keep Escape
+  bound where it works); the X key cap shows Backspace. Keep the HUD modes table true.
+- **Report:** `docs/plans/reports/phase2-41.md`.
+
+### Task 42: Readable room names
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Check 21.
+- **Files:** `src/client/camera/RoomMarks.luau`, `src/client/ui/Theme.luau` (world colours).
+- **Rules:** draw the name on the room's own floor part (`Floor_<roomId>` in the Room model, a
+  SurfaceGui with `Adornee` the floor part, Face Top, the label positioned at the room centre in
+  the face's scale coordinates, accounting for the floor running under the walls), so there is no
+  second surface to z-fight. `SizingMode` PixelsPerStud about 40, `LightInfluence` 0. Dark slate
+  text (`#1E2832` at 0.35 transparency) with no stroke, size about one third of the room width.
+  Check the face orientation so the text reads from the default camera (no mirror); write the
+  reasoning in the report.
+- **Report:** `docs/plans/reports/phase2-42.md`.
+
+### Task 43 (needs-studio): Studio recheck of tasks 39 to 42 (and 44 if built)
+- **Owner:** main, Remote Control on Ari's PC, Sonnet.
+- **Report:** append "Recheck" to `docs/plans/reports/phase2-38.md`.
