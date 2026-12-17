@@ -1,0 +1,581 @@
+--!strict
+-- Pure bot planning (phase 3 decision 9). A bot draws a personality, then builds a plan by
+-- simulating on a scratch HouseState: every action in the plan returned ok there, so the same
+-- actions on a fresh house of the same zone all succeed. Spend is steered toward a target drawn
+-- from the personality (thrifty bots stay well under budget, lavish ones go over).
+-- Actions carry the times a player would plausibly act, spread over the renovate phase.
+-- Content (targets, options, items) is read from the zone, Catalog, Palette and Ladder.
+-- Zone fixes and ids are never hard-coded. No Roblox globals, so Lune can test it.
+
+local Types = require("../Types")
+local HouseState = require("../house/HouseState")
+local Ladder = require("../reno/Ladder")
+local Palette = require("../reno/Palette")
+local Catalog = require("../furniture/Catalog")
+local Recipe = require("../furniture/Recipe")
+local Grid = require("../placement/Grid")
+
+type ZoneDef = Types.ZoneDef
+type Vec2 = Types.Vec2
+
+export type Rng = {
+	NextNumber: (self: Rng) -> number,
+	NextInteger: (self: Rng, a: number, b: number) -> number,
+}
+
+export type Personality = {
+	thrift: number, -- 0 lavish to 1 thrifty
+	care: number, -- 0 misses fixes to 1 finds every one
+	family: string, -- Palette paint group the bot paints from
+	appetite: number, -- 0 to 3 catalog items it wants to buy
+	tinker: number, -- 0 to 2 colours tried and undone before settling
+	accent: boolean, -- one wall in a second colour of the family
+	pace: number, -- 0 to 1: how much of the phase the bot uses
+	order: { string }, -- which kind of work comes first
+}
+
+export type Op = "renovate" | "place" | "remove" | "replace" | "undo"
+export type Action = { at: number, op: Op, args: { any } }
+
+type Raw = { op: Op, args: { any }, quick: boolean? }
+
+local FIRST_MIN, FIRST_MAX = 8, 30
+local LAST_GAP = 15 -- nothing happens in the last 15 s
+local OVERSHOOT = 1.12
+
+local BotPlanner = {}
+
+local function chance(rng: Rng, p: number): boolean
+	return rng:NextNumber() < p
+end
+
+local function pick<T>(rng: Rng, list: { T }): T
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function clamp(x: number, lo: number, hi: number): number
+	return math.max(lo, math.min(hi, x))
+end
+
+local function families(): { string }
+	local seen: { [string]: boolean } = {}
+	local out: { string } = {}
+	for _, p in Palette.paints.list do
+		if not seen[p.group] then
+			seen[p.group] = true
+			table.insert(out, p.group)
+		end
+	end
+	return out
+end
+
+local ORDERS: { { string } } = {
+	{ "fix", "surface", "item", "buy" },
+	{ "surface", "fix", "item", "buy" },
+	{ "item", "fix", "surface", "buy" },
+	{ "fix", "item", "buy", "surface" },
+	{ "surface", "item", "fix", "buy" },
+	{ "buy", "fix", "surface", "item" },
+}
+
+function BotPlanner.personality(rng: Rng): Personality
+	local fams = families()
+	local thrift = rng:NextNumber()
+	-- most bots add one to three items; only the very thrifty may add none
+	local appetite = clamp(math.floor(1 + (1 - thrift) * 2 + (rng:NextNumber() - 0.5) + 0.5), 0, 3)
+	return {
+		thrift = thrift,
+		care = rng:NextNumber(),
+		family = pick(rng, fams),
+		appetite = appetite,
+		tinker = rng:NextInteger(0, 2),
+		accent = chance(rng, 0.4),
+		pace = rng:NextNumber(),
+		order = table.clone(pick(rng, ORDERS)),
+	}
+end
+
+-- Planning context -------------------------------------------------------------------------
+
+type Ctx = {
+	zone: ZoneDef,
+	rng: Rng,
+	p: Personality,
+	target: number,
+	cap: number,
+	scratch: HouseState.State,
+	accepted: { Raw },
+	paints: { string }, -- the family
+	wallPaint: string,
+	itemPaint: string,
+	bought: number,
+}
+
+local function applyRaw(state: HouseState.State, raw: Raw): Types.Result
+	return (state :: any)[raw.op](state, table.unpack(raw.args))
+end
+
+local function rebuild(ctx: Ctx)
+	local s = HouseState.new(ctx.zone, ctx.zone)
+	for _, raw in ctx.accepted do
+		applyRaw(s, raw)
+	end
+	ctx.scratch = s
+end
+
+-- Apply the whole sequence to the scratch house. Any rejection, or `accept` returning false,
+-- rolls the scratch back (by replay) and drops the sequence. Returns the ids the sequence made.
+local function attempt(ctx: Ctx, seq: { Raw }, accept: ((Types.Snapshot) -> boolean)?): (boolean, { string })
+	local ids: { string } = {}
+	for _, raw in seq do
+		local res = applyRaw(ctx.scratch, raw)
+		if not res.ok then
+			rebuild(ctx)
+			return false, ids
+		end
+		table.insert(ids, res.id or "")
+	end
+	if accept and not accept(ctx.scratch:snapshot()) then
+		rebuild(ctx)
+		return false, ids
+	end
+	for _, raw in seq do
+		table.insert(ctx.accepted, raw)
+	end
+	return true, ids
+end
+
+local function spentNow(ctx: Ctx): number
+	return ctx.scratch:snapshot().spent
+end
+
+-- Weighted order without replacement.
+local function weightedOrder<T>(rng: Rng, entries: { { w: number, v: T } }): { T }
+	local pool = table.clone(entries)
+	local out: { T } = {}
+	while #pool > 0 do
+		local total = 0
+		for _, e in pool do
+			total += e.w
+		end
+		local r = rng:NextNumber() * total
+		local chosen = #pool
+		for i, e in pool do
+			r -= e.w
+			if r < 0 then
+				chosen = i
+				break
+			end
+		end
+		table.insert(out, pool[chosen].v)
+		table.remove(pool, chosen)
+	end
+	return out
+end
+
+local function renoRaw(id: string, tier: string, option: string?): Raw
+	return { op = "renovate", args = { id, tier, option } }
+end
+
+-- Colour tinkering: try other colours of the family and undo each before settling.
+local function paintSeq(ctx: Ctx, id: string, final: string, current: string?): { Raw }
+	local seq: { Raw } = {}
+	local tries = 0
+	if ctx.p.tinker > 0 and chance(ctx.rng, 0.6) then
+		tries = ctx.rng:NextInteger(1, ctx.p.tinker)
+	end
+	local others: { string } = {}
+	for _, c in ctx.paints do
+		if c ~= final and c ~= current then
+			table.insert(others, c)
+		end
+	end
+	for _ = 1, math.min(tries, #others) do
+		local i = ctx.rng:NextInteger(1, #others)
+		table.insert(seq, renoRaw(id, "repaint", others[i]))
+		local undo: Raw = { op = "undo", args = {}, quick = true }
+		table.insert(seq, undo)
+		table.remove(others, i)
+	end
+	local last = renoRaw(id, "repaint", final)
+	last.quick = #seq > 0
+	table.insert(seq, last)
+	return seq
+end
+
+local function chooseCatalogItem(ctx: Ctx, avoid: string?): string
+	local ids: { string } = {}
+	for _, item in Catalog.items do
+		if item.id ~= avoid then
+			table.insert(ids, item.id)
+		end
+	end
+	if #ids == 0 then
+		return Catalog.items[1].id
+	end
+	return pick(ctx.rng, ids)
+end
+
+local function randomSwatch(ctx: Ctx, itemId: string): number
+	local item = Catalog.byId[itemId]
+	return ctx.rng:NextInteger(1, math.max(1, #item.swatches))
+end
+
+-- Candidate sequences for one target, in the order the bot would reach for them.
+-- upgrade biases toward the expensive tiers (used to top up spend).
+local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw } }
+	local t = ctx.p.thrift
+	local rng = ctx.rng
+	local cheap = if upgrade then 0.1 else 1
+	local entries: { { w: number, v: { Raw } } } = {}
+	local function add(w: number, seq: { Raw })
+		table.insert(entries, { w = w, v = seq })
+	end
+
+	local placement = ctx.scratch:get(targetId)
+	if placement ~= nil then
+		local reno: Types.Reno = placement.reno or {}
+		add((1.2 * t + 0.3) * cheap, { renoRaw(targetId, "clean", nil) })
+		add(1.2 * cheap, paintSeq(ctx, targetId, ctx.itemPaint, reno.paint))
+		local finishes = Ladder.options("item", "refinish")
+		if #finishes > 0 then
+			add(0.4 + (1 - t), { renoRaw(targetId, "refinish", pick(rng, finishes)) })
+		end
+		local fronts = Ladder.options("item", "reface")
+		if #fronts > 0 then
+			add(0.3 + (1 - t), { renoRaw(targetId, "reface", pick(rng, fronts)) })
+		end
+		local newId = chooseCatalogItem(ctx, placement.itemId)
+		add((1 - t) ^ 2 * 1.8 + (if upgrade then 0.5 else 0), {
+			{
+				op = "replace",
+				args = {
+					targetId,
+					newId,
+					randomSwatch(ctx, newId),
+					placement.cellX,
+					placement.cellZ,
+					placement.rot,
+					placement.wall,
+				},
+			},
+		})
+		return weightedOrder(rng, entries)
+	end
+
+	local surface: Types.Surface? = nil
+	for _, s in ctx.scratch:snapshot().surfaces do
+		if s.id == targetId then
+			surface = s
+		end
+	end
+	if surface == nil then
+		return {}
+	end
+	local kind = surface.kind
+	add((1.5 * t + 0.3) * cheap, { renoRaw(targetId, "clean", nil) })
+	if kind == "wall" then
+		local paint = ctx.wallPaint
+		if chance(rng, 0.15) then
+			paint = pick(rng, ctx.paints)
+		end
+		add(1.5 * cheap, paintSeq(ctx, targetId, paint, surface.reno.paint))
+	end
+	local finishes = Ladder.options(kind, "refinish")
+	if #finishes > 0 then
+		add(0.4 + (1 - t) * 1.5, { renoRaw(targetId, "refinish", pick(rng, finishes)) })
+	end
+	local swaps = Ladder.options(kind, "replace")
+	if #swaps > 0 then
+		add((1 - t) ^ 2 * 1.5 + (if upgrade then 0.5 else 0), { renoRaw(targetId, "replace", pick(rng, swaps)) })
+	end
+	return weightedOrder(rng, entries)
+end
+
+local function fixesDone(snap: Types.Snapshot, ids: { string }): boolean
+	for _, id in ids do
+		for _, f in snap.fixes do
+			if f.id == id and not f.done then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Try candidates until one is accepted. Returns true when something was applied.
+local function work(ctx: Ctx, targetId: string, upgrade: boolean, must: { string }): boolean
+	local before = spentNow(ctx)
+	local accept: (Types.Snapshot) -> boolean
+	if #must > 0 then
+		accept = function(snap)
+			return fixesDone(snap, must)
+		end
+	else
+		accept = function(snap)
+			return snap.spent <= ctx.cap and (not upgrade or snap.spent > before)
+		end
+	end
+	for _, seq in candidates(ctx, targetId, upgrade) do
+		if attempt(ctx, seq, accept) then
+			return true
+		end
+		-- a tinkered sequence may fail where its plain final action would not
+		if #seq > 1 and (attempt(ctx, { seq[#seq] }, accept)) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Placing purchases ------------------------------------------------------------------------
+
+-- Wall spot for a footprint. Where an item already stands against a wall, most tries go right
+-- beside it (a run of cabinets reads as a kitchen); the rest fall anywhere along a random wall.
+local function wallCandidate(ctx: Ctx, fp: Vec2): (number?, number?, number?, string?)
+	local zone = ctx.zone
+	local rng = ctx.rng
+	local wall = pick(rng, zone.walls)
+	local room = pick(rng, zone.rooms)
+	local anchor: Types.Placement? = nil
+	if chance(rng, 0.7) then
+		local onWalls: { Types.Placement } = {}
+		for _, pl in ctx.scratch:snapshot().placements do
+			if pl.wall ~= nil then
+				table.insert(onWalls, pl)
+			end
+		end
+		if #onWalls > 0 then
+			anchor = pick(rng, onWalls)
+		end
+	end
+	if anchor ~= nil and anchor.wall ~= nil then
+		for _, w in zone.walls do
+			if w.id == anchor.wall then
+				wall = w
+				if not chance(rng, 0.5) then
+					for _, r in zone.rooms do
+						if r.id == w.room then
+							room = r
+						end
+					end
+				end
+			end
+		end
+	end
+	local a, b, n = Grid.wallFace(zone, wall.id, room.id)
+	if not a or not b or not n then
+		return nil, nil, nil, nil
+	end
+	local rot = Grid.facingRot(n)
+	local alongX = n.x == 0 -- the wall runs along x
+	local aA, aB = if alongX then a.x else a.z, if alongX then b.x else b.z
+	local lo, hi = math.min(aA, aB) + fp.x / 2, math.max(aA, aB) - fp.x / 2
+	if hi < lo then
+		return nil, nil, nil, nil
+	end
+	local along = lo + rng:NextNumber() * (hi - lo)
+	if anchor ~= nil and anchor.wall == wall.id then
+		local efp = Recipe.footprintOf(anchor.itemId)
+		local ctr = if efp then Grid.center(anchor, efp, zone) else nil
+		if efp ~= nil and ctr ~= nil then
+			local at = if alongX then ctr.x else ctr.z
+			local side = if chance(rng, 0.5) then 1 else -1
+			along = clamp(at + side * (efp.x + fp.x) / 2, lo, hi)
+		end
+	end
+	if alongX then
+		local cx, cz = Grid.snap({ x = along, z = a.z - n.z * fp.z / 2 })
+		return cx, cz, rot, wall.id
+	end
+	local cx, cz = Grid.snap({ x = a.x - n.x * fp.z / 2, z = along })
+	return cx, cz, rot, wall.id
+end
+
+-- Buy one catalog item and stand it against a wall. The server (here the scratch house) decides
+-- where it fits. Never free-standing in open floor.
+local function buy(ctx: Ctx): boolean
+	local itemId = chooseCatalogItem(ctx, nil)
+	local fp = Recipe.footprintOf(itemId)
+	if fp == nil then
+		return false
+	end
+	local swatch = randomSwatch(ctx, itemId)
+	for _ = 1, 40 do
+		local cx, cz, rot, wall = wallCandidate(ctx, fp)
+		if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
+			local ok = attempt(ctx, { { op = "place", args = { itemId, swatch, cx, cz, rot, wall } } }, function(snap)
+				return snap.spent <= ctx.cap
+			end)
+			if ok then
+				ctx.bought += 1
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Timing ---------------------------------------------------------------------------------------
+
+local function schedule(plan: { Raw }, p: Personality, rng: Rng, renovateSeconds: number): { Action }
+	local out: { Action } = {}
+	local n = #plan
+	if n == 0 then
+		return out
+	end
+	local lastAt = math.max(0, renovateSeconds - LAST_GAP - 1)
+	local first = math.min(FIRST_MIN + rng:NextNumber() * (FIRST_MAX - FIRST_MIN), lastAt)
+	local span = (lastAt - first) * (0.5 + 0.5 * p.pace)
+	local weights: { number } = { 0 }
+	local sum = 0
+	for i = 2, n do
+		local w = if plan[i].quick then 0.1 + 0.1 * rng:NextNumber() else 0.3 - math.log(1 - rng:NextNumber() * 0.98)
+		sum += w
+		weights[i] = sum
+	end
+	local prev = 0
+	for i, raw in plan do
+		local at = first + (if sum > 0 then span * weights[i] / sum else 0)
+		at = math.floor(math.max(prev, math.min(at, lastAt)) * 10) / 10
+		prev = at
+		table.insert(out, { at = at, op = raw.op, args = raw.args })
+	end
+	return out
+end
+
+-- Plan ---------------------------------------------------------------------------------------------
+
+type Intent = { cat: string, run: () -> () }
+
+function BotPlanner.plan(zone: ZoneDef, p: Personality, rng: Rng, renovateSeconds: number): { Action }
+	local budget = zone.budget or 9000
+	local target = budget * (1.35 - 0.7 * p.thrift) * (1 + (rng:NextNumber() * 0.2 - 0.1))
+	local paints: { string } = {}
+	for _, paint in Palette.paints.list do
+		if paint.group == p.family then
+			table.insert(paints, paint.id)
+		end
+	end
+	if #paints == 0 then
+		for _, paint in Palette.paints.list do
+			table.insert(paints, paint.id)
+		end
+	end
+	local ctx: Ctx = {
+		zone = zone,
+		rng = rng,
+		p = p,
+		target = target,
+		cap = target * OVERSHOOT,
+		scratch = HouseState.new(zone, zone),
+		accepted = {},
+		paints = paints,
+		wallPaint = pick(rng, paints),
+		itemPaint = pick(rng, paints),
+		bought = 0,
+	}
+
+	-- which required fixes this bot notices
+	local mustByTarget: { [string]: { string } } = {}
+	for _, fix in zone.fixes or {} do
+		if chance(rng, clamp(0.1 + 1.1 * p.care, 0, 1)) then
+			local list = mustByTarget[fix.target] or {}
+			table.insert(list, fix.id)
+			mustByTarget[fix.target] = list
+		end
+	end
+
+	local intents: { Intent } = {}
+	local function targetIntent(id: string, cat: string, touch: number)
+		local must = mustByTarget[id]
+		if must ~= nil then
+			table.insert(intents, {
+				cat = "fix",
+				run = function()
+					work(ctx, id, false, must)
+				end,
+			})
+		elseif chance(rng, touch) then
+			table.insert(intents, {
+				cat = cat,
+				run = function()
+					if spentNow(ctx) < ctx.target then
+						work(ctx, id, false, {})
+					end
+				end,
+			})
+		end
+	end
+	for _, item in zone.startItems or {} do
+		targetIntent(item.id, "item", 0.3 + 0.4 * (1 - p.thrift) + (if item.damage then 0.2 else 0))
+	end
+	for _, s in zone.startSurfaces or {} do
+		targetIntent(s.id, "surface", if s.cond == "good" then 0.25 else 0.65)
+	end
+	for _ = 1, p.appetite do
+		table.insert(intents, {
+			cat = "buy",
+			run = function()
+				if spentNow(ctx) < ctx.cap then
+					buy(ctx)
+				end
+			end,
+		})
+	end
+
+	local rank: { [string]: number } = {}
+	for i, c in p.order do
+		rank[c] = i
+	end
+	local keyed: { { key: number, intent: Intent } } = {}
+	for _, intent in intents do
+		local key: number = (rank[intent.cat] or 1) + rng:NextNumber() * 1.4
+		table.insert(keyed, { key = key, intent = intent })
+	end
+	table.sort(keyed, function(a: { key: number, intent: Intent }, b: { key: number, intent: Intent })
+		return a.key < b.key
+	end)
+	for _, k in keyed do
+		k.intent.run()
+	end
+
+	-- top up toward the target with pricier work
+	for _ = 1, 30 do
+		if spentNow(ctx) >= ctx.target * 0.93 then
+			break
+		end
+		if ctx.bought < math.max(p.appetite, 1) and chance(rng, 0.35) then
+			buy(ctx)
+		else
+			local snap = ctx.scratch:snapshot()
+			local live: { string } = {}
+			for _, s in snap.surfaces do
+				table.insert(live, s.id)
+			end
+			for _, pl in snap.placements do
+				table.insert(live, pl.id)
+			end
+			if #live > 0 then
+				work(ctx, pick(rng, live), true, {})
+			end
+		end
+	end
+
+	return schedule(ctx.accepted, p, rng, renovateSeconds)
+end
+
+function BotPlanner.run(state: HouseState.State, actions: { Action }, fromT: number, toT: number): number
+	local done = 0
+	for _, a in actions do
+		if a.at >= fromT and a.at < toT then
+			local res = (state :: any)[a.op](state, table.unpack(a.args))
+			if res.ok then
+				done += 1
+			end
+		end
+	end
+	return done
+end
+
+return BotPlanner

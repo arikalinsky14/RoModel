@@ -12,7 +12,76 @@ local function iphone(): SafeEdges.Input
 	}
 end
 
+local HudLayout = require("../../src/shared/ui/HudLayout")
+
+local function overlaps(a: SafeEdges.Rect, b: SafeEdges.Rect): boolean
+	return a.minX < b.maxX and b.minX < a.maxX and a.minY < b.maxY and b.minY < a.maxY
+end
+
+local PILL_W, PILL_H = 84, 44
+
 return function(t: T.Api)
+	t.test("More rect does not intersect timer rect or undo/redo rects at 667x375 and 1920x1080", function()
+		local cases: { SafeEdges.Input } = {
+			{
+				w = 667,
+				h = 375,
+				safe = { left = 0, right = 0, top = 0, bottom = 0 },
+				topbar = { minX = 208, minY = 4, maxX = 667, maxY = 48 },
+				small = true,
+			},
+			{
+				w = 667,
+				h = 375,
+				safe = { left = 0, right = 0, top = 0, bottom = 0 },
+				topbar = { minX = 0, minY = 0, maxX = 0, maxY = 0 },
+				small = true,
+			},
+			{
+				w = 1920,
+				h = 1080,
+				safe = { left = 0, right = 0, top = 0, bottom = 0 },
+				topbar = { minX = 160, minY = 6, maxX = 1920, maxY = 60 },
+				small = false,
+			},
+			{
+				w = 1920,
+				h = 1080,
+				safe = { left = 0, right = 0, top = 0, bottom = 0 },
+				topbar = { minX = 0, minY = 0, maxX = 0, maxY = 0 },
+				small = false,
+			},
+		}
+		for i, input in cases do
+			local e = SafeEdges.compute(input)
+			local b = HudLayout.button(e.small)
+			local g = HudLayout.gap(e.small)
+			local x0, y0 = e.topLeftRow.x, e.topLeftRow.y
+			local undo = { minX = x0, minY = y0, maxX = x0 + b, maxY = y0 + b }
+			local redo = { minX = x0 + b + g, minY = y0, maxX = x0 + 2 * b + g, maxY = y0 + b }
+			local gx = SafeEdges.gearLeft(e)
+			local more = { minX = gx, minY = y0, maxX = gx + b, maxY = y0 + b }
+			local cx = SafeEdges.timerCenterX(e, PILL_W)
+			local timer =
+				{ minX = cx - PILL_W / 2, minY = e.topCenterY, maxX = cx + PILL_W / 2, maxY = e.topCenterY + PILL_H }
+			t.eq(overlaps(more, timer), false, "case " .. i .. " timer")
+			t.eq(overlaps(more, undo), false, "case " .. i .. " undo")
+			t.eq(overlaps(more, redo), false, "case " .. i .. " redo")
+			t.eq(overlaps(redo, timer), false, "case " .. i .. " redo/timer")
+			t.eq(overlaps(undo, timer), false, "case " .. i .. " undo/timer")
+			t.eq(more.minX >= redo.maxX, true, "case " .. i .. " More right of redo")
+		end
+	end)
+	t.test("contentTop sits under the top row", function()
+		local e = SafeEdges.compute(iphone())
+		t.eq(SafeEdges.contentTop(e), 9 + 44 + 6)
+	end)
+	t.test("drawerTop: clears the key labels only with keyboard and mouse", function()
+		local e = SafeEdges.compute(iphone()) -- small: button 44, gap 6, row y 9
+		t.eq(SafeEdges.drawerTop(e, false), 9 + 44 + 6)
+		t.eq(SafeEdges.drawerTop(e, true), 9 + 44 + 6 + 22)
+		t.eq(SafeEdges.drawerTop(e, true) < e.h / 2, true)
+	end)
 	t.test("notched phone: corner pad 16, top row after the Roblox buttons", function()
 		local e = SafeEdges.compute(iphone())
 		t.eq(e.cornerPad, 16)
@@ -75,7 +144,7 @@ return function(t: T.Api)
 		local e = SafeEdges.compute(iphone())
 		t.eq(SafeEdges.gearLeft(e), 178 + 2 * (44 + 6))
 		t.eq(SafeEdges.beltLeft(e), 16 + 44 + 6)
-		t.eq(SafeEdges.beltBottom(e), 21 + 28)
+		t.eq(SafeEdges.beltBottom(e), 21)
 		t.eq(SafeEdges.sideForEdges(e, 9, 200), 51)
 	end)
 end

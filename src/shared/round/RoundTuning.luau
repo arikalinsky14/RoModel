@@ -1,0 +1,67 @@
+--!strict
+-- Round loop numbers (phase 3 decisions 1, 2, 7, 9, 13). Seconds unless noted.
+-- Pure data: no Roblox globals, safe to require from Lune specs.
+
+export type Lengths = {
+	lobby: number,
+	brief: number,
+	renovate: number,
+	showcasePerHouse: number,
+	showcaseBefore: number, -- before view ends this long after a house starts
+	showcaseUnlock: number, -- voting opens this long after a house starts
+	results: number,
+}
+
+local normal: Lengths = {
+	lobby = 30,
+	brief = 12,
+	renovate = 480,
+	showcasePerHouse = 15,
+	showcaseBefore = 3,
+	showcaseUnlock = 5,
+	results = 40,
+}
+
+-- Studio only, with Workspace attribute RoundFast = true.
+local fast: Lengths = {
+	lobby = 5,
+	brief = 3,
+	renovate = 30,
+	showcasePerHouse = 6,
+	showcaseBefore = 1,
+	showcaseUnlock = 2,
+	results = 12,
+}
+
+local RoundTuning = {
+	normal = normal,
+	fast = fast,
+	MIN_HOUSES = 4,
+	MAX_SLOTS = 12,
+	SLOT_SPACING = 400, -- studs between plot origins along X (plot i sits at x = i * SLOT_SPACING)
+	BOT_NAMES = {
+		"HazelHomes",
+		"otis_k",
+		"JunoBuilds22",
+		"wrenly",
+		"MiloMakes4",
+		"ivy_reno",
+		"TheoTT",
+		"novaa_x",
+		"PaxDecor",
+		"sage_lane",
+		"RubyRoofs09",
+		"kit_nails",
+	},
+}
+
+-- X of plot `slot`: the plot origin is CFrame.new(slotX(slot), 0, 0). Server and client share this.
+function RoundTuning.slotX(slot: number): number
+	return slot * RoundTuning.SLOT_SPACING
+end
+
+function RoundTuning.lengths(isFast: boolean): Lengths
+	return if isFast then fast else normal
+end
+
+return RoundTuning

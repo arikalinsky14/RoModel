@@ -97,19 +97,39 @@ function SafeEdges.gearLeft(edges: Edges): number
 	return edges.topLeftRow.x + 2 * (b + g)
 end
 
+-- Right edge of the top-left cluster (undo, redo, More).
+function SafeEdges.clusterRight(edges: Edges): number
+	return SafeEdges.gearLeft(edges) + HudLayout.button(edges.small)
+end
+
+-- X of the timer pill centre: the screen centre, pushed right when the top-left cluster would
+-- reach the pill (a wide Roblox top bar leaves the cluster close to the middle).
+function SafeEdges.timerCenterX(edges: Edges, pillW: number): number
+	local minCenter = SafeEdges.clusterRight(edges) + HudLayout.gap(edges.small) + pillW / 2
+	return math.max(edges.w / 2, minCenter)
+end
+
+-- Top of full-screen content (lobby, results): below the top row, so More never covers it.
+function SafeEdges.contentTop(edges: Edges): number
+	return edges.topLeftRow.y + HudLayout.button(edges.small) + HudLayout.gap(edges.small)
+end
+
 -- X of the belt, picker and info card: the catalog button's right edge plus the gap.
 function SafeEdges.beltLeft(edges: Edges): number
 	return edges.bottomLeft.x + HudLayout.button(edges.small) + HudLayout.gap(edges.small)
 end
 
--- Distance from the bottom edge to the bottom of the belt buttons (labels hang below).
+-- Distance from the bottom edge to the bottom of the belt buttons (they sit on the safe edge).
 function SafeEdges.beltBottom(edges: Edges): number
-	return edges.bottomLeft.y + HudLayout.LABEL_H
+	return edges.bottomLeft.y
 end
 
--- Bottom of the row of the top-left controls, from the top edge, plus a gap.
-function SafeEdges.topRowBottom(edges: Edges): number
-	return edges.topLeftRow.y + HudLayout.button(edges.small) + HudLayout.gap(edges.small)
+-- Top of the open catalog drawer, from the top edge: under the undo and redo row plus a gap.
+-- With keyboard and mouse the key labels hang under undo and redo, so the drawer also clears
+-- them. Touch has no labels and keeps the full drawer height. The one drawer top formula.
+function SafeEdges.drawerTop(edges: Edges, keyboard: boolean): number
+	local top = edges.topLeftRow.y + HudLayout.button(edges.small) + HudLayout.gap(edges.small)
+	return if keyboard then top + HudLayout.KEYCAP_ROOM else top
 end
 
 -- Width of the bottom-right action cluster from the right edge.

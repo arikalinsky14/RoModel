@@ -18,6 +18,7 @@ local WHEEL_STEP = 0.9 -- distance factor per wheel notch
 local EASE_TAU = 0.04 -- seconds; about 95 percent of the way in 0.12 s
 local KEY_SPEED = 0.9 -- pan speed in meters per second for each meter of camera distance
 local KEY_TURN_SPEED = 90 -- degrees per second while Q or E is held
+local ORBIT_DEG_PER_SEC = 6 -- idle spin in lobby and brief
 local POSE_EPS = 0.001 -- studs; a camera CFrame further from the pose than this gets reapplied
 
 local DollhouseCamera = {}
@@ -36,6 +37,8 @@ local lastMouse: Vector2? = nil
 local keysEnabled: () -> boolean = function()
 	return true
 end
+local orbiting = false
+local controlEnabled = true
 local keysDown: { [Enum.KeyCode]: boolean } = {}
 local PAN_KEYS: { [Enum.KeyCode]: boolean } = {
 	[Enum.KeyCode.W] = true,
@@ -134,7 +137,11 @@ local function step(dt: number)
 		cam.CameraType = Enum.CameraType.Scriptable -- respawn can reset it
 	end
 	local reapply = cam ~= nil and poseDrifted(cam, c)
-	if UserInputService:GetFocusedTextBox() == nil then
+	if orbiting then
+		setTarget(CameraMath.orbit(t, ORBIT_DEG_PER_SEC * dt, 0))
+		t = target :: CameraMath.State
+	end
+	if controlEnabled and UserInputService:GetFocusedTextBox() == nil then
 		local f, r = 0, 0
 		if keysDown[Enum.KeyCode.W] then
 			f += 1
@@ -199,7 +206,7 @@ local function step(dt: number)
 end
 
 local function onInputBegan(input: InputObject, processed: boolean)
-	if processed then
+	if processed or not controlEnabled then
 		return
 	end
 	if PAN_KEYS[input.KeyCode] then
@@ -227,6 +234,9 @@ local function onInputEnded(input: InputObject, _processed: boolean)
 end
 
 local function onInputChanged(input: InputObject, processed: boolean)
+	if not controlEnabled then
+		return
+	end
 	if input.UserInputType == Enum.UserInputType.MouseMovement then
 		local pos = Vector2.new(input.Position.X, input.Position.Y)
 		local last = lastMouse
@@ -249,6 +259,7 @@ function DollhouseCamera.stop()
 	rightDown, middleDown, dragPanning = false, false, false
 	lastMouse = nil
 	table.clear(keysDown)
+	orbiting = false
 	room, target, current = nil, nil, nil
 end
 
@@ -291,7 +302,7 @@ end
 
 -- Offered a gesture by the input router. Returns true when the camera used it.
 function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
-	if target == nil then
+	if target == nil or not controlEnabled then
 		return false
 	end
 	if e.type == "dragStart" or e.type == "drag" then
@@ -330,6 +341,23 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 		return true
 	end
 	return false
+end
+
+-- Slow continuous yaw spin around the current focus (about 6 degrees per second), for lobby and
+-- brief. stop() clears it, so a restarted camera starts without a spin.
+function DollhouseCamera.orbit(on: boolean)
+	orbiting = on
+end
+
+-- Player input (drag, pinch, wheel, keys) moves the camera only while enabled. The pose, the
+-- orbit and listeners keep running when disabled. The flag survives stop() and start().
+function DollhouseCamera.setControlEnabled(on: boolean)
+	controlEnabled = on
+	if not on then
+		rightDown, middleDown, dragPanning = false, false, false
+		lastMouse = nil
+		table.clear(keysDown)
+	end
 end
 
 -- Arrow panning and Q/E turning run only while fn returns true (placement uses those keys when

@@ -89,6 +89,8 @@ export type Reason =
 	| "nothing_to_redo"
 	| "locked"
 	| "time_up"
+	| "wrong_phase"
+	| "own_house"
 -- id is the placement acted on
 export type Result = { ok: boolean, reason: Reason, id: string? }
 export type Surface = {
@@ -113,6 +115,50 @@ export type Snapshot = {
 	fixes: { FixStatus },
 	revealed: { Revealed },
 	locked: boolean,
+}
+
+-- Phase 3: round loop. Tables crossing remotes are arrays or have only string keys.
+export type RoundPhase = "lobby" | "brief" | "renovate" | "showcase" | "results"
+export type BudgetTier = "tight" | "standard" | "generous"
+export type Brief = {
+	client: string, -- RoundBrief client id, e.g. "first_buyers"
+	style: { string }, -- two RoundBrief style ids
+	tier: BudgetTier,
+	budget: number, -- whole dollars, multiple of 500
+}
+-- times are server time (workspace:GetServerTimeNow base)
+export type ShowSlot = {
+	slot: number,
+	startsAt: number,
+	afterAt: number, -- before view ends
+	unlockAt: number, -- voting opens
+	endsAt: number,
+}
+export type ReceiptLineLite = {
+	kind: "Design" | "OverBudget" | "UnderBudget" | "UnfixedFix",
+	points: number,
+	stars: number?,
+	percent: number?,
+	fixId: string?,
+}
+export type ResultRow = {
+	slot: number,
+	name: string,
+	stars: number, -- adjusted, one decimal
+	votes: number, -- counted votes
+	receipt: { lines: { ReceiptLineLite }, final: number },
+	rank: number, -- 1 is best
+}
+export type RoundPublic = {
+	round: number, -- counts up from 1
+	phase: RoundPhase,
+	startsAt: number, -- server time the phase began
+	endsAt: number, -- server time; 0 while the lobby waits for a human
+	brief: Brief?, -- from brief onward
+	houseCount: number?, -- brief and renovate: how many houses play; no slots or names (blind voting)
+	show: { ShowSlot }?, -- showcase only, in tour order
+	results: { ResultRow }?, -- results only, in rank order
+	humans: { string }?, -- lobby only: display names of everyone who has joined
 }
 
 return {}

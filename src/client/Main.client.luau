@@ -24,12 +24,17 @@ local ArmedOutline = require("./selection/ArmedOutline")
 local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
+local RoundClient = require("./round/RoundClient")
+local ShowcaseTour = require("./round/ShowcaseTour")
+local AvatarHider = require("./round/AvatarHider")
 local SelectionController = require("./selection/SelectionController")
 local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
 local Report = require(ReplicatedStorage.Shared.ui.Report)
+local BriefCard = require("./ui/react/BriefCard")
 local InfoCard = require("./ui/react/InfoCard")
+local LobbyScreen = require("./ui/react/LobbyScreen")
 local Mount = require("./ui/react/Mount")
 local SettingsSheet = require("./ui/react/SettingsSheet")
 local Theme = require("./ui/Theme")
@@ -37,6 +42,8 @@ local SettingsArgs = require(ReplicatedStorage.Shared.ui.SettingsArgs)
 local ToolBelt = require("./ui/react/ToolBelt")
 local TopBar = require("./ui/react/TopBar")
 local UiStore = require("./ui/UiStore")
+local ResultsScreen = require("./ui/react/ResultsScreen")
+local VoteBar = require("./ui/react/VoteBar")
 
 local MOUSE_ID = "mouse"
 
@@ -157,51 +164,62 @@ local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
-local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
-	TopBar = React.createElement(TopBar),
-	SettingsSheet = React.createElement(SettingsSheet, {
-		onOpen = function()
-			hud:closeCatalog()
-		end,
-		onPick = function(mode: Theme.Mode)
-			local now = os.clock()
-			local kept: { number } = {}
-			for _, t in pickTimes do
-				if now - t < PICK_WINDOW then
-					table.insert(kept, t)
+local function buildTree(phase: Types.RoundPhase?): any
+	local renovating = phase == "renovate"
+	return React.createElement(React.Fragment, nil, {
+		LobbyScreen = React.createElement(LobbyScreen),
+		BriefCard = React.createElement(BriefCard),
+		TopBar = if renovating then React.createElement(TopBar) else nil,
+		SettingsSheet = React.createElement(SettingsSheet, {
+			onOpen = function()
+				hud:closeCatalog()
+			end,
+			onPick = function(mode: Theme.Mode)
+				local now = os.clock()
+				local kept: { number } = {}
+				for _, t in pickTimes do
+					if now - t < PICK_WINDOW then
+						table.insert(kept, t)
+					end
 				end
-			end
-			pickTimes = kept
-			if #pickTimes >= PICK_LIMIT then
-				return
-			end
-			table.insert(pickTimes, now)
-			lastPick = { mode = mode, at = now }
-			Theme.set(mode)
-			remotes.SetTheme:FireServer(mode)
-		end,
-	}),
-	InfoCard = React.createElement(InfoCard.Card),
-	ToolBelt = React.createElement(ToolBelt, {
-		onMove = function()
-			hud.onMove.fire()
-		end,
-		onRotate = function(kind: string)
-			hud.onRotate.fire(kind)
-		end,
-		onRemove = function()
-			hud.onRemove.fire()
-		end,
-		onReplace = function()
-			-- items only: pick the new item from the catalog (pick-to-replace state)
-			local id = SelectionController.selected()
-			if id ~= nil and UiStore.get().mode == "selected" then
-				pendingReplace = id
-				hud:openCatalog()
-			end
-		end,
-	}),
-}))
+				pickTimes = kept
+				if #pickTimes >= PICK_LIMIT then
+					return
+				end
+				table.insert(pickTimes, now)
+				lastPick = { mode = mode, at = now }
+				Theme.set(mode)
+				remotes.SetTheme:FireServer(mode)
+			end,
+		}),
+		VoteBar = if phase == "showcase" then React.createElement(VoteBar, { ownSlot = slot }) else nil,
+		ResultsScreen = if phase == "results" then React.createElement(ResultsScreen, { ownSlot = slot }) else nil,
+		InfoCard = if renovating then React.createElement(InfoCard.Card) else nil,
+		ToolBelt = if renovating
+			then React.createElement(ToolBelt, {
+				onMove = function()
+					hud.onMove.fire()
+				end,
+				onRotate = function(kind: string)
+					hud.onRotate.fire(kind)
+				end,
+				onRemove = function()
+					hud.onRemove.fire()
+				end,
+				onReplace = function()
+					-- items only: pick the new item from the catalog (pick-to-replace state)
+					local id = SelectionController.selected()
+					if id ~= nil and UiStore.get().mode == "selected" then
+						pendingReplace = id
+						hud:openCatalog()
+					end
+				end,
+			})
+			else nil,
+	})
+end
+-- Outside renovate only the More menu (SettingsSheet) stays mounted.
+local reactHandle = Mount.mount(buildTree(nil))
 Icons.story(player:WaitForChild("PlayerGui"))
 -- Mirror every HUD mode change into the store. A locked snapshot overrides the mode. The
 -- selected target id follows the selection; leaving selected or previewing clears it.
@@ -399,19 +417,95 @@ PlacementController.onEnded(function()
 	end
 end)
 
+-- Round phases (decision 17, phase table). The renovate HUD and the input router work only in
+-- renovate. Lobby and brief spin the camera over the player's own house, showcase and results
+-- do the same until the tour camera (task 11) takes over. The More menu stays in every phase.
+local inRenovate = false
+local lastPhase: Types.RoundPhase? = nil
+local phaseApplied = false
+local function applyPhase(phase: Types.RoundPhase?)
+	local renovating = phase == "renovate"
+	if phaseApplied and phase == lastPhase then
+		return
+	end
+	phaseApplied = true
+	lastPhase = phase
+	inRenovate = renovating
+	AvatarHider.setHidden(not renovating) -- no owners or bots to spot while houses are on show
+	if renovating then
+		reactHandle.root:render(buildTree(phase))
+		hud:setVisible(true)
+		hud:setMode("idle")
+		DollhouseCamera.orbit(false)
+		DollhouseCamera.setControlEnabled(true)
+		if not firstPlacingDone then
+			hud:pulse("catalog")
+		end
+		return
+	end
+	if phase == "showcase" then
+		-- the tour camera and the before view take over (task 11)
+		local st = RoundClient.state()
+		if st and st.show then
+			ShowcaseTour.begin(st.show)
+		end
+	elseif ShowcaseTour.finish() then
+		-- results and lobby: the dollhouse camera goes back to the player's own house, orbiting
+		DollhouseCamera.start(TestZone, origin)
+		Cutaway.start(roomModel, origin, TestZone)
+	end
+	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
+	RenovateController.endQuiet()
+	PlacementController.cancel(true)
+	SelectionController.clear()
+	pendingReplace = nil
+	clearInfo()
+	hud:setMode("idle")
+	hud:setVisible(false)
+	UiStore.set({ armed = Store.CLEAR, target = Store.CLEAR, preview = Store.CLEAR, ghostCost = Store.CLEAR })
+	reactHandle.root:render(buildTree(phase))
+	DollhouseCamera.setControlEnabled(false)
+	DollhouseCamera.orbit(true)
+end
+ShowcaseTour.setHome(function()
+	-- the plot on show is gone: back to the player's own house, orbiting
+	DollhouseCamera.start(TestZone, origin)
+	DollhouseCamera.setControlEnabled(false)
+	DollhouseCamera.orbit(true)
+	Cutaway.start(roomModel, origin, TestZone)
+end)
+RoundClient.onChanged(function(s: Types.RoundPublic)
+	if s.phase == "showcase" and s.show then
+		ShowcaseTour.begin(s.show) -- a later push may refresh the list
+	end
+	applyPhase(s.phase)
+end)
+RoundClient.start(remotes)
+applyPhase(RoundClient.phase())
+
 -- undo and redo restore a live preview first (previewing -> selected), then go to the server
 local function undo()
+	if not inRenovate then
+		return
+	end
 	UiStore.set({ armed = Store.CLEAR })
 	RenovateController.forceRestore()
 	invoke(remotes.Undo)
 end
 local function redo()
+	if not inRenovate then
+		return
+	end
 	UiStore.set({ armed = Store.CLEAR })
 	RenovateController.forceRestore()
 	invoke(remotes.Redo)
 end
 hud.onUndo.connect(undo)
 hud.onRedo.connect(redo)
+-- hold B to compare with the before view (touch and mouse hold the vote bar's compare button)
+InputActions.bindHold("compare", { Enum.KeyCode.B }, function(held: boolean)
+	ShowcaseTour.setCompare(held)
+end)
 InputActions.bindKey("undo", { Enum.KeyCode.Z }, undo, { "Control" })
 InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 
@@ -485,6 +579,9 @@ local function armedTap(x: number, y: number): boolean
 end
 
 local function dispatch(events: { Gestures.Event })
+	if not inRenovate then
+		return
+	end
 	for _, e in events do
 		-- only a still tap acts on an armed tier; drags and holds never reach here as taps
 		if e.type == "tap" and armedTap(e.x, e.y) then
@@ -516,6 +613,9 @@ end
 -- otherwise an armed tool in selected mode is put down. Roblox keeps Escape for its own menu on
 -- PC, so Backspace and the right click are the dependable routes.
 local function cancelAction()
+	if not inRenovate then
+		return
+	end
 	if PlacementController.isActive() then
 		PlacementController.cancel()
 	elseif RenovateController.isPreviewing() then
@@ -650,7 +750,7 @@ end)
 -- hover-only: a touch hold or a tap reaches the same card.
 local hoverClock = 0
 RunService.Heartbeat:Connect(function(dt: number)
-	if InputActions.preferred() ~= "KeyboardAndMouse" then
+	if not inRenovate or InputActions.preferred() ~= "KeyboardAndMouse" then
 		if infoSource == "hover" then
 			clearInfo()
 		end
