@@ -30,7 +30,9 @@ local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
 local Report = require(ReplicatedStorage.Shared.ui.Report)
+local BriefCard = require("./ui/react/BriefCard")
 local InfoCard = require("./ui/react/InfoCard")
+local LobbyScreen = require("./ui/react/LobbyScreen")
 local Mount = require("./ui/react/Mount")
 local SettingsSheet = require("./ui/react/SettingsSheet")
 local Theme = require("./ui/Theme")
@@ -160,6 +162,8 @@ local hud = Hud.new()
 local pendingReplace: string? = nil
 local function buildTree(renovating: boolean): any
 	return React.createElement(React.Fragment, nil, {
+		LobbyScreen = React.createElement(LobbyScreen),
+		BriefCard = React.createElement(BriefCard),
 		TopBar = if renovating then React.createElement(TopBar) else nil,
 		SettingsSheet = React.createElement(SettingsSheet, {
 			onOpen = function()
