@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local React = require(ReplicatedStorage.Packages.React)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
@@ -27,6 +28,7 @@ local UiStore = require("../UiStore")
 local OptionPicker = require("./OptionPicker")
 local useTheme = require("./useTheme")
 local useUi = require("./useUi")
+local useEdges = require("./useEdges")
 local useViewport = require("./useViewport")
 
 local e = React.createElement
@@ -235,6 +237,7 @@ local function ToolBelt(props: Props)
 		}
 	end)
 	local viewport = useViewport()
+	local edges = useEdges()
 	local pulsing, setPulsing = useState(false)
 	-- name tag over the last pressed button: x is the screen centre, a new press replaces it
 	local tag, setTag = useState(nil :: { name: string, x: number }?)
@@ -302,12 +305,7 @@ local function ToolBelt(props: Props)
 	local tagEl = if tag ~= nil
 		then e("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(
-				0,
-				tag.x,
-				1,
-				-(Metrics.margin(viewport.Y) - Metrics.PAD + beltH + 2 * Metrics.PAD + 2)
-			),
+			Position = UDim2.new(0, tag.x, 1, -(edges.bottomLeft.y - Metrics.PAD + beltH + 2 * Metrics.PAD + 2)),
 			Size = UDim2.fromOffset(0, TAG_H),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = theme.tagBg,
@@ -346,7 +344,7 @@ local function ToolBelt(props: Props)
 	end
 
 	local screenW = if areaW > 0 then areaW else viewport.X
-	local layout = BeltLayout.belt(screenW, small, size, Metrics.PAD)
+	local layout = BeltLayout.belt(screenW, small, size, Metrics.PAD, SafeEdges.beltLeft(edges), edges.bottomRight.x)
 	local width = layout.cell
 
 	-- x of each button inside the row, filled while building; the tag and the scroll use it
@@ -359,7 +357,7 @@ local function ToolBelt(props: Props)
 		local canvasX = if scroll ~= nil then scroll.CanvasPosition.X else 0
 		tagToken.current += 1
 		local mine = tagToken.current
-		setTag({ name = name, x = Metrics.beltLeft(viewport.Y) - Metrics.PAD + x - canvasX + width / 2 })
+		setTag({ name = name, x = SafeEdges.beltLeft(edges) - Metrics.PAD + x - canvasX + width / 2 })
 		task.delay(TAG_SECONDS, function()
 			if tagToken.current == mine then
 				setTag(nil)
@@ -675,12 +673,7 @@ local function ToolBelt(props: Props)
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0, 1),
 			-- the belt buttons line up with the catalog button; the cost labels hang below them
-			Position = UDim2.new(
-				0,
-				Metrics.beltLeft(viewport.Y) - Metrics.PAD,
-				1,
-				-(Metrics.margin(viewport.Y) - Metrics.PAD)
-			),
+			Position = UDim2.new(0, SafeEdges.beltLeft(edges) - Metrics.PAD, 1, -(edges.bottomLeft.y - Metrics.PAD)),
 			Size = UDim2.fromOffset(beltW + 2 * Metrics.PAD, beltH + 2 * Metrics.PAD),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
@@ -704,7 +697,7 @@ local function ToolBelt(props: Props)
 				snapshot = ui.snapshot,
 				preview = ui.preview,
 				size = size,
-				maxWidth = BeltLayout.pickerMaxWidth(screenW, small),
+				maxWidth = BeltLayout.pickerMaxWidth(screenW, small, SafeEdges.beltLeft(edges), edges.bottomRight.x),
 				viewportY = viewport.Y,
 			})
 			else nil,

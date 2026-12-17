@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
@@ -15,6 +16,7 @@ local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local useTheme = require("./useTheme")
 local useUi = require("./useUi")
+local useEdges = require("./useEdges")
 local useViewport = require("./useViewport")
 
 local e = React.createElement
@@ -81,6 +83,7 @@ function InfoCard.Card()
 		return { info = s.info, snapshot = s.snapshot, mode = s.mode, target = s.target, preview = s.preview }
 	end)
 	local viewport = useViewport()
+	local edges = useEdges()
 	local info = ui.info
 	if info == nil then
 		return nil
@@ -156,9 +159,9 @@ function InfoCard.Card()
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(
 			0,
-			Metrics.beltLeft(viewport.Y),
+			SafeEdges.beltLeft(edges),
 			1,
-			-Metrics.cardBottom(viewport.Y, if pickerUp then Metrics.beltSize(viewport.Y) + Metrics.COST_H else nil)
+			-Metrics.cardBottomAt(edges, if pickerUp then Metrics.beltSize(viewport.Y) + Metrics.COST_H else nil)
 		),
 		BackgroundColor3 = theme.panel,
 		BackgroundTransparency = theme.panelTransparency,

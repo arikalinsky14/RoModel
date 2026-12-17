@@ -125,7 +125,7 @@ DollhouseCamera.start(TestZone, origin)
 DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
-Cutaway.start(roomModel, origin)
+Cutaway.start(roomModel, origin, TestZone)
 RoomMarks.start(TestZone, origin)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.

@@ -19,7 +19,9 @@ function Mount.mount(tree: any?): Handle
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ReactHud"
 	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	-- No Roblox insets: the HUD places itself from the true screen edges (ui/Edges).
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 

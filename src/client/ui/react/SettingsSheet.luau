@@ -1,14 +1,16 @@
 --!strict
--- Gear button (top left, after undo and redo) and the small sheet under it: sun for light, moon for dark. The current
--- mode is drawn in accent with accentInk. No text. Tapping outside the sheet or the gear again
+-- More (three dots) button (top left, after undo and redo) and the small sheet under it: sun for light, moon for dark. The current
+-- mode is drawn in accent with accentInk. No text. Tapping outside the sheet or the button again
 -- closes it. A tap on a mode applies it locally at once and tells the server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Icon = require("./Icon")
 local Theme = require("../Theme")
 local Metrics = require("./Metrics")
 local useTheme = require("./useTheme")
+local useEdges = require("./useEdges")
 local useViewport = require("./useViewport")
 local useUi = require("./useUi")
 
@@ -23,7 +25,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 	local open, setOpen = useState(false)
 	local viewport = useViewport()
 	local size = Metrics.beltSize(viewport.Y)
-	local margin = Metrics.margin(viewport.Y)
+	local edges = useEdges()
 	local mode = Theme.mode()
 	local drawerOpen = useUi(function(s)
 		return s.drawerOpen
@@ -81,12 +83,12 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 		Settings = e("Frame", {
 			Name = "Settings",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(Metrics.gearLeft(viewport.Y), margin),
+			Position = UDim2.fromOffset(SafeEdges.gearLeft(edges), edges.topLeftRow.y),
 			Size = UDim2.fromOffset(size, size),
 			ZIndex = 2,
 		}, {
-			Gear = e("TextButton", {
-				Name = "Gear",
+			More = e("TextButton", {
+				Name = "More",
 				Size = UDim2.fromOffset(size, size),
 				AutoButtonColor = false,
 				Text = "",
@@ -108,7 +110,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				}),
 				Icon = e(Icon, {
-					name = "gear",
+					name = "more",
 					color = theme.secondaryIcon,
 					size = size - 20,
 					anchor = Vector2.new(0.5, 0.5),

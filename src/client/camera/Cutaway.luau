@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CutawayMath = require(ReplicatedStorage.Shared.camera.CutawayMath)
+local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
 local DollhouseCamera = require("./DollhouseCamera")
 
@@ -42,6 +43,9 @@ local fadeConn: RBXScriptConnection? = nil
 local rescanPending = false
 local generation = 0
 local origin: CFrame = CFrame.new()
+-- Decision F13: the room holding the camera focus decides which interior walls stand.
+local rooms: { CutawayMath.RoomRect } = {}
+local focusedId: string? = nil
 
 -- Children ignore their parent's LocalTransparencyModifier, so each mark gets the wall's alpha.
 local function applyFlaw(w: WallState, child: Instance)
@@ -140,7 +144,10 @@ local function evaluate(snap: boolean)
 			interior = w.interior,
 		})
 	end
-	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z))
+	local f = DollhouseCamera.getFocus()
+	focusedId = CutawayMath.focusedRoom(rooms, f.x, f.z, focusedId)
+	local focus = CutawayMath.focusOf(rooms, focusedId)
+	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus)
 	local animate = false
 	for _, w in walls do
 		local goal = if set[w.id] then 1 else 0
@@ -269,15 +276,25 @@ function Cutaway.stop()
 		end
 	end
 	table.clear(walls)
+	rooms = {}
+	focusedId = nil
 	furnitureFolder = nil
 	rescanPending = false
 end
 
 -- Waits for each Wall_<id> to have its Full and Stub, hides every stub at once, then follows the
--- camera. Call after DollhouseCamera.start. origin is the PlotOrigin CFrame.
-function Cutaway.start(roomModel: Model, origin_: CFrame)
+-- camera. Call after DollhouseCamera.start. origin is the PlotOrigin CFrame. zone gives the room
+-- rects (room-local meters, the camera focus's space); without it every interior wall stays cut.
+function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 	Cutaway.stop()
 	origin = origin_
+	local list: { CutawayMath.RoomRect } = {}
+	if zone then
+		for _, r in zone.rooms do
+			table.insert(list, { id = r.id, min = { x = r.min.x, z = r.min.z }, size = { x = r.size.x, z = r.size.z } })
+		end
+	end
+	rooms = list
 	local gen = generation
 	local plot = roomModel.Parent
 	furnitureFolder = if plot then plot:FindFirstChild("Furniture") else nil

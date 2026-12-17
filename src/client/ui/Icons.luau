@@ -315,6 +315,26 @@ function Icons.gear(color: Color3?): Frame
 	return f
 end
 
+-- More: three round dots in a row (the menu that holds settings and, later, the other sheets).
+function Icons.more(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	for i = -1, 1 do
+		local d = Instance.new("Frame")
+		d.Name = "Dot"
+		d.AnchorPoint = Vector2.new(0.5, 0.5)
+		d.Position = UDim2.fromScale(0.5 + i * 0.24, 0.5)
+		d.Size = UDim2.fromScale(0.15, 0.15)
+		d.BorderSizePixel = 0
+		d.BackgroundColor3 = c
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = d
+		d.Parent = f
+	end
+	return f
+end
+
 -- Sun: small ring with eight rays.
 function Icons.sun(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
@@ -520,6 +540,7 @@ local STORY_NAMES = {
 	"clipboard",
 	"clock",
 	"gear",
+	"more",
 	"sun",
 	"moon",
 	"good",

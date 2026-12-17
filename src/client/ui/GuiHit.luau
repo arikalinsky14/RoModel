@@ -16,7 +16,8 @@ local function drawn(o: GuiObject): boolean
 end
 
 -- x, y are inset-adjusted (as InputObject.Position). root limits the search to one ScreenGui
--- (nil: all of PlayerGui).
+-- (nil: all of PlayerGui). GetGuiObjectsAtPosition and AbsolutePosition share this inset-adjusted
+-- space for every ScreenGui, IgnoreGuiInset ones included (their top objects get a negative Y).
 function GuiHit.over(playerGui: PlayerGui, x: number, y: number, root: Instance?): boolean
 	for _, o in playerGui:GetGuiObjectsAtPosition(x, y) do
 		local gui = o:FindFirstAncestorWhichIsA("ScreenGui")

@@ -1376,3 +1376,29 @@ Results: `docs/plans/reports/phase2-38.md`.
   `src/client/camera/Cutaway.luau`.
 - **Rules:** wall flaw marks and selection already follow the cutaway (tasks 28, 29); keep that.
 - **Report:** `docs/plans/reports/phase2-47.md`.
+
+## Fix round from Ari's phone check 2 (2026-12-17)
+
+Branch `claude/phone-wall-edges-1797474978`, cut from main at 2149420.
+
+- **F13 (replaces F12):** interior walls are cut by the focused room. The focused room holds the
+  camera focus; it switches only once the focus is 0.75 m inside the next room, and the previous
+  room is kept through the doorway gap. An interior wall is oriented away from the focused room's
+  centre and then takes the same eye test as an exterior wall, so it stands when it is behind the
+  focused room and drops to a stub when it is in front. With no focused room every interior wall is
+  cut, as before. Ari chose this on 2026-12-17.
+- **F14:** the gear becomes a More button (three dots). Its sheet holds the theme toggle now and
+  will hold purchases, leaderboard and other menus later.
+
+### Task 49: HUD hugs the real screen edges
+Both HUD ScreenGuis drop CoreUISafeInsets (it reserved the symmetric notch inset and the whole top
+bar strip). New pure SafeEdges (with spec) and client Edges/useEdges: corner groups sit 16 pt from a
+notched phone's edges, groups reaching the island's middle band keep most of the side inset, the
+top-left row sits in the Roblox top bar row beside its buttons. Report: reports/phase2-49.md.
+
+### Task 50: interior walls cut by the focused room (F13)
+CutawayMath.focusedRoom, focusOf, borders and a focus argument to cutSet, with specs. Cutaway
+passes the camera focus; Main passes the zone. Studio checks: reports/phase2-50.md.
+
+### Task 51: More button (F14)
+Icons.more (three dots) replaces the gear on the settings button.
