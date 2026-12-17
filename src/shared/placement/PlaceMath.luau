@@ -166,7 +166,8 @@ function PlaceMath.dragTarget(
 	p: Vec2,
 	footprint: Vec2,
 	rot: number,
-	allowSnap: boolean
+	allowSnap: boolean,
+	currentWall: string?
 ): (number, number, number, string?)
 	local room = pickRoom(zone, p)
 	if not room then
@@ -177,16 +178,24 @@ function PlaceMath.dragTarget(
 		local bestId: string? = nil
 		local bx, bz, br = 0, 0, rot
 		local bestScore = math.huge
+		local curFound, cx0, cz0, cr0, curScore = false, 0, 0, rot, math.huge
 		for _, w in zone.walls do
 			local cx, cz, r, score = wallCandidate(zone, room, w.id, p, footprint)
-			if cx and cz and r and score < bestScore then
+			if cx and cz and r then
 				local cand: Types.Placement =
 					{ id = "drag", itemId = "drag", swatch = 1, cellX = cx, cellZ = cz, rot = r, wall = w.id }
 				local reason = Grid.check(zone, fixedFootprint(footprint), {}, cand, nil)
-				if reason == "ok" then
+				if reason == "ok" and w.id == currentWall then
+					curFound, cx0, cz0, cr0, curScore = true, cx, cz, r, score
+				end
+				if reason == "ok" and score < bestScore then
 					bestId, bx, bz, br, bestScore = w.id, cx, cz, r, score
 				end
 			end
+		end
+		-- hysteresis: keep the current wall unless another face is closer by more than 0.1 m
+		if curFound and bestId ~= currentWall and curScore <= bestScore + 0.1 then
+			bestId, bx, bz, br = currentWall, cx0, cz0, cr0
 		end
 		if bestId then
 			return bx, bz, br, bestId
@@ -207,14 +216,15 @@ end
 
 local MAX_STEP_CELLS = 3
 
--- Rotates a placement by 90 degrees. A wall-snapped one clears `wall`, turns about its derived
+-- Rotates a placement by `delta` rot steps (default 6, 90 degrees). A wall-snapped one clears `wall`, turns about its derived
 -- centre, and if the turned box fails Grid.check steps the cell away from the old wall (opposite
 -- the face normal) up to 3 cells. Returns the new placement, or nil when nothing passes.
 function PlaceMath.rotateOffWall(
 	zone: ZoneDef,
 	footprintOf: (itemId: string) -> Vec2?,
 	placements: { Types.Placement },
-	p: Types.Placement
+	p: Types.Placement,
+	delta: number?
 ): Types.Placement?
 	local fp = footprintOf(p.itemId)
 	if not fp then
@@ -234,7 +244,7 @@ function PlaceMath.rotateOffWall(
 			sx, sz = -n.x, -n.z
 		end
 	end
-	local rot = PlaceMath.stepRot(p.rot, 6)
+	local rot = PlaceMath.stepRot(p.rot, delta or 6)
 	for k = 0, if p.wall ~= nil then MAX_STEP_CELLS else 0 do
 		local cand: Types.Placement = {
 			id = p.id,

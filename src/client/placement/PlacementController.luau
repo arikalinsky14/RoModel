@@ -230,7 +230,7 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 	if explicit then
 		snapSuppressed = false
 	end
-	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed)
+	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed, wall)
 	setCell(cx, cz, r, w)
 end
 
@@ -320,10 +320,22 @@ local function confirm()
 end
 
 local function rotateBy(delta: number)
-	if active and not pending then
-		unsnap()
-		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
+	local c = ctx
+	if not (c and active) or pending then
+		return
 	end
+	if wall then
+		-- turn about the flush centre, then step off the wall; overlaps are ignored here (the
+		-- ghost may show red for them) but a box leaving the room never passes
+		local turned = PlaceMath.rotateOffWall(c.room, footprintOf, {}, candidateAt(cellX, cellZ, rot, wall), delta)
+		if turned then
+			snapSuppressed = true
+			setCell(turned.cellX, turned.cellZ, turned.rot, nil)
+			return
+		end
+	end
+	unsnap()
+	setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
 end
 
 local function nudge(dx: number, dz: number)

@@ -40,6 +40,34 @@ return function(t: T.Api)
 			nil
 		)
 	end)
+	t.test("rotateOffWall by 6 and 12 leaves K_N unsnapped and inside", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local Grid = require("../../src/shared/placement/Grid")
+		local fp = { x = 0.9, z = 0.58 }
+		local function fpOf(id: string): { x: number, z: number }?
+			return if id == "c90" then fp else nil
+		end
+		local p: any = { id = "p1", itemId = "c90", swatch = 1, cellX = 20, cellZ = 10, rot = 0, wall = "K_N" }
+		local c = Grid.center(p, fp, TestZone) :: any
+		p.cellX, p.cellZ = Grid.snap(c)
+		for _, d in { 6, 12 } do
+			local out = PlaceMath.rotateOffWall(TestZone, fpOf, {}, p, d)
+			t.ok(out ~= nil, "rotates by " .. d)
+			if out then
+				t.eq(out.wall, nil)
+				t.eq(out.rot, PlaceMath.stepRot(0, d))
+				t.eq(Grid.check(TestZone, fpOf, {}, out, nil), "ok")
+			end
+		end
+	end)
+	t.test("dragTarget keeps the current wall in a corner", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local fp = { x = 0.9, z = 0.58 }
+		local _, _, _, w1 = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.95 }, fp, 0, true, "K_N")
+		local _, _, _, w2 = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.95 }, fp, 0, true, nil)
+		t.eq(w1, "K_N")
+		t.eq(w2, "K_W")
+	end)
 	local square = { { x = 0, z = 0 }, { x = 1, z = 0 }, { x = 1, z = 1 }, { x = 0, z = 1 } }
 	t.test("insideGrown", function()
 		t.ok(PlaceMath.insideGrown({ x = 0.5, z = 0.5 }, square, 0))
