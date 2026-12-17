@@ -44,7 +44,7 @@ local function pieceSum(item: Types.CatalogItem, tier: Types.Tier?): number
 	local sum = 0
 	for _, part in item.parts do
 		local def = Pieces.byId[part.piece]
-		if def ~= nil and (tier == nil or Ladder.covers(tier, def.kind)) then
+		if def ~= nil and (tier == nil or Ladder.covers(tier, Ladder.coverKind(def))) then
 			sum += def.price
 		end
 	end
@@ -72,6 +72,9 @@ function Budget.itemCost(itemId: string, reno: Reno?): number
 		local fronted = Recipe.applyFront(base, reno.front)
 		if fronted ~= nil then
 			item = fronted
+			total += pieceSum(item, "reface")
+		elseif Ladder.upholstered(base) and tonumber(reno.front) ~= nil then
+			-- reupholster: the cushions and arms are new fabric
 			total += pieceSum(item, "reface")
 		end
 	end

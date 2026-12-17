@@ -310,8 +310,8 @@ for _, item in more do
 	table.insert(items, item)
 end
 
--- Phase 4 task 11: bathroom. Porcelain uses paint (body) and wood (seat) in one colour, metal is
--- the tap, lever and bar finish. Mirror glass has its own slot.
+-- Phase 4 task 11: bathroom. Porcelain bodies use the porcelain slot and the seat uses wood, in
+-- one colour; metal is the tap, lever and bar finish. Mirror glass has its own slot.
 local function porcelain(name: string, color: string, fittings: string): Swatch
 	return {
 		name = name,
@@ -320,6 +320,7 @@ local function porcelain(name: string, color: string, fittings: string): Swatch
 			wood = { color = color, material = "SmoothPlastic" },
 			metal = { color = fittings, material = "Metal" },
 			stone = { color = color, material = "SmoothPlastic" },
+			porcelain = { color = color, material = "SmoothPlastic", materialId = "porcelain" },
 		},
 	}
 end
@@ -804,7 +805,7 @@ end
 
 -- Phase 4 task 12: lights and decor. Lamp shades are light warm fabric (no light objects in the mesh).
 -- paint is the swatch disc colour (and the ceramic of a table lamp), metal the stem, stone a marble base.
-local SHADE = { color = "#F2E4BE", material = "Fabric" }
+local SHADE: Types.Finish = { color = "#F2E4BE", material = "Fabric" }
 
 local function lamp(name: string, metal: string, stone: string): Swatch
 	return {

@@ -103,16 +103,18 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 	local reno: Reno?
 	local ladderTarget: Ladder.Target = {}
 	local hasFronts = false
+	local itemId: string? = nil
 	local before: { Ladder.PartState }
 	if placement ~= nil then
 		kind = "item"
 		reno = placement.reno
 		ladderTarget = { itemId = placement.itemId, damage = placement.damage, reno = placement.reno } :: Ladder.Target
+		itemId = placement.itemId
 		local base = Catalog.byId[placement.itemId]
 		if base == nil then
 			return empty
 		end
-		hasFronts = Recipe.hasFronts(base)
+		hasFronts = Recipe.hasFronts(base) or Ladder.upholstered(base)
 		before = Ladder.effective(placement.itemId, placement.damage, placement.reno)
 	elseif surface ~= nil then
 		kind = surface.kind
@@ -150,7 +152,7 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 		if tier == "keep" and unchanged(reno) then
 			continue
 		end
-		local reason, lockIcon = Ladder.check(ladderTarget, tier, (Ladder.options(kind, tier))[1])
+		local reason, lockIcon = Ladder.check(ladderTarget, tier, (Ladder.options(kind, tier, itemId))[1])
 		local locked = reason == "locked"
 		local cost: number? = nil
 		local fixes: { number } = {}
@@ -168,7 +170,7 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 		elseif touchesPlacements then
 			cost = nil
 		else
-			local options = Ladder.options(kind, tier)
+			local options = Ladder.options(kind, tier, itemId)
 			local candidates: { any } = if #options > 0 then options else { false }
 			for _, raw in candidates do
 				local option: string? = if raw == false then nil else raw
@@ -235,7 +237,7 @@ function LadderModel.fits(targetId: string, snapshot: Budget.SnapshotLike, tier:
 				return false
 			end
 			local target = { itemId = p.itemId, damage = p.damage, reno = p.reno } :: Ladder.Target
-			return (Ladder.check(target, tier, (Ladder.options("item", tier))[1])) == "ok"
+			return (Ladder.check(target, tier, (Ladder.options("item", tier, p.itemId))[1])) == "ok"
 		end
 	end
 	for _, s in snapshot.surfaces do

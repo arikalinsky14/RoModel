@@ -241,22 +241,22 @@ local list: { PieceDef } = {
 	}, "paint", 380),
 	bath("top_vanity_slab_60", "top", v(0.60, 0.08, 0.48), { TapSocket = v(0, 0.08, 0.13) }, "stone", 450),
 
-	-- Toilet: porcelain body (bowl, pedestal, tank), seat with lid, flush lever. Round front is the
+	-- Toilet: porcelain body (slot "porcelain": cleaned or replaced, never repainted) (bowl, pedestal, tank), seat with lid, flush lever. Round front is the
 	-- dated one, elongated the sold one.
 	bath("toilet_body_round", "fixture", v(0.39, 0.78, 0.69), {
 		SeatSocket = v(0, 0.41, -0.095),
 		LeverSocket = v(-0.11, 0.70, 0.13),
-	}, "paint", 420),
+	}, "porcelain", 420),
 	bath("toilet_body_elong", "fixture", v(0.37, 0.78, 0.72), {
 		SeatSocket = v(0, 0.41, -0.09),
 		LeverSocket = v(-0.10, 0.70, 0.155),
-	}, "paint", 520),
+	}, "porcelain", 520),
 	bath("toilet_seat_round", "fixture", v(0.375, 0.045, 0.48), {}, "wood", 70),
 	bath("toilet_seat_elong", "fixture", v(0.355, 0.04, 0.52), {}, "wood", 90),
 	bath("toilet_lever", "fixture", v(0.075, 0.03, 0.05), {}, "metal", 40),
 
 	-- Alcove tub 150 x 76 with the tap on the back wall at the drain end.
-	bath("tub_alcove", "fixture", v(1.52, 0.42, 0.76), { TapSocket = v(-0.45, 0.52, 0.32) }, "paint", 1000),
+	bath("tub_alcove", "fixture", v(1.52, 0.42, 0.76), { TapSocket = v(-0.45, 0.52, 0.32) }, "porcelain", 1000),
 	bath("tub_tap", "fixture", v(0.22, 0.10, 0.12), {}, "metal", 220),
 
 	-- Linen cabinet 60: shallow tall carcass, a lower and an upper door (60 doors of the cabinet kit)

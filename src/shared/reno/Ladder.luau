@@ -16,7 +16,8 @@ type Flaw = Types.Flaw
 type PieceDamage = Types.PieceDamage
 type Reason = Types.Reason
 
-export type CoverKind = Types.PieceKind | "surface"
+-- "porcelain" is the slot of toilets and tubs: it is a cover kind of its own, not a piece kind
+export type CoverKind = Types.PieceKind | "surface" | "porcelain"
 export type PartState = { part: number, cond: Condition, paintedOver: boolean, flaw: Flaw? }
 -- An item target sets itemId (and damage); a surface target sets kind ("wall" | "floor") and cond.
 export type Target = {
@@ -40,17 +41,58 @@ local TIERS: { [any]: boolean } = {
 }
 
 local COVERS: { [string]: { [string]: boolean } } = {
-	clean = { frame = true, door = true, handle = true, top = true, surface = true },
+	clean = {
+		frame = true,
+		door = true,
+		handle = true,
+		top = true,
+		surface = true,
+		porcelain = true,
+		cushion = true,
+		arm = true,
+		leg = true,
+	},
 	repaint = { frame = true, door = true, surface = true },
-	refinish = { frame = true, door = true, top = true, surface = true },
-	reface = { door = true, handle = true },
-	replace = { frame = true, door = true, handle = true, top = true, surface = true },
+	refinish = { frame = true, door = true, top = true, surface = true, leg = true },
+	-- reface on doors is a new front; on cushions and arms it is reupholstering (another swatch)
+	reface = { door = true, handle = true, cushion = true, arm = true },
+	replace = {
+		frame = true,
+		door = true,
+		handle = true,
+		top = true,
+		surface = true,
+		porcelain = true,
+		cushion = true,
+		arm = true,
+		leg = true,
+	},
 }
 
 local Ladder = {}
 
 local function better(a: Condition, b: Condition): Condition
 	return if RANK[a] >= RANK[b] then a else b
+end
+
+-- The cover kind of a piece: porcelain by slot (never repainted or refinished), else its kind.
+function Ladder.coverKind(def: Types.PieceDef): CoverKind
+	if def.slot == "porcelain" then
+		return "porcelain"
+	end
+	return def.kind
+end
+
+-- True when reface is offered on the item: new fronts for doors, or reupholstering for items with
+-- cushion or arm pieces (the option is then a 1-based swatch index of the item, as a string).
+function Ladder.upholstered(item: Types.CatalogItem): boolean
+	for _, part in item.parts do
+		local def = Pieces.byId[part.piece]
+		if def ~= nil and (def.kind == "cushion" or def.kind == "arm") then
+			return true
+		end
+	end
+	return false
 end
 
 function Ladder.covers(tier: Tier, pieceKind: CoverKind): boolean
@@ -131,8 +173,8 @@ local function itemRows(itemId: string, damage: { PieceDamage }?, reno: Reno?): 
 	local rows: { Row } = {}
 	for i, part in item.parts do
 		local def = Pieces.byId[part.piece]
-		local kind: CoverKind = if def ~= nil then def.kind else "frame"
-		local refaced = r.front ~= nil and (kind == "door" or kind == "handle")
+		local kind: CoverKind = if def ~= nil then Ladder.coverKind(def) else "frame"
+		local refaced = r.front ~= nil and Ladder.covers("reface", kind)
 		local d = if refaced then nil else byPart[i]
 		local start: Condition = if d ~= nil then d.cond else "good"
 		local cond, over = Ladder.pieceEffective(kind, start, r)
@@ -159,8 +201,21 @@ local function isString(v: any): boolean
 	return type(v) == "string"
 end
 
+-- Reupholstering: an upholstered item that takes no fronts accepts a swatch index as the option.
+local function swatchOption(target: Target, option: any): boolean
+	if target.itemId == nil or not isString(option) then
+		return false
+	end
+	local base = Catalog.byId[target.itemId :: string]
+	if base == nil or Recipe.hasFronts(base) or not Ladder.upholstered(base) then
+		return false
+	end
+	local n = tonumber(option)
+	return n ~= nil and n == math.floor(n) and n >= 1 and n <= #base.swatches
+end
+
 -- Is the option valid for this tier and target kind? Returns true when so.
-local function optionOk(kind: string, tier: string, option: any): boolean
+local function optionOk(kind: string, tier: string, option: any, upholsteryOk: boolean): boolean
 	-- item replace goes through the Replace remote, so it takes no Reno option here
 	if tier == "keep" or tier == "clean" or tier == "remove" or (tier == "replace" and kind == "item") then
 		return option == nil
@@ -179,7 +234,7 @@ local function optionOk(kind: string, tier: string, option: any): boolean
 		end
 		return Palette.floorFinishes.byId[id] ~= nil
 	elseif tier == "reface" then
-		return Palette.fronts.byId[id] ~= nil
+		return Palette.fronts.byId[id] ~= nil or upholsteryOk
 	elseif tier == "replace" then
 		if kind == "wall" then
 			return Palette.surfaceReplace.wall.byId[id] ~= nil
@@ -225,7 +280,11 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 		rows = { { kind = "surface", state = { part = 1, cond = cond, paintedOver = over } } }
 	end
 
-	local hasFronts = kind == "item" and Recipe.hasFronts(Catalog.byId[target.itemId :: string])
+	local hasFronts = false
+	if kind == "item" then
+		local base = Catalog.byId[target.itemId :: string]
+		hasFronts = Recipe.hasFronts(base) or Ladder.upholstered(base)
+	end
 	local offered = false
 	for _, o in Ladder.tiers(kind :: any, hasFronts) do
 		if o == t then
@@ -235,10 +294,14 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 	if not offered then
 		return "locked", nil
 	end
-	if not optionOk(kind, t, option) then
+	if not optionOk(kind, t, option, swatchOption(target, option)) then
 		return "bad_args", nil
 	end
-	if t == "reface" and Recipe.applyFront(Catalog.byId[target.itemId :: string], option) == nil then
+	if
+		t == "reface"
+		and Recipe.applyFront(Catalog.byId[target.itemId :: string], option) == nil
+		and not swatchOption(target, option)
+	then
 		return "bad_args", nil
 	end
 
@@ -295,7 +358,8 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 end
 
 -- Option ids for pickers, in display order.
-function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier): { string }
+-- itemId (items only) lets reface list swatch indices for upholstered items without fronts.
+function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: string?): { string }
 	local out: { string } = {}
 	local function ids(list: any)
 		for _, entry in list :: { { id: string } } do
@@ -313,7 +377,14 @@ function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier): { string }
 			ids(Palette.floorFinishes.list)
 		end
 	elseif tier == "reface" and kind == "item" then
-		ids(Palette.fronts.list)
+		local base = if itemId ~= nil then Catalog.byId[itemId] else nil
+		if base ~= nil and not Recipe.hasFronts(base) and Ladder.upholstered(base) then
+			for i = 1, #base.swatches do
+				table.insert(out, tostring(i))
+			end
+		else
+			ids(Palette.fronts.list)
+		end
 	elseif tier == "replace" and kind == "wall" then
 		ids(Palette.surfaceReplace.wall.list)
 	elseif tier == "replace" and kind == "floor" then

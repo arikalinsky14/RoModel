@@ -9,6 +9,7 @@ local Units = require("../Units")
 local Recipe = require("./Recipe")
 local Look = require("../reno/Look")
 local CounterJoin = require("./CounterJoin")
+local Materials = require("../reno/Materials")
 
 local GHOST_TRANSPARENCY = 0.5
 -- Decision 19: at most two extra plain Parts per item for flaws, on top of the 6 MeshPart cap.
@@ -42,11 +43,13 @@ local function materialOf(name: string): Enum.Material
 end
 
 local function styleParts(root: Instance, finish: Types.Finish, ghost: boolean)
+	local variant = Materials.variantName(finish.materialId) or ""
 	local color = Color3.fromHex(finish.color)
 	local material = materialOf(finish.material)
 	local function apply(p: BasePart)
 		p.Color = color
 		p.Material = material
+		p.MaterialVariant = variant
 		-- Load-speed rule 3: furniture never runs physics. Placement, not collision, blocks overlap.
 		p.Anchored = true
 		p.CanTouch = false
@@ -123,15 +126,17 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 	local topIndex = if ext ~= nil then CounterJoin.topPartIndex(resolved.parts) else nil
 	for i, part in resolved.parts do
 		local pl = look.parts[i]
-		local finish: Types.Finish = { color = pl.color, material = pl.material }
+		local finish: Types.Finish = { color = pl.color, material = pl.material, materialId = pl.materialId }
 		local ox, oy, oz = Units.toStuds(part.offset.x), Units.toStuds(part.offset.y), Units.toStuds(part.offset.z)
 		local w, h, d = Units.toStuds(part.size.x), Units.toStuds(part.size.y), Units.toStuds(part.size.z)
-		if ext ~= nil and i == topIndex then
+		local template = if folder then folder:FindFirstChild(part.piece) else nil
+		-- Only a single mesh or the greybox box can stretch; a Model template is never shifted
+		-- without widening, so it keeps its own width and stays put.
+		if ext ~= nil and i == topIndex and (template == nil or template:IsA("BasePart")) then
 			-- Size is set below from w, and the mesh scales to it; only width and centre change.
 			ox += Units.toStuds(ext.right - ext.left) / 2
 			w += Units.toStuds(ext.left + ext.right)
 		end
-		local template = if folder then folder:FindFirstChild(part.piece) else nil
 		local visual = if pl.flaw ~= nil then Look.flawVisual(pl.flaw) else nil
 
 		-- Base pose: mesh templates pivot at the base centre, plain boxes at their centre.

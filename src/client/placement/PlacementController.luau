@@ -217,6 +217,10 @@ local function refreshGhostJoin()
 	if not (c and g) or mountKind() ~= "floor" then
 		return
 	end
+	local info = CounterJoin.itemInfo(itemId)
+	if info == nil or info.top == nil then
+		return
+	end
 	local others: { Placement } = {}
 	for _, p in snapshot.placements do
 		if p.id ~= movingId then

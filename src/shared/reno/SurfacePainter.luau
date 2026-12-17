@@ -4,6 +4,7 @@
 -- named "Flaw", kept out of selection rays. Uses Roblox globals.
 
 local Look = require("./Look")
+local Materials = require("./Materials")
 
 local STAIN_COLOR = "#2E2620"
 local FLAW_NAME = "Flaw"
@@ -81,6 +82,8 @@ function SurfacePainter.apply(parts: { BasePart }, look: Look.SurfaceLook, opts:
 	for i, part in parts do
 		part.Color = color
 		part.Material = material
+		-- A variant only when its texture exists; otherwise the base material and colour (greybox).
+		part.MaterialVariant = Materials.variantName(look.materialId) or ""
 		clearFlaw(part)
 		-- One mark per surface, on the first part.
 		if i == 1 then

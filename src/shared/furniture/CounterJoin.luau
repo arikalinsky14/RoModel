@@ -42,6 +42,7 @@ export type Extension = { left: number, right: number, joinedLeft: boolean, join
 local MAX_GAP = 0.15
 local TOL = 1e-6
 local HEIGHT_TOL = 0.01
+local WIDTH_TOL = 0.01
 local FRONT_TOL = 0.01
 local TOP_FAMILIES = { cabinet = true, kitchen = true, bath = true }
 local BASE_KINDS = { frame = true, body = true }
@@ -88,7 +89,7 @@ function CounterJoin.itemInfo(itemId: string): ItemInfo?
 		end
 	end
 	local top = r.parts[idx]
-	if base and top.size.x >= r.footprint.x - HEIGHT_TOL then
+	if base and top.size.x >= r.footprint.x - WIDTH_TOL then
 		info.top = { width = top.size.x, y = top.offset.y + top.size.y }
 	end
 	return info

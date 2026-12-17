@@ -618,7 +618,13 @@ local function armedTap(x: number, y: number): boolean
 		return true
 	end
 	-- keep the option picked so far when it applies to this kind of target, else the first one
-	local options = Ladder.options(kind, tier)
+	local itemId: string? = nil
+	for _, p in UiStore.get().snapshot.placements do
+		if p.id == id then
+			itemId = p.itemId
+		end
+	end
+	local options = Ladder.options(kind, tier, itemId)
 	local option: string? = options[1]
 	local cur = state.preview
 	if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then

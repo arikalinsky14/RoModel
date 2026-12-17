@@ -28,13 +28,14 @@ export type PieceDef = {
 	kind: PieceKind,
 	size: Vec3, -- bounding box, meters
 	sockets: { [string]: Vec3 }, -- offsets from this piece's origin (base centre)
-	slot: string, -- "paint" | "wood" | "metal" | "stone"
+	slot: string, -- "paint" | "wood" | "metal" | "stone" | "fabric" | "glass" | "steel" | "porcelain"
 	price: number, -- dollars
 }
 -- parts[1] is the root (no to/socket); others attach their origin to parts[to].sockets[socket]
 export type RecipePart = { piece: string, to: number?, socket: string? }
 -- color is hex "#RRGGBB", material is an Enum.Material name
-export type Finish = { color: string, material: string }
+-- materialId (optional) names a Materials entry that adds a texture when its MaterialVariant exists
+export type Finish = { color: string, material: string, materialId: string? }
 -- finishes is keyed by slot
 export type Swatch = { name: string, finishes: { [string]: Finish } }
 export type CatalogItem = {
