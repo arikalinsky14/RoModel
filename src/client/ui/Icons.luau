@@ -439,7 +439,11 @@ function Icons.counter(color: Color3?): Frame
 	return f
 end
 
--- Category glyphs for the catalog drawer tabs (kitchen uses Icons.counter).
+-- Category glyphs for the catalog drawer tabs.
+function Icons.kitchen(color: Color3?): Frame
+	return Icons.counter(color)
+end
+
 -- Round table with a plate: top line, two legs, a ring above.
 function Icons.dining(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
@@ -646,6 +650,7 @@ local STORY_NAMES = {
 	"broken",
 	"door",
 	"counter",
+	"kitchen",
 	"dining",
 	"living",
 	"bath",

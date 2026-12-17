@@ -31,7 +31,10 @@ for _, zoneId in Zones.available() do
 	end
 end
 
-PieceLoader.start() -- background; the assembler draws greybox boxes until pieces arrive
+-- background; the assembler draws greybox boxes until pieces arrive, then those models rebuild once
+PieceLoader.start(function()
+	HouseService.rebuildGreybox()
+end)
 
 local remotes = Remotes.setupServer()
 HouseService.start(remotes)

@@ -117,7 +117,20 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 	elseif tier == "reface" then
 		local front = Palette.fronts.byId[id]
 		if front == nil then
-			return nil
+			-- Reupholstering: the option is a swatch index, shown as its fabric colour.
+			local upItem = if target ~= nil then Catalog.byId[target.itemId] else nil
+			local upSwatch = if upItem ~= nil then upItem.swatches[tonumber(id) or 0] else nil
+			local fin = if upSwatch ~= nil then (upSwatch.finishes.fabric or upSwatch.finishes.paint) else nil
+			if fin == nil then
+				return nil
+			end
+			return e("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.66, 0.66),
+				BackgroundColor3 = hex(fin.color),
+				BorderSizePixel = 0,
+			}, { Round = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
 		end
 		local colors: { door: string, handle: string }? = nil
 		local item = if target ~= nil then Catalog.byId[target.itemId] else nil

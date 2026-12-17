@@ -12,14 +12,14 @@ local FLOOR_COLOR = Color3.fromRGB(150, 118, 86)
 local STUB_INFLATE = 0.02 -- studs; keeps the stub from z-fighting the full wall
 local TRIM_COLOR = Color3.fromRGB(232, 222, 200) -- almond, the era trim
 local GLASS_COLOR = Color3.fromRGB(190, 215, 225)
-local FROSTED_COLOR = Color3.fromRGB(226, 236, 240) -- obscured glass is paler
+local FROSTED_COLOR = Color3.fromRGB(240, 245, 248) -- obscured glass is near white
 local DOOR_COLOR = Color3.fromRGB(201, 142, 75) -- honey oak
 local FRAME = 0.06 -- frame bar width, meters
 local FRAME_PROUD = 0.03 -- how far the frame stands out of the wall faces, meters
 local GLASS_THICK = 0.03
 local DOOR_THICK = 0.05
 local GLASS_TRANSPARENCY = 0.6
-local FROSTED_TRANSPARENCY = 0.25 -- obscured glass lets less through
+local FROSTED_TRANSPARENCY = 0.3 -- obscured glass lets less through; drawn as plastic so nothing refracts
 
 local RoomBuilder = {}
 
@@ -200,7 +200,8 @@ function RoomBuilder.build(zone: Types.ZoneDef, origin: CFrame): Model
 					GLASS_THICK,
 					if o.frosted == true then FROSTED_COLOR else GLASS_COLOR
 				)
-				glass.Material = Enum.Material.Glass
+				-- Glass material shows the ground clearly at an angle; frosted reads as flat milky plastic.
+				glass.Material = if o.frosted == true then Enum.Material.SmoothPlastic else Enum.Material.Glass
 				glass.Transparency = if o.frosted == true then FROSTED_TRANSPARENCY else GLASS_TRANSPARENCY
 				glass.CastShadow = false
 			else

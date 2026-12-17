@@ -18,6 +18,7 @@ local RenovateTimer = require(Shared.house.RenovateTimer)
 local Grid = require(Shared.placement.Grid)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
+local PieceAssets = require(Shared.furniture.PieceAssets)
 local CounterJoin = require(Shared.furniture.CounterJoin)
 local Recipe = require(Shared.furniture.Recipe)
 local Look = require(Shared.reno.Look)
@@ -33,7 +34,7 @@ type Placement = Types.Placement
 type Result = Types.Result
 type Reno = Types.Reno
 
-type Shown = { placement: Placement, model: Model, extKey: string }
+type Shown = { placement: Placement, model: Model, extKey: string, grey: boolean }
 type SurfaceShown = { parts: { BasePart }, normal: Vector3?, reno: Reno? }
 type Session = {
 	slot: number,
@@ -105,6 +106,26 @@ local function damageEqual(a: { Types.PieceDamage }?, b: { Types.PieceDamage }?)
 	return true
 end
 
+-- True when a recipe piece has an uploaded asset that is not loaded yet, so the model is greybox.
+local function usesGreybox(p: Placement): boolean
+	local folder = ReplicatedStorage:FindFirstChild("Assets")
+	local pieces = if folder then folder:FindFirstChild("Pieces") else nil
+	local recipe = Look.recipe(p.itemId, p.reno)
+	local resolved = if recipe ~= nil then Recipe.resolve(recipe) else Recipe.resolved(p.itemId)
+	if resolved == nil then
+		return false
+	end
+	for _, part in resolved.parts do
+		if
+			(PieceAssets :: { [string]: number })[part.piece] ~= nil
+			and (pieces == nil or pieces:FindFirstChild(part.piece) == nil)
+		then
+			return true
+		end
+	end
+	return false
+end
+
 local function buildModel(
 	session: Session,
 	p: Placement,
@@ -144,7 +165,7 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 		if current == nil then
 			local model = buildModel(session, p, snapshot.placements, ext)
 			if model then
-				session.shown[p.id] = { placement = p, model = model, extKey = extKey }
+				session.shown[p.id] = { placement = p, model = model, extKey = extKey, grey = usesGreybox(p) }
 			end
 		elseif
 			current.extKey ~= extKey
@@ -158,7 +179,7 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 			session.shown[p.id] = nil
 			local model = buildModel(session, p, snapshot.placements, ext)
 			if model then
-				session.shown[p.id] = { placement = p, model = model, extKey = extKey }
+				session.shown[p.id] = { placement = p, model = model, extKey = extKey, grey = usesGreybox(p) }
 			end
 		elseif
 			current.placement.cellX ~= p.cellX
@@ -484,6 +505,26 @@ function HouseService.republish(slot: number)
 	local session = sessions[slot]
 	if session then
 		publish(session)
+	end
+end
+
+-- Rebuild the models that were drawn greybox, once, after PieceLoader finished.
+function HouseService.rebuildGreybox()
+	for _, session in sessions do
+		local snapshot = session.state:snapshot()
+		local joins = CounterJoin.compute(session.zone, snapshot.placements)
+		for id, shown in session.shown do
+			if shown.grey then
+				local p = shown.placement
+				shown.model:Destroy()
+				session.shown[id] = nil
+				local model = buildModel(session, p, snapshot.placements, joins[id])
+				if model then
+					session.shown[id] =
+						{ placement = p, model = model, extKey = CounterJoin.key(joins[id]), grey = usesGreybox(p) }
+				end
+			end
+		end
 	end
 end
 

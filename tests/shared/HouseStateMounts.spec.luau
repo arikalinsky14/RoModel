@@ -23,33 +23,33 @@ return function(t: T.Api)
 	-- wall
 	t.test("a wall item needs a wall", function()
 		local s = empty()
-		t.eq(s:place(WALL, 1, 20, 26, 0, nil).reason, "bad_args")
-		t.eq(s:place(WALL, 1, 20, 26, 0, "K_N").reason, "ok")
+		t.eq(s:place(WALL, 1, 24, 26, 0, nil).reason, "bad_args")
+		t.eq(s:place(WALL, 1, 24, 26, 0, "K_N").reason, "ok")
 	end)
 
 	t.test("a wall cabinet hangs over a base cabinet, both orders", function()
 		local s = empty()
-		t.eq(s:place(BASE, 1, 20, 26, 0, "K_N").ok, true)
-		t.eq(s:place(WALL, 1, 20, 26, 0, "K_N").ok, true)
+		t.eq(s:place(BASE, 1, 24, 26, 0, "K_N").ok, true)
+		t.eq(s:place(WALL, 1, 24, 26, 0, "K_N").ok, true)
 		local s2 = empty()
-		t.eq(s2:place(WALL, 1, 20, 26, 0, "K_N").ok, true)
-		t.eq(s2:place(BASE, 1, 20, 26, 0, "K_N").ok, true)
+		t.eq(s2:place(WALL, 1, 24, 26, 0, "K_N").ok, true)
+		t.eq(s2:place(BASE, 1, 24, 26, 0, "K_N").ok, true)
 	end)
 
 	t.test("wall items touch but do not overlap on one wall", function()
 		local s = empty()
-		t.eq(s:place(WALL, 1, 20, 26, 0, "K_N").ok, true)
-		t.eq(s:place(WALL, 1, 24, 26, 0, "K_N").ok, true) -- 0.6 apart: edges touch
-		local r = s:place(WALL, 1, 28, 26, 0, "K_N")
+		t.eq(s:place(WALL, 1, 24, 26, 0, "K_N").ok, true)
+		t.eq(s:place(WALL, 1, 28, 26, 0, "K_N").ok, true) -- 0.6 apart: edges touch
+		local r = s:place(WALL, 1, 32, 26, 0, "K_N")
 		t.eq(r.ok, true)
-		t.eq(s:place(WALL, 1, 27, 26, 0, "K_N").reason, "overlap")
+		t.eq(s:place(WALL, 1, 31, 26, 0, "K_N").reason, "overlap")
 	end)
 
 	t.test("wall items at different heights share a span", function()
 		local s = empty()
-		t.eq(s:place("towel_bar_slim", 1, 20, 26, 0, "K_N").ok, true) -- 1.10 to 1.15
-		t.eq(s:place("print_black", 1, 20, 26, 0, "K_N").ok, true) -- from 1.25
-		t.eq(s:place("mirror_round", 1, 20, 26, 0, "K_N").reason, "overlap") -- 1.15 to 1.81
+		t.eq(s:place("towel_bar_slim", 1, 24, 26, 0, "K_N").ok, true) -- 1.10 to 1.15
+		t.eq(s:place("print_black", 1, 24, 26, 0, "K_N").ok, true) -- from 1.25
+		t.eq(s:place("mirror_round", 1, 24, 26, 0, "K_N").reason, "overlap") -- 1.15 to 1.81
 	end)
 
 	t.test("a wall item may not run past a wall end", function()

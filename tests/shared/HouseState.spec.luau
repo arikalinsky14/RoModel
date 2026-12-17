@@ -31,6 +31,32 @@ local function fixDone(snap: Types.Snapshot, id: string): boolean
 	error("no fix " .. id)
 end
 
+local walled: Types.ZoneDef = {
+	id = "w",
+	zoneId = "kitchen",
+	reference = 1,
+	icon = "",
+	size = { x = 5.4, z = 4.2 },
+	rooms = { { id = "r", name = "R", category = "kitchen", min = { x = 0, z = 0 }, size = { x = 5.4, z = 4.2 } } },
+	wallHeight = 2.4,
+	wallThickness = 0.12,
+	interiorThickness = 0.15,
+	stubHeight = 0.45,
+	walls = {
+		{
+			id = "S",
+			a = { x = 0, z = 0 },
+			b = { x = 5.4, z = 0 },
+			normal = { x = 0, z = -1 },
+			room = "r",
+			openings = {
+				{ kind = "door", along = 2.0, width = 0.9, sill = 0, height = 2.0 },
+				{ kind = "window", along = 4.0, width = 1.0, sill = 1.0, height = 1.0 },
+			},
+		},
+	},
+}
+
 local function fresh()
 	return HouseState.new(room)
 end
@@ -760,5 +786,16 @@ return function(t: T.Api)
 		for id, sf in byId() do
 			t.eq(sf.reno, beforeById[id].reno, id)
 		end
+	end)
+
+	t.test("server refuses items blocking a door or a window", function()
+		local s = HouseState.new(walled)
+		local door = s:place("sofa_track", 1, 13, 6, 0)
+		t.eq(door.ok, false)
+		t.eq(door.reason, "overlap")
+		local win = s:place("cab_wall60_shaker", 1, 27, 2, 12, "S")
+		t.eq(win.ok, false)
+		t.eq(win.reason, "overlap")
+		t.eq(s:place(ITEM, 1, 4, 3, 0).ok, true)
 	end)
 end

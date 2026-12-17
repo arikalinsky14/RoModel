@@ -518,14 +518,14 @@ local function Hud_new(): Hud
 
 	-- Pick height is an offset (scale inside an AutomaticSize card collapses to 0):
 	-- card content width (scroll width, scrollbar, 12px card padding) over 1.4.
-	local function pickHeight(): number
+	-- Cards with a counter top row use a flatter picture, so both dot rows sit inside a phone-height list.
+	local function pickHeight(flat: boolean?): number
 		local w = scroll.AbsoluteSize.X - scroll.ScrollBarThickness - 12
-		return math.max(math.floor(w / 1.4), 60)
+		return math.max(math.floor(w / (if flat == true then 2.6 else 1.4)), 60)
 	end
 	local function resizePicks()
-		local h = pickHeight()
 		for _, p in picks do
-			p.Size = UDim2.new(1, 0, 0, h)
+			p.Size = UDim2.new(1, 0, 0, pickHeight(p:GetAttribute("Flat") == true))
 		end
 	end
 	local scrollSizeConn = scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizePicks)
@@ -600,7 +600,8 @@ local function Hud_new(): Hud
 				pick.Text = ""
 				pick.AutoButtonColor = false
 				pick.LayoutOrder = 1
-				pick.Size = UDim2.new(1, 0, 0, pickHeight())
+				pick:SetAttribute("Flat", item.topSwatches ~= nil)
+				pick.Size = UDim2.new(1, 0, 0, pickHeight(item.topSwatches ~= nil))
 				table.insert(picks, pick)
 				pick.BorderSizePixel = 0
 				corner(pick)
@@ -712,7 +713,8 @@ local function Hud_new(): Hud
 					topDots.LayoutOrder = 4
 					topDots.AutomaticSize = Enum.AutomaticSize.XY
 					topDots.Size = UDim2.fromOffset(0, 0)
-					local topList = list(topDots, true, 4)
+					-- Four 44 px hit areas overlap by 8 px so the row fits a 184 px phone card (4 * 44 - 24 = 152).
+					local topList = list(topDots, true, -8)
 					topList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 					local topStrokes: { UIStroke } = {}
 					for ti, top in topSwatches do

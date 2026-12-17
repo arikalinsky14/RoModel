@@ -52,6 +52,7 @@ local function loadOne(pieces: Folder, id: string, assetId: number)
 		mesh.Anchored = true
 		mesh.CanCollide = false
 		mesh.CanTouch = false
+		mesh.CollisionFidelity = Enum.CollisionFidelity.Box
 		mesh.TextureID = ""
 		for _, d in mesh:GetDescendants() do
 			if d:IsA("SurfaceAppearance") then
@@ -65,7 +66,10 @@ local function loadOne(pieces: Folder, id: string, assetId: number)
 	container:Destroy()
 end
 
-function PieceLoader.start()
+-- onDone runs once, after every queued asset has finished (loaded or failed), so callers can
+-- rebuild models that were drawn as greybox boxes in the meantime. It is not called when
+-- everything was already present.
+function PieceLoader.start(onDone: (() -> ())?)
 	local assets = folderIn(ReplicatedStorage, "Assets")
 	local pieces = folderIn(assets, "Pieces")
 
@@ -84,12 +88,17 @@ function PieceLoader.start()
 	end
 
 	local nextIndex = 1
-	for _ = 1, math.min(MAX_PARALLEL, #queue) do
+	local workers = math.min(MAX_PARALLEL, #queue)
+	for _ = 1, workers do
 		task.spawn(function()
 			while nextIndex <= #queue do
 				local job = queue[nextIndex]
 				nextIndex += 1
 				loadOne(pieces, job.id, job.assetId)
+			end
+			workers -= 1
+			if workers == 0 and onDone ~= nil then
+				onDone()
 			end
 		end)
 	end

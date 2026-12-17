@@ -159,9 +159,21 @@ local function copyRooms(rooms: { Types.RoomRect }): { Types.RoomRect }
 		table.insert(out, {
 			id = r.id,
 			name = r.name,
+			category = r.category,
 			min = { x = r.min.x, z = r.min.z },
 			size = { x = r.size.x, z = r.size.z },
 		})
+	end
+	return out
+end
+
+local function copyOpenings(list: { Types.Opening }?): { Types.Opening }?
+	if list == nil then
+		return nil
+	end
+	local out: { Types.Opening } = {}
+	for _, o in list do
+		table.insert(out, table.clone(o))
 	end
 	return out
 end
@@ -176,6 +188,7 @@ local function copyWalls(walls: { Types.Wall }): { Types.Wall }
 			normal = { x = w.normal.x, z = w.normal.z },
 			room = w.room,
 			interior = w.interior,
+			openings = copyOpenings(w.openings),
 		})
 	end
 	return out
