@@ -85,7 +85,14 @@ export type Placement = {
 }
 -- A window or door cut into an exterior wall. along is metres from the wall's a end to the
 -- opening centre, sill is the height of its bottom (0 for doors).
-export type Opening = { kind: "window" | "door", along: number, width: number, sill: number, height: number }
+export type Opening = {
+	kind: "window" | "door",
+	along: number,
+	width: number,
+	sill: number,
+	height: number,
+	frosted: boolean?, -- windows only: obscured glass (the bath window), drawn paler and less see-through
+}
 -- inner-face segment, outward normal away from the owning room
 export type Wall = {
 	id: string,

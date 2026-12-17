@@ -12,12 +12,14 @@ local FLOOR_COLOR = Color3.fromRGB(150, 118, 86)
 local STUB_INFLATE = 0.02 -- studs; keeps the stub from z-fighting the full wall
 local TRIM_COLOR = Color3.fromRGB(232, 222, 200) -- almond, the era trim
 local GLASS_COLOR = Color3.fromRGB(190, 215, 225)
+local FROSTED_COLOR = Color3.fromRGB(226, 236, 240) -- obscured glass is paler
 local DOOR_COLOR = Color3.fromRGB(201, 142, 75) -- honey oak
 local FRAME = 0.06 -- frame bar width, meters
 local FRAME_PROUD = 0.03 -- how far the frame stands out of the wall faces, meters
 local GLASS_THICK = 0.03
 local DOOR_THICK = 0.05
 local GLASS_TRANSPARENCY = 0.6
+local FROSTED_TRANSPARENCY = 0.25 -- obscured glass lets less through
 
 local RoomBuilder = {}
 
@@ -186,10 +188,17 @@ function RoomBuilder.build(zone: Types.ZoneDef, origin: CFrame): Model
 			bar("JambR", hi - FRAME, hi, o.sill, head - FRAME)
 			if o.kind == "window" then
 				bar("Sill", lo + FRAME, hi - FRAME, o.sill, o.sill + FRAME)
-				local glass =
-					slab("Glass", lo + FRAME, hi - FRAME, o.sill + FRAME, head - FRAME, GLASS_THICK, GLASS_COLOR)
+				local glass = slab(
+					"Glass",
+					lo + FRAME,
+					hi - FRAME,
+					o.sill + FRAME,
+					head - FRAME,
+					GLASS_THICK,
+					if o.frosted == true then FROSTED_COLOR else GLASS_COLOR
+				)
 				glass.Material = Enum.Material.Glass
-				glass.Transparency = GLASS_TRANSPARENCY
+				glass.Transparency = if o.frosted == true then FROSTED_TRANSPARENCY else GLASS_TRANSPARENCY
 				glass.CastShadow = false
 			else
 				slab("Door", lo + FRAME, hi - FRAME, o.sill, head - FRAME, DOOR_THICK, DOOR_COLOR)
@@ -197,7 +206,8 @@ function RoomBuilder.build(zone: Types.ZoneDef, origin: CFrame): Model
 		end
 		wallModel:SetAttribute("MidX", (wall.a.x + wall.b.x) / 2 + tangent.X * shift)
 		wallModel:SetAttribute("MidZ", (wall.a.z + wall.b.z) / 2 + tangent.Z * shift)
-		wallModel.PrimaryPart = full :: Part
+		assert(full ~= nil, "wall " .. wall.id .. " has no solid piece")
+		wallModel.PrimaryPart = full
 		wallModel.Parent = model
 	end
 

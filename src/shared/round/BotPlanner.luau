@@ -6,6 +6,9 @@
 -- Actions carry the times a player would plausibly act, spread over the renovate phase.
 -- Content (targets, options, items) is read from the zone, Catalog, Palette and Ladder.
 -- Zone fixes and ids are never hard-coded. No Roblox globals, so Lune can test it.
+-- Phase 4 task 19: bots furnish each room with items of its category (light and decor anywhere,
+-- entry and hall get decor and lights only), build joined counter runs, reupholster, and aim at the
+-- drawn round budget (a little over is allowed, like people do).
 
 local Types = require("../Types")
 local HouseState = require("../house/HouseState")
@@ -13,6 +16,8 @@ local Ladder = require("../reno/Ladder")
 local Palette = require("../reno/Palette")
 local Catalog = require("../furniture/Catalog")
 local Recipe = require("../furniture/Recipe")
+local CounterJoin = require("../furniture/CounterJoin")
+local RoomFit = require("./RoomFit")
 local Grid = require("../placement/Grid")
 local PlaceMath = require("../placement/PlaceMath")
 
@@ -42,7 +47,8 @@ type Raw = { op: Op, args: { any }, quick: boolean? }
 
 local FIRST_MIN, FIRST_MAX = 8, 30
 local LAST_GAP = 15 -- nothing happens in the last 15 s
-local OVERSHOOT = 1.12
+local OVERSHOOT = 1.06
+local MAX_OVER = 1.12 -- no purchase takes a bot past this share of the budget
 local MAX_ARGS = 9 -- the longest remote call (replace) has nine arguments
 
 local BotPlanner = {}
@@ -206,17 +212,36 @@ local function paintSeq(ctx: Ctx, id: string, final: string, current: string?): 
 	return seq
 end
 
-local function chooseCatalogItem(ctx: Ctx, avoid: string?): string
+-- Any non-dated catalog item, optionally limited to some categories (replace keeps the category).
+local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): string
 	local ids: { string } = {}
 	for _, item in Catalog.items do
-		if item.id ~= avoid and item.dated ~= true then
+		if item.id ~= avoid and item.dated ~= true and (cats == nil or table.find(cats, item.category) ~= nil) then
 			table.insert(ids, item.id)
 		end
 	end
 	if #ids == 0 then
+		if cats ~= nil then
+			return chooseCatalogItem(ctx, avoid, nil)
+		end
 		return Catalog.items[#Catalog.items].id
 	end
 	return pick(ctx.rng, ids)
+end
+
+-- An item for a room: mostly its own category, otherwise light or decor, rarely anything.
+local function chooseForRoom(ctx: Ctx, room: Types.RoomRect): string
+	local rng = ctx.rng
+	local cats: { string } = { "decor", "light" }
+	if not RoomFit.lightRoom(room) then
+		local r = rng:NextNumber()
+		if r < 0.68 then
+			cats = { room.category :: string }
+		elseif r >= 0.95 then
+			return chooseCatalogItem(ctx, nil, nil)
+		end
+	end
+	return chooseCatalogItem(ctx, nil, cats)
 end
 
 local function randomSwatch(ctx: Ctx, itemId: string): number
@@ -255,9 +280,13 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 		end
 		local fronts = Ladder.options("item", "reface", placement.itemId)
 		if #fronts > 0 then
-			add(0.3 + (1 - t), { renoRaw(targetId, "reface", pick(rng, fronts)) })
+			-- reupholstering a sofa or chair is a favourite cheap change
+			local base = Catalog.byId[placement.itemId]
+			local soft = base ~= nil and Ladder.upholstered(base)
+			add(0.3 + (1 - t) + (if soft then 0.9 else 0), { renoRaw(targetId, "reface", pick(rng, fronts)) })
 		end
-		local newId = chooseCatalogItem(ctx, placement.itemId)
+		local old = Catalog.byId[placement.itemId]
+		local newId = chooseCatalogItem(ctx, placement.itemId, if old ~= nil then { old.category } else nil)
 		add((1 - t) ^ 2 * 1.8 + (if upgrade then 0.5 else 0), {
 			{
 				op = "replace",
@@ -344,39 +373,29 @@ end
 
 -- Placing purchases ------------------------------------------------------------------------
 
--- Wall spot for a footprint. Where an item already stands against a wall, most tries go right
--- beside it (a run of cabinets reads as a kitchen); the rest fall anywhere along a random wall.
-local function wallCandidate(ctx: Ctx, fp: Vec2): (number?, number?, number?, string?)
+-- Wall spot for a footprint in one room. Where an item already stands against the wall, most tries
+-- go right beside it (a run of cabinets reads as a kitchen); the rest fall anywhere along a wall.
+-- A counter (base unit with a top) usually continues a run of counters with a gap of 0 to 0.1 m,
+-- the spacing CounterJoin joins; the rest of the time it lands anywhere.
+local function wallCandidate(
+	ctx: Ctx,
+	fp: Vec2,
+	room: Types.RoomRect,
+	itemId: string
+): (number?, number?, number?, string?)
 	local zone = ctx.zone
 	local rng = ctx.rng
-	local wall = pick(rng, zone.walls)
-	local room = pick(rng, zone.rooms)
-	local anchor: Types.Placement? = nil
-	if chance(rng, 0.7) then
-		local onWalls: { Types.Placement } = {}
-		for _, pl in ctx.scratch:snapshot().placements do
-			if pl.wall ~= nil then
-				table.insert(onWalls, pl)
-			end
-		end
-		if #onWalls > 0 then
-			anchor = pick(rng, onWalls)
+	local faces: { Types.Wall } = {}
+	for _, w in zone.walls do
+		local fa, fb, fn = Grid.wallFace(zone, w.id, room.id)
+		if fa ~= nil and fb ~= nil and fn ~= nil then
+			table.insert(faces, w)
 		end
 	end
-	if anchor ~= nil and anchor.wall ~= nil then
-		for _, w in zone.walls do
-			if w.id == anchor.wall then
-				wall = w
-				if not chance(rng, 0.5) then
-					for _, r in zone.rooms do
-						if r.id == w.room then
-							room = r
-						end
-					end
-				end
-			end
-		end
+	if #faces == 0 then
+		return nil, nil, nil, nil
 	end
+	local wall = pick(rng, faces)
 	local a, b, n = Grid.wallFace(zone, wall.id, room.id)
 	if not a or not b or not n then
 		return nil, nil, nil, nil
@@ -388,14 +407,42 @@ local function wallCandidate(ctx: Ctx, fp: Vec2): (number?, number?, number?, st
 	if hi < lo then
 		return nil, nil, nil, nil
 	end
+
+	local info = CounterJoin.itemInfo(itemId)
+	local counter = info ~= nil and info.top ~= nil
+	local joinRun = counter and chance(rng, 0.7)
+	local anchor: Types.Placement? = nil
+	if joinRun or chance(rng, 0.7) then
+		local near: { Types.Placement } = {}
+		for _, pl in ctx.scratch:snapshot().placements do
+			if pl.wall == wall.id then
+				local efp = Recipe.footprintOf(pl.itemId)
+				local ctr = if efp then Grid.center(pl, efp, zone) else nil
+				local there = if ctr then Grid.roomAt(zone, ctr) else nil
+				local einfo = CounterJoin.itemInfo(pl.itemId)
+				local isCounter = einfo ~= nil and einfo.top ~= nil and einfo.mount == "floor"
+				if there ~= nil and there.id == room.id and (isCounter or not joinRun) then
+					table.insert(near, pl)
+				end
+			end
+		end
+		if #near > 0 then
+			anchor = pick(rng, near)
+		end
+	end
+
 	local along = lo + rng:NextNumber() * (hi - lo)
-	if anchor ~= nil and anchor.wall == wall.id then
+	if anchor ~= nil then
 		local efp = Recipe.footprintOf(anchor.itemId)
 		local ctr = if efp then Grid.center(anchor, efp, zone) else nil
 		if efp ~= nil and ctr ~= nil then
 			local at = if alongX then ctr.x else ctr.z
 			local side = if chance(rng, 0.5) then 1 else -1
-			along = clamp(at + side * (efp.x + fp.x) / 2, lo, hi)
+			local gap = 0
+			if joinRun and chance(rng, 0.5) then
+				gap = rng:NextNumber() * 0.1
+			end
+			along = clamp(at + side * ((efp.x + fp.x) / 2 + gap), lo, hi)
 		end
 	end
 	if alongX then
@@ -408,13 +455,33 @@ end
 
 -- A spot for small decor: a random point on the top of a random placed item that has one,
 -- fitted by the same pure rule the client ghost uses. Returns cellX, cellZ and the host id.
-local function surfaceCandidate(ctx: Ctx, itemId: string, swatch: number): (number?, number?, string?)
+local function surfaceCandidate(
+	ctx: Ctx,
+	itemId: string,
+	swatch: number,
+	room: Types.RoomRect?
+): (number?, number?, string?)
 	local placements = ctx.scratch:snapshot().placements
 	local hosts: { Types.Placement } = {}
 	for _, pl in placements do
 		local info = Recipe.mountInfo(pl.itemId)
 		if info ~= nil and info.top ~= nil and (info.mount == "floor" or info.mount == "wall") then
 			table.insert(hosts, pl)
+		end
+	end
+	if room ~= nil then
+		-- prefer hosts standing in the room being furnished
+		local inRoom: { Types.Placement } = {}
+		for _, pl in hosts do
+			local hf = Recipe.footprintOf(pl.itemId)
+			local c = if hf then Grid.center(pl, hf, ctx.zone) else nil
+			local there = if c then Grid.roomAt(ctx.zone, c) else nil
+			if there ~= nil and there.id == room.id then
+				table.insert(inRoom, pl)
+			end
+		end
+		if #inRoom > 0 then
+			hosts = inRoom
 		end
 	end
 	if #hosts == 0 then
@@ -444,26 +511,27 @@ local function surfaceCandidate(ctx: Ctx, itemId: string, swatch: number): (numb
 	)
 end
 
--- Buy one catalog item. Decor goes on a surface; everything else stands against a wall (wall
--- items hang on it). The server (here the scratch house) decides where it fits. Never
--- free-standing in open floor.
+-- Buy one catalog item for a room. Decor goes on a surface, rugs lie on the floor, everything else
+-- stands against a wall (wall items hang on it). The server (here the scratch house) decides where
+-- it fits. Never free-standing in open floor, except rugs.
 local function buy(ctx: Ctx): boolean
-	local itemId = chooseCatalogItem(ctx, nil)
+	local room = pick(ctx.rng, ctx.zone.rooms)
+	local itemId = chooseForRoom(ctx, room)
 	local fp = Recipe.footprintOf(itemId)
 	if fp == nil then
 		return false
 	end
 	local swatch = randomSwatch(ctx, itemId)
 	local info = Recipe.mountInfo(itemId)
+	local function within(snap: Types.Snapshot): boolean
+		return snap.spent <= ctx.cap
+	end
 	if info ~= nil and info.mount == "surface" then
 		for _ = 1, 12 do
-			local cx, cz, host = surfaceCandidate(ctx, itemId, swatch)
+			local cx, cz, host = surfaceCandidate(ctx, itemId, swatch, room)
 			if cx ~= nil and cz ~= nil and host ~= nil then
 				local args = { itemId, swatch, cx, cz, 0, nil, host, nil }
-				local ok = attempt(ctx, { { op = "place", args = args } }, function(snap)
-					return snap.spent <= ctx.cap
-				end)
-				if ok then
+				if attempt(ctx, { { op = "place", args = args } }, within) then
 					ctx.bought += 1
 					return true
 				end
@@ -471,17 +539,27 @@ local function buy(ctx: Ctx): boolean
 		end
 		return false
 	end
+	if info ~= nil and info.mount == "rug" then
+		for _ = 1, 12 do
+			local mid = {
+				x = room.min.x + room.size.x * (0.3 + 0.4 * ctx.rng:NextNumber()),
+				z = room.min.z + room.size.z * (0.3 + 0.4 * ctx.rng:NextNumber()),
+			}
+			local cx, cz = Grid.snap(mid)
+			local rot = if chance(ctx.rng, 0.5) then 0 else 6
+			local args = { itemId, swatch, cx, cz, rot, nil, nil, nil }
+			if attempt(ctx, { { op = "place", args = args } }, within) then
+				ctx.bought += 1
+				return true
+			end
+		end
+		return false
+	end
 	for _ = 1, 40 do
-		local cx, cz, rot, wall = wallCandidate(ctx, fp)
+		local cx, cz, rot, wall = wallCandidate(ctx, fp, room, itemId)
 		if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
-			local ok = attempt(
-				ctx,
-				{ { op = "place", args = { itemId, swatch, cx, cz, rot, wall, nil, randomTop(ctx, itemId) } } },
-				function(snap)
-					return snap.spent <= ctx.cap
-				end
-			)
-			if ok then
+			local args = { itemId, swatch, cx, cz, rot, wall, nil, randomTop(ctx, itemId) }
+			if attempt(ctx, { { op = "place", args = args } }, within) then
 				ctx.bought += 1
 				return true
 			end
@@ -531,7 +609,8 @@ function BotPlanner.plan(
 	roundBudget: number?
 ): { Action }
 	local budget = roundBudget or zone.budget or zone.reference
-	local target = budget * (1.35 - 0.7 * p.thrift) * (1 + (rng:NextNumber() * 0.2 - 0.1))
+	-- thrifty bots stop near two thirds of the budget, lavish ones go a little over
+	local target = budget * (1.1 - 0.45 * p.thrift) * (1 + (rng:NextNumber() * 0.1 - 0.05))
 	local paints: { string } = {}
 	for _, paint in Palette.paints.list do
 		if paint.group == p.family then
@@ -548,7 +627,7 @@ function BotPlanner.plan(
 		rng = rng,
 		p = p,
 		target = target,
-		cap = target * OVERSHOOT,
+		cap = math.min(target * OVERSHOOT, budget * MAX_OVER),
 		scratch = HouseState.new(zone, zone),
 		accepted = {},
 		paints = paints,

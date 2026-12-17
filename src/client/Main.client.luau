@@ -269,6 +269,7 @@ PlacementController.start({
 	room = ZoneClient.get(),
 	origin = origin,
 	furniture = furniture,
+	roomModel = roomModel,
 })
 SelectionController.start({
 	hud = hud,

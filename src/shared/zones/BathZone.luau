@@ -1,8 +1,9 @@
 --!strict
 -- The bath zone (phase 4 task 4): a bathroom and a hall with the linen closet, joined by a
 -- 0.75 m door gap. Zone-local meters, (0, 0) at the bathroom's inner minimum corner.
--- Design: docs/design/house-1990s.md. The frosted window on B_W is a wall opening. Not yet here: the small rug. The light bar, mirror and towel bar are wall mounts (task 5). The
--- towel bar hangs on the bath side of the interior wall (BH_2); the design doc says B_E.
+-- Design: docs/design/house-1990s.md. The frosted window on B_W is a wall opening. Not yet here:
+-- the small rug. The light bar, mirror and towel bar are wall mounts (task 5). The towel bar hangs
+-- on the bath side of the interior wall (BH_2); the design doc says B_E.
 
 local Types = require("../Types")
 local Freeze = require("../furniture/Freeze")
@@ -31,7 +32,7 @@ local walls: { Types.Wall } = {
 		b = { x = 0, z = DEPTH },
 		normal = { x = -1, z = 0 },
 		room = "bath",
-		openings = { { kind = "window", along = 1.2, width = 0.6, sill = 1.35, height = 0.6 } },
+		openings = { { kind = "window", along = 1.2, width = 0.6, sill = 1.35, height = 0.6, frosted = true } },
 	},
 	{ id = "H_S", a = { x = HALL_X, z = 0 }, b = { x = EAST, z = 0 }, normal = { x = 0, z = -1 }, room = "hall" },
 	{

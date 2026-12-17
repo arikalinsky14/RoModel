@@ -14,6 +14,7 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Openings = require(ReplicatedStorage.Shared.zones.Openings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
@@ -38,6 +39,7 @@ export type Context = {
 	room: Types.ZoneDef,
 	origin: CFrame,
 	furniture: Folder,
+	roomModel: Model?, -- the built room, for pulsing a wall's trim when an opening blocks
 }
 
 local BLUEPRINT = Theme.world.blueprint
@@ -95,7 +97,7 @@ local pending = false
 local refused = false
 local blocked = false
 local lastMouse: Vector2? = nil
-local pulse: { hl: Highlight, id: string, t0: number }? = nil
+local pulse: { hls: { Highlight }, id: string, t0: number }? = nil
 local hidden: { [BasePart]: number } = {}
 local session = 0
 local swallowDrag = false
@@ -138,7 +140,9 @@ end
 
 local function clearPulse()
 	if pulse then
-		pulse.hl:Destroy()
+		for _, hl in pulse.hls do
+			hl:Destroy()
+		end
 		pulse = nil
 	end
 end
@@ -163,7 +167,74 @@ local function startPulse(id: string)
 	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	hl.Adornee = model
 	hl.Parent = model
-	pulse = { hl = hl, id = id, t0 = os.clock() }
+	pulse = { hls = { hl }, id = id, t0 = os.clock() }
+end
+
+-- Walls whose opening blocks the candidate: the wall a wall item hangs on, or the walls whose
+-- door swing or window strip the floor item's corners reach (the same regions Grid checks).
+local function blockingWalls(candidate: Placement): { string }
+	local c = ctx
+	local out: { string } = {}
+	if not c then
+		return out
+	end
+	if candidate.wall ~= nil then
+		table.insert(out, candidate.wall)
+		return out
+	end
+	local fp = footprintOf(candidate.itemId)
+	if not fp then
+		return out
+	end
+	local corners = Grid.corners(Grid.cellCenter(candidate.cellX, candidate.cellZ), fp, candidate.rot)
+	for _, w in c.room.walls or {} do
+		for _, o in w.openings or {} do
+			if
+				w.interior ~= true
+				and Grid.overlaps(corners, Openings.region(w.a, w.b, w.normal, o, Openings.depthOf(o)))
+			then
+				table.insert(out, w.id)
+				break
+			end
+		end
+	end
+	return out
+end
+
+-- Brief highlight on the trim (frames, glass, door slab) of the walls that block the candidate.
+local function startTrimPulse(candidate: Placement)
+	local c = ctx
+	local roomModel = if c then c.roomModel else nil
+	if not (c and roomModel) then
+		return
+	end
+	local key = "opening"
+	if pulse and pulse.id == key then
+		return
+	end
+	local hls: { Highlight } = {}
+	for _, wallId in blockingWalls(candidate) do
+		local wallModel = roomModel:FindFirstChild("Wall_" .. wallId)
+		if wallModel then
+			for _, part in wallModel:GetChildren() do
+				if part:IsA("BasePart") and part:GetAttribute("Trim") == true then
+					local hl = Instance.new("Highlight")
+					hl.FillColor = BRICK
+					hl.OutlineColor = BRICK
+					hl.FillTransparency = 0.5
+					hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					hl.Adornee = part
+					hl.Parent = part
+					table.insert(hls, hl)
+				end
+			end
+		end
+	end
+	if #hls == 0 then
+		return
+	end
+	clearPulse()
+	pulse = { hls = hls, id = key, t0 = os.clock() }
 end
 
 local function hideReal()
@@ -199,7 +270,9 @@ local function evaluate()
 	local candidate = candidateAt(cellX, cellZ, rot, wall, surface)
 	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId, Recipe.mountInfo)
 	blocked = reason ~= "ok" or refused
-	if reason == "overlap" and otherId then
+	if reason == "overlap" and otherId == "opening" then
+		startTrimPulse(candidate)
+	elseif reason == "overlap" and otherId then
 		startPulse(otherId)
 	end
 	if highlight then
@@ -532,10 +605,13 @@ local function onFrame()
 	end
 	if pulse then
 		local age = os.clock() - pulse.t0
-		if age >= PULSE_SECONDS or not pulse.hl.Parent then
+		if age >= PULSE_SECONDS or not pulse.hls[1].Parent then
 			clearPulse()
 		else
-			pulse.hl.FillTransparency = 0.45 + 0.35 * math.sin(age / PULSE_SECONDS * math.pi * 4)
+			local f = 0.45 + 0.35 * math.sin(age / PULSE_SECONDS * math.pi * 4)
+			for _, hl in pulse.hls do
+				hl.FillTransparency = f
+			end
 		end
 	end
 	if InputActions.preferred() == "KeyboardAndMouse" and not dragging and not pending then
