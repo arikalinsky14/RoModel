@@ -112,6 +112,12 @@ Phase 1 to 3 decisions hold unless named here. Each is easy to change; amend by 
     money, never a multiplier). It has an X and closes by itself after 5 seconds; a thin bar
     shows the time left. Green-tinted for good, red-tinted for bad, theme tokens. Ari asked for
     this text, so it is a named exception to CLAUDE.md rule 3; keep it to one line.
+16. **Bot votes read content** (amends phase 3 decision 10, task 19). The bot star formula
+    gains a `content` term in [-0.35, 0.5]: room fit (items match their room's category;
+    light and decor fit anywhere; replacements of start items are ignored) plus paint
+    harmony (wall colours from one Palette family). Zero for an untouched house; noise and
+    the equal-stars re-roll are unchanged. Known bias: bots paint from one colour family, so
+    harmony slightly favours bot houses; watch it at Gate B.
 
 ## Cloud toolchain (for the build session)
 
