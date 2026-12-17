@@ -1,0 +1,81 @@
+--!strict
+local T = require("../T")
+local RoundBrief = require("../../src/shared/round/RoundBrief")
+
+local function fake(values: { number })
+	local i = 0
+	return {
+		NextNumber = function(_self: any): number
+			i += 1
+			return values[i] or 0
+		end,
+	}
+end
+
+local function tierAt(r: number): string
+	return RoundBrief.draw(9000, fake({ r, 0.5, 0, 0, 0 })).tier
+end
+
+return function(t: T.Api)
+	t.test("tier thresholds", function()
+		t.eq(tierAt(0.0), "tight")
+		t.eq(tierAt(0.2999), "tight")
+		t.eq(tierAt(0.30), "standard")
+		t.eq(tierAt(0.7999), "standard")
+		t.eq(tierAt(0.80), "generous")
+		t.eq(tierAt(0.9999), "generous")
+	end)
+
+	t.test("jitter extremes", function()
+		t.eq(RoundBrief.draw(9000, fake({ 0, 0, 0, 0, 0 })).budget, 7000)
+		t.eq(RoundBrief.draw(9000, fake({ 0.9, 1, 0, 0, 0 })).budget, 12000)
+		t.eq(RoundBrief.draw(9000, fake({ 0.5, 0.5, 0, 0, 0 })).budget, 9000)
+	end)
+
+	t.test("rounds half up at x250", function()
+		t.eq(RoundBrief.draw(9250, fake({ 0.5, 0.5, 0, 0, 0 })).budget, 9500)
+		t.eq(RoundBrief.draw(9249, fake({ 0.5, 0.5, 0, 0, 0 })).budget, 9000)
+	end)
+
+	t.test("draw order picks client and two different styles", function()
+		local b = RoundBrief.draw(9000, fake({ 0.5, 0.5, 0.999, 0, 0 }))
+		t.eq(b.client, RoundBrief.CLIENTS[#RoundBrief.CLIENTS].id)
+		t.eq(b.style[1], RoundBrief.STYLES[1].id)
+		t.eq(b.style[2], RoundBrief.STYLES[2].id)
+	end)
+
+	t.test("styles always differ and budget is a positive multiple of 500", function()
+		local n = #RoundBrief.STYLES
+		for a = 0, n - 1 do
+			for b = 0, n - 2 do
+				local br = RoundBrief.draw(9000, fake({ 0.5, 0.5, 0, (a + 0.5) / n, (b + 0.5) / (n - 1) }))
+				t.ok(br.style[1] ~= br.style[2])
+			end
+		end
+		for i = 0, 99 do
+			for _, tr in { 0, 0.5, 0.9 } do
+				local br = RoundBrief.draw(7300, fake({ tr, i / 100, i / 100, i / 100, i / 100 }))
+				t.ok(br.budget > 0 and br.budget % 500 == 0)
+			end
+		end
+	end)
+
+	t.test("lists are big enough and have no em dash", function()
+		t.ok(#RoundBrief.CLIENTS >= 5)
+		t.ok(#RoundBrief.STYLES >= 8)
+		local all = {}
+		for _, e in RoundBrief.CLIENTS do
+			table.insert(all, e.id .. e.text)
+		end
+		for _, e in RoundBrief.STYLES do
+			table.insert(all, e.id .. e.text)
+		end
+		for _, w in RoundBrief.TIER_WORD do
+			table.insert(all, w)
+		end
+		for _, s in all do
+			t.ok(not string.find(s, utf8.char(8212)))
+		end
+		t.eq(RoundBrief.TIER_WORD.tight, "Tight")
+	end)
+end
