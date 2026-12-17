@@ -94,6 +94,9 @@ Phase 1 to 3 decisions hold unless named here. Each is easy to change; amend by 
     placements, never stored.
 11. **Bots** read zones and the catalog, so they need no rewrite, but the planner learns
     categories (bots furnish the zone's rooms with fitting categories) and wall mounts.
+13. **Contract additions from the task 2 review:** dated start items, a `rug` mount, wall
+    mount height in catalog data, a category per room, and an `arm` piece kind (see the
+    contracts block). Folded into task 2 round 2 so later tasks do not reopen Types.
 12. **Not in phase 4:** more houses or eras, lobby saved builds, analytics, sounds and tier
     animations (phase 5 polish), gamepad, damage highlighting, Pro briefs.
 
@@ -118,6 +121,12 @@ export type Mount = "floor" | "wall" | "surface"
 -- ZoneDef adds: zoneId: ZoneId, reference: number (reference cost), icon: string
 -- Brief adds: zone: ZoneId
 -- Placement adds: surface: string? (id of the item a decor piece sits on), topSwatch: number?
+-- Amended after the task 2 review (decision 13):
+-- Mount adds "rug" (floor level, overlaps only other rugs; sits under tables and sofas)
+-- PieceKind adds "arm"
+-- CatalogItem adds dated: boolean? (start items only: never in the drawer, server refuses to
+--   buy them), mountHeight: number? (metres from floor to the item's bottom, wall mounts)
+-- RoomRect adds category: Category? (what the drawer opens on and what bots furnish there)
 ```
 
 ## Tasks
