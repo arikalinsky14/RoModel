@@ -55,6 +55,9 @@ export type Hud = {
 	setBlocked: (self: Hud, b: boolean) -> (),
 	-- A locked house hides the catalog toggle and closes the drawer, whatever the mode.
 	setLocked: (self: Hud, b: boolean) -> (),
+	-- Shows or hides the whole HUD (it shows only in the renovate phase). Hiding closes the
+	-- catalog drawer and stops any pulse.
+	setVisible: (self: Hud, b: boolean) -> (),
 	-- True when (x, y) in input pixels is over a visible, drawn HUD object.
 	isOver: (self: Hud, x: number, y: number) -> boolean,
 	-- Control names: catalog, confirm, cancel, rotate, compare, undo, redo.
@@ -829,6 +832,13 @@ local function Hud_new(): Hud
 		else
 			toggle.root.Visible = not cluster.Visible
 		end
+	end
+	self.setVisible = function(hud: Hud, b: boolean)
+		if not b then
+			setDrawerOpen(false)
+			hud:stopPulse()
+		end
+		gui.Enabled = b
 	end
 	self.setMode = function(_: Hud, m: Mode)
 		for _, stop in rotateStops do

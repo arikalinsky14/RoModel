@@ -19,6 +19,8 @@ export type UiState = {
 	endsAt: number?,
 	drawerOpen: boolean, -- the Hud's catalog drawer
 	info: InfoRows.Info?,
+	-- the public round state (phase, brief, houses); nil until the server has answered
+	round: Types.RoundPublic?,
 }
 
 local initial: UiState = {
