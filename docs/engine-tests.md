@@ -55,9 +55,10 @@ Things to know about the server a task runs on:
 - It is a real Roblox server, with no players and no clients. Client code cannot be tested
   here; test the shared math under Lune instead.
 - Physics does not step. Anchored parts and spatial queries are the safe ground.
-- Each task gets a fresh server. Whether the place's own Scripts (`Main.server.luau`) start
-  on their own was not confirmed when this was written: `Environment.engine.luau` prints
-  `placeScriptsRan=` in the logs on the first run. Until then, specs set up what they need.
+- Each task gets a fresh server, and the place's own Scripts do not run on it
+  (confirmed 2026-12-17: `ENV isRunning=false placeScriptsRan=false players=0`). Nothing
+  from `Main.server.luau` exists, such as the remotes. Specs require the modules they test
+  directly and set up anything else themselves.
 - Meshes imported by hand in Studio (`ReplicatedStorage.Assets.Pieces`) are not in the Rojo
   build, so the assembler falls back to boxes here. Specs check structure, not looks.
 
@@ -116,8 +117,18 @@ and click the gear beside the **RoModel** environment:
    If your app has no Network secrets section, add an environment variable
    `ROBLOX_API_KEY` with the key instead; the script reads it.
 
-A new session picks up the change. To run it on your PC instead, set `ROBLOX_API_KEY` in
+Only sessions started after the secret is saved get it. A session that was already running
+gets `HTTP 401 Invalid API Key` until it is restarted. To run it on your PC instead, set `ROBLOX_API_KEY` in
 that terminal only (never commit it).
+
+### Status
+
+First live run passed 2026-12-17 in a fresh cloud session: 11 of 11 specs. The key in use is
+a group key with universe-places Write and luau-execution-sessions Read and Write, limited
+to RoModel Engine Tests; saving (not publishing) versions works with it.
+
+Rokit may be missing in a cloud container. Then install rojo from its GitHub release
+(`rojo-7.7.1-linux-x86_64.zip`) into `~/.rokit/bin`; the script also looks there.
 
 ## When it fails
 
@@ -125,7 +136,7 @@ that terminal only (never commit it).
 |---|---|
 | `Test place ids are missing` | Fill in `scripts/engine/config.json`. |
 | `could not connect` or a proxy 403 | `apis.roblox.com` is not in the environment's allowed domains. |
-| HTTP 401 | No key reached Roblox: check the network secret or `ROBLOX_API_KEY`. |
+| HTTP 401 | No key reached Roblox: a session started before the secret was saved, or a wrong `ROBLOX_API_KEY`. |
 | HTTP 403 | The key lacks a scope, or is limited to another experience. |
 | `task FAILED: SCRIPT_ERROR` | `task.luau` itself broke (a spec error is a FAIL line instead). |
 | `DEADLINE_EXCEEDED` | The run took over 5 minutes; split specs with `--filter`. |
