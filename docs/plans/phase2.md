@@ -1239,6 +1239,10 @@ F10. **Reface.** Reface keeps fixing a broken door (design unchanged: a reface r
 - **Goal:** Decision F10.
 - **Files:** `src/client/ui/react/OptionPicker.luau`, `src/shared/reno/Look.luau` if a helper
   for "current door and handle colour of an item" is needed (Lune-test it in `Look.spec`).
+- **Folded from the task 35 review:** the Hud's catalog button shows the Catalog name tag on
+  press (same look as the belt tag, `LadderModel.toolName("catalog")`); `RenovateController.setSnapshot`
+  ends the preview and deselects when the previewed target no longer exists (its comment says so;
+  the code does not).
 - **Done when:** check passes; Studio check: reface chips on s3 show honey oak doors.
 - **Report:** `docs/plans/reports/phase2-37.md`.
 

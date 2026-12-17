@@ -47,7 +47,7 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 32 | done | 58b2b1c | 419ea1a | reviewer CHANGES (BindToClose did not wait for saves in flight), round 2 read by controller; debounce 6 s (Roblox per-key write limit, amends the brief), client throttle and echo guard. Studio check (toggle, rejoin) collected for task 38. |
 | 33 | done | dbd9338 | f3f73c7 | sonnet-review APPROVE. Hud now uses Viewport.isSmall on camera height (same cut as React). New HudLayout with spec. Minor: drawer can overlap gear sheet and info card on the left; catalog and belt sit 28 px above the margin (cost labels hang below). Studio checks collected for task 38. |
 | 34 | done | 93fe60f | 0095e78 | Read by controller (UI plus a small pure model with spec): APPROVE. InspectorReport deleted; reportOpen, reportSeen, receiptOpen removed from UiStore; catalog pulse now starts at session start. Studio checks (tick and fade, budget tag clipping at 667) collected for task 38. |
-| 35 | todo | | | |
+| 35 | done | fbf4bbc | de3b3d1 | sonnet-review APPROVE. New ArmedOutline (cap 24). With a tier armed, tapping the floor no longer deselects. Folded into task 37: Catalog name tag in Hud, RenovateController.setSnapshot ends a preview whose target vanished (pre-existing). Studio checks collected for task 38. |
 | 36 | todo | | | |
 | 37 | todo | | | |
 | 38 | todo | | | needs-studio |
