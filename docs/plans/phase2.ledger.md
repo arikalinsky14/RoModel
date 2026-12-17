@@ -60,4 +60,4 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 43 | done | 5a9fd77 | 1d8fb1f | Studio recheck on Ari's PC. Pass: corners, phone rotate, budget panel, PC belt, to-do rows, disarm, keys. Fail: PC hover after rotate faces a wall (45), room names sideways and static (45). |
 | 45 | done | 20f373a | febe6a3 | Read by controller: APPROVE pending Studio. Hover with snap suppressed snaps when the front would face a wall; names follow camera yaw (look vector, atan2(x, z)); if they read upside down the yaw convention is off by 180 (change the constant in FloorLabel.rotationForYaw). |
 | 45r | done | 6621247 | 44961e1 | Studio recheck: PC hover after rotate passes; names upright through an orbit. Fail: doorway wall hides Dining, Kitchen tiny on phone (46). |
-| 46 | todo | | | |
+| 46 | done | b00f01e | b273ddf | Read by controller: APPROVE pending Studio. Label moves to the camera-near half of its room with the yaw watch; width half the room with an 18 px estimate floor. |
