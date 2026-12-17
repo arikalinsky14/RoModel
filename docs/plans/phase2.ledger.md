@@ -43,7 +43,7 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | Task | Status | Base | Commit | Notes |
 |---|---|---|---|---|
 | 30 | done | 26727a0 | 31255dc | reviewer CHANGES (doorway snapped to wall ends), round 2 read by controller. wallSnap and snapAt removed. Studio check collected for task 38. |
-| 31 | todo | | | |
+| 31 | done | 9a8afb2 | 598f82f | sonnet-review APPROVE with one fix folded into task 35: the belt ladder ramp text flip at t 0.5 has poor contrast in both modes; task 35 drops the ramp (all belt buttons panel with secondaryIcon, armed one accent with accentInk, per the branding page). Nit: worn and Near now use the points colour (blue in light); Studio look in task 38. |
 | 32 | todo | | | |
 | 33 | todo | | | |
 | 34 | todo | | | |

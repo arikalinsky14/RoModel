@@ -1207,6 +1207,9 @@ F10. **Reface.** Reface keeps fixing a broken door (design unchanged: a reface r
 - **Files:** `src/client/ui/react/ToolBelt.luau`, `src/shared/ui/LadderModel.luau` (drop
   `band`), its spec, `src/client/Main.client.luau`, `src/client/selection/SelectionController.luau`,
   `src/client/renovate/RenovateController.luau`, `src/client/ui/UiStore.luau` (`armed: Tier?`).
+- **Folded from the task 31 review:** drop the belt's light-to-dark ladder ramp. Every belt
+  button is `panel` with a `secondaryIcon` glyph; the armed tier is `accent` with `accentInk`;
+  Remove keeps its glyph in `over`.
 - **Rules:** update the HUD modes table rows for previewing in the plan text of your report;
   a drag still pans the camera; only a still tap applies.
 - **Done when:** check passes; Studio check: arm Clean, tap s1 then s2 then the floor; preview
