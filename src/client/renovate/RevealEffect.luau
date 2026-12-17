@@ -1,6 +1,7 @@
 --!strict
--- Client-only surprise reveal: dark green-grey blotch Parts sit on the target wall for HOLD
--- seconds, then fade out to show the new drywall underneath. Nothing here is replicated, and the
+-- Client-only surprise reveal. Walls: dark green-grey blotch Parts sit on the target wall for
+-- HOLD seconds, then fade out to show the new drywall underneath. Floors (Floor_<roomId>): a
+-- good find is a short warm shimmer, a bad one a dark stain pulse. Nothing here is replicated, and the
 -- caller decides when it plays (once per revealed id, see src/shared/ui/Report.luau). Uses Roblox
 -- globals.
 local RunService = game:GetService("RunService")
@@ -80,9 +81,59 @@ local function blotch(part: BasePart, made: { BasePart })
 	end
 end
 
+local WARM_COLOR = Color3.fromHex("#F2C879")
+local STAIN_COLOR = Color3.fromHex("#2B2420")
+local FLOOR_FACE = 0.02
+local SHIMMER_TIME = 0.5 -- each half of the shimmer or pulse, seconds
+local PULSES = 2
+
+-- The floor part carrying this SurfaceId (named Floor_<roomId>), nil when the room has none.
+local function floorPart(roomModel: Instance, surfaceId: string): BasePart?
+	for _, d in roomModel:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Floor_" and d:GetAttribute("SurfaceId") == surfaceId then
+			return d
+		end
+	end
+	return nil
+end
+
+-- One overlay slab on the floor top that fades in and out PULSES times, then goes. Good is a
+-- warm glow, bad a dark stain that stays heavier.
+local function floorEffect(floor: BasePart, good: boolean)
+	local p = Instance.new("Part")
+	p.Name = if good then "FloorShimmer" else "FloorStain"
+	p.Size = Vector3.new(floor.Size.X * 0.96, 0.02, floor.Size.Z * 0.96)
+	p.Color = if good then WARM_COLOR else STAIN_COLOR
+	p.Material = if good then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	p.Transparency = 1
+	p.Anchored = true
+	p.CanTouch = false
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.CFrame = floor.CFrame * CFrame.new(0, floor.Size.Y / 2 + FLOOR_FACE, 0)
+	p.Parent = floor
+	local peak = if good then 0.55 else 0.25
+	local info = TweenInfo.new(SHIMMER_TIME, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	task.spawn(function()
+		for _ = 1, PULSES do
+			TweenService:Create(p, info, { Transparency = peak }):Play()
+			task.wait(SHIMMER_TIME)
+			TweenService:Create(p, info, { Transparency = 1 }):Play()
+			task.wait(SHIMMER_TIME)
+		end
+		p:Destroy()
+	end)
+end
+
 -- Plays the reveal on the wall carrying `surfaceId` (for example "wall_K_W"). Returns false when
--- the room has no such wall.
-function RevealEffect.play(roomModel: Instance, surfaceId: string): boolean
+-- the room has no such wall or floor. `good` only matters for floors.
+function RevealEffect.play(roomModel: Instance, surfaceId: string, good: boolean?): boolean
+	local floor = floorPart(roomModel, surfaceId)
+	if floor ~= nil then
+		floorEffect(floor, good == true)
+		return true
+	end
 	local full = fullPart(roomModel, surfaceId)
 	if full == nil then
 		return false

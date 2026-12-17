@@ -1,6 +1,6 @@
 """Triangle counts per exported mesh and per catalog item.
 
-Run: blender --background --python art/tools/tricount.py -- art/out
+Run: bash scripts/blender.sh --background --python art/tools/tricount.py -- art/out
 Exits 1 if any mesh is above 20,000 triangles. Warns above 3,000 per catalog item.
 """
 import bpy

@@ -6,6 +6,7 @@
 
 local Types = require("../Types")
 local Freeze = require("../furniture/Freeze")
+local Kit = require("./ZoneKit")
 
 local KITCHEN_W = 5.4
 local DEPTH = 4.2
@@ -66,10 +67,25 @@ end
 
 local zone: Types.ZoneDef = {
 	id = "test2",
+	zoneId = "kitchen",
+	reference = 9000,
+	icon = "",
 	size = { x = DINING_X + DINING_W, z = DEPTH },
 	rooms = {
-		{ id = "kitchen", name = "Kitchen", min = { x = 0, z = 0 }, size = { x = KITCHEN_W, z = DEPTH } },
-		{ id = "dining", name = "Dining", min = { x = DINING_X, z = 0 }, size = { x = DINING_W, z = DEPTH } },
+		{
+			id = "kitchen",
+			name = "Kitchen",
+			category = "kitchen",
+			min = { x = 0, z = 0 },
+			size = { x = KITCHEN_W, z = DEPTH },
+		},
+		{
+			id = "dining",
+			name = "Dining",
+			category = "dining",
+			min = { x = DINING_X, z = 0 },
+			size = { x = DINING_W, z = DEPTH },
+		},
 	},
 	wallHeight = 2.4,
 	wallThickness = 0.12,
@@ -120,6 +136,7 @@ local zone: Types.ZoneDef = {
 			b = { x = KITCHEN_W, z = DEPTH },
 			normal = { x = 0, z = 1 },
 			room = "kitchen",
+			openings = { { kind = "window", along = 2.7, width = 1.2, sill = 1.05, height = 1.0 } },
 		},
 		{ id = "K_W", a = { x = 0, z = 0 }, b = { x = 0, z = DEPTH }, normal = { x = -1, z = 0 }, room = "kitchen" },
 		{
@@ -142,6 +159,7 @@ local zone: Types.ZoneDef = {
 			b = { x = DINING_X + DINING_W, z = DEPTH },
 			normal = { x = 1, z = 0 },
 			room = "dining",
+			openings = { { kind = "window", along = 2.1, width = 1.5, sill = 0.9, height = 1.0 } },
 		},
 		{
 			id = "KD_1",
@@ -161,5 +179,28 @@ local zone: Types.ZoneDef = {
 		},
 	},
 }
+
+-- Phase 4 task 4: the dated kitchen grows an L and the dining room gets its furniture. These
+-- come after s1 to s5 so the phase 2 ids and fixes stay put. The two oak wall cabinets (s15, s16)
+-- hang over the north run either side of the window (task 5). The dishwasher has no free run (the north run is full), so it is not a start item.
+local items = zone.startItems :: { Types.Placement }
+-- sink base 90 on the south wall: its pair of doors sags (not a required fix; a reface mends it)
+table.insert(
+	items,
+	Kit.onWall(zone, "s6", "cab_sink90_oak", "K_S", 3.0, { dmg(1, "worn", "grime"), dmg(2, "damaged", "sag") })
+)
+table.insert(items, Kit.onWall(zone, "s7", "range_almond", "K_W", 2.1, { dmg(1, "worn", "grime") }))
+table.insert(items, Kit.onWall(zone, "s8", "fridge_almond", "K_W", 0.45, nil))
+table.insert(items, Kit.free("s9", "table_trestle", 7.65, 2.1, 0, { dmg(1, "worn", "scuff") }))
+table.insert(items, Kit.free("s10", "chair_spindle", 7.2, 2.85, 0, nil))
+table.insert(items, Kit.free("s11", "chair_spindle", 8.1, 2.85, 0, { dmg(3, "broken", "loose") }))
+table.insert(items, Kit.free("s12", "chair_spindle", 7.2, 1.35, 12, nil))
+table.insert(items, Kit.free("s13", "chair_spindle", 8.1, 1.35, 12, nil))
+table.insert(items, Kit.onWall(zone, "s14", "floor_lamp_brass", "D_N", 9.3, nil))
+table.insert(items, Kit.onWall(zone, "s15", "cab_wall60_oak", "K_N", 1.5, { dmg(1, "worn", "grime") }))
+table.insert(
+	items,
+	Kit.onWall(zone, "s16", "cab_wall60_oak", "K_N", 3.9, { dmg(1, "worn", "grime"), dmg(2, "worn", "scuff") })
+)
 
 return Freeze(zone)

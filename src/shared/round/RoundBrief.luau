@@ -38,7 +38,13 @@ local function pick(n: number, r: number): number
 	return math.clamp(math.floor(r * n) + 1, 1, n)
 end
 
-local function draw(reference: number, rng: Rng): Types.Brief
+-- Picks one id from `available` with one rng value. Needs at least one id.
+local function drawZone(rng: Rng, available: { Types.ZoneId }): Types.ZoneId
+	assert(#available >= 1, "RoundBrief.drawZone: no zones available")
+	return available[pick(#available, rng:NextNumber())]
+end
+
+local function draw(reference: number, rng: Rng, zone: Types.ZoneId?): Types.Brief
 	local r = rng:NextNumber()
 	local tier: Types.BudgetTier = "standard"
 	if r < 0.30 then
@@ -61,7 +67,14 @@ local function draw(reference: number, rng: Rng): Types.Brief
 		style = { STYLES[first].id, STYLES[second].id },
 		tier = tier,
 		budget = budget,
+		zone = zone or "kitchen",
 	}
+end
+
+-- The zone first (one rng value), then the rest of the brief with that zone's reference cost.
+local function drawRound(rng: Rng, available: { Types.ZoneId }, referenceOf: (Types.ZoneId) -> number): Types.Brief
+	local zone = drawZone(rng, available)
+	return draw(referenceOf(zone), rng, zone)
 end
 
 return {
@@ -69,4 +82,6 @@ return {
 	STYLES = STYLES,
 	TIER_WORD = TIER_WORD,
 	draw = draw,
+	drawZone = drawZone,
+	drawRound = drawRound,
 }

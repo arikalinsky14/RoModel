@@ -17,11 +17,18 @@ export type PartLook = {
 	piece: string,
 	color: string,
 	material: string,
+	materialId: string?,
 	flaw: Flaw?,
 	paintedOver: boolean?,
 }
 export type ItemLook = { parts: { PartLook } }
-export type SurfaceLook = { color: string, material: string, flaw: Flaw?, paintedOver: boolean? }
+export type SurfaceLook = {
+	color: string,
+	material: string,
+	materialId: string?,
+	flaw: Flaw?,
+	paintedOver: boolean?,
+}
 -- What Look.surface reads: the snapshot Surface plus its starting colour and material
 -- (from the StartSurface with the same id).
 export type SurfaceInput = {
@@ -114,30 +121,67 @@ end
 -- Finish of one slot after the Reno: refinish sets wood, paint and stone, repaint sets the colour
 -- of paint and wood only. Metal never changes.
 local function slotFinish(slot: string, base: Types.Finish, reno: Reno): Types.Finish
-	local color, material = base.color, base.material
+	local color, material, materialId = base.color, base.material, base.materialId
 	local finish = if reno.finish ~= nil then Palette.itemFinishes.byId[reno.finish] else nil
 	if finish ~= nil and (slot == "wood" or slot == "paint" or slot == "stone") then
 		local f = (finish :: any)[slot] :: Palette.SlotFinish
-		color, material = f.color, f.material
+		color, material, materialId = f.color, f.material, f.materialId
 	end
 	local paint = if reno.paint ~= nil then Palette.paints.byId[reno.paint] else nil
 	if paint ~= nil and (slot == "paint" or slot == "wood") then
 		color = paint.color
 	end
-	return { color = color, material = material }
+	return { color = color, material = material, materialId = materialId }
 end
 
-function Look.item(itemId: string, swatch: Types.Swatch, damage: { Types.PieceDamage }?, reno: Reno?): ItemLook?
+-- The top swatch an item shows for a placement's index: nil for items without topSwatches, the
+-- first when the index is omitted or out of range.
+function Look.topSwatch(itemId: string, index: number?): Types.Swatch?
+	local item = Catalog.byId[itemId]
+	if item == nil or item.topSwatches == nil then
+		return nil
+	end
+	local list = item.topSwatches
+	return (if index ~= nil then list[index] else nil) or list[1]
+end
+
+-- topSwatch (optional) colours the stone of counter top pieces; every other piece uses swatch.
+-- A refinish (reno.finish) still overrides it, as the later and deliberate change.
+function Look.item(
+	itemId: string,
+	swatch: Types.Swatch,
+	damage: { Types.PieceDamage }?,
+	reno: Reno?,
+	topSwatch: Types.Swatch?
+): ItemLook?
 	local item = Look.recipe(itemId, reno)
 	if item == nil or type(swatch) ~= "table" then
 		return nil
 	end
 	local r: Reno = reno or {}
+	-- Reupholster: an upholstered item's front is a swatch index; fabric parts take that swatch.
+	local fabricSwatch: Types.Swatch? = nil
+	if r.front ~= nil and Ladder.upholstered(item) and not Recipe.hasFronts(item) then
+		fabricSwatch = item.swatches[tonumber(r.front) or 0]
+	end
 	local resolved = Recipe.resolve(item)
 	local states = Ladder.effective(itemId, damage, r)
 	local out: { PartLook } = {}
 	for i, part in resolved.parts do
 		local base = swatch.finishes[part.slot]
+		if fabricSwatch ~= nil then
+			local def = Pieces.byId[part.piece]
+			if def ~= nil and part.slot == "fabric" and Ladder.covers("reface", def.kind) then
+				base = fabricSwatch.finishes[part.slot] or base
+			end
+		end
+		if topSwatch ~= nil and part.slot == "stone" then
+			local def = Pieces.byId[part.piece]
+			local topStone = topSwatch.finishes.stone
+			if def ~= nil and def.kind == "top" and topStone ~= nil then
+				base = topStone
+			end
+		end
 		if base == nil then
 			return nil
 		end
@@ -149,6 +193,7 @@ function Look.item(itemId: string, swatch: Types.Swatch, damage: { Types.PieceDa
 			piece = part.piece,
 			color = flawColor(finish.color, flaw, over),
 			material = finish.material,
+			materialId = finish.materialId,
 			flaw = flaw,
 			paintedOver = if over then true else nil,
 		})
@@ -193,11 +238,12 @@ end
 function Look.surface(surface: SurfaceInput): SurfaceLook
 	local reno: Reno = surface.reno or {}
 	local color, material = surface.color, surface.material
+	local materialId: string? = nil
 	if reno.replaced ~= nil then
 		local group = if surface.kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
 		local opt = group.byId[reno.replaced]
 		if opt ~= nil then
-			color, material = opt.color, opt.material
+			color, material, materialId = opt.color, opt.material, opt.materialId
 		end
 	end
 	if reno.finish ~= nil then
@@ -206,6 +252,7 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 		if f ~= nil then
 			color = f.color or color
 			material = f.material
+			materialId = f.materialId
 		end
 	end
 	if reno.paint ~= nil then
@@ -219,6 +266,7 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 	return {
 		color = flawColor(color, flaw, over),
 		material = material,
+		materialId = materialId,
 		flaw = flaw,
 		paintedOver = if over then true else nil,
 	}

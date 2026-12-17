@@ -6,12 +6,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local World = require(ReplicatedStorage.Shared.placement.World)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
 local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
 local Types = require(ReplicatedStorage.Shared.Types)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("./ZoneClient")
 
 type Built = {
 	plot: Model,
@@ -26,7 +28,7 @@ local hidden: { BasePart } = {} -- real parts currently hidden
 
 local function startSurfaceById(): { [string]: Types.StartSurface }
 	local out: { [string]: Types.StartSurface } = {}
-	for _, ss in TestZone.startSurfaces or {} do
+	for _, ss in ZoneClient.get().startSurfaces or {} do
 		out[ss.id] = ss
 	end
 	return out
@@ -88,14 +90,18 @@ local function build(plot: Model, origin: CFrame): Built?
 	furniture.Name = "Furniture"
 	furniture.Parent = container
 	repaint(room)
-	for _, p in TestZone.startItems or {} do
+	local starts = ZoneClient.get().startItems or {}
+	local joins = CounterJoin.compute(ZoneClient.get(), starts)
+	for _, p in starts do
 		local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
-		local opts: Assembler.Options = { damage = p.damage }
+		local opts: Assembler.Options = { damage = p.damage, topExtend = joins[p.id] }
 		local ok, model = pcall(Assembler.build, p.itemId, p.swatch, opts)
 		if ok then
 			local m = model :: Model
 			m.Name = p.id
-			m:PivotTo(World.placementCFrame(origin, p, fp, TestZone))
+			m:PivotTo(
+				World.placementCFrame(origin, p, fp, ZoneClient.get(), Grid.elevation(p, Recipe.mountInfo, starts))
+			)
 			m.Parent = furniture
 		else
 			warn(string.format("BeforeView: could not build %s: %s", p.itemId, tostring(model)))
@@ -129,7 +135,7 @@ local function setReal(plot: Model, on: boolean)
 	else
 		for _, p in hidden do
 			-- wall stubs rest hidden while no cutaway runs (Cutaway.stop leaves them so)
-			local isStub = p.Name == "Stub"
+			local isStub = string.sub(p.Name, 1, 4) == "Stub"
 			p.LocalTransparencyModifier = if isStub then 1 else 0
 		end
 		table.clear(hidden)

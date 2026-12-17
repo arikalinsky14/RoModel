@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Store = require(ReplicatedStorage.Shared.ui.Store)
+local NoticeModel = require(ReplicatedStorage.Shared.ui.NoticeModel)
 local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -21,6 +22,8 @@ export type UiState = {
 	info: InfoRows.Info?,
 	-- the public round state (phase, brief, house count); nil until the server has answered
 	round: Types.RoundPublic?,
+	-- surprise notices waiting to show; the first one is on screen
+	notices: { NoticeModel.Notice },
 }
 
 local initial: UiState = {
@@ -37,6 +40,7 @@ local initial: UiState = {
 	},
 	mode = "idle",
 	drawerOpen = false,
+	notices = {},
 }
 
 local UiStore: Store.Store<UiState> = Store.new(initial)

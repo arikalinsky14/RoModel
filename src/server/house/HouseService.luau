@@ -15,13 +15,16 @@ local RateLimit = require(Shared.net.RateLimit)
 local HouseState = require(Shared.house.HouseState)
 local ArgCheck = require(Shared.house.ArgCheck)
 local RenovateTimer = require(Shared.house.RenovateTimer)
+local Grid = require(Shared.placement.Grid)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
+local PieceAssets = require(Shared.furniture.PieceAssets)
+local CounterJoin = require(Shared.furniture.CounterJoin)
 local Recipe = require(Shared.furniture.Recipe)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
-local TestZone = require(Shared.zones.TestZone)
-local TestZoneSurprises = require("../zones/TestZoneSurprises")
+local Zones = require(Shared.zones.Zones)
+local ZoneSurprises = require("../zones/ZoneSurprises")
 
 local BUCKET_CAPACITY = 20
 local BUCKET_PER_SECOND = 10
@@ -31,7 +34,7 @@ type Placement = Types.Placement
 type Result = Types.Result
 type Reno = Types.Reno
 
-type Shown = { placement: Placement, model: Model }
+type Shown = { placement: Placement, model: Model, extKey: string, grey: boolean }
 type SurfaceShown = { parts: { BasePart }, normal: Vector3?, reno: Reno? }
 type Session = {
 	slot: number,
@@ -40,6 +43,9 @@ type Session = {
 	timer: RenovateTimer.Timer?, -- set by unlock, drives the expiry check
 	unlocked: boolean,
 	timeUp: boolean, -- locked because renovate time ran out
+	zoneId: Types.ZoneId,
+	zone: Types.ZoneDef,
+	plot: Model,
 	origin: CFrame,
 	furniture: Instance,
 	shown: { [string]: Shown },
@@ -56,18 +62,22 @@ local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
 local remotesRef: Remotes.Remotes? = nil
 local started = false
 
-local startSurfaceById: { [string]: Types.StartSurface } = {}
-for _, ss in TestZone.startSurfaces or {} do
-	startSurfaceById[ss.id] = ss
+local function startSurfaceOf(zone: Types.ZoneDef, id: string): Types.StartSurface?
+	for _, ss in zone.startSurfaces or {} do
+		if ss.id == id then
+			return ss
+		end
+	end
+	return nil
 end
 
 local function fail(reason: Types.Reason): Result
 	return { ok = false, reason = reason, id = nil }
 end
 
-local function poseOf(session: Session, p: Placement): CFrame
+local function poseOf(session: Session, p: Placement, placements: { Placement }): CFrame
 	local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
-	return World.placementCFrame(session.origin, p, fp, TestZone)
+	return World.placementCFrame(session.origin, p, fp, session.zone, Grid.elevation(p, Recipe.mountInfo, placements))
 end
 
 -- Compares every field of Types.Reno; add a line here when Reno gains a field.
@@ -96,8 +106,34 @@ local function damageEqual(a: { Types.PieceDamage }?, b: { Types.PieceDamage }?)
 	return true
 end
 
-local function buildModel(session: Session, p: Placement): Model?
-	local opts: Assembler.Options = { damage = p.damage, reno = p.reno }
+-- True when a recipe piece has an uploaded asset that is not loaded yet, so the model is greybox.
+local function usesGreybox(p: Placement): boolean
+	local folder = ReplicatedStorage:FindFirstChild("Assets")
+	local pieces = if folder then folder:FindFirstChild("Pieces") else nil
+	local recipe = Look.recipe(p.itemId, p.reno)
+	local base = Recipe.get(p.itemId)
+	local resolved = if recipe ~= nil and recipe ~= base then Recipe.resolve(recipe) else Recipe.resolved(p.itemId)
+	if resolved == nil then
+		return false
+	end
+	for _, part in resolved.parts do
+		if
+			(PieceAssets :: { [string]: number })[part.piece] ~= nil
+			and (pieces == nil or pieces:FindFirstChild(part.piece) == nil)
+		then
+			return true
+		end
+	end
+	return false
+end
+
+local function buildModel(
+	session: Session,
+	p: Placement,
+	placements: { Placement },
+	ext: CounterJoin.Extension?
+): Model?
+	local opts: Assembler.Options = { damage = p.damage, reno = p.reno, topSwatch = p.topSwatch, topExtend = ext }
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, opts)
 	if not ok then
 		if session.warned[p.id] then
@@ -112,7 +148,7 @@ local function buildModel(session: Session, p: Placement): Model?
 	model:SetAttribute("PlacementId", p.id)
 	model:SetAttribute("ItemId", p.itemId)
 	model:SetAttribute("Swatch", p.swatch)
-	model:PivotTo(poseOf(session, p))
+	model:PivotTo(poseOf(session, p, placements))
 	model.Parent = session.furniture
 	return model
 end
@@ -120,33 +156,40 @@ end
 -- Diff the new snapshot against what is shown, keyed by placement id.
 local function sync(session: Session, snapshot: Types.Snapshot)
 	local seen: { [string]: boolean } = {}
+	-- Counters that join: tops stretch over small gaps, so a neighbour changing rebuilds this model.
+	local joins = CounterJoin.compute(session.zone, snapshot.placements)
 	for _, p in snapshot.placements do
 		seen[p.id] = true
 		local current = session.shown[p.id]
+		local ext = joins[p.id]
+		local extKey = CounterJoin.key(ext)
 		if current == nil then
-			local model = buildModel(session, p)
+			local model = buildModel(session, p, snapshot.placements, ext)
 			if model then
-				session.shown[p.id] = { placement = p, model = model }
+				session.shown[p.id] = { placement = p, model = model, extKey = extKey, grey = usesGreybox(p) }
 			end
 		elseif
-			current.placement.itemId ~= p.itemId
+			current.extKey ~= extKey
+			or current.placement.itemId ~= p.itemId
 			or current.placement.swatch ~= p.swatch
+			or current.placement.topSwatch ~= p.topSwatch
 			or not renoEqual(current.placement.reno, p.reno)
 			or not damageEqual(current.placement.damage, p.damage)
 		then
 			current.model:Destroy()
 			session.shown[p.id] = nil
-			local model = buildModel(session, p)
+			local model = buildModel(session, p, snapshot.placements, ext)
 			if model then
-				session.shown[p.id] = { placement = p, model = model }
+				session.shown[p.id] = { placement = p, model = model, extKey = extKey, grey = usesGreybox(p) }
 			end
 		elseif
 			current.placement.cellX ~= p.cellX
 			or current.placement.cellZ ~= p.cellZ
 			or current.placement.rot ~= p.rot
 			or current.placement.wall ~= p.wall
+			or current.placement.surface ~= p.surface
 		then
-			current.model:PivotTo(poseOf(session, p))
+			current.model:PivotTo(poseOf(session, p, snapshot.placements))
 			current.placement = p
 		end
 	end
@@ -162,7 +205,7 @@ end
 local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 	for _, sf in snapshot.surfaces do
 		local shown = session.surfaces[sf.id]
-		local start = startSurfaceById[sf.id]
+		local start = startSurfaceOf(session.zone, sf.id)
 		if shown ~= nil and start == nil and not session.warnedSurfaces[sf.id] then
 			session.warnedSurfaces[sf.id] = true
 			warn("HouseService: surface " .. sf.id .. " has no start entry, not painted")
@@ -240,6 +283,15 @@ local function publish(session: Session)
 	if not syncOk then
 		warn("HouseService: model sync failed: " .. tostring(err))
 	end
+	-- the owner's own push names each revealed surprise (label, good) for the notice; nothing
+	-- unrevealed is ever listed, and no other player gets this snapshot
+	for i, r in snapshot.revealed do
+		local entry = ZoneSurprises.entry(session.zoneId, r.id)
+		if entry then
+			snapshot.revealed[i] =
+				{ id = r.id, target = r.target, cost = r.cost, label = entry.label, good = entry.good }
+		end
+	end
 	push(session.player, snapshot)
 end
 
@@ -256,7 +308,7 @@ local function lockIfExpired(session: Session): boolean
 end
 
 -- Shared handler body: rate limit first, then argument shape, plot lookup and the state call.
--- The room is TestZone for now (room choice comes with later zones).
+-- The room is the session's zone, set by attach and beginRound.
 -- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
 local function handle(player: Player, valid: () -> boolean, run: (state: HouseState.State) -> Result): Result
 	local ok, found = pcall(function(): Session | Result
@@ -303,19 +355,21 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 	return res
 end
 
-local function newState(budget: number?): HouseState.State
-	local content = {
-		budget = budget or TestZone.budget,
-		startItems = TestZone.startItems,
-		startSurfaces = TestZone.startSurfaces,
-		fixes = TestZone.fixes,
+-- Lobby houses (attach) have no surprises; the round draw comes from RoundService.
+local function newState(zoneId: Types.ZoneId, budget: number?, surprises: { ZoneSurprises.Drawn }?): HouseState.State
+	local zone = Zones.get(zoneId)
+	local content: HouseState.Content = {
+		budget = budget or zone.reference,
+		startItems = zone.startItems,
+		startSurfaces = zone.startSurfaces,
+		fixes = zone.fixes,
 	}
-	local state = HouseState.new(TestZone, content, TestZoneSurprises)
+	local state = HouseState.new(zone, content, surprises or {})
 	state:lock()
 	return state
 end
 
--- Register a house. It starts locked on the zone's own budget; beginRound resets it.
+-- Register a house. It starts locked on the zone's reference budget; beginRound resets it.
 function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: Player?)
 	if sessions[slot] ~= nil or (player ~= nil and player.Parent == nil) then
 		return
@@ -325,10 +379,19 @@ function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: 
 		warn("HouseService: plot has no Furniture folder for slot " .. tostring(slot))
 		return
 	end
+	-- the plot's room carries the zone it was built with; anything unexpected falls back to kitchen
+	local room = plot:FindFirstChild("Room")
+	local tag: any = if room ~= nil then room:GetAttribute("ZoneId") else nil
+	local zoneId: Types.ZoneId = if Zones.isZoneId(tag) and table.find(Zones.available(), tag) ~= nil
+		then tag :: Types.ZoneId
+		else "kitchen"
 	local session: Session = {
 		slot = slot,
 		player = player,
-		state = newState(nil),
+		state = newState(zoneId, nil),
+		zoneId = zoneId,
+		zone = Zones.get(zoneId),
+		plot = plot,
 		timer = nil,
 		unlocked = false,
 		timeUp = false,
@@ -362,12 +425,25 @@ function HouseService.detach(slot: number)
 end
 
 -- Fresh state for the round: locked at once, models and paint reset, snapshot pushed to a human owner.
-function HouseService.beginRound(slot: number, budget: number)
+-- The plot's room shell must already be built for zoneId (PlotService.setZone runs first).
+function HouseService.beginRound(
+	slot: number,
+	budget: number,
+	zoneId: Types.ZoneId,
+	surprises: { ZoneSurprises.Drawn }?
+)
 	local session = sessions[slot]
 	if session == nil then
 		return
 	end
-	session.state = newState(budget)
+	if not Zones.isZoneId(zoneId) or table.find(Zones.available(), zoneId) == nil then
+		error("HouseService.beginRound: zone not available " .. tostring(zoneId))
+	end
+	session.zoneId = zoneId
+	session.zone = Zones.get(zoneId)
+	session.surfaces = collectSurfaces(session.plot) -- the shell may have been rebuilt
+	table.clear(session.warnedSurfaces)
+	session.state = newState(zoneId, budget, surprises)
 	session.timer = nil
 	session.unlocked = false
 	session.timeUp = false
@@ -433,6 +509,31 @@ function HouseService.republish(slot: number)
 	end
 end
 
+-- Rebuild the models that were drawn greybox, once, after PieceLoader finished.
+function HouseService.rebuildGreybox()
+	for _, session in sessions do
+		local snapshot = session.state:snapshot()
+		local joins = CounterJoin.compute(session.zone, snapshot.placements)
+		for id, shown in session.shown do
+			if shown.grey then
+				local p = shown.placement
+				shown.model:Destroy()
+				local model = buildModel(session, p, snapshot.placements, joins[id])
+				-- overwrite in place: assigning to an existing key is safe while iterating.
+				-- Clients may hold references to the old models for the first seconds, which
+				-- is why the snapshot is pushed again below.
+				if model then
+					session.shown[id] =
+						{ placement = p, model = model, extKey = CounterJoin.key(joins[id]), grey = usesGreybox(p) }
+				else
+					shown.grey = false
+				end
+			end
+		end
+		push(session.player, snapshot)
+	end
+end
+
 function HouseService.start(remotes: Remotes.Remotes)
 	assert(not started, "HouseService.start called twice")
 	started = true
@@ -448,19 +549,29 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellX: any,
 		cellZ: any,
 		rot: any,
-		wall: any
+		wall: any,
+		surface: any,
+		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall)
+			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end, function(state)
-			return state:place(itemId, swatch, cellX, cellZ, rot, wall)
+			return state:place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end)
 	end
-	remotes.Move.OnServerInvoke = function(player: Player, id: any, cellX: any, cellZ: any, rot: any, wall: any)
+	remotes.Move.OnServerInvoke = function(
+		player: Player,
+		id: any,
+		cellX: any,
+		cellZ: any,
+		rot: any,
+		wall: any,
+		surface: any
+	)
 		return handle(player, function()
-			return ArgCheck.move(id, cellX, cellZ, rot, wall)
+			return ArgCheck.move(id, cellX, cellZ, rot, wall, surface)
 		end, function(state)
-			return state:move(id, cellX, cellZ, rot, wall)
+			return state:move(id, cellX, cellZ, rot, wall, surface)
 		end)
 	end
 	remotes.Renovate.OnServerInvoke = function(player: Player, targetId: any, tier: any, option: any)
@@ -478,12 +589,14 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellX: any,
 		cellZ: any,
 		rot: any,
-		wall: any
+		wall: any,
+		surface: any,
+		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall)
+			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end, function(state)
-			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall)
+			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 		end)
 	end
 	remotes.Remove.OnServerInvoke = function(player: Player, id: any)

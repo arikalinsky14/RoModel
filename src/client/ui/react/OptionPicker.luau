@@ -12,7 +12,7 @@ local Look = require(ReplicatedStorage.Shared.reno.Look)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Palette = require(ReplicatedStorage.Shared.reno.Palette)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
@@ -117,7 +117,20 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 	elseif tier == "reface" then
 		local front = Palette.fronts.byId[id]
 		if front == nil then
-			return nil
+			-- Reupholstering: the option is a swatch index, shown as its fabric colour.
+			local upItem = if target ~= nil then Catalog.byId[target.itemId] else nil
+			local upSwatch = if upItem ~= nil then upItem.swatches[tonumber(id) or 0] else nil
+			local fin = if upSwatch ~= nil then upSwatch.finishes.fabric else nil
+			if fin == nil then
+				return nil
+			end
+			return e("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.66, 0.66),
+				BackgroundColor3 = hex(fin.color),
+				BorderSizePixel = 0,
+			}, { Round = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
 		end
 		local colors: { door: string, handle: string }? = nil
 		local item = if target ~= nil then Catalog.byId[target.itemId] else nil
@@ -173,10 +186,6 @@ local function OptionPicker(props: Props)
 	local theme = useTheme()
 	local edges = useEdges()
 	local tier = props.preview.tier
-	local options = Ladder.options(props.kind, tier)
-	if #options == 0 then
-		return nil
-	end
 	local placement: Types.Placement? = nil
 	if props.kind == "item" then
 		for _, p in props.snapshot.placements do
@@ -186,11 +195,15 @@ local function OptionPicker(props: Props)
 			end
 		end
 	end
+	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil)
+	if #options == 0 then
+		return nil
+	end
 	local costs: { [string]: number } = {}
 	local differ = false
 	local first: number? = nil
 	for _, id in options do
-		local c = LadderModel.optionCost(props.target, props.snapshot, TestZone, tier, id) or 0
+		local c = LadderModel.optionCost(props.target, props.snapshot, ZoneClient.get(), tier, id) or 0
 		costs[id] = c
 		if first == nil then
 			first = c

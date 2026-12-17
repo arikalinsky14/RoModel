@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 local RoundTuning = require(ReplicatedStorage.Shared.round.RoundTuning)
 local TourSchedule = require(ReplicatedStorage.Shared.round.TourSchedule)
 local Types = require(ReplicatedStorage.Shared.Types)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("./ZoneClient")
 local Cutaway = require("../camera/Cutaway")
 local BeforeView = require("./BeforeView")
 local TourCamera = require("./TourCamera")
@@ -38,7 +38,7 @@ end
 local function cutawayOn(room: Model?, origin: CFrame)
 	Cutaway.stop()
 	if room then
-		task.spawn(Cutaway.start, room, origin, TestZone)
+		task.spawn(Cutaway.start, room, origin, ZoneClient.get())
 	end
 end
 
@@ -91,7 +91,7 @@ local function reconcile()
 	if tourSlot ~= slot then
 		clearTour()
 		tourSlot = slot
-		TourCamera.start(TestZone, origin)
+		TourCamera.start(ZoneClient.get(), origin)
 		beforeOn = false
 		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin)
 	end

@@ -26,6 +26,9 @@
         }
       }
     },
+    "MaterialService": {
+      "$path": "src/materials"
+    },
     "Workspace": {
       "$properties": {
         "StreamingEnabled": true

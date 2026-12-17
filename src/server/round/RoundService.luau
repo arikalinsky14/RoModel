@@ -16,8 +16,9 @@ local Ballots = require(Shared.round.Ballots)
 local RoundBrief = require(Shared.round.RoundBrief)
 local RoundMachine = require(Shared.round.RoundMachine)
 local RoundTuning = require(Shared.round.RoundTuning)
-local TestZone = require(Shared.zones.TestZone)
+local Zones = require(Shared.zones.Zones)
 local HouseService = require("../house/HouseService")
+local ZoneSurprises = require("../zones/ZoneSurprises")
 local PlotService = require("../plots/PlotService")
 local BotService = require("./BotService")
 
@@ -37,6 +38,7 @@ local ballots = Ballots.new()
 local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
 
 local brief: Types.Brief? = nil
+local roundSurprises: { ZoneSurprises.Drawn } = {} -- drawn once per round, shared by every house
 local participants: { [number]: boolean } = {}
 local show: { Types.ShowSlot } = {}
 local order: { number } = {}
@@ -216,7 +218,20 @@ end
 
 local function enterBrief()
 	clearLobbyBots()
-	brief = RoundBrief.draw(TestZone.budget or 9000, rng)
+	local drawn = RoundBrief.drawRound(rng, Zones.available(), function(id)
+		return Zones.get(id).reference
+	end)
+	brief = drawn
+	-- rebuild room shells before the houses reset; a failure keeps the previous zone and the round
+	-- carries on with it
+	local zoneOk, zoneErr = pcall(PlotService.setZone, drawn.zone)
+	if not zoneOk then
+		warn("RoundService: setZone failed, keeping " .. PlotService.zoneId() .. ": " .. tostring(zoneErr))
+		local kept = PlotService.zoneId()
+		drawn = RoundBrief.draw(Zones.get(kept).reference, rng, kept)
+		brief = drawn
+	end
+	roundSurprises = ZoneSurprises.draw(drawn.zone, rng)
 	ballots = Ballots.new()
 	results = nil
 	show = {}
@@ -224,7 +239,7 @@ local function enterBrief()
 	table.clear(participants)
 	local budget = (brief :: Types.Brief).budget
 	local function begin(slot: number)
-		local ok, err = pcall(HouseService.beginRound, slot, budget)
+		local ok, err = pcall(HouseService.beginRound, slot, budget, drawn.zone, roundSurprises)
 		if ok then
 			participants[slot] = true
 		else
@@ -242,7 +257,12 @@ end
 local function enterRenovate()
 	renovateEndsAt = machine:endsAt()
 	HouseService.unlockAll(renovateEndsAt)
-	BotService.beginRenovate(renovateEndsAt - now(), rng)
+	BotService.beginRenovate(
+		Zones.get((brief :: Types.Brief).zone),
+		(brief :: Types.Brief).budget,
+		renovateEndsAt - now(),
+		rng
+	)
 end
 
 local function houseInfo(slot: number, refs: { [number]: PlotService.HouseRef }): Ballots.HouseInfo?
@@ -275,7 +295,7 @@ local function enterShowcase()
 		table.insert(order, s.slot)
 	end
 	showEndsAt = machine:endsAt()
-	BotService.scheduleVotes(order, show, rng)
+	BotService.scheduleVotes(order, show, Zones.get((brief :: Types.Brief).zone), rng)
 end
 
 local function enterResults()
@@ -342,7 +362,7 @@ function RoundService.onAttach(slot: number, player: Player?)
 	local phase = machine:phase()
 	if player ~= nil and (phase == "brief" or phase == "renovate") and brief ~= nil then
 		participants[slot] = true
-		HouseService.beginRound(slot, brief.budget)
+		HouseService.beginRound(slot, brief.budget, brief.zone, roundSurprises)
 		if phase == "renovate" then
 			HouseService.unlock(slot, renovateEndsAt)
 		end

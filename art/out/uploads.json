@@ -1,0 +1,658 @@
+{
+  "arm_recliner": {
+    "assetId": 95040137969543,
+    "sha256": "69a299b3f66bb3261d01f347f4d09c9c0c2ce4f84ec5f2542d4f27f323879b3f"
+  },
+  "arm_rolled": {
+    "assetId": 140212975669435,
+    "sha256": "5048fd03e941f772a95b6e9e8f0c6c84d728c1b647bd3867c4fcd7acfd2334b5"
+  },
+  "arm_slim": {
+    "assetId": 134960232056395,
+    "sha256": "480bd8351855ee5c8f673bc6037f7300705fcec3a0aab2a92e983c16da236a01"
+  },
+  "arm_track": {
+    "assetId": 139471708750381,
+    "sha256": "8693dc9ef1abf8c2c27d7083ffe22b9fdc65768f16a1c4c5d44a6a113ace4028"
+  },
+  "back_dchair": {
+    "assetId": 82599623492281,
+    "sha256": "1244fc7753107f11b8c9cd87f5f10f2c3a0108967c318a0f1fc63d01f749e01b"
+  },
+  "back_spindle": {
+    "assetId": 79280403765184,
+    "sha256": "d0807f05ed251fbf73f3451a245952c83e6aaa3b09db56f882c7dade44ea50bf"
+  },
+  "bar_bulbs": {
+    "assetId": 97622399616612,
+    "sha256": "042e6fcbfafbecd2ed2a28b64d6ca2e90eacfb0139debf7072b257cea324d0cc"
+  },
+  "bar_hollywood": {
+    "assetId": 77213045360130,
+    "sha256": "7ff0df4b01c63eb588e623cd7fc19c3efbde80b9bf3fa5e35ef42c41d5825499"
+  },
+  "base_arc": {
+    "assetId": 118497596040062,
+    "sha256": "9fa3368e3ccf2099490e0ab90eb3a9e774c3580a7a795e0985c65f4c289d16ca"
+  },
+  "base_coffee_drum": {
+    "assetId": 100743069646315,
+    "sha256": "611e548b75a3e8b30af584b2dfdb173a035d39949eebd965dadef49c481457a2"
+  },
+  "base_coffee_frame": {
+    "assetId": 93189329695951,
+    "sha256": "fab0b31cffa7bb1d3fa04931de7ad8866a232bac1b783c9ff6447529800afd61"
+  },
+  "base_coffee_oak": {
+    "assetId": 88334938990096,
+    "sha256": "2cf2debeec3c2662e68a2035f90c15891a7be91ca95a0b85454f5ca14a7961c3"
+  },
+  "base_dtable": {
+    "assetId": 130029154592507,
+    "sha256": "1c2fc5b9324289bd1b80cbd1bf0ca87c2031032433601f3b74c3f7f11e0b3c2d"
+  },
+  "base_lamp_ceramic": {
+    "assetId": 139936154697757,
+    "sha256": "2977a0cd2ad6e9dd7fb3b1ddce9be765f866898edcd2c574ace6f07b92d41dfa"
+  },
+  "base_pedestal": {
+    "assetId": 73524189008628,
+    "sha256": "43ec545e6eb1e0a85a7e757ce975c4278f7140abe1ab2396278373f261af07c8"
+  },
+  "base_side": {
+    "assetId": 105325050591538,
+    "sha256": "7e6a7a99ab0985111388e365e8bf05db997b61283dd157a6f404397df3958338"
+  },
+  "base_trestle": {
+    "assetId": 117365760983476,
+    "sha256": "823e10174aaeb152b0fc7be4044dfa5edeabe812ad28e8d1f693752dc0ef3f5d"
+  },
+  "blades_snake": {
+    "assetId": 140403241100823,
+    "sha256": "4690e182ebcb29e5ce20a2a67075bb52c448ea49bc41c1077abb0ab0fae62a17"
+  },
+  "body_dishwasher": {
+    "assetId": 90734002959859,
+    "sha256": "6ae594e3a8ecc4b9405ba68191769df0639fe09d8e726ed3545badfa2f66b8df"
+  },
+  "body_fridge": {
+    "assetId": 109373977506304,
+    "sha256": "9bd658577381e54092f0a48a7de906e1c4702f2434687695234c81c441cedbb5"
+  },
+  "body_range": {
+    "assetId": 138169896386135,
+    "sha256": "02954cda3f68502dc57099f5cacb0c4aef0450afaf1f8298dd19ca8690181347"
+  },
+  "book_accent": {
+    "assetId": 139437358631783,
+    "sha256": "ee8ced5d981608313b6f3af8e5c1d17a2fa066c112edd1d7e57a5ac069e47936"
+  },
+  "books_main": {
+    "assetId": 116594187063110,
+    "sha256": "4dd48bb905800b9e2dca500610a409a3f5478dea76c36f7a94ae83baf6fd5a94"
+  },
+  "books_pages": {
+    "assetId": 133818059049946,
+    "sha256": "60edee70a25a4c075ea54e6f2bcbfb91ec11118e0e00bf0ad459a77638d8eaa8"
+  },
+  "cooktop_coil": {
+    "assetId": 123658542276329,
+    "sha256": "9e554c12801166d680d8f30822844455f8960ea53e1d269754b3989de5c7c887"
+  },
+  "cooktop_glass": {
+    "assetId": 123075784370821,
+    "sha256": "6360db2b3459b32ba06aaa22c403fd50772be83b9a9e2e6381e48bdf8bbb56b5"
+  },
+  "crown_armoire": {
+    "assetId": 122991117187161,
+    "sha256": "9d531a218a208a6c7aa7994d37aff424efbbe8fa15ebc21e2a8acc676e0e3145"
+  },
+  "cushion_lounge": {
+    "assetId": 127091553335018,
+    "sha256": "4272d302679540b7f06b8e9394bea2a88ba1f3cb35ecc893ad83667b4c473434"
+  },
+  "cushion_overstuffed": {
+    "assetId": 132624446364158,
+    "sha256": "75acad3b02e8150126d0d991c0325cf481a05c3db9e6e08eec11bb6d2c8a0f37"
+  },
+  "cushion_recliner": {
+    "assetId": 134791550087402,
+    "sha256": "4461bf8926a78fba1cea92cd56c24cceed1ef3ec4b41523497279221be166e95"
+  },
+  "cushion_sofa2": {
+    "assetId": 73669235527291,
+    "sha256": "062e18b240c6f704f6b7689d4207aefbdf2c9f6d36dd92d376f2660d6c245ab4"
+  },
+  "cushion_sofa3": {
+    "assetId": 91173222627722,
+    "sha256": "bad045d3a16bacf80d6e6a9bbc770061630b62faa16354f49ef83f1dce1b6588"
+  },
+  "door_dishwasher": {
+    "assetId": 131642680504674,
+    "sha256": "c6d46309c276b46a8732351bcddf110b2255df7c3bab7bba2cf881056b87d086"
+  },
+  "door_fridge_long": {
+    "assetId": 133433200300292,
+    "sha256": "295cc150982110952a7d7fea613af816ab5057d8969bec3ddc72959177051e87"
+  },
+  "door_fridge_short": {
+    "assetId": 73032606435980,
+    "sha256": "9e5dc2164451c3a7972e07e2a2b8341bec53bfb927457deb3eefdfb88f58a72b"
+  },
+  "door_raised_45": {
+    "assetId": 73731828004771,
+    "sha256": "1060a73340e019b9827ce3d74a97b2411130207a6653fc26c95cb1e592451d25"
+  },
+  "door_raised_60": {
+    "assetId": 86589598346634,
+    "sha256": "477452c72ab5b5b8802ef12a000aaff5a6934153b968e3a9a61bbcac18a4e92b"
+  },
+  "door_raised_pair_90": {
+    "assetId": 74943119254928,
+    "sha256": "e15b1ccae24ac1dd20aeb23af2abc6a6c5ebcba3907791c9d365466a34ce3af2"
+  },
+  "door_range": {
+    "assetId": 94714994491335,
+    "sha256": "5d426108f2a675dbf4c938737d1c26c1c6f79045fe130f729c6e541030ed29c0"
+  },
+  "door_shaker_45": {
+    "assetId": 84808795037235,
+    "sha256": "d84ec1cdc1b0abe7db82cf24bf58f4792c1a89ad55f8cb952580dea5245fd742"
+  },
+  "door_shaker_60": {
+    "assetId": 71184224601985,
+    "sha256": "523688665547238a3b5de998e54990529bdadbd4a01f15d8e8998f02541d956a"
+  },
+  "door_shaker_pair_90": {
+    "assetId": 102257640468136,
+    "sha256": "8bcd1c7d2fe9f9d8d012fdc519e1632c524076f540b99a9281f24d6ec2323bdf"
+  },
+  "door_shaker_tall": {
+    "assetId": 132524810846912,
+    "sha256": "289c10b01477b5e5b1d6552ef52e18561f64cf254cd88dd78b4a8cad039b4d4c"
+  },
+  "door_slab_60": {
+    "assetId": 98194614070259,
+    "sha256": "9c1dc1c878158f0838d8c327b2c94fdd62162eaed3078e3a27005e54c7217d21"
+  },
+  "doors_armoire": {
+    "assetId": 135862473733961,
+    "sha256": "ddf5ff212ee89f440dbdae414e6be0496463ed72b9810bdd8430a3e69d1a77f2"
+  },
+  "doors_console": {
+    "assetId": 106405422878828,
+    "sha256": "870fb79afa301b9f550d927a43e130c1836e0fdb8e74cb76b8b6b7194107eabc"
+  },
+  "drawers_armoire": {
+    "assetId": 118432942268667,
+    "sha256": "558e8123732ed4cb00827c14488fc9047d88b21ec0ca42c9fe73100cb55e46b8"
+  },
+  "drawers_float": {
+    "assetId": 97665242559841,
+    "sha256": "5a6183dff8505aa74c435d4a31f01400f406744a21dbd532adc01a7900fb940e"
+  },
+  "frame_armoire": {
+    "assetId": 126301782786551,
+    "sha256": "31d60a8984a5f01b10ddddb8ededb5e39d6ff0b2900ff144d62ff3b8f2eb33d1"
+  },
+  "frame_base60": {
+    "assetId": 137444865191586,
+    "sha256": "f604fe02b9d6f822947dbf10ca3bc7dd426d9888af5d2b0d3980b390e00e711d"
+  },
+  "frame_base90": {
+    "assetId": 88946594060054,
+    "sha256": "b0f4f23f564270d66d888f089e004f1758e6bdc8526cd28c1b47bb15ef4881ea"
+  },
+  "frame_bookshelf": {
+    "assetId": 135393504650772,
+    "sha256": "565387a2f5bb407d56946dba4958060237071b53459a49f1bf6bb52eb0100a66"
+  },
+  "frame_console": {
+    "assetId": 139058873097623,
+    "sha256": "5c0034ed55bc9a0403d119595b233b8cdd5c1d4ca47d39af65ed0484f8730c93"
+  },
+  "frame_float60": {
+    "assetId": 71561218841009,
+    "sha256": "7850088b35e42cdf86ec9c7e3764fdb7b9b7864895f6ca9972fb18c75a5dbe5b"
+  },
+  "frame_linen60": {
+    "assetId": 100203338820980,
+    "sha256": "b897f66196520a8d32d52efd157c2eb255705f184ddb431a4621b6b6a7c14a0c"
+  },
+  "frame_lounge": {
+    "assetId": 133224221574192,
+    "sha256": "7eadd705210cfbc8657d0422d32308fb17f8c7b13abc2f9d2dc38dd272744c42"
+  },
+  "frame_overstuffed": {
+    "assetId": 89512313603351,
+    "sha256": "926c7fae6650dd97c22cc5afde5ceb4784a1b89c1704264ee1479b3fa84d9c3b"
+  },
+  "frame_print_brass": {
+    "assetId": 78582526267369,
+    "sha256": "7b01e8a4dd391fbc35e16ab485188e3fdd748f088a8c04fb80a5dcd9d18d17df"
+  },
+  "frame_print_thin": {
+    "assetId": 103923682335708,
+    "sha256": "d325c5dea2d0af86ff9450202dd9b2dda6150fe1e3c5a558c7ee8d1f82289dd2"
+  },
+  "frame_recliner": {
+    "assetId": 128125988241378,
+    "sha256": "9b41cbaf8c882eac8d9b87bd237a0c143a939b962a836edaffd096461a642d00"
+  },
+  "frame_sink90": {
+    "assetId": 127410933734059,
+    "sha256": "e95168bcc5b3f3dc5ed29aa99cebd85019812a846337898a3ce46ef061b7ac17"
+  },
+  "frame_sofa2": {
+    "assetId": 125487471583539,
+    "sha256": "2e1f2765fb4e9630f396cecc6e4aeeadeebac0f03c20bdf000dc6f0a8f48b61a"
+  },
+  "frame_sofa3": {
+    "assetId": 133483400373905,
+    "sha256": "54c8e7ab7c84242d509123e12a7e6d5d468814917d49da9f83f9f6d656554631"
+  },
+  "frame_tall60": {
+    "assetId": 99122703745828,
+    "sha256": "3177adcc8ebcbbac52f6fc6d1d5c761ff9ec35065d6b68f657dd2b76bc2e6461"
+  },
+  "frame_vanity90": {
+    "assetId": 122008826285721,
+    "sha256": "024d962c22fd2b69478af5ca65433519e7d8bf86ecc5f1974200ed8cf3742bcd"
+  },
+  "frame_wall60": {
+    "assetId": 71337636147684,
+    "sha256": "b608a8d14f08c5995aa31f2fe673b9155c34fdb8417f793cd63cdd4cd9dbd789"
+  },
+  "handle_bar_h50": {
+    "assetId": 84260070409565,
+    "sha256": "f505baad01290ebc8c431bd30ea913fa316763706af39a9a1f2f6f901de7e590"
+  },
+  "handle_bar_v32": {
+    "assetId": 107047956363990,
+    "sha256": "d8b5d6dfbf177ab5d78ce32966acf57b063d51cbb1f56271f831e21367752103"
+  },
+  "handle_chunky_h45": {
+    "assetId": 128282062716676,
+    "sha256": "8f1aed8183fb8d9e8de59559c644db4a1e1b90db5f962261ae9ec01abadae061"
+  },
+  "handle_chunky_v32": {
+    "assetId": 72195377289558,
+    "sha256": "8cc2467c8ff1889f026980e5c5c4626765fadbc77e192864c02ec91c0060dcff"
+  },
+  "ink_print_1": {
+    "assetId": 104017647699190,
+    "sha256": "0dc9159614ef2e4bc429263899af1630aaee83bfb91644f69b19be66bb740dc7"
+  },
+  "ink_print_2": {
+    "assetId": 139160055636208,
+    "sha256": "b2b285ce4c54c35fa890cd2d324275821f9efdc01493060ec96730e8c4fd93ee"
+  },
+  "ink_print_3": {
+    "assetId": 83977461097191,
+    "sha256": "c331fbd512cc664e1f2b96f9047c7c01437fb15dd73c69095e24a13b03ba4561"
+  },
+  "knob_brass": {
+    "assetId": 134914729601626,
+    "sha256": "198273c5ce662eeb3812bbc519e6fffa3ad4eba1333dcdc0c6d36fed25b1e504"
+  },
+  "leaves_fiddle": {
+    "assetId": 70770111069378,
+    "sha256": "188818bde9a3a8c0bc36b49884348bc58557f358d451e38d56b3e7547d242c5a"
+  },
+  "leaves_pothos": {
+    "assetId": 104939731733632,
+    "sha256": "655fc096f21d229e992ce7f8227c48cf3538788452c8d92a8ef580ef7ef16eec"
+  },
+  "leaves_silk": {
+    "assetId": 140561549124493,
+    "sha256": "21079a5d4ebe50d5d6c64d1e748fd986128395b84a7a5d4aa1d719aef60269fb"
+  },
+  "leaves_succulent": {
+    "assetId": 131330533033605,
+    "sha256": "64eb2035020a2914e4be439cc8a547ce9a23b71e28dfe3a2657223c5a4982b87"
+  },
+  "leg_console": {
+    "assetId": 125390157388066,
+    "sha256": "312437a184da0e444427eaab5fbfdd762a943a8a90f7884c6a653d3d186c719f"
+  },
+  "leg_lounge": {
+    "assetId": 120926189056730,
+    "sha256": "316f0412181caf587c1436d9ca937effc7ef4e502c0e84a85df67859f71d00f4"
+  },
+  "leg_pair_track": {
+    "assetId": 128958454140818,
+    "sha256": "1a1e8f100ba3b48baf22a83a7e30b695ad1e120189250580a70688bc6b35a5a7"
+  },
+  "leg_spindle": {
+    "assetId": 101363234115691,
+    "sha256": "69fa12b459528b674b7fcb0a566f7dc083facba0a01350b95e23152a95d37e27"
+  },
+  "mat_print": {
+    "assetId": 116478482383287,
+    "sha256": "f3adb5e5230acff2cb2bb86509f1b4e1e9eaae52af759109f3510b3dff0a1c3f"
+  },
+  "materials": {
+    "butcher_block": {
+      "assetId": 97676753956919,
+      "decalId": 112641766199285,
+      "sha256": "a17c0f578da0a4c8babd11144f9567b7a150db2f0b7dd235587bdf600a771616"
+    },
+    "carpet_berber": {
+      "assetId": 136369842911364,
+      "decalId": 108883545681427,
+      "sha256": "900556b4e3a40947753c676c7d0b8cd71f55da4ed42b0d617765d5793b67419d"
+    },
+    "carpet_berber_n": {
+      "assetId": 123118244645934,
+      "decalId": 106286899912183,
+      "sha256": "8d3c031ec6fcca5b6588e7058d199f48f4d0943c09dc7d097804ed855e518ac6"
+    },
+    "carpet_oatmeal": {
+      "assetId": 132158776193943,
+      "decalId": 82667547379897,
+      "sha256": "5a5166fff59410ac80924a3c4031bceca38249337a5538179e69e6e1165262f4"
+    },
+    "carpet_oatmeal_n": {
+      "assetId": 80371832436355,
+      "decalId": 98274031701977,
+      "sha256": "f4d2b6950643eeeb3aa6199c48bd699961a622b07f34bbca536986d15d7baf3c"
+    },
+    "fabric_weave": {
+      "assetId": 103887900565586,
+      "decalId": 106031008098514,
+      "sha256": "476fbd6acb317a53046df6a34caf73de7cf856ef3258bffa6d8c8d1428f131ca"
+    },
+    "granite": {
+      "assetId": 72522010391431,
+      "decalId": 108074550365282,
+      "sha256": "1f703761314884c19ccb472767d927e81e9e49f2ffd1aabf72d35bc9ae6d23c4"
+    },
+    "laminate_wood": {
+      "assetId": 98188520676075,
+      "decalId": 129039713320495,
+      "sha256": "0bb0b4503311bd4622e3ab1bd78d73a7888c38d0e85e534aaa0f777a220d6fe7"
+    },
+    "plank_grey": {
+      "assetId": 74790328429085,
+      "decalId": 94824475946656,
+      "sha256": "4c4eaa3373f1d95568250cd944789974c71ae371fe441fd12616f41992768fb6"
+    },
+    "plank_grey_n": {
+      "assetId": 126023433847951,
+      "decalId": 123859408953125,
+      "sha256": "2adf4f8e67c61b3406d694afcb30b1cd2e822ff3dd23543e1134deaa0a37bc9d"
+    },
+    "plank_oak": {
+      "assetId": 108691249583505,
+      "decalId": 78271029614864,
+      "sha256": "f79d13e38498d8c5bd262ddd673e6a4b2986b631bb9f1b5548ec6ec5c31a968a"
+    },
+    "plank_oak_n": {
+      "assetId": 139948554577105,
+      "decalId": 112963955919394,
+      "sha256": "c38a24b2647938973b0662bcbe25824157d984f26752e0b8d57adc5fc643e5ac"
+    },
+    "porcelain": {
+      "assetId": 122189907487802,
+      "decalId": 121897071131713,
+      "sha256": "582ecb4b487b802f5913489d216eac2ff0d6f45904cb935eb6b634d1332f97f2"
+    },
+    "quartz": {
+      "assetId": 90365741723255,
+      "decalId": 126928683680937,
+      "sha256": "989dbb94ffb97936f7eee6cc3288358a7a4ee9d1f248b9a03c902280a5895e1d"
+    },
+    "tile_ceramic": {
+      "assetId": 86612668172973,
+      "decalId": 95068422882157,
+      "sha256": "10a2cb38afeafaa7e344e1baa55016a77d6cfa8f04a991a3e6a1836442676962"
+    },
+    "tile_ceramic_n": {
+      "assetId": 92509687346713,
+      "decalId": 108335221181372,
+      "sha256": "938f481cc135e566bd6bc55faf770f8e8b6c21635ed8a636b4a9723bbd896478"
+    },
+    "tile_mosaic": {
+      "assetId": 106438088223962,
+      "decalId": 115604159986028,
+      "sha256": "d8b9c56ae7e47a8ba85560d391ef5c5598414c502767440b6ba73c9a667f6d1a"
+    },
+    "tile_mosaic_n": {
+      "assetId": 130906993001391,
+      "decalId": 70907766766361,
+      "sha256": "474b5f228422678e7cc1911d700610e1deff14e392790972e27e8ec0e6e5b4e4"
+    },
+    "vinyl_sheet": {
+      "assetId": 86046106016275,
+      "decalId": 133015763160624,
+      "sha256": "47adc78cea03fe6abe5e6b40b3e8fe4e1bee9c8e0e8814829e23b3e803f82541"
+    },
+    "wallpaper_floral": {
+      "assetId": 120058154073727,
+      "decalId": 91958513949428,
+      "sha256": "0099e4770b504245ee1b039391d8fe923cd7772846819ca86e3ff1f5ab08c35e"
+    },
+    "wallpaper_stripe": {
+      "assetId": 136262828847059,
+      "decalId": 132899659477381,
+      "sha256": "23787dc8147aa496451c84bb979b05c67ab5efddf1531dd60e3072102c7a7603"
+    },
+    "wood_grain": {
+      "assetId": 126981409127717,
+      "decalId": 83158001068407,
+      "sha256": "7e507e85247b44936f7d25918d1b2c4def96d07702665ebeb417cce86b12a221"
+    }
+  },
+  "mirror_glass_round": {
+    "assetId": 91298961473990,
+    "sha256": "e6104f95b8d89085ea6389dea4a220bafc5a36ea870fbedc9357fe55e29f604d"
+  },
+  "mirror_plate": {
+    "assetId": 115482523704321,
+    "sha256": "7ca22438de99b985e58fc88af5a84993b17ea35fdfb567e6ffd1981e2a3e7e3c"
+  },
+  "mirror_ring_round": {
+    "assetId": 118775344530544,
+    "sha256": "bd315bd72a484f4ccecccb3921a38b065dbbf896bb80ba8189301c16aca6159a"
+  },
+  "pad_dchair": {
+    "assetId": 101379148096902,
+    "sha256": "d9e5da6464ed4ea9e5cadd289490b06083b5c4c3d24fc801a3f0ac6625080be4"
+  },
+  "posts_dchair": {
+    "assetId": 132271553393826,
+    "sha256": "915d260044d96f9290c54b6d22998163e42e2c91e7254b416bd59cd93554c02c"
+  },
+  "pot_basket": {
+    "assetId": 84166697766976,
+    "sha256": "217a3a172bbd6374d42700e2965fa8f8deeb781f5af6dd9392022789118dd16e"
+  },
+  "pot_floor_round": {
+    "assetId": 81960642504104,
+    "sha256": "c601dc05db3ea9f3b1a248e5589ac4791bfec14917288219615e33042cd72d6f"
+  },
+  "pot_small": {
+    "assetId": 120417753308305,
+    "sha256": "dbca45195ff86dfc8167284a6c419768b9732ea95902839c1c48a4acee1dcf20"
+  },
+  "pull_bar_black": {
+    "assetId": 124892652998206,
+    "sha256": "928f4ed87c4008f8c8f557b1c883e2517723c2accfff68825c81dbcbb16c47ef"
+  },
+  "pull_slim_30": {
+    "assetId": 125895236149078,
+    "sha256": "4551f96f58e23cd4281115ef85e7ba0c8406a23450b2d6fab8d8c1b33ab3a37b"
+  },
+  "rug_border_rect": {
+    "assetId": 86449909239956,
+    "sha256": "e57efce193ca4e06f4da50e10fafae54834af168d360b5c59f0325ba7824d3af"
+  },
+  "rug_border_round": {
+    "assetId": 72014279630431,
+    "sha256": "6c43a4737329c8015664d363771bd21bb43da8599105bbf6bb0ccdc1338380b1"
+  },
+  "rug_field_rect": {
+    "assetId": 107021289763022,
+    "sha256": "bcdbad836e7d7c1f3bc39063bd06599ae56eda91dbaa17f8c4bd81d9d4b62238"
+  },
+  "rug_field_round": {
+    "assetId": 84760710290670,
+    "sha256": "a0e198e7c0ab69be0b6b6ec3506a7c002fa2df007926138e33b44388005d5a5b"
+  },
+  "sconce_bracket": {
+    "assetId": 96263493423245,
+    "sha256": "9ed64ec66af4a041e29a323206b56319ff1a01c208bb2edca81734b564377197"
+  },
+  "sconce_shade": {
+    "assetId": 137806098349472,
+    "sha256": "7780c9c7a79d2611a33163d9c05cee22bad35b2a2654a87a502b589200492fb9"
+  },
+  "shade_arc_dome": {
+    "assetId": 72296443477802,
+    "sha256": "f71bbe928ccbbb7cc4d506d1dbac7bc8e91c7e5b724c4f2be73b893a6425faae"
+  },
+  "shade_floor_drum": {
+    "assetId": 91673593087422,
+    "sha256": "dd4cf194de84c8332d6a61b89e453f47fca0d21413f3c7e770b6789838bb46d4"
+  },
+  "shade_table": {
+    "assetId": 95146086661253,
+    "sha256": "057895d83600f01a8a0150ac41f8261c6d0f51a7ef30bf5dafdf8766c81de52e"
+  },
+  "shelves_bookshelf": {
+    "assetId": 120467725925309,
+    "sha256": "3e46cfb4664362538d50a606ad19492e3de7bd09d34ab6f567915fff01d9a403"
+  },
+  "sink_undermount_tap": {
+    "assetId": 108852172862675,
+    "sha256": "0bc8cb57cd17e97b2e96202801d255072d4f35f8dd4e2b9a8715aa1d1f5e2810"
+  },
+  "stem_arc": {
+    "assetId": 123301126937692,
+    "sha256": "99af0fa3fa000cbaca0c121977650b93c07543425424f96f84949edf92e1831b"
+  },
+  "stem_floor_brass": {
+    "assetId": 73069401550687,
+    "sha256": "9fbc290726110644245086f318529f1a1bdce80ae8104f5e8e90103af46aceab"
+  },
+  "tap_vanity_lever": {
+    "assetId": 137762792645598,
+    "sha256": "9ce1cbc1eacc37f279c4d2c03a850860fb6f157af4bf0c6274796abf3563c0e0"
+  },
+  "tap_vanity_twin": {
+    "assetId": 129915845952126,
+    "sha256": "8a9d94d4870396858e976b514762096ef33a7a69ada43abda09f4e292e130303"
+  },
+  "toilet_body_elong": {
+    "assetId": 80263377286984,
+    "sha256": "fdf7ce016d475251382cc12ca8acb5ccc2abe40d2ebcd2524d7c68bbd6e93f3f"
+  },
+  "toilet_body_round": {
+    "assetId": 130013333073366,
+    "sha256": "256e72aa4ff0cd6fb9996bc3009a203fe61f947d3242be824fefaf41288bcfbf"
+  },
+  "toilet_lever": {
+    "assetId": 76724631686789,
+    "sha256": "04c0917dd1f70298d320188f3f3fc2034177ac639061f04e1a204d9af30aa7d7"
+  },
+  "toilet_seat_elong": {
+    "assetId": 108842955453779,
+    "sha256": "6dc9e803bd57240ddc8ebb3ba4b19fcdf985a2c728bc6fe55f6c80344e483d29"
+  },
+  "toilet_seat_round": {
+    "assetId": 139741955519191,
+    "sha256": "ff11203b9b077487b3ff2b113f532d96613e64dadf4cb834aaae4fcc2f440b86"
+  },
+  "top_coffee_oak": {
+    "assetId": 97511796938389,
+    "sha256": "4e0fdc4b7134d1d756043ea2ee7d48eb963c3f4e4e19917eb5de3ea54ffc416b"
+  },
+  "top_coffee_rect": {
+    "assetId": 75089052049427,
+    "sha256": "5cf2b83e5a01c3802e2f3b0bf05bba95b153b6a235300fb0458fe36c03358d68"
+  },
+  "top_coffee_round": {
+    "assetId": 95282438803809,
+    "sha256": "ef9de9293d5cdf9a75f676b73f83ce454ac37e1e0ade945d7c3b9a4524ad7f48"
+  },
+  "top_dtable": {
+    "assetId": 78475137756021,
+    "sha256": "61280d55b8d2b9333a367c4e1f828d1b572c650b3bfdf952b6904808780f4c8c"
+  },
+  "top_laminate_60": {
+    "assetId": 106407766685614,
+    "sha256": "38d11b55e2ea4ba6b19a2ae1a067aea5cbc5eff523e74fad5d2eaeb0d2c3ec68"
+  },
+  "top_laminate_90": {
+    "assetId": 92078219348684,
+    "sha256": "4fee799d274fc84883545b2ca621774902e84f0f14d33d35da2e15e0dba21227"
+  },
+  "top_pedestal": {
+    "assetId": 137879188918368,
+    "sha256": "1916d574b692979a879ffc40a69efd056961434d451ede43fe8461cfc7f666a2"
+  },
+  "top_quartz_60": {
+    "assetId": 122930433975950,
+    "sha256": "ad38c9cd7889fa0b43f6e6997ee2deacbf86feae361b47b3773070555f2e2b91"
+  },
+  "top_quartz_90": {
+    "assetId": 105280246015012,
+    "sha256": "88b84effcbaf5b6bc01bcd4b4c3a54adf678b0753c838526ea588a8b074932a4"
+  },
+  "top_side": {
+    "assetId": 135575609779017,
+    "sha256": "54d3fc6a55444496375c4c7d171ac0c23aa0b54d26c6e65a79d21cfd0fc71fcc"
+  },
+  "top_sink_laminate_90": {
+    "assetId": 108787388158867,
+    "sha256": "279fe2039a4e20d09b567d81dbaf9a60adafc22ed5dd97cf4d01b60a596d7911"
+  },
+  "top_sink_quartz_90": {
+    "assetId": 97161012659431,
+    "sha256": "c4580242397afcb638871ad88505e8ebed847c12ed09d5742dd34e6d11c4b8cb"
+  },
+  "top_trestle": {
+    "assetId": 85819592502066,
+    "sha256": "801684f8520b75d573e9ffd1c9346a13e214889843ca0127cd4ae27a921d24c1"
+  },
+  "top_vanity_marble_90": {
+    "assetId": 137701416715780,
+    "sha256": "2674bb302d3ad6dc2b03cc6ca7df7fb2bf62ec9a24ed1b50c9f1e5ab91029b60"
+  },
+  "top_vanity_quartz_90": {
+    "assetId": 98136616969389,
+    "sha256": "fa50d9161562dd35ff007d654cf4659e98df5d7a62c2d02b016ecf7481d96a7a"
+  },
+  "top_vanity_slab_60": {
+    "assetId": 96240272294176,
+    "sha256": "a926cc52e63027c6813164dc87b7e79c3a447f506348fd59fe1357eb29300034"
+  },
+  "towel_bar_round": {
+    "assetId": 73626342268739,
+    "sha256": "c73b0ba2d6b923552da9b99ad1548229edb6ca5a414d4c5ef9a784b3764a617d"
+  },
+  "towel_bar_slim": {
+    "assetId": 89954665005861,
+    "sha256": "40fcbb6bf627bfa0b1e39c839245b95f909094be4ab25e1c1aca15ef84dec2be"
+  },
+  "trunk_fiddle": {
+    "assetId": 96855174962418,
+    "sha256": "b9a994f91b861da772a73d648fac1ca5d0a37ae403d2fa6466c792ca64b620b2"
+  },
+  "trunk_silk": {
+    "assetId": 131156893784394,
+    "sha256": "b2f74f43802b810abc10738a8c7064403dc960d5dd5381de33b57657127b558c"
+  },
+  "tub_alcove": {
+    "assetId": 112235035575719,
+    "sha256": "9200f3545693bbb89af98d49b115510580021462cf2583a6a55937f334661c97"
+  },
+  "tub_tap": {
+    "assetId": 88610491139610,
+    "sha256": "947fd2ea7113f344a67eec100fe39201a3d6ab25524ee1a93c93a52af46ef0bc"
+  },
+  "vase_neutral": {
+    "assetId": 124393830172175,
+    "sha256": "593ee9307bb8edc2571d2fb588c33536df9cdb71d0e468219ac261ce825e1764"
+  }
+}

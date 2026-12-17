@@ -37,6 +37,11 @@ function ArgCheck.wall(v: any): boolean
 	return v == nil or (type(v) == "string" and #v >= 1 and #v <= MAX_WALL)
 end
 
+-- nil, or the id of the item decor sits on (same shape as any id).
+function ArgCheck.surface(v: any): boolean
+	return v == nil or ArgCheck.id(v)
+end
+
 function ArgCheck.tier(v: any): boolean
 	return type(v) == "string" and TIERS[v] == true
 end
@@ -45,12 +50,31 @@ function ArgCheck.swatch(v: any): boolean
 	return Grid.isInt(v) and v >= 1 and v <= 1000
 end
 
-function ArgCheck.place(itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any): boolean
-	return ArgCheck.id(itemId) and ArgCheck.swatch(swatch) and Grid.validArgs(cellX, cellZ, rot) and ArgCheck.wall(wall)
+-- nil, or an integer index into the item's topSwatches (HouseState checks the item's own range).
+function ArgCheck.topSwatch(v: any): boolean
+	return v == nil or (Grid.isInt(v) and v >= 1 and v <= 1000)
 end
 
-function ArgCheck.move(id: any, cellX: any, cellZ: any, rot: any, wall: any): boolean
-	return ArgCheck.id(id) and Grid.validArgs(cellX, cellZ, rot) and ArgCheck.wall(wall)
+function ArgCheck.place(
+	itemId: any,
+	swatch: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any,
+	surface: any,
+	topSwatch: any
+): boolean
+	return ArgCheck.id(itemId)
+		and ArgCheck.swatch(swatch)
+		and Grid.validArgs(cellX, cellZ, rot)
+		and ArgCheck.wall(wall)
+		and ArgCheck.surface(surface)
+		and ArgCheck.topSwatch(topSwatch)
+end
+
+function ArgCheck.move(id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any): boolean
+	return ArgCheck.id(id) and Grid.validArgs(cellX, cellZ, rot) and ArgCheck.wall(wall) and ArgCheck.surface(surface)
 end
 
 function ArgCheck.remove(id: any): boolean
@@ -61,8 +85,18 @@ function ArgCheck.renovate(targetId: any, tier: any, option: any): boolean
 	return ArgCheck.id(targetId) and ArgCheck.tier(tier) and ArgCheck.option(option)
 end
 
-function ArgCheck.replace(oldId: any, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any): boolean
-	return ArgCheck.id(oldId) and ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall)
+function ArgCheck.replace(
+	oldId: any,
+	itemId: any,
+	swatch: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any,
+	surface: any,
+	topSwatch: any
+): boolean
+	return ArgCheck.id(oldId) and ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 end
 
 return ArgCheck

@@ -9,11 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
@@ -140,8 +141,13 @@ local function buildItemPreview()
 		return -- the server's rebuilt model has not arrived yet; ChildAdded retries
 	end
 	local reno = Ladder.apply(p.reno, tier, option)
+	local ext = CounterJoin.compute(ZoneClient.get(), snapshot.placements)[p.id]
 	local ok, model = pcall(function()
-		return Assembler.build(p.itemId, p.swatch, { damage = p.damage, reno = reno })
+		return Assembler.build(
+			p.itemId,
+			p.swatch,
+			{ damage = p.damage, reno = reno, topSwatch = p.topSwatch, topExtend = ext }
+		)
 	end)
 	if not ok then
 		warn("RenovateController: cannot build preview for " .. p.itemId)
@@ -197,7 +203,7 @@ local function surfaceParts(id: string): ({ BasePart }, Vector3?)
 end
 
 local function startOf(id: string): Types.StartSurface?
-	for _, s in TestZone.startSurfaces or {} do
+	for _, s in ZoneClient.get().startSurfaces or {} do
 		if s.id == id then
 			return s
 		end
@@ -370,7 +376,7 @@ local function finish(how: "selected" | "idle" | "quiet")
 end
 
 local function deltaFor(): number
-	return LadderModel.optionCost(targetId, snapshot, TestZone, tier, option) or 0
+	return LadderModel.optionCost(targetId, snapshot, ZoneClient.get(), tier, option) or 0
 end
 
 local function begin(id: string, p: UiStore.Preview)

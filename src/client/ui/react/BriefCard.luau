@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local React = require(ReplicatedStorage.Packages.React)
 local BriefLines = require(ReplicatedStorage.Shared.ui.BriefLines)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Zones = require(ReplicatedStorage.Shared.zones.Zones)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local useEdges = require("./useEdges")
@@ -86,6 +87,11 @@ local function BriefCard()
 	local title = if big then 40 else 26
 	local body = if big then 28 else 20
 	local houses = shown.houseCount or 0
+	-- the zone shows as an icon only; an empty icon string draws nothing (hard rule 3)
+	local zoneIcon = ""
+	if Zones.isZoneId(shown.brief.zone) and table.find(Zones.available(), shown.brief.zone) ~= nil then
+		zoneIcon = Zones.get(shown.brief.zone).icon
+	end
 
 	local function word(text: string, order: number, filled: boolean)
 		return e("TextLabel", {
@@ -161,6 +167,16 @@ local function BriefCard()
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				Padding = UDim.new(0, 12),
 			}),
+			ZoneIcon = if zoneIcon ~= ""
+				then e("ImageLabel", {
+					Name = "ZoneIcon",
+					LayoutOrder = 0,
+					BackgroundTransparency = 1,
+					Size = UDim2.fromOffset(title + 16, title + 16),
+					Image = zoneIcon,
+					ImageColor3 = theme.ink,
+				})
+				else nil,
 			Client = e("TextLabel", {
 				LayoutOrder = 1,
 				BackgroundTransparency = 1,

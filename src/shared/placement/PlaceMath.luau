@@ -4,6 +4,7 @@
 local Types = require("../Types")
 local Units = require("../Units")
 local Grid = require("./Grid")
+local Recipe = require("../furniture/Recipe")
 
 type Vec2 = Types.Vec2
 type ZoneDef = Types.ZoneDef
@@ -83,7 +84,7 @@ local function rectDistance(p: Vec2, r: RoomRect): number
 end
 
 -- The room under p, or the nearest room rect when p is in a wall, the gap or outside.
-local function pickRoom(zone: ZoneDef, p: Vec2): RoomRect?
+function PlaceMath.pickRoom(zone: ZoneDef, p: Vec2): RoomRect?
 	local best: RoomRect? = nil
 	local bestDist = math.huge
 	for _, r in zone.rooms do
@@ -120,14 +121,15 @@ local function wallCandidate(
 	room: RoomRect,
 	wallId: string,
 	p: Vec2,
-	fp: Vec2
+	fp: Vec2,
+	reach: number
 ): (number?, number?, number?, number)
 	local a, b, n = Grid.wallFace(zone, wallId, room.id)
 	if not (a and b and n) then
 		return nil, nil, nil, math.huge
 	end
 	local dist = math.max(0, a.x * n.x + a.z * n.z - (p.x * n.x + p.z * n.z))
-	if dist > fp.z / 2 + SNAP_REACH then
+	if dist > fp.z / 2 + reach then
 		return nil, nil, nil, math.huge
 	end
 	local rot = Grid.facingRot(n)
@@ -185,9 +187,10 @@ local function dragCore(
 	footprint: Vec2,
 	rot: number,
 	allowSnap: boolean,
-	currentWall: string?
+	currentWall: string?,
+	reach: number?
 ): (number, number, number, string?)
-	local room = pickRoom(zone, p)
+	local room = PlaceMath.pickRoom(zone, p)
 	if not room then
 		local cx, cz = Grid.snap(p)
 		return cx, cz, rot, nil
@@ -198,7 +201,7 @@ local function dragCore(
 		local bestScore = math.huge
 		local curFound, cx0, cz0, cr0, curScore = false, 0, 0, rot, math.huge
 		for _, w in zone.walls do
-			local cx, cz, r, score = wallCandidate(zone, room, w.id, p, footprint)
+			local cx, cz, r, score = wallCandidate(zone, room, w.id, p, footprint, reach or SNAP_REACH)
 			if cx and cz and r then
 				local cand: Types.Placement =
 					{ id = "drag", itemId = "drag", swatch = 1, cellX = cx, cellZ = cz, rot = r, wall = w.id }
@@ -254,6 +257,104 @@ function PlaceMath.dragTarget(
 	return cx, cz, r, w
 end
 
+local WALL_ITEM_REACH = 3
+
+-- Where a wall-mounted item goes for the point p (the ray's hit on the wall, or its floor
+-- projection): flush to the nearest wall face (within 3 m) of the room under p. Returns cellX,
+-- cellZ, rot and the wall id, or nil when no face takes the item.
+function PlaceMath.wallTarget(
+	zone: ZoneDef,
+	p: Vec2,
+	footprint: Vec2,
+	currentWall: string?
+): (number?, number?, number?, string?)
+	local cx, cz, r, w = dragCore(zone, p, footprint, 0, true, currentWall, WALL_ITEM_REACH)
+	if w == nil then
+		return nil, nil, nil, nil
+	end
+	return cx, cz, r, w
+end
+
+local SURFACE_REACH = 0.3
+
+-- The surface a decor piece goes on for the point p: the placed floor or wall item with a top
+-- nearest to p (within 0.3 m of its top rect), with the decor's centre clamped so the piece fits
+-- inside the top and snapped to the nearest free cell around that spot. Returns cellX, cellZ and
+-- the host id, or nil when no top is near. `decor` carries the item id and rot; ignoreId is the
+-- piece being moved. The cell may still be blocked (decor on decor); the caller checks it.
+function PlaceMath.surfaceTarget(
+	zone: ZoneDef,
+	footprintOf: (itemId: string) -> Vec2?,
+	mountOf: Grid.MountOf,
+	placements: { Types.Placement },
+	decor: Types.Placement,
+	p: Vec2
+): (number?, number?, string?)
+	local dfp = footprintOf(decor.itemId)
+	if not dfp then
+		return nil, nil, nil
+	end
+	local host: Types.Placement? = nil
+	local hostCentre: Vec2? = nil
+	local hostTop: Types.TopRect? = nil
+	local bestDist = SURFACE_REACH
+	for _, h in placements do
+		local info = mountOf(h.itemId)
+		local fp = footprintOf(h.itemId)
+		if h.id ~= decor.id and info and fp and info.top and (info.mount == "floor" or info.mount == "wall") then
+			local centre, top = Grid.topOf(zone, h, fp, info)
+			if centre and top then
+				local l = Grid.rotate({ x = p.x - centre.x, z = p.z - centre.z }, -h.rot)
+				local dx, dz = math.max(math.abs(l.x) - top.sx / 2, 0), math.max(math.abs(l.z) - top.sz / 2, 0)
+				local d = math.sqrt(dx * dx + dz * dz)
+				if d <= bestDist then
+					host, hostCentre, hostTop, bestDist = h, centre, top, d
+				end
+			end
+		end
+	end
+	local hc, ht = hostCentre, hostTop
+	if not (host and hc and ht) then
+		return nil, nil, nil
+	end
+	local ang = Grid.angle(decor.rot - host.rot)
+	local c, s = math.abs(math.cos(ang)), math.abs(math.sin(ang))
+	local ex = c * dfp.x / 2 + s * dfp.z / 2
+	local ez = s * dfp.x / 2 + c * dfp.z / 2
+	local l = Grid.rotate({ x = p.x - hc.x, z = p.z - hc.z }, -host.rot)
+	local lx = math.clamp(l.x, -math.max(ht.sx / 2 - ex, 0), math.max(ht.sx / 2 - ex, 0))
+	local lz = math.clamp(l.z, -math.max(ht.sz / 2 - ez, 0), math.max(ht.sz / 2 - ez, 0))
+	local o = Grid.rotate({ x = lx, z = lz }, host.rot)
+	local ideal = { x = hc.x + o.x, z = hc.z + o.z }
+	local bx, bz = Grid.snap(ideal)
+	local best: { x: number, z: number }? = nil
+	local bestScore = math.huge
+	for dx = -1, 1 do
+		for dz = -1, 1 do
+			local cc = Grid.cellCenter(bx + dx, bz + dz)
+			local score = (cc.x - ideal.x) ^ 2 + (cc.z - ideal.z) ^ 2
+			if score < bestScore then
+				local cand: Types.Placement = {
+					id = decor.id,
+					itemId = decor.itemId,
+					swatch = decor.swatch,
+					cellX = bx + dx,
+					cellZ = bz + dz,
+					rot = decor.rot,
+					surface = host.id,
+				}
+				if (Grid.check(zone, footprintOf, placements, cand, decor.id, mountOf)) == "ok" then
+					best, bestScore = { x = bx + dx, z = bz + dz }, score
+				end
+			end
+		end
+	end
+	if best then
+		return best.x, best.z, host.id
+	end
+	return bx, bz, host.id
+end
+
 local MAX_STEP_CELLS = 3
 
 -- Rotates a placement by `delta` rot steps (default 6, 90 degrees). A wall-snapped one clears `wall`, turns about its derived
@@ -294,8 +395,10 @@ function PlaceMath.rotateOffWall(
 			cellZ = cz + sz * k,
 			rot = rot,
 			wall = nil,
+			surface = p.surface,
 		}
-		if (Grid.check(zone, footprintOf, placements, cand, p.id)) == "ok" then
+		-- the same mount rules the server applies, so the button allows what the server allows
+		if (Grid.check(zone, footprintOf, placements, cand, p.id, Recipe.mountInfo)) == "ok" then
 			return cand
 		end
 	end

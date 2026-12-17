@@ -154,7 +154,7 @@ local function pick(x: number, y: number): Pick?
 		if d:IsA("BasePart") then
 			local sid = d:GetAttribute("SurfaceId")
 			if type(sid) == "string" then
-				local cutFull = d.Name == "Full"
+				local cutFull = string.sub(d.Name, 1, 4) == "Full"
 					and string.sub(sid, 1, 5) == "wall_"
 					and c.cutaway.isCut(string.sub(sid, 6))
 				if not cutFull then
@@ -304,6 +304,19 @@ local function onRotate()
 		if p.id == id then
 			task.spawn(function()
 				local ok, err = pcall(function()
+					local mount = Recipe.mountInfo(p.itemId)
+					if mount ~= nil and mount.mount == "wall" then
+						return nil -- a wall item faces away from its wall and stays that way
+					elseif mount ~= nil and mount.mount == "surface" then
+						return c.remotes.Move:InvokeServer(
+							id,
+							p.cellX,
+							p.cellZ,
+							PlaceMath.stepRot(p.rot, 6),
+							nil,
+							p.surface
+						)
+					end
 					-- a rotate clears the wall snap and may step the item off the wall to fit
 					local turned = PlaceMath.rotateOffWall(c.room, Recipe.footprintOf, snapshot.placements, p)
 					if not turned then
@@ -317,6 +330,13 @@ local function onRotate()
 			end)
 			return
 		end
+	end
+end
+
+-- A new zone replaced the room: later checks read its rects and walls.
+function SelectionController.setRoom(zone: Types.ZoneDef)
+	if ctx ~= nil then
+		ctx.room = zone
 	end
 end
 

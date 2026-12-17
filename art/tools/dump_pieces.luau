@@ -11,6 +11,7 @@ local pieces = {}
 for _, p in Pieces.list do
 	table.insert(pieces, {
 		id = p.id,
+		family = p.family,
 		kind = p.kind,
 		size = p.size,
 		sockets = p.sockets,
@@ -24,7 +25,15 @@ for _, item in Catalog.items do
 	for _, part in item.parts do
 		table.insert(parts, { piece = part.piece, to = part.to, socket = part.socket })
 	end
-	table.insert(catalog, { id = item.id, parts = parts })
+	table.insert(catalog, {
+		id = item.id,
+		parts = parts,
+		category = item.category,
+		mount = item.mount,
+		mountHeight = item.mountHeight,
+		dated = item.dated,
+		swatches = item.swatches,
+	})
 end
 
 if not fs.isDir("art/out") then

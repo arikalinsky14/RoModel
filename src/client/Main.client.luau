@@ -13,9 +13,10 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("./round/ZoneClient")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
 local Cutaway = require("./camera/Cutaway")
 local RoomMarks = require("./camera/RoomMarks")
 local DollhouseCamera = require("./camera/DollhouseCamera")
@@ -31,8 +32,10 @@ local SelectionController = require("./selection/SelectionController")
 local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
+local NoticeModel = require(ReplicatedStorage.Shared.ui.NoticeModel)
 local Report = require(ReplicatedStorage.Shared.ui.Report)
 local BriefCard = require("./ui/react/BriefCard")
+local SurpriseNotice = require("./ui/react/SurpriseNotice")
 local InfoCard = require("./ui/react/InfoCard")
 local LobbyScreen = require("./ui/react/LobbyScreen")
 local Mount = require("./ui/react/Mount")
@@ -94,8 +97,9 @@ end
 local origin = player:GetAttribute("PlotOrigin") :: CFrame
 local roomId = player:GetAttribute("RoomId")
 local slot = player:GetAttribute("PlotSlot")
-if roomId ~= TestZone.id then
-	warn("Main: unknown room " .. tostring(roomId) .. ", using the test zone")
+-- the plot hand-off names the zone the plot was built with (a zone id, validated by ZoneClient)
+if not ZoneClient.apply(roomId) and roomId ~= ZoneClient.id() then
+	warn("Main: unknown room " .. tostring(roomId) .. ", using " .. ZoneClient.id())
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
 local roomModel = plot:WaitForChild("Room") :: Model
@@ -127,13 +131,13 @@ local function showHoverInfo(id: string)
 end
 
 -- 4. Start the modules.
-DollhouseCamera.start(TestZone, origin)
+DollhouseCamera.start(ZoneClient.get(), origin)
 -- arrow panning and Q/E turning yield to placement, which uses those keys
 DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
-Cutaway.start(roomModel, origin, TestZone)
-RoomMarks.start(TestZone, origin)
+Cutaway.start(roomModel, origin, ZoneClient.get())
+RoomMarks.start(ZoneClient.get(), origin)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
 local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
@@ -170,6 +174,7 @@ local function buildTree(phase: Types.RoundPhase?): any
 		LobbyScreen = React.createElement(LobbyScreen),
 		BriefCard = React.createElement(BriefCard),
 		TopBar = if renovating then React.createElement(TopBar) else nil,
+		SurpriseNotice = if renovating then React.createElement(SurpriseNotice) else nil,
 		SettingsSheet = React.createElement(SettingsSheet, {
 			onOpen = function()
 				hud:closeCatalog()
@@ -261,15 +266,16 @@ PlacementController.start({
 	hud = hud,
 	camera = DollhouseCamera,
 	remotes = remotes,
-	room = TestZone,
+	room = ZoneClient.get(),
 	origin = origin,
 	furniture = furniture,
+	roomModel = roomModel,
 })
 SelectionController.start({
 	hud = hud,
 	remotes = remotes,
 	furniture = furniture,
-	room = TestZone,
+	room = ZoneClient.get(),
 	placement = PlacementController,
 	roomModel = roomModel,
 	cutaway = Cutaway,
@@ -295,6 +301,8 @@ RenovateController.start({
 
 -- surprise ids already shown this session: a reveal plays once, never again on undo and redo
 local seenReveals: { [string]: boolean } = {}
+local noticeFeed = NoticeModel.new()
+local revealPhase: Types.RoundPhase? = nil
 applySnapshot = function(s: Types.Snapshot)
 	PlacementController.setSnapshot(s)
 	-- before selection: a preview whose target vanished clears the selection itself
@@ -331,15 +339,32 @@ local function playReveals(s: Types.Snapshot)
 		if gotSnapshot then
 			seeded = true
 			Report.takeNew(seenReveals, s.revealed)
+			NoticeModel.seed(noticeFeed, s.revealed)
 		end
 		return
 	end
 	for _, r in Report.takeNew(seenReveals, s.revealed) do
-		RevealEffect.play(roomModel, r.target)
+		RevealEffect.play(roomModel, r.target, r.good)
+	end
+	local fresh = NoticeModel.take(noticeFeed, s.revealed)
+	if #fresh > 0 then
+		UiStore.set({ notices = NoticeModel.enqueue(UiStore.get().notices, fresh) })
 	end
 end
 playReveals(snapshot)
 UiStore.subscribe(function(state: UiStore.UiState)
+	-- surprise ids repeat between rounds, so a new brief clears what was seen and any old notice
+	local phase = if state.round then state.round.phase else nil
+	if phase ~= revealPhase then
+		revealPhase = phase
+		if phase == "brief" then
+			table.clear(seenReveals)
+			NoticeModel.reset(noticeFeed)
+			if #state.notices > 0 then
+				UiStore.set({ notices = {} })
+			end
+		end
+	end
 	playReveals(state.snapshot)
 end)
 
@@ -367,6 +392,10 @@ end
 -- Session start: the catalog button pulses until the first pick or placement.
 local firstPlacingDone = false
 hud:pulse("catalog")
+-- the drawer opens on the category of the room in view
+hud:setFocusCategory(function(): Types.Category?
+	return CatalogTabs.roomCategory(ZoneClient.get().rooms, Cutaway.focusedRoomId())
+end)
 hud.onDrawerOpened.connect(function()
 	-- opening the catalog puts the armed tool down
 	UiStore.set({ drawerOpen = true, armed = Store.CLEAR })
@@ -375,7 +404,7 @@ hud.onDrawerClosed.connect(function()
 	UiStore.set({ drawerOpen = false })
 	pendingReplace = nil
 end)
-hud.onCatalogPick.connect(function(itemId: string, swatch: number)
+hud.onCatalogPick.connect(function(itemId: string, swatch: number, topSwatch: number?)
 	if UiStore.get().snapshot.locked then
 		return
 	end
@@ -387,9 +416,9 @@ hud.onCatalogPick.connect(function(itemId: string, swatch: number)
 	SelectionController.clear()
 	UiStore.set({ armed = Store.CLEAR })
 	if replaceId ~= nil then
-		PlacementController.beginReplace(replaceId, itemId, swatch)
+		PlacementController.beginReplace(replaceId, itemId, swatch, topSwatch)
 	else
-		PlacementController.begin(itemId, swatch)
+		PlacementController.begin(itemId, swatch, topSwatch)
 	end
 	if PlacementController.isActive() then
 		if not firstPlacingDone then
@@ -451,8 +480,8 @@ local function applyPhase(phase: Types.RoundPhase?)
 		end
 	elseif ShowcaseTour.finish() then
 		-- results and lobby: the dollhouse camera goes back to the player's own house, orbiting
-		DollhouseCamera.start(TestZone, origin)
-		Cutaway.start(roomModel, origin, TestZone)
+		DollhouseCamera.start(ZoneClient.get(), origin)
+		Cutaway.start(roomModel, origin, ZoneClient.get())
 	end
 	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
 	RenovateController.endQuiet()
@@ -469,10 +498,10 @@ local function applyPhase(phase: Types.RoundPhase?)
 end
 ShowcaseTour.setHome(function()
 	-- the plot on show is gone: back to the player's own house, orbiting
-	DollhouseCamera.start(TestZone, origin)
+	DollhouseCamera.start(ZoneClient.get(), origin)
 	DollhouseCamera.setControlEnabled(false)
 	DollhouseCamera.orbit(true)
-	Cutaway.start(roomModel, origin, TestZone)
+	Cutaway.start(roomModel, origin, ZoneClient.get())
 end)
 RoundClient.onChanged(function(s: Types.RoundPublic)
 	if s.phase == "showcase" and s.show then
@@ -480,6 +509,37 @@ RoundClient.onChanged(function(s: Types.RoundPublic)
 	end
 	applyPhase(s.phase)
 end)
+-- A new zone means the server rebuilt this plot's room shell in place. Wait for the room to
+-- carry the zone's tag (attributes arrive after the parts they follow), then restart the
+-- modules that read the zone. Registered before RoundClient.start so the first brief that
+-- changes the zone is not missed.
+local zoneRestart = 0
+ZoneClient.onChanged(function(zone: Types.ZoneDef)
+	zoneRestart += 1
+	local mine = zoneRestart
+	task.spawn(function()
+		local deadline = os.clock() + 5
+		while roomModel:GetAttribute("ZoneId") ~= zone.zoneId and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if mine ~= zoneRestart then
+			return
+		end
+		local timedOut = roomModel:GetAttribute("ZoneId") ~= zone.zoneId
+		task.wait() -- one frame for the last children to replicate
+		PlacementController.setRoom(zone)
+		SelectionController.setRoom(zone)
+		-- after the 5 s timeout in renovate the pose is kept: a reset would yank the player's view
+		if not (timedOut and inRenovate) then
+			DollhouseCamera.start(zone, origin)
+		end
+		DollhouseCamera.setControlEnabled(inRenovate)
+		DollhouseCamera.orbit(not inRenovate)
+		Cutaway.start(roomModel, origin, zone)
+		RoomMarks.start(zone, origin)
+	end)
+end)
+
 RoundClient.start(remotes)
 applyPhase(RoundClient.phase())
 
@@ -559,7 +619,13 @@ local function armedTap(x: number, y: number): boolean
 		return true
 	end
 	-- keep the option picked so far when it applies to this kind of target, else the first one
-	local options = Ladder.options(kind, tier)
+	local itemId: string? = nil
+	for _, p in UiStore.get().snapshot.placements do
+		if p.id == id then
+			itemId = p.itemId
+		end
+	end
+	local options = Ladder.options(kind, tier, itemId)
 	local option: string? = options[1]
 	local cur = state.preview
 	if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then
@@ -571,7 +637,7 @@ local function armedTap(x: number, y: number): boolean
 		preview = {
 			tier = tier,
 			option = option,
-			delta = LadderModel.optionCost(id, state.snapshot, TestZone, tier, option) or 0,
+			delta = LadderModel.optionCost(id, state.snapshot, ZoneClient.get(), tier, option) or 0,
 		},
 		mode = "previewing",
 	})

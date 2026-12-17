@@ -1,0 +1,100 @@
+--!strict
+-- Our own surface materials (phase 4 decision 8). Pure data. Each one names the Roblox base
+-- material it falls back to, the MaterialVariant name, the tile size, and the colour map asset id
+-- (nil until the texture is baked and listed in MaterialAssets). A variant exists in the game only
+-- when the colour map exists: art/tools/gen_material_variants.luau writes one Rojo model per such
+-- material into src/materials, which default.project.json syncs into MaterialService.
+
+local MaterialAssets = require("./MaterialAssets")
+local MaterialNormalAssets = require("./MaterialNormalAssets")
+local deepFreeze = require("../furniture/Freeze")
+
+export type Material = {
+	id: string,
+	base: string, -- Enum.Material name
+	variant: string, -- MaterialVariant name
+	studsPerTile: number,
+	colorMap: number?,
+	normalMap: number?, -- optional, only some materials have one
+}
+
+local VARIANT_PREFIX = "RM_"
+
+local function mat(id: string, base: string, studsPerTile: number): Material
+	return {
+		id = id,
+		base = base,
+		variant = VARIANT_PREFIX .. id,
+		studsPerTile = studsPerTile,
+		colorMap = MaterialAssets[id],
+		normalMap = MaterialNormalAssets[id],
+	}
+end
+
+local list: { Material } = {
+	mat("tile_ceramic", "CeramicTiles", 8),
+	mat("tile_mosaic", "CeramicTiles", 6),
+	mat("plank_oak", "WoodPlanks", 10),
+	mat("plank_grey", "WoodPlanks", 10),
+	mat("laminate_wood", "Wood", 8),
+	mat("carpet_oatmeal", "Carpet", 8),
+	mat("carpet_berber", "Carpet", 6),
+	mat("vinyl_sheet", "SmoothPlastic", 10),
+	mat("wallpaper_stripe", "Plaster", 8),
+	mat("wallpaper_floral", "Plaster", 10),
+	mat("quartz", "Marble", 6),
+	mat("granite", "Granite", 6),
+	mat("butcher_block", "Wood", 6),
+	mat("wood_grain", "Wood", 8),
+	mat("fabric_weave", "Fabric", 4),
+	mat("porcelain", "SmoothPlastic", 6),
+}
+
+local byId: { [string]: Material } = {}
+for _, m in list do
+	byId[m.id] = m
+end
+
+local Materials = {
+	list = list,
+	byId = byId,
+	VARIANT_PREFIX = VARIANT_PREFIX,
+}
+
+-- Base Enum.Material name for a material id, nil for an unknown id.
+function Materials.base(id: string?): string?
+	local m = if id ~= nil then byId[id] else nil
+	return if m ~= nil then m.base else nil
+end
+
+-- MaterialVariant name to set on a part, only when that variant exists in the game (it has a
+-- colour map). Nil means use the base material and colour.
+function Materials.variantName(id: string?): string?
+	local m = if id ~= nil then byId[id] else nil
+	if m ~= nil and m.colorMap ~= nil then
+		return m.variant
+	end
+	return nil
+end
+
+-- One Rojo model per material that has a colour map: file name (without .model.json) to the
+-- model table. art/tools/gen_material_variants.luau writes these and the spec checks them.
+function Materials.variantModels(): { [string]: { [string]: any } }
+	local out: { [string]: { [string]: any } } = {}
+	for _, m in list do
+		if m.colorMap ~= nil then
+			local properties: { [string]: any } = {
+				BaseMaterial = m.base,
+				ColorMap = "rbxassetid://" .. tostring(m.colorMap),
+				StudsPerTile = m.studsPerTile,
+			}
+			if m.normalMap ~= nil then
+				properties.NormalMap = "rbxassetid://" .. tostring(m.normalMap)
+			end
+			out[m.variant] = { className = "MaterialVariant", properties = properties }
+		end
+	end
+	return out
+end
+
+return deepFreeze(Materials)

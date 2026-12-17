@@ -1,6 +1,6 @@
 """Showcase render: the 4 catalog items assembled from the pieces using pieces.json sockets.
 
-Run: blender --background --python art/cabinet/preview.py -- [out.png] [size] [workbench|cycles]
+Run: bash scripts/blender.sh --background --python art/cabinet/preview.py -- [out.png] [size] [workbench|cycles]
 """
 import bpy
 import math
@@ -44,6 +44,8 @@ def main(out, size, engine):
 
     x = -1.8
     for item in spec["catalog"]:
+        if any(part["piece"] not in objs for part in item["parts"]):
+            continue  # other families have their own preview
         w = [p for p in spec["pieces"] if p["id"] == item["parts"][0]["piece"]][0]["size"]["x"]
         x += w / 2
         assemble(spec, objs, item, x)

@@ -12,7 +12,6 @@ local Ballots = require(Shared.round.Ballots)
 local BotPlanner = require(Shared.round.BotPlanner)
 local BotVoter = require(Shared.round.BotVoter)
 local RoundTuning = require(Shared.round.RoundTuning)
-local TestZone = require(Shared.zones.TestZone)
 local HouseService = require("../house/HouseService")
 local PlotService = require("../plots/PlotService")
 
@@ -88,11 +87,11 @@ function BotService.fill(minHouses: number, rng: Random): { number }
 end
 
 -- Renovate starts: every bot draws a personality and a plan for the phase length.
-function BotService.beginRenovate(renovateSeconds: number, rng: Random)
+function BotService.beginRenovate(zone: Types.ZoneDef, budget: number, renovateSeconds: number, rng: Random)
 	table.clear(plans)
 	for slot in isBot do
 		local personality = BotPlanner.personality(rng :: any)
-		plans[slot] = { actions = BotPlanner.plan(TestZone, personality, rng :: any, renovateSeconds) }
+		plans[slot] = { actions = BotPlanner.plan(zone, personality, rng :: any, renovateSeconds, budget) }
 	end
 end
 
@@ -115,7 +114,7 @@ end
 
 -- Showcase starts: each bot rates every other house and picks a moment inside that
 -- house's voting window for each vote.
-function BotService.scheduleVotes(order: { number }, show: { Types.ShowSlot }, rng: Random)
+function BotService.scheduleVotes(order: { number }, show: { Types.ShowSlot }, zone: Types.ZoneDef, rng: Random)
 	table.clear(pending)
 	local showOf: { [number]: Types.ShowSlot } = {}
 	local snapshots: { [number]: Types.Snapshot } = {}
@@ -128,7 +127,7 @@ function BotService.scheduleVotes(order: { number }, show: { Types.ShowSlot }, r
 	end
 	for voter in isBot do
 		if showOf[voter] ~= nil then
-			local stars = BotVoter.ballot(snapshots, voter, order, TestZone, rng :: any)
+			local stars = BotVoter.ballot(snapshots, voter, order, zone, rng :: any)
 			for slot, count in stars do
 				local s = showOf[slot]
 				if s ~= nil then

@@ -1,10 +1,18 @@
 --!strict
 -- Pure bot rating rule (phase 3 decision 10). A bot rates a house from what it can see:
 -- how many required fixes are done and how much differs from the start.
---   stars = clamp(round(1.5 + 2.0 * fixesDone / fixesTotal + 1.5 * min(1, changed / 8) + noise), 1, 5)
+--   stars = clamp(round(1.5 + 2.0 * fixesDone / fixesTotal + 1.5 * min(1, changed / 8) + content + noise), 1, 5)
+-- content (phase 4 task 19) is a small term from room fit (bought items that belong in the room
+-- they stand in) and paint harmony (painted walls and items drawn from one palette group). It is 0
+-- for a house with nothing bought and fewer than two paints, and stays within [-0.35, 0.5].
 -- noise is uniform in [-0.75, 0.75]. The rng is passed in. No Roblox globals.
 
 local Types = require("../Types")
+local Catalog = require("../furniture/Catalog")
+local Recipe = require("../furniture/Recipe")
+local Grid = require("../placement/Grid")
+local Palette = require("../reno/Palette")
+local RoomFit = require("./RoomFit")
 
 type Snapshot = Types.Snapshot
 type ZoneDef = Types.ZoneDef
@@ -70,11 +78,74 @@ function BotVoter.noise(rng: Rng): number
 	return (rng:NextNumber() * 2 - 1) * NOISE
 end
 
+-- Share of bought items that belong in the room they stand in, or nil when nothing was bought.
+function BotVoter.roomFit(snapshot: Snapshot, zone: ZoneDef): number?
+	local total, fit = 0, 0
+	for _, p in snapshot.placements do
+		local item = Catalog.byId[p.itemId]
+		local fp = Recipe.footprintOf(p.itemId)
+		if p.start ~= true and p.replaces == nil and item ~= nil and fp ~= nil then
+			total += 1
+			local c = Grid.center(p, fp, zone)
+			local room = if c then Grid.roomAt(zone, c) else nil
+			if room ~= nil and RoomFit.fits(item.category, room) then
+				fit += 1
+			end
+		end
+	end
+	if total == 0 then
+		return nil
+	end
+	return fit / total
+end
+
+-- Share of painted walls and items that use the most common palette group, or nil when fewer than
+-- two things are painted.
+function BotVoter.paintHarmony(snapshot: Snapshot): number?
+	local groups: { [string]: number } = {}
+	local total = 0
+	local function count(r: Reno?)
+		local paint = if r ~= nil and r.paint ~= nil then Palette.paints.byId[r.paint] else nil
+		if paint ~= nil then
+			total += 1
+			groups[paint.group] = (groups[paint.group] or 0) + 1
+		end
+	end
+	for _, s in snapshot.surfaces do
+		count(s.reno)
+	end
+	for _, p in snapshot.placements do
+		count(p.reno)
+	end
+	if total < 2 then
+		return nil
+	end
+	local best = 0
+	for _, n in groups do
+		best = math.max(best, n)
+	end
+	return best / total
+end
+
+function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
+	local x = 0
+	local fit = BotVoter.roomFit(snapshot, zone)
+	if fit ~= nil then
+		x += 0.6 * (fit - 0.5)
+	end
+	local harmony = BotVoter.paintHarmony(snapshot)
+	if harmony ~= nil then
+		x += 0.5 * (harmony - 0.6)
+	end
+	return math.max(-0.35, math.min(0.5, x))
+end
+
 -- Stars for a given noise (and bias), so callers can re-roll.
 function BotVoter.starsFor(snapshot: Snapshot, zone: ZoneDef, noise: number): number
 	local x = 1.5
 		+ 2.0 * BotVoter.fixFraction(snapshot)
 		+ 1.5 * math.min(1, BotVoter.changed(snapshot, zone) / CHANGE_FULL)
+		+ BotVoter.content(snapshot, zone)
 	return math.max(1, math.min(5, math.floor(x + noise + 0.5)))
 end
 

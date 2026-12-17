@@ -158,4 +158,37 @@ return function(t: T.Api)
 		t.eq(Look.frontColors(id, sw, nil, "nope"), nil)
 		t.eq(Look.frontColors("nope", sw, nil, "raised_oak"), nil)
 	end)
+
+	t.test("material ids follow the finish; porcelain keeps its own and is never repainted", function()
+		local lk = Look.item(ITEM, SWATCH, nil, { finish = "walnut" }, nil) :: Look.ItemLook
+		t.eq(lk.parts[6].materialId, "granite")
+		t.eq(lk.parts[1].materialId, nil)
+		local wall = Look.surface({
+			kind = "wall",
+			cond = "good",
+			reno = { finish = "linen" },
+			color = "#FFFFFF",
+			material = "Plaster",
+		})
+		t.eq(wall.materialId, "fabric_weave")
+		local floor = Look.surface({
+			kind = "floor",
+			cond = "good",
+			reno = { replaced = "plank" },
+			color = "#FFFFFF",
+			material = "Wood",
+		})
+		t.eq(floor.materialId, "plank_oak")
+		local toilet = Catalog.byId["toilet_almond"]
+		local tl =
+			Look.item("toilet_almond", toilet.swatches[1], nil, { paint = "navy", finish = "walnut" }, nil) :: Look.ItemLook
+		t.eq(tl.parts[1].materialId, "porcelain")
+		t.eq(tl.parts[1].color, toilet.swatches[1].finishes.porcelain.color)
+	end)
+
+	t.test("reupholster swaps the fabric parts to another swatch", function()
+		local sofa = Catalog.byId["sofa_floral"]
+		local lk = Look.item("sofa_floral", sofa.swatches[1], nil, { front = "2" }, nil) :: Look.ItemLook
+		t.eq(lk.parts[2].color, sofa.swatches[2].finishes.fabric.color)
+	end)
 end

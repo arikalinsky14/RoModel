@@ -1,6 +1,8 @@
 {
   "catalog": [
     {
+      "category": "kitchen",
+      "dated": true,
       "id": "cab_base60_oak",
       "parts": [
         {
@@ -21,9 +23,63 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
       ]
     },
     {
+      "category": "kitchen",
+      "dated": true,
       "id": "cab_base90_oak",
       "parts": [
         {
@@ -54,9 +110,62 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
       ]
     },
     {
+      "category": "kitchen",
       "id": "cab_base60_shaker",
       "parts": [
         {
@@ -77,9 +186,87 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
       ]
     },
     {
+      "category": "kitchen",
       "id": "cab_base90_shaker",
       "parts": [
         {
@@ -110,11 +297,4049 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "cab_sink90_oak",
+      "parts": [
+        {
+          "piece": "frame_sink90"
+        },
+        {
+          "piece": "door_raised_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_sink_laminate_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "sink_undermount_tap",
+          "socket": "SinkSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_sink90_shaker",
+      "parts": [
+        {
+          "piece": "frame_sink90"
+        },
+        {
+          "piece": "door_shaker_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_sink_quartz_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "sink_undermount_tap",
+          "socket": "SinkSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "cab_wall60_oak",
+      "mount": "wall",
+      "mountHeight": 1.45,
+      "parts": [
+        {
+          "piece": "frame_wall60"
+        },
+        {
+          "piece": "door_raised_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_wall60_shaker",
+      "mount": "wall",
+      "mountHeight": 1.45,
+      "parts": [
+        {
+          "piece": "frame_wall60"
+        },
+        {
+          "piece": "door_shaker_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_base60_slab",
+      "parts": [
+        {
+          "piece": "frame_base60"
+        },
+        {
+          "piece": "door_slab_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_slim_30",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_quartz_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2A2C",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Warm white"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_pantry60_shaker",
+      "parts": [
+        {
+          "piece": "frame_tall60"
+        },
+        {
+          "piece": "door_shaker_tall",
+          "socket": "DoorSocketLow",
+          "to": 1
+        },
+        {
+          "piece": "door_shaker_tall",
+          "socket": "DoorSocketUp",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketHi",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketLo",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "fridge_almond",
+      "parts": [
+        {
+          "piece": "body_fridge"
+        },
+        {
+          "piece": "door_fridge_short",
+          "socket": "DoorHigh",
+          "to": 1
+        },
+        {
+          "piece": "door_fridge_long",
+          "socket": "DoorLow",
+          "to": 1
+        },
+        {
+          "piece": "handle_chunky_v32",
+          "socket": "HandleSocketLo",
+          "to": 2
+        },
+        {
+          "piece": "handle_chunky_v32",
+          "socket": "HandleSocketHi",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "fridge_steel",
+      "parts": [
+        {
+          "piece": "body_fridge"
+        },
+        {
+          "piece": "door_fridge_long",
+          "socket": "DoorMid",
+          "to": 1
+        },
+        {
+          "piece": "door_fridge_short",
+          "socket": "DoorLow",
+          "to": 1
+        },
+        {
+          "piece": "handle_bar_v32",
+          "socket": "HandleSocketLo",
+          "to": 2
+        },
+        {
+          "piece": "handle_bar_v32",
+          "socket": "HandleSocketHi",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            }
+          },
+          "name": "Stainless"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#9A9EA3",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "range_almond",
+      "parts": [
+        {
+          "piece": "body_range"
+        },
+        {
+          "piece": "cooktop_coil",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "door_range",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_chunky_h45",
+          "socket": "HandleSocket",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "range_glass",
+      "parts": [
+        {
+          "piece": "body_range"
+        },
+        {
+          "piece": "cooktop_glass",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "door_range",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_bar_h50",
+          "socket": "HandleSocket",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            }
+          },
+          "name": "Stainless"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#9A9EA3",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "dishwasher_almond",
+      "parts": [
+        {
+          "piece": "body_dishwasher"
+        },
+        {
+          "piece": "door_dishwasher",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_chunky_h45",
+          "socket": "HandleSocket",
+          "to": 2
+        },
+        {
+          "piece": "top_laminate_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "dishwasher_steel",
+      "parts": [
+        {
+          "piece": "body_dishwasher"
+        },
+        {
+          "piece": "door_dishwasher",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_bar_h50",
+          "socket": "HandleSocket",
+          "to": 2
+        },
+        {
+          "piece": "top_quartz_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            }
+          },
+          "name": "Stainless"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#9A9EA3",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "vanity90_oak",
+      "parts": [
+        {
+          "piece": "frame_vanity90"
+        },
+        {
+          "piece": "door_raised_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_vanity_marble_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "tap_vanity_twin",
+          "socket": "TapSocket",
+          "to": 5
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "vanity90_shaker",
+      "parts": [
+        {
+          "piece": "frame_vanity90"
+        },
+        {
+          "piece": "door_shaker_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_vanity_quartz_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "tap_vanity_lever",
+          "socket": "TapSocket",
+          "to": 5
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "vanity60_float",
+      "mount": "wall",
+      "mountHeight": 0.45,
+      "parts": [
+        {
+          "piece": "frame_float60"
+        },
+        {
+          "piece": "drawers_float",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_slim_30",
+          "socket": "HandleSocketTop",
+          "to": 2
+        },
+        {
+          "piece": "pull_slim_30",
+          "socket": "HandleSocketLow",
+          "to": 2
+        },
+        {
+          "piece": "top_vanity_slab_60",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "tap_vanity_lever",
+          "socket": "TapSocket",
+          "to": 5
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2A2C",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Warm white"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "toilet_almond",
+      "parts": [
+        {
+          "piece": "toilet_body_round"
+        },
+        {
+          "piece": "toilet_seat_round",
+          "socket": "SeatSocket",
+          "to": 1
+        },
+        {
+          "piece": "toilet_lever",
+          "socket": "LeverSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "toilet_white",
+      "parts": [
+        {
+          "piece": "toilet_body_elong"
+        },
+        {
+          "piece": "toilet_seat_elong",
+          "socket": "SeatSocket",
+          "to": 1
+        },
+        {
+          "piece": "toilet_lever",
+          "socket": "LeverSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bone"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2B2E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Pale grey"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "tub_almond",
+      "parts": [
+        {
+          "piece": "tub_alcove"
+        },
+        {
+          "piece": "tub_tap",
+          "socket": "TapSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "tub_white",
+      "parts": [
+        {
+          "piece": "tub_alcove"
+        },
+        {
+          "piece": "tub_tap",
+          "socket": "TapSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bone"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2B2E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Pale grey"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "linen60_oak",
+      "parts": [
+        {
+          "piece": "frame_linen60"
+        },
+        {
+          "piece": "door_raised_60",
+          "socket": "DoorSocketLow",
+          "to": 1
+        },
+        {
+          "piece": "door_raised_60",
+          "socket": "DoorSocketUp",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "linen60_shaker",
+      "parts": [
+        {
+          "piece": "frame_linen60"
+        },
+        {
+          "piece": "door_shaker_60",
+          "socket": "DoorSocketLow",
+          "to": 1
+        },
+        {
+          "piece": "door_shaker_60",
+          "socket": "DoorSocketUp",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "mirror_plate",
+      "mount": "wall",
+      "mountHeight": 1.05,
+      "parts": [
+        {
+          "piece": "mirror_plate"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Plate"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "mirror_round",
+      "mount": "wall",
+      "mountHeight": 1.15,
+      "parts": [
+        {
+          "piece": "mirror_ring_round"
+        },
+        {
+          "piece": "mirror_glass_round",
+          "socket": "GlassSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C2A25B",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#C2A25B",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C2A25B",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Brass"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Nickel"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "towel_bar_brass",
+      "mount": "wall",
+      "mountHeight": 1.1,
+      "parts": [
+        {
+          "piece": "towel_bar_round"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "towel_bar_slim",
+      "mount": "wall",
+      "mountHeight": 1.1,
+      "parts": [
+        {
+          "piece": "towel_bar_slim"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Nickel"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#5A4632",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A4632",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#5A4632",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bronze"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "sofa_floral",
+      "parts": [
+        {
+          "piece": "frame_overstuffed"
+        },
+        {
+          "piece": "cushion_overstuffed",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_rolled",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_rolled",
+          "socket": "ArmSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Dusty rose"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2F5A40",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#2F5A40",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Hunter green"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "recliner_oak",
+      "parts": [
+        {
+          "piece": "frame_recliner"
+        },
+        {
+          "piece": "cushion_recliner",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_recliner",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_recliner",
+          "socket": "ArmSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Dusty rose"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "armoire_oak",
+      "parts": [
+        {
+          "piece": "frame_armoire"
+        },
+        {
+          "piece": "doors_armoire",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "drawers_armoire",
+          "socket": "DrawerSocket",
+          "to": 1
+        },
+        {
+          "piece": "crown_armoire",
+          "socket": "CrownSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "sofa_track",
+      "parts": [
+        {
+          "piece": "frame_sofa3"
+        },
+        {
+          "piece": "cushion_sofa3",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketR",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketL",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Olive"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "loveseat_track",
+      "parts": [
+        {
+          "piece": "frame_sofa2"
+        },
+        {
+          "piece": "cushion_sofa2",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketR",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketL",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Olive"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "armchair_lounge",
+      "parts": [
+        {
+          "piece": "leg_lounge"
+        },
+        {
+          "piece": "frame_lounge",
+          "socket": "FrameSocket",
+          "to": 1
+        },
+        {
+          "piece": "cushion_lounge",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_slim",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_slim",
+          "socket": "ArmSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A8532E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#A8532E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#5F6B76",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#5F6B76",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Slate"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "coffee_oak",
+      "parts": [
+        {
+          "piece": "base_coffee_oak"
+        },
+        {
+          "piece": "top_coffee_oak",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "coffee_rect",
+      "parts": [
+        {
+          "piece": "base_coffee_frame"
+        },
+        {
+          "piece": "top_coffee_rect",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "coffee_round",
+      "parts": [
+        {
+          "piece": "base_coffee_drum"
+        },
+        {
+          "piece": "top_coffee_round",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CBB0",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            }
+          },
+          "name": "Travertine"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "side_table",
+      "parts": [
+        {
+          "piece": "base_side"
+        },
+        {
+          "piece": "top_side",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "console_media",
+      "parts": [
+        {
+          "piece": "leg_console"
+        },
+        {
+          "piece": "frame_console",
+          "socket": "FrameSocket",
+          "to": 1
+        },
+        {
+          "piece": "doors_console",
+          "socket": "DoorSocket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#4A3222",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#B08B5E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "bookshelf_open",
+      "parts": [
+        {
+          "piece": "frame_bookshelf"
+        },
+        {
+          "piece": "shelves_bookshelf",
+          "socket": "ShelfSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "dated": true,
+      "id": "table_trestle",
+      "parts": [
+        {
+          "piece": "base_trestle"
+        },
+        {
+          "piece": "top_trestle",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "dated": true,
+      "id": "chair_spindle",
+      "parts": [
+        {
+          "piece": "leg_spindle"
+        },
+        {
+          "piece": "top_side",
+          "socket": "SeatSocket",
+          "to": 1
+        },
+        {
+          "piece": "back_spindle",
+          "socket": "BackSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "id": "table_dining6",
+      "parts": [
+        {
+          "piece": "base_dtable"
+        },
+        {
+          "piece": "top_dtable",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D9B98A",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#D9B98A",
+              "material": "Wood"
+            }
+          },
+          "name": "Light oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "id": "table_pedestal",
+      "parts": [
+        {
+          "piece": "base_pedestal"
+        },
+        {
+          "piece": "top_pedestal",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "id": "chair_dining",
+      "parts": [
+        {
+          "piece": "base_side"
+        },
+        {
+          "piece": "pad_dchair",
+          "socket": "PadSocket",
+          "to": 1
+        },
+        {
+          "piece": "posts_dchair",
+          "socket": "PostSocket",
+          "to": 1
+        },
+        {
+          "piece": "back_dchair",
+          "socket": "BackPadSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#8E9F7E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#8E9F7E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "dated": true,
+      "id": "floor_lamp_brass",
+      "parts": [
+        {
+          "piece": "stem_floor_brass"
+        },
+        {
+          "piece": "shade_floor_drum",
+          "socket": "ShadeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "id": "floor_lamp_arc",
+      "parts": [
+        {
+          "piece": "base_arc"
+        },
+        {
+          "piece": "stem_arc",
+          "socket": "ArcSocket",
+          "to": 1
+        },
+        {
+          "piece": "shade_arc_dome",
+          "socket": "ShadeSocket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#2A2B2E",
+              "material": "Marble"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#E8E4DA",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "id": "table_lamp",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "base_lamp_ceramic"
+        },
+        {
+          "piece": "shade_table",
+          "socket": "ShadeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "paint": {
+              "color": "#F2F0EA",
+              "material": "SmoothPlastic"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#8E9F7E",
+              "material": "SmoothPlastic"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#C0734F",
+              "material": "SmoothPlastic"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "id": "wall_sconce",
+      "mount": "wall",
+      "mountHeight": 1.7,
+      "parts": [
+        {
+          "piece": "sconce_bracket"
+        },
+        {
+          "piece": "sconce_shade",
+          "socket": "ShadeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#2A2B2E",
+              "material": "Marble"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#E8E4DA",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "dated": true,
+      "id": "light_bar",
+      "mount": "wall",
+      "mountHeight": 1.84,
+      "parts": [
+        {
+          "piece": "bar_hollywood"
+        },
+        {
+          "piece": "bar_bulbs",
+          "socket": "BulbSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "plant_silk",
+      "parts": [
+        {
+          "piece": "pot_basket"
+        },
+        {
+          "piece": "trunk_silk",
+          "socket": "TrunkSocket",
+          "to": 1
+        },
+        {
+          "piece": "leaves_silk",
+          "socket": "LeafSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#4C7A3A",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#A07A4E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Wicker"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_fiddle",
+      "parts": [
+        {
+          "piece": "pot_floor_round"
+        },
+        {
+          "piece": "trunk_fiddle",
+          "socket": "TrunkSocket",
+          "to": 1
+        },
+        {
+          "piece": "leaves_fiddle",
+          "socket": "LeafSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#3A3B3E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_snake",
+      "parts": [
+        {
+          "piece": "pot_floor_round"
+        },
+        {
+          "piece": "blades_snake",
+          "socket": "BladeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#3A3B3E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_pothos",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "pot_small"
+        },
+        {
+          "piece": "leaves_pothos",
+          "socket": "LeafSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#4F7A3B",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#4F7A3B",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_succulent",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "pot_small"
+        },
+        {
+          "piece": "leaves_succulent",
+          "socket": "SucculentSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#7FA38A",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#7FA38A",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "rug_rect",
+      "mount": "rug",
+      "parts": [
+        {
+          "piece": "rug_border_rect"
+        },
+        {
+          "piece": "rug_field_rect",
+          "socket": "FieldSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#9C8B6E",
+              "material": "Carpet"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A8502F",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#A8502F",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#E3D5B8",
+              "material": "Carpet"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#9AAA8C",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#9AAA8C",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#5F7157",
+              "material": "Carpet"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2F3E5C",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#2F3E5C",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#E3D5B8",
+              "material": "Carpet"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "rug_round",
+      "mount": "rug",
+      "parts": [
+        {
+          "piece": "rug_border_round"
+        },
+        {
+          "piece": "rug_field_round",
+          "socket": "FieldSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#9C8B6E",
+              "material": "Carpet"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#B9B2A3",
+              "material": "Carpet"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "print_brass",
+      "mount": "wall",
+      "mountHeight": 1.25,
+      "parts": [
+        {
+          "piece": "frame_print_brass"
+        },
+        {
+          "piece": "mat_print",
+          "socket": "MatSocket",
+          "to": 1
+        },
+        {
+          "piece": "ink_print_1",
+          "socket": "Ink1Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_2",
+          "socket": "Ink2Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_3",
+          "socket": "Ink3Socket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#8E6B8A",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#3E7C7B",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#E8C98C",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "print_black",
+      "mount": "wall",
+      "mountHeight": 1.25,
+      "parts": [
+        {
+          "piece": "frame_print_thin"
+        },
+        {
+          "piece": "mat_print",
+          "socket": "MatSocket",
+          "to": 1
+        },
+        {
+          "piece": "ink_print_1",
+          "socket": "Ink1Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_2",
+          "socket": "Ink2Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_3",
+          "socket": "Ink3Socket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#C4683F",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#E3C79A",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#5E7A66",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sunset"
+        },
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#E9B44C",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#2E4057",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#8FA8A0",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Mustard"
+        },
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#B5543C",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Mono"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "books_vase",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "books_main"
+        },
+        {
+          "piece": "book_accent",
+          "socket": "AccentSocket",
+          "to": 1
+        },
+        {
+          "piece": "books_pages",
+          "socket": "PagesSocket",
+          "to": 1
+        },
+        {
+          "piece": "vase_neutral",
+          "socket": "VaseSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "accent": {
+              "color": "#3A3B3E",
+              "material": "Fabric"
+            },
+            "pages": {
+              "color": "#E6DDC8",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#C9BFAA",
+              "material": "Fabric"
+            },
+            "vase": {
+              "color": "#E8E2D4",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Stone"
+        },
+        {
+          "finishes": {
+            "accent": {
+              "color": "#B9B2A3",
+              "material": "Fabric"
+            },
+            "pages": {
+              "color": "#E6DDC8",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Fabric"
+            },
+            "vase": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Clay"
+        }
       ]
     }
   ],
   "pieces": [
     {
+      "family": "cabinet",
       "id": "frame_base60",
       "kind": "frame",
       "size": {
@@ -137,6 +4362,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "frame_base90",
       "kind": "frame",
       "size": {
@@ -164,6 +4390,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_raised_60",
       "kind": "door",
       "size": {
@@ -186,6 +4413,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_raised_45",
       "kind": "door",
       "size": {
@@ -208,6 +4436,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_shaker_60",
       "kind": "door",
       "size": {
@@ -230,6 +4459,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_shaker_45",
       "kind": "door",
       "size": {
@@ -252,6 +4482,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "knob_brass",
       "kind": "handle",
       "size": {
@@ -263,6 +4494,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "pull_bar_black",
       "kind": "handle",
       "size": {
@@ -274,6 +4506,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_laminate_60",
       "kind": "top",
       "size": {
@@ -285,6 +4518,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_laminate_90",
       "kind": "top",
       "size": {
@@ -296,6 +4530,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_quartz_60",
       "kind": "top",
       "size": {
@@ -307,6 +4542,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_quartz_90",
       "kind": "top",
       "size": {
@@ -315,6 +4551,2092 @@
         "z": 0.62
       },
       "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "frame_sink90",
+      "kind": "frame",
+      "size": {
+        "x": 0.9,
+        "y": 0.87,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.1,
+          "z": -0.3
+        },
+        "SinkSocket": {
+          "x": 0,
+          "y": 0.668,
+          "z": 0.0075
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.87,
+          "z": -0.02
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_raised_pair_90",
+      "kind": "door",
+      "size": {
+        "x": 0.896,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.05,
+          "y": 0.52,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.05,
+          "y": 0.52,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_shaker_pair_90",
+      "kind": "door",
+      "size": {
+        "x": 0.896,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.05,
+          "y": 0.52,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.05,
+          "y": 0.52,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "top_sink_laminate_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "top_sink_quartz_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "sink_undermount_tap",
+      "kind": "fixture",
+      "size": {
+        "x": 0.54,
+        "y": 0.491,
+        "z": 0.495
+      },
+      "slot": "steel",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "frame_wall60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 0.72,
+        "z": 0.34
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "HandleSocketR": {
+          "x": 0.25,
+          "y": 0.04,
+          "z": -0.19
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_slab_60",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketL": {
+          "x": 0,
+          "y": 0.69,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0,
+          "y": 0.69,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "pull_slim_30",
+      "kind": "handle",
+      "size": {
+        "x": 0.3,
+        "y": 0.016,
+        "z": 0.022
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "frame_tall60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 2.1,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocketLow": {
+          "x": 0,
+          "y": 0.1,
+          "z": -0.3
+        },
+        "DoorSocketUp": {
+          "x": 0,
+          "y": 1.1,
+          "z": -0.3
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_shaker_tall",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.96,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketHi": {
+          "x": 0.25,
+          "y": 0.74,
+          "z": -0.01
+        },
+        "HandleSocketLo": {
+          "x": 0.25,
+          "y": 0.06,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "body_fridge",
+      "kind": "body",
+      "size": {
+        "x": 0.76,
+        "y": 1.78,
+        "z": 0.66
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorHigh": {
+          "x": 0,
+          "y": 1.215,
+          "z": -0.35
+        },
+        "DoorLow": {
+          "x": 0,
+          "y": 0.06,
+          "z": -0.35
+        },
+        "DoorMid": {
+          "x": 0,
+          "y": 0.615,
+          "z": -0.35
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_fridge_short",
+      "kind": "door",
+      "size": {
+        "x": 0.75,
+        "y": 0.545,
+        "z": 0.04
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketHi": {
+          "x": 0.31,
+          "y": 0.175,
+          "z": -0.04
+        },
+        "HandleSocketLo": {
+          "x": 0.31,
+          "y": 0.05,
+          "z": -0.04
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_fridge_long",
+      "kind": "door",
+      "size": {
+        "x": 0.75,
+        "y": 1.145,
+        "z": 0.04
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketHi": {
+          "x": 0.31,
+          "y": 0.775,
+          "z": -0.04
+        },
+        "HandleSocketLo": {
+          "x": 0.31,
+          "y": 0.05,
+          "z": -0.04
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "handle_bar_v32",
+      "kind": "handle",
+      "size": {
+        "x": 0.026,
+        "y": 0.32,
+        "z": 0.05
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "handle_chunky_v32",
+      "kind": "handle",
+      "size": {
+        "x": 0.04,
+        "y": 0.32,
+        "z": 0.045
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "body_range",
+      "kind": "body",
+      "size": {
+        "x": 0.76,
+        "y": 0.88,
+        "z": 0.64
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.07,
+          "z": -0.32
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.88,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_range",
+      "kind": "door",
+      "size": {
+        "x": 0.72,
+        "y": 0.6,
+        "z": 0.04
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocket": {
+          "x": 0,
+          "y": 0.5,
+          "z": -0.04
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "cooktop_coil",
+      "kind": "top",
+      "size": {
+        "x": 0.54,
+        "y": 0.034,
+        "z": 0.46
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "cooktop_glass",
+      "kind": "top",
+      "size": {
+        "x": 0.74,
+        "y": 0.013,
+        "z": 0.6
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "handle_bar_h50",
+      "kind": "handle",
+      "size": {
+        "x": 0.5,
+        "y": 0.026,
+        "z": 0.05
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "handle_chunky_h45",
+      "kind": "handle",
+      "size": {
+        "x": 0.45,
+        "y": 0.04,
+        "z": 0.045
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "body_dishwasher",
+      "kind": "body",
+      "size": {
+        "x": 0.6,
+        "y": 0.87,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.05,
+          "z": -0.305
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.87,
+          "z": -0.02
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_dishwasher",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.78,
+        "z": 0.03
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocket": {
+          "x": 0,
+          "y": 0.69,
+          "z": -0.03
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "frame_vanity90",
+      "kind": "frame",
+      "size": {
+        "x": 0.9,
+        "y": 0.78,
+        "z": 0.52
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.06,
+          "z": -0.27
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.66,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "top_vanity_marble_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.22,
+        "z": 0.54
+      },
+      "slot": "stone",
+      "sockets": {
+        "TapSocket": {
+          "x": 0,
+          "y": 0.15,
+          "z": 0.15
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "top_vanity_quartz_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.15,
+        "z": 0.54
+      },
+      "slot": "stone",
+      "sockets": {
+        "TapSocket": {
+          "x": 0,
+          "y": 0.15,
+          "z": 0.15
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "tap_vanity_twin",
+      "kind": "fixture",
+      "size": {
+        "x": 0.19,
+        "y": 0.105,
+        "z": 0.13
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "tap_vanity_lever",
+      "kind": "fixture",
+      "size": {
+        "x": 0.05,
+        "y": 0.152,
+        "z": 0.13
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "frame_float60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 0.4,
+        "z": 0.46
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.015,
+          "z": -0.24
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.35,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "drawers_float",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.37,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketLow": {
+          "x": 0,
+          "y": 0.11,
+          "z": -0.01
+        },
+        "HandleSocketTop": {
+          "x": 0,
+          "y": 0.3,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "top_vanity_slab_60",
+      "kind": "top",
+      "size": {
+        "x": 0.6,
+        "y": 0.08,
+        "z": 0.48
+      },
+      "slot": "stone",
+      "sockets": {
+        "TapSocket": {
+          "x": 0,
+          "y": 0.08,
+          "z": 0.13
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "toilet_body_round",
+      "kind": "fixture",
+      "size": {
+        "x": 0.39,
+        "y": 0.78,
+        "z": 0.69
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeverSocket": {
+          "x": -0.11,
+          "y": 0.7,
+          "z": 0.13
+        },
+        "SeatSocket": {
+          "x": 0,
+          "y": 0.41,
+          "z": -0.095
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "toilet_body_elong",
+      "kind": "fixture",
+      "size": {
+        "x": 0.37,
+        "y": 0.78,
+        "z": 0.72
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeverSocket": {
+          "x": -0.1,
+          "y": 0.7,
+          "z": 0.155
+        },
+        "SeatSocket": {
+          "x": 0,
+          "y": 0.41,
+          "z": -0.09
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "toilet_seat_round",
+      "kind": "fixture",
+      "size": {
+        "x": 0.375,
+        "y": 0.045,
+        "z": 0.48
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "toilet_seat_elong",
+      "kind": "fixture",
+      "size": {
+        "x": 0.355,
+        "y": 0.04,
+        "z": 0.52
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "toilet_lever",
+      "kind": "fixture",
+      "size": {
+        "x": 0.075,
+        "y": 0.03,
+        "z": 0.05
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "tub_alcove",
+      "kind": "fixture",
+      "size": {
+        "x": 1.52,
+        "y": 0.42,
+        "z": 0.76
+      },
+      "slot": "paint",
+      "sockets": {
+        "TapSocket": {
+          "x": -0.45,
+          "y": 0.52,
+          "z": 0.32
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "tub_tap",
+      "kind": "fixture",
+      "size": {
+        "x": 0.22,
+        "y": 0.1,
+        "z": 0.12
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "frame_linen60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 1.8,
+        "z": 0.4
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocketLow": {
+          "x": 0,
+          "y": 0.06,
+          "z": -0.21
+        },
+        "DoorSocketUp": {
+          "x": 0,
+          "y": 1.08,
+          "z": -0.21
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "mirror_plate",
+      "kind": "decor",
+      "size": {
+        "x": 0.9,
+        "y": 0.75,
+        "z": 0.012
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "mirror_ring_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.66,
+        "y": 0.66,
+        "z": 0.04
+      },
+      "slot": "metal",
+      "sockets": {
+        "GlassSocket": {
+          "x": 0,
+          "y": 0.025,
+          "z": 0.006
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "mirror_glass_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.61,
+        "y": 0.61,
+        "z": 0.012
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "towel_bar_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.63,
+        "y": 0.05,
+        "z": 0.09
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "towel_bar_slim",
+      "kind": "decor",
+      "size": {
+        "x": 0.6,
+        "y": 0.05,
+        "z": 0.07
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_sofa3",
+      "kind": "frame",
+      "size": {
+        "x": 2.1,
+        "y": 0.82,
+        "z": 0.92
+      },
+      "slot": "fabric",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.955,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "ArmSocketR": {
+          "x": 0.955,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.3,
+          "z": -0.107
+        },
+        "LegSocketL": {
+          "x": -0.95,
+          "y": 0,
+          "z": 0
+        },
+        "LegSocketR": {
+          "x": 0.95,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "frame_sofa2",
+      "kind": "frame",
+      "size": {
+        "x": 1.5,
+        "y": 0.82,
+        "z": 0.92
+      },
+      "slot": "fabric",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.655,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "ArmSocketR": {
+          "x": 0.655,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.3,
+          "z": -0.107
+        },
+        "LegSocketL": {
+          "x": -0.65,
+          "y": 0,
+          "z": 0
+        },
+        "LegSocketR": {
+          "x": 0.65,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "cushion_sofa3",
+      "kind": "cushion",
+      "size": {
+        "x": 1.71,
+        "y": 0.5,
+        "z": 0.726
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "cushion_sofa2",
+      "kind": "cushion",
+      "size": {
+        "x": 1.11,
+        "y": 0.5,
+        "z": 0.726
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_track",
+      "kind": "arm",
+      "size": {
+        "x": 0.19,
+        "y": 0.51,
+        "z": 0.72
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "leg_pair_track",
+      "kind": "leg",
+      "size": {
+        "x": 0.07,
+        "y": 0.12,
+        "z": 0.83
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_overstuffed",
+      "kind": "frame",
+      "size": {
+        "x": 2.2,
+        "y": 0.92,
+        "z": 1
+      },
+      "slot": "fabric",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.97,
+          "y": 0.2,
+          "z": -0.1
+        },
+        "ArmSocketR": {
+          "x": 0.97,
+          "y": 0.2,
+          "z": -0.1
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.34,
+          "z": -0.1
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "cushion_overstuffed",
+      "kind": "cushion",
+      "size": {
+        "x": 1.67,
+        "y": 0.56,
+        "z": 0.8
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_rolled",
+      "kind": "arm",
+      "size": {
+        "x": 0.26,
+        "y": 0.46,
+        "z": 0.8
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "leg_lounge",
+      "kind": "leg",
+      "size": {
+        "x": 0.76,
+        "y": 0.22,
+        "z": 0.78
+      },
+      "slot": "wood",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.355,
+          "y": 0.22,
+          "z": -0.12
+        },
+        "ArmSocketR": {
+          "x": 0.355,
+          "y": 0.22,
+          "z": -0.12
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.36,
+          "z": -0.087
+        },
+        "FrameSocket": {
+          "x": 0,
+          "y": 0.22,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "frame_lounge",
+      "kind": "frame",
+      "size": {
+        "x": 0.66,
+        "y": 0.64,
+        "z": 0.774
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "cushion_lounge",
+      "kind": "cushion",
+      "size": {
+        "x": 0.62,
+        "y": 0.44,
+        "z": 0.586
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_slim",
+      "kind": "arm",
+      "size": {
+        "x": 0.05,
+        "y": 0.4,
+        "z": 0.5
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_recliner",
+      "kind": "frame",
+      "size": {
+        "x": 0.92,
+        "y": 1.05,
+        "z": 0.95
+      },
+      "slot": "wood",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.36,
+          "y": 0.22,
+          "z": -0.04
+        },
+        "ArmSocketR": {
+          "x": 0.36,
+          "y": 0.22,
+          "z": -0.04
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.22,
+          "z": -0.078
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "cushion_recliner",
+      "kind": "cushion",
+      "size": {
+        "x": 0.72,
+        "y": 0.8,
+        "z": 0.784
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_recliner",
+      "kind": "arm",
+      "size": {
+        "x": 0.2,
+        "y": 0.44,
+        "z": 0.52
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_armoire",
+      "kind": "frame",
+      "size": {
+        "x": 1.1,
+        "y": 1.72,
+        "z": 0.58
+      },
+      "slot": "wood",
+      "sockets": {
+        "CrownSocket": {
+          "x": 0,
+          "y": 1.72,
+          "z": 0
+        },
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.8,
+          "z": -0.3
+        },
+        "DrawerSocket": {
+          "x": 0,
+          "y": 0.11,
+          "z": -0.3
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "doors_armoire",
+      "kind": "door",
+      "size": {
+        "x": 1.096,
+        "y": 0.92,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.05,
+          "y": 0.42,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.05,
+          "y": 0.42,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "drawers_armoire",
+      "kind": "door",
+      "size": {
+        "x": 1.096,
+        "y": 0.66,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "crown_armoire",
+      "kind": "top",
+      "size": {
+        "x": 1.18,
+        "y": 0.08,
+        "z": 0.64
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_coffee_oak",
+      "kind": "leg",
+      "size": {
+        "x": 1.1,
+        "y": 0.4,
+        "z": 0.6
+      },
+      "slot": "wood",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_coffee_oak",
+      "kind": "top",
+      "size": {
+        "x": 1.1,
+        "y": 0.04,
+        "z": 0.6
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_coffee_frame",
+      "kind": "leg",
+      "size": {
+        "x": 1.1,
+        "y": 0.395,
+        "z": 0.6
+      },
+      "slot": "metal",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.367,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_coffee_rect",
+      "kind": "top",
+      "size": {
+        "x": 1.06,
+        "y": 0.03,
+        "z": 0.56
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_coffee_drum",
+      "kind": "leg",
+      "size": {
+        "x": 0.8,
+        "y": 0.36,
+        "z": 0.8
+      },
+      "slot": "stone",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.36,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_coffee_round",
+      "kind": "top",
+      "size": {
+        "x": 0.8,
+        "y": 0.04,
+        "z": 0.8
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_side",
+      "kind": "leg",
+      "size": {
+        "x": 0.46,
+        "y": 0.47,
+        "z": 0.46
+      },
+      "slot": "wood",
+      "sockets": {
+        "BackPadSocket": {
+          "x": 0,
+          "y": 0.57,
+          "z": 0.205
+        },
+        "PadSocket": {
+          "x": 0,
+          "y": 0.41,
+          "z": 0
+        },
+        "PostSocket": {
+          "x": 0,
+          "y": 0.455,
+          "z": 0.21
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.47,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_side",
+      "kind": "top",
+      "size": {
+        "x": 0.46,
+        "y": 0.03,
+        "z": 0.46
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "leg_console",
+      "kind": "leg",
+      "size": {
+        "x": 1.6,
+        "y": 0.16,
+        "z": 0.42
+      },
+      "slot": "wood",
+      "sockets": {
+        "FrameSocket": {
+          "x": 0,
+          "y": 0.16,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "frame_console",
+      "kind": "frame",
+      "size": {
+        "x": 1.6,
+        "y": 0.46,
+        "z": 0.42
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.03,
+          "z": -0.22
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "doors_console",
+      "kind": "door",
+      "size": {
+        "x": 1.56,
+        "y": 0.42,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_bookshelf",
+      "kind": "frame",
+      "size": {
+        "x": 0.8,
+        "y": 1.8,
+        "z": 0.32
+      },
+      "slot": "paint",
+      "sockets": {
+        "ShelfSocket": {
+          "x": 0,
+          "y": 0.42,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "shelves_bookshelf",
+      "kind": "shelf",
+      "size": {
+        "x": 0.76,
+        "y": 1.105,
+        "z": 0.3
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "base_trestle",
+      "kind": "leg",
+      "size": {
+        "x": 1.8,
+        "y": 0.72,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.72,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "top_trestle",
+      "kind": "top",
+      "size": {
+        "x": 1.8,
+        "y": 0.04,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "base_dtable",
+      "kind": "leg",
+      "size": {
+        "x": 1.8,
+        "y": 0.72,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.72,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "top_dtable",
+      "kind": "top",
+      "size": {
+        "x": 1.8,
+        "y": 0.03,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "base_pedestal",
+      "kind": "leg",
+      "size": {
+        "x": 1.2,
+        "y": 0.72,
+        "z": 1.2
+      },
+      "slot": "paint",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.72,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "top_pedestal",
+      "kind": "top",
+      "size": {
+        "x": 1.2,
+        "y": 0.03,
+        "z": 1.2
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "leg_spindle",
+      "kind": "leg",
+      "size": {
+        "x": 0.46,
+        "y": 0.44,
+        "z": 0.46
+      },
+      "slot": "wood",
+      "sockets": {
+        "BackSocket": {
+          "x": 0,
+          "y": 0.47,
+          "z": 0.205
+        },
+        "SeatSocket": {
+          "x": 0,
+          "y": 0.44,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "back_spindle",
+      "kind": "frame",
+      "size": {
+        "x": 0.45,
+        "y": 0.46,
+        "z": 0.035
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "pad_dchair",
+      "kind": "cushion",
+      "size": {
+        "x": 0.38,
+        "y": 0.06,
+        "z": 0.38
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "posts_dchair",
+      "kind": "frame",
+      "size": {
+        "x": 0.454,
+        "y": 0.475,
+        "z": 0.034
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "back_dchair",
+      "kind": "cushion",
+      "size": {
+        "x": 0.37,
+        "y": 0.26,
+        "z": 0.04
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "stem_floor_brass",
+      "kind": "lamp",
+      "size": {
+        "x": 0.34,
+        "y": 1.55,
+        "z": 0.34
+      },
+      "slot": "metal",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0,
+          "y": 1.4,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "shade_floor_drum",
+      "kind": "lamp",
+      "size": {
+        "x": 0.44,
+        "y": 0.28,
+        "z": 0.44
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "base_arc",
+      "kind": "lamp",
+      "size": {
+        "x": 0.34,
+        "y": 0.05,
+        "z": 0.3
+      },
+      "slot": "stone",
+      "sockets": {
+        "ArcSocket": {
+          "x": 0.408,
+          "y": 0.05,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "stem_arc",
+      "kind": "lamp",
+      "size": {
+        "x": 0.84,
+        "y": 1.912,
+        "z": 0.024
+      },
+      "slot": "metal",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0.417,
+          "y": 1.666,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "shade_arc_dome",
+      "kind": "lamp",
+      "size": {
+        "x": 0.36,
+        "y": 0.205,
+        "z": 0.36
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "base_lamp_ceramic",
+      "kind": "lamp",
+      "size": {
+        "x": 0.2,
+        "y": 0.4,
+        "z": 0.2
+      },
+      "slot": "paint",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0,
+          "y": 0.27,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "shade_table",
+      "kind": "lamp",
+      "size": {
+        "x": 0.34,
+        "y": 0.24,
+        "z": 0.34
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "sconce_bracket",
+      "kind": "lamp",
+      "size": {
+        "x": 0.15,
+        "y": 0.24,
+        "z": 0.215
+      },
+      "slot": "metal",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0,
+          "y": 0.11,
+          "z": -0.032
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "sconce_shade",
+      "kind": "lamp",
+      "size": {
+        "x": 0.14,
+        "y": 0.17,
+        "z": 0.14
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "bar_hollywood",
+      "kind": "lamp",
+      "size": {
+        "x": 0.7,
+        "y": 0.1,
+        "z": 0.089
+      },
+      "slot": "metal",
+      "sockets": {
+        "BulbSocket": {
+          "x": 0,
+          "y": 0.016,
+          "z": -0.001
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "bar_bulbs",
+      "kind": "lamp",
+      "size": {
+        "x": 0.568,
+        "y": 0.068,
+        "z": 0.068
+      },
+      "slot": "bulb",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "pot_floor_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.354,
+        "y": 0.3,
+        "z": 0.354
+      },
+      "slot": "paint",
+      "sockets": {
+        "BladeSocket": {
+          "x": 0.034,
+          "y": 0.258,
+          "z": 0.042
+        },
+        "LeafSocket": {
+          "x": 0.014,
+          "y": 0.826,
+          "z": -0.001
+        },
+        "TrunkSocket": {
+          "x": 0,
+          "y": 0.259,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "trunk_fiddle",
+      "kind": "decor",
+      "size": {
+        "x": 0.29,
+        "y": 1.042,
+        "z": 0.29
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "leaves_fiddle",
+      "kind": "decor",
+      "size": {
+        "x": 0.721,
+        "y": 0.522,
+        "z": 0.766
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "blades_snake",
+      "kind": "decor",
+      "size": {
+        "x": 0.597,
+        "y": 0.749,
+        "z": 0.582
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "pot_basket",
+      "kind": "decor",
+      "size": {
+        "x": 0.45,
+        "y": 0.32,
+        "z": 0.45
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeafSocket": {
+          "x": -0.051,
+          "y": 0.472,
+          "z": 0.053
+        },
+        "TrunkSocket": {
+          "x": -0.044,
+          "y": 0.278,
+          "z": 0.046
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "trunk_silk",
+      "kind": "decor",
+      "size": {
+        "x": 0.504,
+        "y": 0.923,
+        "z": 0.606
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "leaves_silk",
+      "kind": "decor",
+      "size": {
+        "x": 0.707,
+        "y": 0.781,
+        "z": 0.816
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "pot_small",
+      "kind": "decor",
+      "size": {
+        "x": 0.142,
+        "y": 0.11,
+        "z": 0.142
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeafSocket": {
+          "x": 0.007,
+          "y": 0.011,
+          "z": -0.021
+        },
+        "SucculentSocket": {
+          "x": 0.003,
+          "y": 0.065,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "leaves_pothos",
+      "kind": "decor",
+      "size": {
+        "x": 0.23,
+        "y": 0.207,
+        "z": 0.237
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "leaves_succulent",
+      "kind": "decor",
+      "size": {
+        "x": 0.137,
+        "y": 0.071,
+        "z": 0.141
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "rug_border_rect",
+      "kind": "decor",
+      "size": {
+        "x": 2.4,
+        "y": 0.015,
+        "z": 1.7
+      },
+      "slot": "trim",
+      "sockets": {
+        "FieldSocket": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "rug_field_rect",
+      "kind": "decor",
+      "size": {
+        "x": 2.392,
+        "y": 0.01,
+        "z": 1.692
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "rug_border_round",
+      "kind": "decor",
+      "size": {
+        "x": 1.8,
+        "y": 0.015,
+        "z": 1.8
+      },
+      "slot": "trim",
+      "sockets": {
+        "FieldSocket": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "rug_field_round",
+      "kind": "decor",
+      "size": {
+        "x": 1.792,
+        "y": 0.01,
+        "z": 1.792
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "frame_print_brass",
+      "kind": "decor",
+      "size": {
+        "x": 0.62,
+        "y": 0.82,
+        "z": 0.035
+      },
+      "slot": "metal",
+      "sockets": {
+        "MatSocket": {
+          "x": 0,
+          "y": 0.055,
+          "z": 0.003
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "frame_print_thin",
+      "kind": "decor",
+      "size": {
+        "x": 0.53,
+        "y": 0.73,
+        "z": 0.025
+      },
+      "slot": "metal",
+      "sockets": {
+        "MatSocket": {
+          "x": 0,
+          "y": 0.01,
+          "z": 0.003
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "mat_print",
+      "kind": "decor",
+      "size": {
+        "x": 0.51,
+        "y": 0.71,
+        "z": 0.014
+      },
+      "slot": "paint",
+      "sockets": {
+        "Ink1Socket": {
+          "x": 0.1,
+          "y": 0.425,
+          "z": -0.009
+        },
+        "Ink2Socket": {
+          "x": -0.07,
+          "y": 0.09,
+          "z": -0.009
+        },
+        "Ink3Socket": {
+          "x": 0.13,
+          "y": 0.09,
+          "z": -0.009
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "ink_print_1",
+      "kind": "decor",
+      "size": {
+        "x": 0.15,
+        "y": 0.15,
+        "z": 0.004
+      },
+      "slot": "ink1",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "ink_print_2",
+      "kind": "decor",
+      "size": {
+        "x": 0.22,
+        "y": 0.34,
+        "z": 0.004
+      },
+      "slot": "ink2",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "ink_print_3",
+      "kind": "decor",
+      "size": {
+        "x": 0.115,
+        "y": 0.23,
+        "z": 0.004
+      },
+      "slot": "ink3",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "books_main",
+      "kind": "decor",
+      "size": {
+        "x": 0.3,
+        "y": 0.1,
+        "z": 0.22
+      },
+      "slot": "paint",
+      "sockets": {
+        "AccentSocket": {
+          "x": 0.01,
+          "y": 0.04,
+          "z": 0
+        },
+        "PagesSocket": {
+          "x": 0,
+          "y": 0.003,
+          "z": -0.001
+        },
+        "VaseSocket": {
+          "x": 0.045,
+          "y": 0.1,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "book_accent",
+      "kind": "decor",
+      "size": {
+        "x": 0.26,
+        "y": 0.032,
+        "z": 0.208
+      },
+      "slot": "accent",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "books_pages",
+      "kind": "decor",
+      "size": {
+        "x": 0.29,
+        "y": 0.094,
+        "z": 0.206
+      },
+      "slot": "pages",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "vase_neutral",
+      "kind": "decor",
+      "size": {
+        "x": 0.136,
+        "y": 0.29,
+        "z": 0.136
+      },
+      "slot": "vase",
       "sockets": {}
     }
   ]

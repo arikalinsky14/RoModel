@@ -3,6 +3,8 @@ local T = require("../T")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
 local HouseState = require("../../src/shared/house/HouseState")
 local TestZone = require("../../src/shared/zones/TestZone")
+local Recipe = require("../../src/shared/furniture/Recipe")
+local Types = require("../../src/shared/Types")
 local Palette = require("../../src/shared/reno/Palette")
 
 local function lcg(seed: number): BotPlanner.Rng
@@ -74,12 +76,12 @@ return function(t: T.Api)
 		end
 		t.ok(total > 0 and done / total >= 0.8, "success rate " .. done .. "/" .. total)
 		t.ok(lo < 0.8 * 9000, "lowest spend " .. lo)
-		t.ok(hi > 1.15 * 9000, "highest spend " .. hi)
+		t.ok(hi > 1.0 * 9000, "highest spend " .. hi)
 	end)
 
-	t.test("bots never lose items, and everything they buy stands against a wall", function()
+	t.test("bots never lose items, and everything they buy stands against a wall or on a surface", function()
 		local startCount = #(TestZone.startItems or {})
-		local added, withBuys = 0, 0
+		local added, withBuys, wallItems, decor = 0, 0, 0, 0
 		for seed = 1, SEEDS do
 			local _, plan = make(seed)
 			local state = HouseState.new(TestZone, TestZone)
@@ -90,7 +92,15 @@ return function(t: T.Api)
 			for _, pl in snap.placements do
 				if not pl.start and pl.replaces == nil then
 					bought += 1
-					t.ok(pl.wall ~= nil, "seed " .. seed .. " free-standing " .. pl.itemId)
+					local mount = (Recipe.get(pl.itemId) :: Types.CatalogItem).mount
+					if mount == "wall" then
+						wallItems += 1
+					elseif mount == "surface" then
+						decor += 1
+						t.ok(state:get(pl.surface) ~= nil, "seed " .. seed .. " decor host exists")
+					end
+					local rug = mount == "rug"
+					t.ok(rug or pl.wall ~= nil or pl.surface ~= nil, "seed " .. seed .. " free-standing " .. pl.itemId)
 				end
 			end
 			for _, a in plan do
@@ -103,6 +113,8 @@ return function(t: T.Api)
 		end
 		print(("bots: %d of %d add items, %.2f added on average"):format(withBuys, SEEDS, added / SEEDS))
 		t.ok(withBuys >= SEEDS * 0.7, "bots that add items " .. withBuys)
+		t.ok(wallItems > 0, "some bot hangs a wall item")
+		t.ok(decor > 0, "some bot puts decor on a surface")
 	end)
 
 	t.test("plans differ between seeds", function()

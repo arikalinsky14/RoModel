@@ -10,6 +10,7 @@ local Grid = require("../placement/Grid")
 local Recipe = require("../furniture/Recipe")
 local Ladder = require("../reno/Ladder")
 local Budget = require("../reno/Budget")
+local Units = require("../Units")
 
 type Placement = Types.Placement
 type Surface = Types.Surface
@@ -40,8 +41,18 @@ type Entry = { id: string, undoId: string, changes: { Change } }
 
 -- Public surface: methods only. Internal state is reachable only inside this module.
 export type State = {
-	place: (self: State, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any) -> Result,
-	move: (self: State, id: any, cellX: any, cellZ: any, rot: any, wall: any) -> Result,
+	place: (
+		self: State,
+		itemId: any,
+		swatch: any,
+		cellX: any,
+		cellZ: any,
+		rot: any,
+		wall: any,
+		surface: any,
+		topSwatch: any
+	) -> Result,
+	move: (self: State, id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any) -> Result,
 	remove: (self: State, id: any) -> Result,
 	renovate: (self: State, targetId: any, tier: any, option: any) -> Result,
 	replace: (
@@ -52,7 +63,9 @@ export type State = {
 		cellX: any,
 		cellZ: any,
 		rot: any,
-		wall: any
+		wall: any,
+		surface: any,
+		topSwatch: any
 	) -> Result,
 	undo: (self: State) -> Result,
 	redo: (self: State) -> Result,
@@ -110,6 +123,8 @@ local function copy(p: Placement): Placement
 		damage = copyDamage(p.damage),
 		reno = copyReno(p.reno),
 		replaces = p.replaces,
+		surface = p.surface,
+		topSwatch = p.topSwatch,
 	}
 end
 
@@ -144,9 +159,21 @@ local function copyRooms(rooms: { Types.RoomRect }): { Types.RoomRect }
 		table.insert(out, {
 			id = r.id,
 			name = r.name,
+			category = r.category,
 			min = { x = r.min.x, z = r.min.z },
 			size = { x = r.size.x, z = r.size.z },
 		})
+	end
+	return out
+end
+
+local function copyOpenings(list: { Types.Opening }?): { Types.Opening }?
+	if list == nil then
+		return nil
+	end
+	local out: { Types.Opening } = {}
+	for _, o in list do
+		table.insert(out, table.clone(o))
 	end
 	return out
 end
@@ -161,6 +188,7 @@ local function copyWalls(walls: { Types.Wall }): { Types.Wall }
 			normal = { x = w.normal.x, z = w.normal.z },
 			room = w.room,
 			interior = w.interior,
+			openings = copyOpenings(w.openings),
 		})
 	end
 	return out
@@ -194,6 +222,9 @@ function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Su
 	local self: Internal = {
 		room = {
 			id = zone.id,
+			zoneId = zone.zoneId,
+			reference = zone.reference,
+			icon = zone.icon,
 			size = { x = zone.size.x, z = zone.size.z },
 			rooms = copyRooms(zone.rooms),
 			walls = copyWalls(zone.walls),
@@ -279,6 +310,93 @@ local function normalized(self: Internal, c: Placement): Placement
 	return n
 end
 
+local mountOf = Recipe.mountInfo
+
+local function dependents(self: Internal, hostId: string): { Placement }
+	local out: { Placement } = {}
+	for _, p in self.items do
+		if p.surface == hostId then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+-- Decor follows its host: each piece keeps its offset from the host centre, turned by the host's
+-- rotation change, and snaps to the nearest cell that still fits (the 3x3 around the exact spot,
+-- nearest first). `newHost` is the host as it will stand. Returns one change per decor piece.
+-- A piece that cannot fit makes the whole carry fail (drop = false, the move is refused with the
+-- piece's id) or is removed with the host swap (drop = true, used by replace).
+type Try = { x: number, z: number, dist: number }
+
+local function carry(self: Internal, oldHost: Placement, newHost: Placement, drop: boolean): ({ Change }?, string?)
+	local deps = dependents(self, oldHost.id)
+	local changes: { Change } = {}
+	if #deps == 0 then
+		return changes, nil
+	end
+	local gone: { [string]: boolean } = { [oldHost.id] = true }
+	for _, d in deps do
+		gone[d.id] = true
+	end
+	local working: { Placement } = { newHost }
+	for _, p in self.items do
+		if not gone[p.id] then
+			table.insert(working, p)
+		end
+	end
+	local ofp, nfp = Recipe.footprintOf(oldHost.itemId), Recipe.footprintOf(newHost.itemId)
+	local oc = if ofp then Grid.center(oldHost, ofp, self.room) else nil
+	local nc = if nfp then Grid.center(newHost, nfp, self.room) else nil
+	local drot = newHost.rot - oldHost.rot
+	for _, d in deps do
+		local moved: Placement? = nil
+		if oc and nc then
+			local rel = Grid.rotate(
+				{ x = Grid.cellCenter(d.cellX, d.cellZ).x - oc.x, z = Grid.cellCenter(d.cellX, d.cellZ).z - oc.z },
+				drot
+			)
+			local ideal = { x = nc.x + rel.x, z = nc.z + rel.z }
+			local bx, bz = Grid.snap(ideal)
+			local tries: { Try } = {}
+			for dx = -1, 1 do
+				for dz = -1, 1 do
+					local c = Grid.cellCenter(bx + dx, bz + dz)
+					table.insert(tries, { x = bx + dx, z = bz + dz, dist = (c.x - ideal.x) ^ 2 + (c.z - ideal.z) ^ 2 })
+				end
+			end
+			table.sort(tries, function(a: Try, b: Try)
+				return a.dist < b.dist
+			end)
+			for _, t in tries do
+				local cand = copy(d)
+				cand.cellX, cand.cellZ, cand.rot, cand.surface = t.x, t.z, (d.rot + drot) % Units.ROT_STEPS, newHost.id
+				if (Grid.check(self.room, Recipe.footprintOf, working, cand, nil, mountOf)) == "ok" then
+					moved = cand
+					break
+				end
+			end
+		end
+		if moved then
+			table.insert(working, moved)
+			local ch: Change = { kind = "item", id = d.id, before = copy(d), after = copy(moved) }
+			table.insert(changes, ch)
+		elseif drop then
+			local ch: Change = { kind = "item", id = d.id, before = copy(d), after = nil }
+			table.insert(changes, ch)
+		else
+			return nil, d.id
+		end
+	end
+	return changes, nil
+end
+
+local function applyChanges(self: Internal, changes: { Change })
+	for _, ch in changes do
+		applyTo(self, ch.kind, ch.id, ch.after)
+	end
+end
+
 local function lockedResult(self: Internal): Result?
 	if self.locked then
 		return result("time_up", nil)
@@ -287,36 +405,71 @@ local function lockedResult(self: Internal): Result?
 end
 
 -- Shared argument checks for a new placement (place and replace).
-local function checkNew(itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any): Reason
-	if wall ~= nil and type(wall) ~= "string" then
+local function checkNew(
+	itemId: any,
+	swatch: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any,
+	surface: any,
+	topSwatch: any
+): Reason
+	if (wall ~= nil and type(wall) ~= "string") or (surface ~= nil and type(surface) ~= "string") then
 		return "bad_args"
 	end
 	if type(itemId) ~= "string" or not Grid.isInt(swatch) or not Grid.validArgs(cellX, cellZ, rot) then
 		return "bad_args"
 	end
 	local item = Recipe.get(itemId)
-	if not item then
+	if not item or item.dated == true then
+		-- dated originals only exist as start items; buying one reads as an unknown item
 		return "unknown_item"
 	end
 	if swatch < 1 or swatch > #item.swatches then
 		return "bad_args"
 	end
+	-- topSwatch is optional, but only an item with topSwatches takes one, and only in its range
+	if topSwatch ~= nil then
+		if item.topSwatches == nil or not Grid.isInt(topSwatch) or topSwatch < 1 or topSwatch > #item.topSwatches then
+			return "bad_args"
+		end
+	end
 	return "ok"
 end
 
-function HouseState.place(self: Internal, itemId: any, swatch: any, cellX: any, cellZ: any, rot: any, wall: any): Result
+function HouseState.place(
+	self: Internal,
+	itemId: any,
+	swatch: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any,
+	surface: any,
+	topSwatch: any
+): Result
 	local lock = lockedResult(self)
 	if lock then
 		return lock
 	end
-	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall)
+	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 	if bad ~= "ok" then
 		return result(bad, nil)
 	end
 	local id = "p" .. (self.counter + 1)
-	local candidate: Placement =
-		{ id = id, itemId = itemId, swatch = swatch, cellX = cellX, cellZ = cellZ, rot = rot, wall = wall }
-	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, nil)
+	local candidate: Placement = {
+		id = id,
+		itemId = itemId,
+		swatch = swatch,
+		cellX = cellX,
+		cellZ = cellZ,
+		rot = rot,
+		wall = wall,
+		surface = surface,
+		topSwatch = topSwatch,
+	}
+	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, nil, mountOf)
 	if reason ~= "ok" then
 		return result(reason, nil)
 	end
@@ -331,12 +484,17 @@ function HouseState.place(self: Internal, itemId: any, swatch: any, cellX: any, 
 	return result("ok", id)
 end
 
-function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: any, wall: any): Result
+function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any): Result
 	local lock = lockedResult(self)
 	if lock then
 		return lock
 	end
-	if (wall ~= nil and type(wall) ~= "string") or type(id) ~= "string" or not Grid.validArgs(cellX, cellZ, rot) then
+	if
+		(wall ~= nil and type(wall) ~= "string")
+		or (surface ~= nil and type(surface) ~= "string")
+		or type(id) ~= "string"
+		or not Grid.validArgs(cellX, cellZ, rot)
+	then
 		return result("bad_args", nil)
 	end
 	local i = indexOf(self, id)
@@ -346,7 +504,8 @@ function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: a
 	local current = self.items[i]
 	local candidate = copy(current)
 	candidate.cellX, candidate.cellZ, candidate.rot, candidate.wall = cellX, cellZ, rot, wall
-	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, id)
+	candidate.surface = surface
+	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, id, mountOf)
 	if reason ~= "ok" then
 		return result(reason, id)
 	end
@@ -356,15 +515,21 @@ function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: a
 		and current.cellZ == candidate.cellZ
 		and current.rot == rot
 		and current.wall == candidate.wall
+		and current.surface == candidate.surface
 	then
 		return result("ok", id) -- nothing changed, so no history entry
 	end
-	record(self, {
-		id = id,
-		undoId = id,
-		changes = { { kind = "item", id = id, before = copy(current), after = copy(candidate) } },
-	})
-	self.items[i] = candidate
+	-- decor on this item travels with it, or the move is refused
+	local carried, failed = carry(self, current, candidate, false)
+	if not carried then
+		return result("overlap", failed)
+	end
+	local changes: { Change } = { { kind = "item", id = id, before = copy(current), after = copy(candidate) } }
+	for _, ch in carried do
+		table.insert(changes, ch)
+	end
+	applyChanges(self, changes)
+	record(self, { id = id, undoId = id, changes = changes })
 	return result("ok", id)
 end
 
@@ -381,12 +546,14 @@ function HouseState.remove(self: Internal, id: any): Result
 		return result("not_found", nil)
 	end
 	local current = self.items[i]
-	table.remove(self.items, i)
-	record(self, {
-		id = id,
-		undoId = id,
-		changes = { { kind = "item", id = id, before = copy(current), after = nil } },
-	})
+	-- decor on a removed item goes with it, in the same history entry
+	local changes: { Change } = { { kind = "item", id = id, before = copy(current), after = nil } }
+	for _, d in dependents(self, id) do
+		local ch: Change = { kind = "item", id = d.id, before = copy(d), after = nil }
+		table.insert(changes, ch)
+	end
+	applyChanges(self, changes)
+	record(self, { id = id, undoId = id, changes = changes })
 	return result("ok", id)
 end
 
@@ -453,7 +620,9 @@ function HouseState.replace(
 	cellX: any,
 	cellZ: any,
 	rot: any,
-	wall: any
+	wall: any,
+	surface: any,
+	topSwatch: any
 ): Result
 	local lock = lockedResult(self)
 	if lock then
@@ -462,7 +631,7 @@ function HouseState.replace(
 	if type(oldId) ~= "string" then
 		return result("bad_args", nil)
 	end
-	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall)
+	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
 	if bad ~= "ok" then
 		return result(bad, nil)
 	end
@@ -480,24 +649,27 @@ function HouseState.replace(
 		cellZ = cellZ,
 		rot = rot,
 		wall = wall,
+		surface = surface,
+		topSwatch = topSwatch,
 		replaces = if old.start == true then old.id else old.replaces,
 	}
-	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, oldId)
+	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, oldId, mountOf)
 	if reason ~= "ok" then
 		return result(reason, nil)
 	end
 	candidate = normalized(self, candidate)
+	-- decor on the old item moves to the new one where it still fits, and is removed otherwise
+	local carried = carry(self, old, candidate, true) or {}
 	self.counter += 1
-	table.remove(self.items, oi)
-	table.insert(self.items, candidate)
-	record(self, {
-		id = id,
-		undoId = oldId,
-		changes = {
-			{ kind = "item", id = oldId, before = copy(old), after = nil },
-			{ kind = "item", id = id, before = nil, after = copy(candidate) },
-		},
-	})
+	local changes: { Change } = {
+		{ kind = "item", id = oldId, before = copy(old), after = nil },
+		{ kind = "item", id = id, before = nil, after = copy(candidate) },
+	}
+	for _, ch in carried do
+		table.insert(changes, ch)
+	end
+	applyChanges(self, changes)
+	record(self, { id = id, undoId = oldId, changes = changes })
 	return result("ok", id)
 end
 

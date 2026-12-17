@@ -3,7 +3,7 @@ local T = require("../T")
 local HouseState = require("../../src/shared/house/HouseState")
 local Types = require("../../src/shared/Types")
 local TestZone = require("../../src/shared/zones/TestZone")
-local Surprises = require("../../src/server/zones/TestZoneSurprises")
+local Surprises = { { id = "mold", target = "wall_K_W", cost = 1500 } }
 
 local room: Types.ZoneDef = {
 	id = "r",
@@ -16,7 +16,7 @@ local room: Types.ZoneDef = {
 	walls = {},
 }
 
-local ITEM = "cab_base60_oak"
+local ITEM = "cab_base60_shaker"
 
 local function house()
 	return HouseState.new(TestZone, TestZone, Surprises)
@@ -30,6 +30,32 @@ local function fixDone(snap: Types.Snapshot, id: string): boolean
 	end
 	error("no fix " .. id)
 end
+
+local walled: Types.ZoneDef = {
+	id = "w",
+	zoneId = "kitchen",
+	reference = 1,
+	icon = "",
+	size = { x = 5.4, z = 4.2 },
+	rooms = { { id = "r", name = "R", category = "kitchen", min = { x = 0, z = 0 }, size = { x = 5.4, z = 4.2 } } },
+	wallHeight = 2.4,
+	wallThickness = 0.12,
+	interiorThickness = 0.15,
+	stubHeight = 0.45,
+	walls = {
+		{
+			id = "S",
+			a = { x = 0, z = 0 },
+			b = { x = 5.4, z = 0 },
+			normal = { x = 0, z = -1 },
+			room = "r",
+			openings = {
+				{ kind = "door", along = 2.0, width = 0.9, sill = 0, height = 2.0 },
+				{ kind = "window", along = 4.0, width = 1.0, sill = 1.0, height = 1.0 },
+			},
+		},
+	},
+}
 
 local function fresh()
 	return HouseState.new(room)
@@ -65,6 +91,12 @@ return function(t: T.Api)
 		t.eq(#snap.fixes, 0)
 		t.eq(#snap.revealed, 0)
 		t.eq(snap.locked, false)
+	end)
+
+	t.test("dated items cannot be bought", function()
+		local s = fresh()
+		t.eq(s:place("cab_base60_oak", 1, 21, 26, 0, "K_N").reason, "unknown_item")
+		t.eq(s:replace("s3", "cab_base60_oak", 1, 16, 26, 0, "K_N").reason, "unknown_item")
 	end)
 
 	t.test("out of bounds and unknown item", function()
@@ -307,7 +339,7 @@ return function(t: T.Api)
 
 	t.test("new house seeds start items, surfaces, budget and fixes", function()
 		local snap = house():snapshot()
-		t.eq(#snap.placements, 5)
+		t.eq(#snap.placements, 16)
 		t.eq(#snap.surfaces, 10)
 		t.eq(snap.budget, 9000)
 		t.eq(snap.spent, 0)
@@ -469,7 +501,7 @@ return function(t: T.Api)
 		local snap = s:snapshot()
 		t.eq(snap.spent, 1880) -- new price, no demolition fee for s3
 		t.eq(fixDone(snap, "door"), true)
-		t.eq(#snap.placements, 5)
+		t.eq(#snap.placements, 16)
 		-- undo restores the old item and its spend
 		local u = s:undo()
 		t.eq(u.ok, true)
@@ -491,7 +523,7 @@ return function(t: T.Api)
 	t.test("replace a bought item inherits replaces", function()
 		local s = house()
 		s:replace("s3", "cab_base60_shaker", 1, 16, 26, 0, "K_N")
-		local r = s:replace("p1", "cab_base60_oak", 1, 16, 26, 0, "K_N")
+		local r = s:replace("p1", "cab_base60_shaker", 1, 16, 26, 0, "K_N")
 		t.eq(r.id, "p2")
 		t.eq((s:get("p2") :: Types.Placement).replaces, "s3")
 		t.eq(s:get("p1"), nil)
@@ -507,30 +539,30 @@ return function(t: T.Api)
 		local s = house()
 		local nan, inf = 0 / 0, math.huge
 		local bad: { { any } } = {
-			{ 1, "cab_base60_oak", 1, 16, 26, 0, "K_N" },
-			{ nil, "cab_base60_oak", 1, 16, 26, 0, "K_N" },
+			{ 1, "cab_base60_shaker", 1, 16, 26, 0, "K_N" },
+			{ nil, "cab_base60_shaker", 1, 16, 26, 0, "K_N" },
 			{ "s3", 5, 1, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", nan, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 9, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, nan, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16, inf, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16.5, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16, 26, nan, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16, 26, 0, 5 },
-			{ "s3", "cab_base60_oak", 1, 16, 26, 0, "nope" },
+			{ "s3", "cab_base60_shaker", nan, 16, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 9, 16, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, nan, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16, inf, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16.5, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16, 26, nan, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16, 26, 0, 5 },
+			{ "s3", "cab_base60_shaker", 1, 16, 26, 0, "nope" },
 		}
 		for i, a in bad do
 			t.eq(s:replace(a[1], a[2], a[3], a[4], a[5], a[6], a[7]).reason, "bad_args", "case " .. i)
 		end
-		t.eq(s:replace("zz", "cab_base60_oak", 1, 16, 26, 0, "K_N").reason, "not_found")
+		t.eq(s:replace("zz", "cab_base60_shaker", 1, 16, 26, 0, "K_N").reason, "not_found")
 		t.eq(s:replace("s3", "nope", 1, 16, 26, 0, "K_N").reason, "unknown_item")
 		-- overlaps another item (s2 is at cellX 12)
-		t.eq(s:replace("s3", "cab_base60_oak", 1, 13, 26, 0, "K_N").reason, "overlap")
+		t.eq(s:replace("s3", "cab_base60_shaker", 1, 13, 26, 0, "K_N").reason, "overlap")
 		t.eq(s:snapshot().canUndo, false)
 		t.eq(s:get("s3") ~= nil, true)
 		t.eq(s:snapshot().spent, 0)
 		-- the old item is ignored for overlap
-		t.eq(s:replace("s3", "cab_base60_oak", 2, 16, 26, 0, "K_N").ok, true)
+		t.eq(s:replace("s3", "cab_base60_shaker", 2, 16, 26, 0, "K_N").ok, true)
 	end)
 
 	t.test("remove then undo a start item keeps id, damage and reno", function()
@@ -608,12 +640,12 @@ return function(t: T.Api)
 		t.eq(s:remove("s1").reason, "time_up")
 		t.eq(s:renovate("s1", "repaint", "sage").reason, "time_up")
 		t.eq(s:renovate("zz", "clean", nil).reason, "time_up")
-		t.eq(s:replace("s3", "cab_base60_oak", 1, 16, 26, 0, "K_N").reason, "time_up")
+		t.eq(s:replace("s3", "cab_base60_shaker", 1, 16, 26, 0, "K_N").reason, "time_up")
 		t.eq(s:undo().reason, "time_up")
 		t.eq(s:redo().reason, "time_up")
 		local snap = s:snapshot()
 		t.eq(snap.locked, true)
-		t.eq(#snap.placements, 5)
+		t.eq(#snap.placements, 16)
 		t.eq(s:get("s1") ~= nil, true)
 		t.eq(snap.canUndo, true)
 	end)
@@ -754,5 +786,16 @@ return function(t: T.Api)
 		for id, sf in byId() do
 			t.eq(sf.reno, beforeById[id].reno, id)
 		end
+	end)
+
+	t.test("server refuses items blocking a door or a window", function()
+		local s = HouseState.new(walled)
+		local door = s:place("sofa_track", 1, 13, 6, 0)
+		t.eq(door.ok, false)
+		t.eq(door.reason, "overlap")
+		local win = s:place("cab_wall60_shaker", 1, 27, 2, 12, "S")
+		t.eq(win.ok, false)
+		t.eq(win.reason, "overlap")
+		t.eq(s:place(ITEM, 1, 4, 3, 0).ok, true)
 	end)
 end

@@ -1,6 +1,6 @@
 """Cabinet piece kit. One builder per piece id, sizes read from art/out/pieces.json.
 
-Run: blender --background --python art/cabinet/pieces.py -- art/out
+Run: bash scripts/blender.sh --background --python art/cabinet/pieces.py -- art/out
 Modelling frame: Blender Z up, width along X, front facing -Y. Builders place parts with
 Roblox-style coordinates (x right, y up, z back, front = -z) through `P`, so the numbers match
 pieces.json; `P` maps them to Blender as (x, z, y). Origin = base centre of the bounding box.
@@ -221,10 +221,15 @@ def check_piece(ob, spec):
     return bad
 
 
+def own(spec):
+    """Pieces this script builds (family cabinet; older pieces.json files had no family)."""
+    return [p for p in spec["pieces"] if p.get("family", "cabinet") == "cabinet"]
+
+
 def build_all(prefix=""):
     spec = load_spec()
     out = {}
-    for p in spec["pieces"]:
+    for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = prefix + p["id"]
         out[p["id"]] = ob
@@ -258,7 +263,7 @@ def main(out_root):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     spec = load_spec()
     failed = False
-    for p in spec["pieces"]:
+    for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = p["id"]
         problems = check_piece(ob, p)

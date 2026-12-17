@@ -267,22 +267,31 @@ function Recipe.resolved(itemId: string): Resolved?
 	return r
 end
 
--- True when the item has any door or handle piece (cabinets), so a front can replace them.
+-- True when a front can replace the item's doors and handles: it has a door or handle piece and
+-- every door is a 45 or 60 piece or the 90 door pair (applyFront maps doors by that suffix).
+-- Appliances and the pantry have doors outside the mapping, so they take no front.
 function Recipe.hasFronts(item: CatalogItem): boolean
 	if type(item) ~= "table" or type(item.parts) ~= "table" then
 		return false
 	end
+	local found = false
 	for _, part in item.parts do
 		local def = Pieces.byId[part.piece]
-		if def ~= nil and (def.kind == "door" or def.kind == "handle") then
-			return true
+		if def ~= nil and def.kind == "door" then
+			local width = string.match(part.piece, "_(%d+)$")
+			if width ~= "45" and width ~= "60" and not string.find(part.piece, "_pair_90$") then
+				return false
+			end
+			found = true
+		elseif def ~= nil and def.kind == "handle" then
+			found = true
 		end
 	end
-	return false
+	return found
 end
 
 -- Returns a copy of the item with every door and handle swapped for the front's pieces.
--- Doors map by width (the 45 or 60 suffix of the piece id). Nil for an unknown front, an item
+-- Doors map by width (the 45 or 60 suffix of the piece id, or the 90 pair). Nil for an unknown front, an item
 -- without fronts, or a door whose width has no mapping.
 function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 	if type(frontId) ~= "string" or not Recipe.hasFronts(item) then
@@ -298,7 +307,9 @@ function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 		local piece = part.piece
 		if def ~= nil and def.kind == "door" then
 			local width = string.match(part.piece, "_(%d+)$")
-			if width == "45" then
+			if string.find(part.piece, "_pair_90$") then
+				piece = front.pair90
+			elseif width == "45" then
 				piece = front.door45
 			elseif width == "60" then
 				piece = front.door60
@@ -310,7 +321,52 @@ function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 		end
 		table.insert(parts, { piece = piece, to = part.to, socket = part.socket })
 	end
-	return deepFreeze({ id = item.id, parts = parts, swatches = item.swatches })
+	local copy: CatalogItem = table.clone(item)
+	copy.parts = parts
+	return deepFreeze(copy)
+end
+
+local mountCache: { [string]: Types.MountInfo } = {}
+
+-- What the placement rules read about an item: its mount, the height of its bottom edge (wall
+-- mounts), its height and, when the catalog flags it hostsDecor, its top rectangle. The top is the
+-- item's highest `top` piece, or the root piece's footprint at full height for items without
+-- one (console, bookshelf). Chairs, appliances and lamps are never hosts: the flag is data.
+function Recipe.mountInfo(itemId: string): Types.MountInfo?
+	local hit = mountCache[itemId]
+	if hit then
+		return hit
+	end
+	local item = Catalog.byId[itemId]
+	local r = Recipe.resolved(itemId)
+	if item == nil or r == nil then
+		return nil
+	end
+	local lift = item.mountHeight or 0
+	local top: Types.TopRect? = nil
+	if item.hostsDecor == true then
+		local best: Types.ResolvedPart? = nil
+		for i, part in r.parts do
+			local def = Pieces.byId[item.parts[i].piece]
+			if def.kind == "top" and (best == nil or part.offset.y + part.size.y > best.offset.y + best.size.y) then
+				best = part
+			end
+		end
+		if best then
+			top = {
+				cx = best.offset.x,
+				cz = best.offset.z,
+				sx = best.size.x,
+				sz = best.size.z,
+				y = lift + best.offset.y + best.size.y,
+			}
+		else
+			top = { cx = 0, cz = 0, sx = r.footprint.x, sz = r.footprint.z, y = lift + r.height }
+		end
+	end
+	local info: Types.MountInfo = { mount = item.mount or "floor", mountHeight = lift, height = r.height, top = top }
+	mountCache[itemId] = deepFreeze(info)
+	return info
 end
 
 function Recipe.footprintOf(itemId: string): Types.Vec2?

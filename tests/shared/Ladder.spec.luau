@@ -206,7 +206,51 @@ return function(t: T.Api)
 		t.eq(Ladder.options("floor", "replace"), { "tile", "plank", "carpet" })
 		t.eq(Ladder.options("wall", "replace"), { "drywall" })
 		t.eq(Ladder.options("item", "reface"), { "raised_oak", "shaker_bar", "shaker_knob" })
-		t.eq(#Ladder.options("wall", "refinish"), 3)
+		t.eq(#Ladder.options("wall", "refinish"), 5)
+		t.eq(Ladder.options("item", "reface", "sofa_floral"), { "1", "2" })
 		t.eq(#Ladder.options("item", "clean"), 0)
+	end)
+
+	t.test("a tier that covers no piece of the item is locked", function()
+		t.eq((Ladder.check({ itemId = "toilet_almond", damage = {}, reno = {} }, "repaint", "navy")), "locked")
+		t.eq((Ladder.check({ itemId = "plant_silk", damage = {}, reno = {} }, "refinish", "natural_oak")), "locked")
+		t.eq((Ladder.check({ itemId = ITEM, damage = {}, reno = {} }, "repaint", "navy")), "ok")
+	end)
+
+	t.test("swatch option must be canonical", function()
+		local target = { itemId = "sofa_floral", damage = {}, reno = {} }
+		t.eq((Ladder.check(target, "reface", "1")), "ok")
+		for _, bad in { "01", " 1", "1e0", "0x1" } do
+			t.eq((Ladder.check(target, "reface", bad)), "bad_args", bad)
+		end
+	end)
+
+	t.test("porcelain is cleaned and replaced, never repainted or refinished", function()
+		t.ok(Ladder.covers("clean", "porcelain"))
+		t.ok(Ladder.covers("replace", "porcelain"))
+		t.ok(not Ladder.covers("repaint", "porcelain"))
+		t.ok(not Ladder.covers("refinish", "porcelain"))
+		local dmg = { { part = 1, cond = "worn", flaw = "grime" } }
+		local painted = Ladder.effective("toilet_almond", dmg, { paint = "navy" })
+		t.eq(painted[1].cond, "worn")
+		local cleaned = Ladder.effective("toilet_almond", dmg, { cleaned = true })
+		t.eq(cleaned[1].cond, "good")
+		t.eq((Ladder.check({ itemId = "toilet_almond", damage = dmg, reno = {} }, "clean", nil)), "ok")
+	end)
+
+	t.test("reface reupholsters a torn sofa cushion; legs take refinish and clean", function()
+		local torn = { { part = 2, cond = "broken", flaw = "crack" } }
+		t.ok(Ladder.covers("reface", "cushion"))
+		t.ok(Ladder.covers("reface", "arm"))
+		t.ok(not Ladder.covers("reface", "leg"))
+		t.ok(Ladder.covers("refinish", "leg"))
+		t.ok(Ladder.covers("clean", "leg"))
+		t.ok(Ladder.covers("clean", "cushion"))
+		t.eq((Ladder.check({ itemId = "sofa_floral", damage = torn, reno = {} }, "reface", "2")), "ok")
+		t.eq((Ladder.check({ itemId = "sofa_floral", damage = torn, reno = {} }, "reface", "9")), "bad_args")
+		t.eq((Ladder.check({ itemId = "sofa_floral", damage = torn, reno = {} }, "reface", "raised_oak")), "bad_args")
+		local reno = Ladder.apply({}, "reface", "2")
+		t.eq(Ladder.effective("sofa_floral", torn, reno)[2].cond, "good")
+		t.eq(Ladder.effective("sofa_floral", torn, {})[2].cond, "broken")
 	end)
 end

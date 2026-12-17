@@ -102,11 +102,13 @@ return function(t: T.Api)
 	t.test("content: budget, items, surfaces, fixes", function()
 		t.eq(TestZone.budget, 9000)
 		local items = TestZone.startItems or {}
-		t.eq(#items, 5)
-		for _, p in items do
+		t.eq(#items, 16)
+		for i, p in items do
 			t.eq(p.start, true)
-			t.eq(p.wall, "K_N")
 			t.eq(p.swatch, 1)
+			if i <= 5 then
+				t.eq(p.wall, "K_N")
+			end
 		end
 		t.eq((items[3].damage or {})[2], { part = 2, cond = "broken", flaw = "sag" })
 		t.eq(items[4].damage, nil)
@@ -129,14 +131,21 @@ return function(t: T.Api)
 					table.insert(others, o)
 				end
 			end
-			local reason, other = Grid.check(TestZone, fp, others, p, nil)
+			local reason, other = Grid.check(TestZone, fp, others, p, nil, Recipe.mountInfo)
 			t.eq(reason, "ok", p.id .. " vs " .. tostring(other))
 			local f = fp(p.itemId)
 			local c = Grid.center(p, f :: any, TestZone)
 			t.ok(c ~= nil)
 			local _, cz = Grid.snap(c :: any)
 			t.eq(cz, p.cellZ, p.id)
-			t.near(c.x, p.cellX * Units.GRID, 1e-6, p.id)
+			-- the cell is exact along the wall (or on both axes for a free item)
+			local wall = p.wall
+			if wall == nil or wall == "K_N" or wall == "K_S" or wall == "D_N" or wall == "D_S" then
+				t.near(c.x, p.cellX * Units.GRID, 1e-6, p.id)
+			end
+			if wall == nil or wall == "K_W" then
+				t.near(c.z, p.cellZ * Units.GRID, 1e-6, p.id)
+			end
 		end
 	end)
 end

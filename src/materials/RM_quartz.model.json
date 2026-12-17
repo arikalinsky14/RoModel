@@ -1,0 +1,8 @@
+{
+  "className": "MaterialVariant",
+  "properties": {
+    "BaseMaterial": "Marble",
+    "ColorMap": "rbxassetid://90365741723255",
+    "StudsPerTile": 6
+  }
+}

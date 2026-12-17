@@ -1,0 +1,8 @@
+{
+  "className": "MaterialVariant",
+  "properties": {
+    "BaseMaterial": "Granite",
+    "ColorMap": "rbxassetid://72522010391431",
+    "StudsPerTile": 6
+  }
+}

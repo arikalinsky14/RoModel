@@ -5,23 +5,55 @@
 export type Vec3 = { x: number, y: number, z: number }
 -- meters, floor plane
 export type Vec2 = { x: number, z: number }
-export type PieceKind = "frame" | "door" | "handle" | "top"
+export type ZoneId = "kitchen" | "living" | "bath"
+export type Category = "kitchen" | "dining" | "living" | "bath" | "light" | "decor"
+export type Mount = "floor" | "wall" | "surface" | "rug"
+export type PieceKind =
+	"frame"
+	| "door"
+	| "handle"
+	| "top"
+	| "seat"
+	| "cushion"
+	| "leg"
+	| "shelf"
+	| "body"
+	| "fixture"
+	| "lamp"
+	| "decor"
+	| "arm"
 export type PieceDef = {
 	id: string,
-	family: string, -- "cabinet"
+	family: string, -- "cabinet" | "kitchen" | "appliance" | "bath" | "living" (the art script family that builds it)
 	kind: PieceKind,
 	size: Vec3, -- bounding box, meters
 	sockets: { [string]: Vec3 }, -- offsets from this piece's origin (base centre)
-	slot: string, -- "paint" | "wood" | "metal" | "stone"
+	slot: string, -- "paint" | "wood" | "metal" | "stone" | "fabric" | "glass" | "steel" | "porcelain"
 	price: number, -- dollars
 }
 -- parts[1] is the root (no to/socket); others attach their origin to parts[to].sockets[socket]
 export type RecipePart = { piece: string, to: number?, socket: string? }
 -- color is hex "#RRGGBB", material is an Enum.Material name
-export type Finish = { color: string, material: string }
+-- materialId (optional) names a Materials entry that adds a texture when its MaterialVariant exists
+export type Finish = { color: string, material: string, materialId: string? }
 -- finishes is keyed by slot
 export type Swatch = { name: string, finishes: { [string]: Finish } }
-export type CatalogItem = { id: string, parts: { RecipePart }, swatches: { Swatch } }
+export type CatalogItem = {
+	id: string,
+	parts: { RecipePart },
+	swatches: { Swatch },
+	category: Category,
+	name: string, -- one or two words, shown on press only
+	mount: Mount?, -- omitted means floor
+	topSwatches: { Swatch }?, -- optional alternate top finishes
+	dated: boolean?, -- true for start-house originals: hidden from the drawer, refused by place and replace
+	mountHeight: number?, -- metres, floor to item bottom; wall mounts only
+	hostsDecor: boolean?, -- true when surface decor may sit on the item's top (task 5, see Recipe.mountInfo)
+}
+-- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
+-- the base centre; y is the top's height above the floor (mountHeight included).
+export type TopRect = { cx: number, cz: number, sx: number, sz: number, y: number }
+export type MountInfo = { mount: Mount, mountHeight: number, height: number, top: TopRect? }
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
 export type Condition = "good" | "worn" | "damaged" | "broken"
@@ -35,7 +67,7 @@ export type Reno = {
 	front: string?, -- Palette.fronts id (items with fronts only)
 	replaced: string?, -- surfaces only: Palette.surfaceReplace id
 }
-export type RoomRect = { id: string, name: string, min: Vec2, size: Vec2 }
+export type RoomRect = { id: string, name: string, min: Vec2, size: Vec2, category: Category? }
 export type Placement = {
 	id: string,
 	itemId: string,
@@ -48,9 +80,29 @@ export type Placement = {
 	damage: { PieceDamage }?, -- starting damage by part index; unlisted parts are good
 	reno: Reno?,
 	replaces: string?, -- id of the starting item this one replaced
+	surface: string?, -- id of the item a decor piece sits on
+	topSwatch: number?, -- index into CatalogItem.topSwatches
+}
+-- A window or door cut into an exterior wall. along is metres from the wall's a end to the
+-- opening centre, sill is the height of its bottom (0 for doors).
+export type Opening = {
+	kind: "window" | "door",
+	along: number,
+	width: number,
+	sill: number,
+	height: number,
+	frosted: boolean?, -- windows only: obscured glass (the bath window), drawn paler and less see-through
 }
 -- inner-face segment, outward normal away from the owning room
-export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string, interior: boolean? }
+export type Wall = {
+	id: string,
+	a: Vec2,
+	b: Vec2,
+	normal: Vec2,
+	room: string,
+	interior: boolean?,
+	openings: { Opening }?,
+}
 -- A surface's starting look and state; the snapshot's Surface adds an empty Reno.
 export type StartSurface = {
 	id: string, -- wall_<wallId> or floor_<roomId>
@@ -62,7 +114,10 @@ export type StartSurface = {
 	flaw: Flaw?,
 }
 export type ZoneDef = {
-	id: string,
+	id: string, -- data id of this zone definition (for example "test2")
+	zoneId: ZoneId, -- round key the brief and Zones registry use
+	reference: number, -- reference cost the round budget draws from
+	icon: string, -- asset id string for the brief card, "" until art lands
 	size: Vec2, -- bounding box of all rooms, zone-local
 	rooms: { RoomRect },
 	walls: { Wall },
@@ -104,7 +159,8 @@ export type Surface = {
 -- icon: "door" | "counter" | "floor" | "stain"; part set for item fixes
 export type FixDef = { id: string, target: string, part: number?, icon: string }
 export type FixStatus = { id: string, done: boolean }
-export type Revealed = { id: string, target: string, cost: number }
+-- label and good are added by the server for the owner's own snapshot (the reveal notice).
+export type Revealed = { id: string, target: string, cost: number, label: string?, good: boolean? }
 export type Snapshot = {
 	placements: { Placement },
 	surfaces: { Surface },
@@ -125,6 +181,7 @@ export type Brief = {
 	style: { string }, -- two RoundBrief style ids
 	tier: BudgetTier,
 	budget: number, -- whole dollars, multiple of 500
+	zone: ZoneId,
 }
 -- times are server time (workspace:GetServerTimeNow base)
 export type ShowSlot = {

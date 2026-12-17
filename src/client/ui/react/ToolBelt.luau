@@ -16,7 +16,7 @@ local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
 local Icon = require("./Icon")
@@ -261,7 +261,7 @@ local function ToolBelt(props: Props)
 		if not active then
 			return nil
 		end
-		return LadderModel.build(ui.target :: string, ui.snapshot, TestZone)
+		return LadderModel.build(ui.target :: string, ui.snapshot, ZoneClient.get())
 	end, { active, ui.target, ui.snapshot } :: { any })
 
 	-- leaving the target or the mode cancels a pending pulse
@@ -334,6 +334,12 @@ local function ToolBelt(props: Props)
 	for _, p in ui.snapshot.placements do
 		if p.id == target then
 			kind = "item"
+		end
+	end
+	local itemId: string? = nil
+	for _, p in ui.snapshot.placements do
+		if p.id == target then
+			itemId = p.itemId
 		end
 	end
 	if kind ~= "item" then
@@ -434,9 +440,13 @@ local function ToolBelt(props: Props)
 			end
 			return
 		end
-		local options = Ladder.options(kind, b.tier)
+		local options = Ladder.options(kind, b.tier, itemId)
 		if #options > 0 then
-			startPreview(b.tier, options[1], LadderModel.optionCost(target, ui.snapshot, TestZone, b.tier, options[1]))
+			startPreview(
+				b.tier,
+				options[1],
+				LadderModel.optionCost(target, ui.snapshot, ZoneClient.get(), b.tier, options[1])
+			)
 		else
 			startPreview(b.tier, nil, b.cost)
 		end
@@ -660,7 +670,9 @@ local function ToolBelt(props: Props)
 	contentW = math.max(contentW - layout.gap, 1)
 	local beltW = math.min(contentW, layout.maxW)
 
-	local showPicker = ui.mode == "previewing" and ui.preview ~= nil and #Ladder.options(kind, ui.preview.tier) > 0
+	local showPicker = ui.mode == "previewing"
+		and ui.preview ~= nil
+		and #Ladder.options(kind, ui.preview.tier, itemId) > 0
 
 	return e("Frame", {
 		BackgroundTransparency = 1,

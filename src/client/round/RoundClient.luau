@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UiStore = require("../ui/UiStore")
+local ZoneClient = require("./ZoneClient")
 
 local RETRY_SECONDS = 1
 local MAX_TRIES = 8
@@ -27,6 +28,9 @@ end
 
 local function apply(s: Types.RoundPublic)
 	current = s
+	if s.brief ~= nil then
+		ZoneClient.apply(s.brief.zone) -- before the store push, so panels read the new zone
+	end
 	UiStore.set({ round = s })
 	for _, fn in table.clone(listeners) do
 		local ok, err = pcall(fn, s)
