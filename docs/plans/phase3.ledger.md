@@ -22,3 +22,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 | 10 | done | e781bd1 | d4d6c87 | Checks pass; review folded into combined client review. New BriefLines (+spec), useServerNow hook. Screens self-gate by phase so the brief card can fade. |
 | 8b | done | 751bdd9 | 5b03185 | Ari's follow-up: bots pass as people (no bot field on remotes, 12 player-style names, join during lobby countdown) and plan applied in one go at renovate end. Controller read: APPROVE. |
 | 11 | done | cf1a2b5 | c5964c0 | Checks pass; review folded into combined client review. Added ShowcaseTour (orchestration, setCompare for task 12), TourSchedule (+spec), InputActions.bindHold, RoundTuning.SLOT_SPACING. Phone framing to tune in task 15. |
+| 12 | done | d4c70a2 | 6d1ae27 | Checks pass; review folded into combined client review. VoteBarModel (+spec), new icons starFilled, compare, house. |
