@@ -55,5 +55,5 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 39 | done | a473e77 | 0d038ab | Read by controller: round 2 after the controller found a second rotate still ended facing the wall (new PlaceMath.rotateFree: front gap at least 0.45 m). Hysteresis 0.1 m on the current wall. Studio recheck in task 43. |
 | 40 | done | fcf5a81 | 9fc1a89 | Read by controller: APPROVE. Likely cause: useViewport kept the camera from mount, so the React belt stayed Small beside a Big catalog button; it now follows camera swaps (inferred, Studio recheck in 43). Budget block on the panel style. |
 | 41 | done | 0c3d765 | 4a5e24f | Read by controller: APPROVE. Re-tap disarm checked before the lock branch; drawer open disarms; Backspace and a still right click cancel or disarm (Esc kept); X cap reads Bksp. Studio recheck in 43. |
-| 42 | todo | | | |
+| 42 | done | 5ebf2ee | 7d9e06b | Read by controller: APPROVE. Name is a SurfaceGui on the room floor part (no second surface), rotated upright for the default camera yaw (FloorLabel, pure with spec). Orientation unverified: Studio recheck in 43. |
 | 43 | todo | | | needs-studio |
