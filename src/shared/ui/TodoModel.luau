@@ -5,7 +5,6 @@
 local Types = require("../Types")
 local Budget = require("../reno/Budget")
 local Report = require("./Report")
-local TestZone = require("../zones/TestZone")
 
 export type Row = { id: string, icon: string, label: string, points: number }
 export type Model = { rows: { Row }, header: number, tag: number? }
@@ -13,8 +12,8 @@ export type Model = { rows: { Row }, header: number, tag: number? }
 local TodoModel = {}
 
 -- spent is the value the top bar shows (committed, or landing while a preview is active).
-function TodoModel.build(spent: number, budget: number, fixes: { Types.FixStatus }): Model
-	local receipt = Budget.draftReceipt(spent, budget, fixes)
+function TodoModel.build(zone: Types.ZoneDef, spent: number, budget: number, fixes: { Types.FixStatus }): Model
+	local receipt = Budget.draftReceipt(zone, spent, budget, fixes)
 	local lost: { [string]: number } = {}
 	local tag: number? = nil
 	for _, line in receipt.lines do
@@ -26,7 +25,7 @@ function TodoModel.build(spent: number, budget: number, fixes: { Types.FixStatus
 	end
 	local rows: { Row } = {}
 	local header = 0
-	for _, def in TestZone.fixes or {} do
+	for _, def in zone.fixes or {} do
 		local points = lost[def.id]
 		if points ~= nil then
 			table.insert(rows, { id = def.id, icon = def.icon, label = Report.label(def), points = points })

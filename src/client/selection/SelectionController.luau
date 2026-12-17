@@ -320,6 +320,13 @@ local function onRotate()
 	end
 end
 
+-- A new zone replaced the room: later checks read its rects and walls.
+function SelectionController.setRoom(zone: Types.ZoneDef)
+	if ctx ~= nil then
+		ctx.room = zone
+	end
+end
+
 function SelectionController.stop()
 	for _, d in conns do
 		d()

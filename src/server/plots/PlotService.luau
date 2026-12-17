@@ -7,7 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local RoundTuning = require(Shared.round.RoundTuning)
-local TestZone = require(Shared.zones.TestZone)
+local Types = require(Shared.Types)
+local Zones = require(Shared.zones.Zones)
 local Units = require(Shared.Units)
 local RoomBuilder = require("./RoomBuilder")
 
@@ -25,6 +26,8 @@ type Record = {
 	name: string,
 	bot: boolean,
 	conn: RBXScriptConnection?,
+	zoneId: Types.ZoneId, -- the zone this plot's room shell was built for
+	ground: Part,
 }
 type AttachFn = (slot: number, plot: Model, origin: CFrame, player: Player?) -> ()
 type DetachFn = (slot: number) -> ()
@@ -39,6 +42,8 @@ local started = false
 local remotesRef: Remotes.Remotes? = nil
 local attachFn: AttachFn? = nil
 local detachFn: DetachFn? = nil
+local LOBBY_ZONE: Types.ZoneId = "kitchen"
+local currentZone: Types.ZoneId = LOBBY_ZONE -- plots built from now on use this zone
 
 local function freeSlot(): number?
 	for i = 0, MAX_SLOTS - 1 do
@@ -49,33 +54,47 @@ local function freeSlot(): number?
 	return nil
 end
 
+local function groundSizeOf(zone: Types.ZoneDef): Vector3
+	return Vector3.new(
+		Units.toStuds(zone.size.x + 2 * GROUND_MARGIN + 2 * SPAWN_OFFSET),
+		1,
+		Units.toStuds(zone.size.z + 2 * GROUND_MARGIN)
+	)
+end
+
+local function groundPoseOf(zone: Types.ZoneDef, origin: CFrame, groundSize: Vector3): CFrame
+	return origin
+		* CFrame.new(
+			Units.toStuds(zone.size.x / 2),
+			-Units.toStuds(GROUND_DROP) - groundSize.Y / 2,
+			Units.toStuds(zone.size.z / 2)
+		)
+end
+
+local function floorOf(room: Model, zone: Types.ZoneDef): Part
+	local floorInst = room:FindFirstChild("Floor_" .. zone.rooms[1].id)
+	assert(floorInst and floorInst:IsA("Part"), "PlotService: RoomBuilder produced no floor part")
+	return floorInst
+end
+
 -- No owner or bot attributes: plots replicate to every client and voting is blind.
-local function buildPlot(slot: number, origin: CFrame): (Model, Part)
+local function buildPlot(slot: number, origin: CFrame, zoneId: Types.ZoneId): (Model, Part, Part)
 	local plot = Instance.new("Model")
 	plot.Name = "Plot_" .. slot
 	plot:SetAttribute("Slot", slot)
 
-	local room = RoomBuilder.build(TestZone, origin)
-	local floorInst = room:FindFirstChild("Floor_" .. TestZone.rooms[1].id)
-	assert(floorInst and floorInst:IsA("Part"), "PlotService: RoomBuilder produced no floor part")
-	local floor = floorInst
+	local zone = Zones.get(zoneId)
+	local room = RoomBuilder.build(zone, origin)
+	room:SetAttribute("ZoneId", zoneId) -- clients wait for this tag before restarting on a new zone
+	local floor = floorOf(room, zone)
 	plot.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
-	local groundSize = Vector3.new(
-		Units.toStuds(TestZone.size.x + 2 * GROUND_MARGIN + 2 * SPAWN_OFFSET),
-		1,
-		Units.toStuds(TestZone.size.z + 2 * GROUND_MARGIN)
-	)
+	local groundSize = groundSizeOf(zone)
 	local ground = Instance.new("Part")
 	ground.Name = "Ground"
 	ground.Anchored = true
 	ground.Size = groundSize
-	ground.CFrame = origin
-		* CFrame.new(
-			Units.toStuds(TestZone.size.x / 2),
-			-Units.toStuds(GROUND_DROP) - groundSize.Y / 2,
-			Units.toStuds(TestZone.size.z / 2)
-		)
+	ground.CFrame = groundPoseOf(zone, origin, groundSize)
 	ground.Color = Color3.fromRGB(120, 130, 110)
 	ground.Material = Enum.Material.Grass
 	ground.Parent = plot
@@ -85,7 +104,7 @@ local function buildPlot(slot: number, origin: CFrame): (Model, Part)
 	furniture.Name = "Furniture"
 	furniture.Parent = plot
 	plot.Parent = workspace:FindFirstChild("Plots") or error("PlotService: workspace.Plots missing")
-	return plot, floor
+	return plot, floor, ground
 end
 
 local function create(player: Player?, name: string): Record?
@@ -95,12 +114,14 @@ local function create(player: Player?, name: string): Record?
 		return nil
 	end
 	local origin = CFrame.new(RoundTuning.slotX(slot), 0, 0)
-	local plot, floor = buildPlot(slot, origin)
+	local plot, floor, ground = buildPlot(slot, origin, currentZone)
 	local record: Record = {
 		slot = slot,
 		plot = plot,
 		origin = origin,
 		floor = floor,
+		ground = ground,
+		zoneId = currentZone,
 		player = player,
 		name = name,
 		bot = player == nil,
@@ -120,11 +141,11 @@ local function assign(player: Player): Record?
 	records[player] = record
 	player.ReplicationFocus = record.floor
 	-- the client reads its plot from these attributes; PlotOrigin goes last
-	player:SetAttribute("RoomId", TestZone.id)
+	player:SetAttribute("RoomId", record.zoneId)
 	player:SetAttribute("PlotSlot", record.slot)
 	player:SetAttribute("PlotOrigin", record.origin)
 	if remotesRef then
-		remotesRef.PlotAssigned:FireClient(player, TestZone.id, record.origin)
+		remotesRef.PlotAssigned:FireClient(player, record.zoneId, record.origin)
 	end
 	return record
 end
@@ -165,6 +186,46 @@ function PlotService.addBot(name: string): number?
 		end
 	end
 	return record.slot
+end
+
+-- Set the zone for the round. Plots built for another zone get their room shell rebuilt in
+-- place (the Room model keeps its identity, so clients keep their reference). Call before
+-- HouseService.beginRound so the house reads the new surfaces.
+function PlotService.setZone(zoneId: Types.ZoneId)
+	assert(Zones.isZoneId(zoneId) and table.find(Zones.available(), zoneId) ~= nil, "PlotService.setZone: bad zone")
+	currentZone = zoneId
+	local zone = Zones.get(zoneId)
+	for _, record in slots do
+		if record.zoneId ~= zoneId then
+			local oldRoom = record.plot:FindFirstChild("Room")
+			local fresh = RoomBuilder.build(zone, record.origin)
+			if oldRoom ~= nil then
+				oldRoom:ClearAllChildren()
+				for _, child in fresh:GetChildren() do
+					child.Parent = oldRoom
+				end
+				oldRoom:SetAttribute("ZoneId", zoneId) -- last, after the new parts
+				fresh:Destroy()
+				record.floor = floorOf(oldRoom :: Model, zone)
+			else
+				fresh:SetAttribute("ZoneId", zoneId)
+				fresh.Parent = record.plot
+				record.floor = floorOf(fresh, zone)
+			end
+			local size = groundSizeOf(zone)
+			record.ground.Size = size
+			record.ground.CFrame = groundPoseOf(zone, record.origin, size)
+			record.zoneId = zoneId
+			if record.player ~= nil then
+				record.player:SetAttribute("RoomId", zoneId)
+				record.player.ReplicationFocus = record.floor
+			end
+		end
+	end
+end
+
+function PlotService.zoneId(): Types.ZoneId
+	return currentZone
 end
 
 function PlotService.removeBot(slot: number)
@@ -238,7 +299,8 @@ function PlotService.start(remotes: Remotes.Remotes, onAttach: AttachFn, onDetac
 		if records[player] ~= record then
 			return
 		end
-		local target = record.origin * CFrame.new(Units.toStuds(-SPAWN_OFFSET), 4, Units.toStuds(TestZone.size.z / 2))
+		local target = record.origin
+			* CFrame.new(Units.toStuds(-SPAWN_OFFSET), 4, Units.toStuds(Zones.get(record.zoneId).size.z / 2))
 		local ok, err = pcall(function()
 			player:RequestStreamAroundAsync(target.Position)
 		end)

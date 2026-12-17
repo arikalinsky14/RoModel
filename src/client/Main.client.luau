@@ -13,7 +13,7 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("./round/ZoneClient")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Cutaway = require("./camera/Cutaway")
@@ -94,8 +94,9 @@ end
 local origin = player:GetAttribute("PlotOrigin") :: CFrame
 local roomId = player:GetAttribute("RoomId")
 local slot = player:GetAttribute("PlotSlot")
-if roomId ~= TestZone.id then
-	warn("Main: unknown room " .. tostring(roomId) .. ", using the test zone")
+-- the plot hand-off names the zone the plot was built with (a zone id, validated by ZoneClient)
+if not ZoneClient.apply(roomId) and roomId ~= ZoneClient.id() then
+	warn("Main: unknown room " .. tostring(roomId) .. ", using " .. ZoneClient.id())
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
 local roomModel = plot:WaitForChild("Room") :: Model
@@ -127,13 +128,13 @@ local function showHoverInfo(id: string)
 end
 
 -- 4. Start the modules.
-DollhouseCamera.start(TestZone, origin)
+DollhouseCamera.start(ZoneClient.get(), origin)
 -- arrow panning and Q/E turning yield to placement, which uses those keys
 DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
-Cutaway.start(roomModel, origin, TestZone)
-RoomMarks.start(TestZone, origin)
+Cutaway.start(roomModel, origin, ZoneClient.get())
+RoomMarks.start(ZoneClient.get(), origin)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
 local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
@@ -261,7 +262,7 @@ PlacementController.start({
 	hud = hud,
 	camera = DollhouseCamera,
 	remotes = remotes,
-	room = TestZone,
+	room = ZoneClient.get(),
 	origin = origin,
 	furniture = furniture,
 })
@@ -269,7 +270,7 @@ SelectionController.start({
 	hud = hud,
 	remotes = remotes,
 	furniture = furniture,
-	room = TestZone,
+	room = ZoneClient.get(),
 	placement = PlacementController,
 	roomModel = roomModel,
 	cutaway = Cutaway,
@@ -451,8 +452,8 @@ local function applyPhase(phase: Types.RoundPhase?)
 		end
 	elseif ShowcaseTour.finish() then
 		-- results and lobby: the dollhouse camera goes back to the player's own house, orbiting
-		DollhouseCamera.start(TestZone, origin)
-		Cutaway.start(roomModel, origin, TestZone)
+		DollhouseCamera.start(ZoneClient.get(), origin)
+		Cutaway.start(roomModel, origin, ZoneClient.get())
 	end
 	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
 	RenovateController.endQuiet()
@@ -469,10 +470,10 @@ local function applyPhase(phase: Types.RoundPhase?)
 end
 ShowcaseTour.setHome(function()
 	-- the plot on show is gone: back to the player's own house, orbiting
-	DollhouseCamera.start(TestZone, origin)
+	DollhouseCamera.start(ZoneClient.get(), origin)
 	DollhouseCamera.setControlEnabled(false)
 	DollhouseCamera.orbit(true)
-	Cutaway.start(roomModel, origin, TestZone)
+	Cutaway.start(roomModel, origin, ZoneClient.get())
 end)
 RoundClient.onChanged(function(s: Types.RoundPublic)
 	if s.phase == "showcase" and s.show then
@@ -482,6 +483,32 @@ RoundClient.onChanged(function(s: Types.RoundPublic)
 end)
 RoundClient.start(remotes)
 applyPhase(RoundClient.phase())
+
+-- A new zone means the server rebuilt this plot's room shell in place. Wait for the room to
+-- carry the zone's tag (attributes arrive after the parts they follow), then restart the
+-- modules that read the zone.
+local zoneRestart = 0
+ZoneClient.onChanged(function(zone: Types.ZoneDef)
+	zoneRestart += 1
+	local mine = zoneRestart
+	task.spawn(function()
+		local deadline = os.clock() + 5
+		while roomModel:GetAttribute("ZoneId") ~= zone.zoneId and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if mine ~= zoneRestart then
+			return
+		end
+		task.wait() -- one frame for the last children to replicate
+		PlacementController.setRoom(zone)
+		SelectionController.setRoom(zone)
+		DollhouseCamera.start(zone, origin)
+		DollhouseCamera.setControlEnabled(inRenovate)
+		DollhouseCamera.orbit(not inRenovate)
+		Cutaway.start(roomModel, origin, zone)
+		RoomMarks.start(zone, origin)
+	end)
+end)
 
 -- undo and redo restore a live preview first (previewing -> selected), then go to the server
 local function undo()
@@ -571,7 +598,7 @@ local function armedTap(x: number, y: number): boolean
 		preview = {
 			tier = tier,
 			option = option,
-			delta = LadderModel.optionCost(id, state.snapshot, TestZone, tier, option) or 0,
+			delta = LadderModel.optionCost(id, state.snapshot, ZoneClient.get(), tier, option) or 0,
 		},
 		mode = "previewing",
 	})

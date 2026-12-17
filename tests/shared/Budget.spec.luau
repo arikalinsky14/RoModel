@@ -193,17 +193,17 @@ return function(t: T.Api)
 	end)
 
 	t.test("preview points", function()
-		t.eq(Budget.previewPoints(9900, 9000, allDone()), -62)
+		t.eq(Budget.previewPoints(TestZone, 9900, 9000, allDone()), -62)
 		local fixes = allDone()
 		fixes[1].done = false
-		t.eq(Budget.previewPoints(9900, 9000, fixes), -136)
+		t.eq(Budget.previewPoints(TestZone, 9900, 9000, fixes), -136)
 	end)
 
 	t.test("draft receipt sums and orders unfixed fixes", function()
 		local fixes = allDone()
 		fixes[4].done = false
 		fixes[2].done = false
-		local r = Budget.draftReceipt(9900, 9000, fixes)
+		local r = Budget.draftReceipt(TestZone, 9900, 9000, fixes)
 		local sum = 0
 		for _, l in r.lines do
 			sum += l.points

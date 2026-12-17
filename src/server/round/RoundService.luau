@@ -16,7 +16,7 @@ local Ballots = require(Shared.round.Ballots)
 local RoundBrief = require(Shared.round.RoundBrief)
 local RoundMachine = require(Shared.round.RoundMachine)
 local RoundTuning = require(Shared.round.RoundTuning)
-local TestZone = require(Shared.zones.TestZone)
+local Zones = require(Shared.zones.Zones)
 local HouseService = require("../house/HouseService")
 local PlotService = require("../plots/PlotService")
 local BotService = require("./BotService")
@@ -216,7 +216,11 @@ end
 
 local function enterBrief()
 	clearLobbyBots()
-	brief = RoundBrief.draw(TestZone.budget or 9000, rng)
+	local drawn = RoundBrief.drawRound(rng, Zones.available(), function(id)
+		return Zones.get(id).reference
+	end)
+	brief = drawn
+	PlotService.setZone(drawn.zone) -- rebuild room shells before the houses reset
 	ballots = Ballots.new()
 	results = nil
 	show = {}
@@ -224,7 +228,7 @@ local function enterBrief()
 	table.clear(participants)
 	local budget = (brief :: Types.Brief).budget
 	local function begin(slot: number)
-		local ok, err = pcall(HouseService.beginRound, slot, budget)
+		local ok, err = pcall(HouseService.beginRound, slot, budget, drawn.zone)
 		if ok then
 			participants[slot] = true
 		else
@@ -242,7 +246,7 @@ end
 local function enterRenovate()
 	renovateEndsAt = machine:endsAt()
 	HouseService.unlockAll(renovateEndsAt)
-	BotService.beginRenovate(renovateEndsAt - now(), rng)
+	BotService.beginRenovate(Zones.get((brief :: Types.Brief).zone), renovateEndsAt - now(), rng)
 end
 
 local function houseInfo(slot: number, refs: { [number]: PlotService.HouseRef }): Ballots.HouseInfo?
@@ -275,7 +279,7 @@ local function enterShowcase()
 		table.insert(order, s.slot)
 	end
 	showEndsAt = machine:endsAt()
-	BotService.scheduleVotes(order, show, rng)
+	BotService.scheduleVotes(order, show, Zones.get((brief :: Types.Brief).zone), rng)
 end
 
 local function enterResults()
@@ -342,7 +346,7 @@ function RoundService.onAttach(slot: number, player: Player?)
 	local phase = machine:phase()
 	if player ~= nil and (phase == "brief" or phase == "renovate") and brief ~= nil then
 		participants[slot] = true
-		HouseService.beginRound(slot, brief.budget)
+		HouseService.beginRound(slot, brief.budget, brief.zone)
 		if phase == "renovate" then
 			HouseService.unlock(slot, renovateEndsAt)
 		end

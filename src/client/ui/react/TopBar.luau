@@ -9,6 +9,7 @@ local TextService = game:GetService("TextService")
 local React = require(ReplicatedStorage.Packages.React)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Scoring = require(ReplicatedStorage.Shared.Scoring)
+local ZoneClient = require("../../round/ZoneClient")
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local TodoModel = require(ReplicatedStorage.Shared.ui.TodoModel)
 local Haptics = require("../Haptics")
@@ -180,7 +181,7 @@ local function TopBar()
 	local safeBudget = if hasBudget then ui.budget else 1
 	local state = Scoring.barState(shown, safeBudget)
 	local color = stateColor(theme, state)
-	local model = TodoModel.build(shown, safeBudget, ui.fixes)
+	local model = TodoModel.build(ZoneClient.get(), shown, safeBudget, ui.fixes)
 
 	-- one haptic pulse per crossing into Over, none again until it leaves Over.
 	-- The first state seen with a real budget only seeds the watcher.

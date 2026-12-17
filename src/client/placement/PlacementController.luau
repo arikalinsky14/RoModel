@@ -513,6 +513,13 @@ function PlacementController.start(context: Context)
 	ctx = context
 end
 
+-- A new zone replaced the room: later checks read its rects and walls.
+function PlacementController.setRoom(zone: Types.ZoneDef)
+	if ctx ~= nil then
+		ctx.room = zone
+	end
+end
+
 function PlacementController.stop()
 	finish(nil)
 	ctx = nil

@@ -10,7 +10,7 @@ local React = require(ReplicatedStorage.Packages.React)
 local Report = require(ReplicatedStorage.Shared.ui.Report)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local ResultsModel = require(ReplicatedStorage.Shared.ui.ResultsModel)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Icon = require("./Icon")
 local Icons = require("../Icons")
@@ -40,7 +40,7 @@ local function fixDef(id: string?): Report.FixDef?
 	if id == nil then
 		return nil
 	end
-	for _, def in TestZone.fixes or {} do
+	for _, def in ZoneClient.get().fixes or {} do
 		if def.id == id then
 			return def
 		end

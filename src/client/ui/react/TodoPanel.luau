@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local React = require(ReplicatedStorage.Packages.React)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../../round/ZoneClient")
 local TodoModel = require(ReplicatedStorage.Shared.ui.TodoModel)
 local Icon = require("./Icon")
 local Icons = require("../Icons")
@@ -193,7 +193,7 @@ local function TodoPanel(props: { model: TodoModel.Model, m: any, width: number,
 	for _, r in rows do
 		live[r.id] = r
 	end
-	for _, def in TestZone.fixes or {} do
+	for _, def in ZoneClient.get().fixes or {} do
 		if live[def.id] then
 			table.insert(ordered, { row = live[def.id], leaving = false })
 		elseif leaving[def.id] then

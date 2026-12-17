@@ -20,8 +20,8 @@ local Assembler = require(Shared.furniture.Assembler)
 local Recipe = require(Shared.furniture.Recipe)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
-local TestZone = require(Shared.zones.TestZone)
-local TestZoneSurprises = require("../zones/TestZoneSurprises")
+local Zones = require(Shared.zones.Zones)
+local ZoneSurprises = require("../zones/ZoneSurprises")
 
 local BUCKET_CAPACITY = 20
 local BUCKET_PER_SECOND = 10
@@ -40,6 +40,9 @@ type Session = {
 	timer: RenovateTimer.Timer?, -- set by unlock, drives the expiry check
 	unlocked: boolean,
 	timeUp: boolean, -- locked because renovate time ran out
+	zoneId: Types.ZoneId,
+	zone: Types.ZoneDef,
+	plot: Model,
 	origin: CFrame,
 	furniture: Instance,
 	shown: { [string]: Shown },
@@ -56,9 +59,13 @@ local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
 local remotesRef: Remotes.Remotes? = nil
 local started = false
 
-local startSurfaceById: { [string]: Types.StartSurface } = {}
-for _, ss in TestZone.startSurfaces or {} do
-	startSurfaceById[ss.id] = ss
+local function startSurfaceOf(zone: Types.ZoneDef, id: string): Types.StartSurface?
+	for _, ss in zone.startSurfaces or {} do
+		if ss.id == id then
+			return ss
+		end
+	end
+	return nil
 end
 
 local function fail(reason: Types.Reason): Result
@@ -67,7 +74,7 @@ end
 
 local function poseOf(session: Session, p: Placement): CFrame
 	local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
-	return World.placementCFrame(session.origin, p, fp, TestZone)
+	return World.placementCFrame(session.origin, p, fp, session.zone)
 end
 
 -- Compares every field of Types.Reno; add a line here when Reno gains a field.
@@ -162,7 +169,7 @@ end
 local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 	for _, sf in snapshot.surfaces do
 		local shown = session.surfaces[sf.id]
-		local start = startSurfaceById[sf.id]
+		local start = startSurfaceOf(session.zone, sf.id)
 		if shown ~= nil and start == nil and not session.warnedSurfaces[sf.id] then
 			session.warnedSurfaces[sf.id] = true
 			warn("HouseService: surface " .. sf.id .. " has no start entry, not painted")
@@ -256,7 +263,7 @@ local function lockIfExpired(session: Session): boolean
 end
 
 -- Shared handler body: rate limit first, then argument shape, plot lookup and the state call.
--- The room is TestZone for now (room choice comes with later zones).
+-- The room is the session's zone, set by attach and beginRound.
 -- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
 local function handle(player: Player, valid: () -> boolean, run: (state: HouseState.State) -> Result): Result
 	local ok, found = pcall(function(): Session | Result
@@ -303,19 +310,20 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 	return res
 end
 
-local function newState(budget: number?): HouseState.State
-	local content = {
-		budget = budget or TestZone.budget,
-		startItems = TestZone.startItems,
-		startSurfaces = TestZone.startSurfaces,
-		fixes = TestZone.fixes,
+local function newState(zoneId: Types.ZoneId, budget: number?): HouseState.State
+	local zone = Zones.get(zoneId)
+	local content: HouseState.Content = {
+		budget = budget or zone.reference,
+		startItems = zone.startItems,
+		startSurfaces = zone.startSurfaces,
+		fixes = zone.fixes,
 	}
-	local state = HouseState.new(TestZone, content, TestZoneSurprises)
+	local state = HouseState.new(zone, content, ZoneSurprises.get(zoneId))
 	state:lock()
 	return state
 end
 
--- Register a house. It starts locked on the zone's own budget; beginRound resets it.
+-- Register a house. It starts locked on the zone's reference budget; beginRound resets it.
 function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: Player?)
 	if sessions[slot] ~= nil or (player ~= nil and player.Parent == nil) then
 		return
@@ -325,10 +333,19 @@ function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: 
 		warn("HouseService: plot has no Furniture folder for slot " .. tostring(slot))
 		return
 	end
+	-- the plot's room carries the zone it was built with; anything unexpected falls back to kitchen
+	local room = plot:FindFirstChild("Room")
+	local tag: any = if room ~= nil then room:GetAttribute("ZoneId") else nil
+	local zoneId: Types.ZoneId = if Zones.isZoneId(tag) and table.find(Zones.available(), tag) ~= nil
+		then tag :: Types.ZoneId
+		else "kitchen"
 	local session: Session = {
 		slot = slot,
 		player = player,
-		state = newState(nil),
+		state = newState(zoneId, nil),
+		zoneId = zoneId,
+		zone = Zones.get(zoneId),
+		plot = plot,
 		timer = nil,
 		unlocked = false,
 		timeUp = false,
@@ -362,12 +379,20 @@ function HouseService.detach(slot: number)
 end
 
 -- Fresh state for the round: locked at once, models and paint reset, snapshot pushed to a human owner.
-function HouseService.beginRound(slot: number, budget: number)
+-- The plot's room shell must already be built for zoneId (PlotService.setZone runs first).
+function HouseService.beginRound(slot: number, budget: number, zoneId: Types.ZoneId)
 	local session = sessions[slot]
 	if session == nil then
 		return
 	end
-	session.state = newState(budget)
+	if not Zones.isZoneId(zoneId) then
+		error("HouseService.beginRound: bad zone id " .. tostring(zoneId))
+	end
+	session.zoneId = zoneId
+	session.zone = Zones.get(zoneId)
+	session.surfaces = collectSurfaces(session.plot) -- the shell may have been rebuilt
+	table.clear(session.warnedSurfaces)
+	session.state = newState(zoneId, budget)
 	session.timer = nil
 	session.unlocked = false
 	session.timeUp = false

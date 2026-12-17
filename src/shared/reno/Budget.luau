@@ -11,7 +11,6 @@ local Recipe = require("../furniture/Recipe")
 local Ladder = require("./Ladder")
 local Palette = require("./Palette")
 local Scoring = require("../Scoring")
-local TestZone = require("../zones/TestZone")
 
 type ZoneDef = Types.ZoneDef
 type Surface = Types.Surface
@@ -216,8 +215,8 @@ function Budget.fixStatus(zone: ZoneDef, snapshotLike: SnapshotLike): { FixStatu
 	return out
 end
 
--- Unfixed fix ids in TestZone.fixes order. Only fixes listed as not done count.
-local function unfixedIds(fixes: { FixStatus }): { string }
+-- Unfixed fix ids in the zone's fixes order. Only fixes listed as not done count.
+local function unfixedIds(zone: ZoneDef, fixes: { FixStatus }): { string }
 	local notDone: { [string]: boolean } = {}
 	for _, f in fixes do
 		if not f.done then
@@ -225,7 +224,7 @@ local function unfixedIds(fixes: { FixStatus }): { string }
 		end
 	end
 	local ids: { string } = {}
-	for _, def in TestZone.fixes or {} do
+	for _, def in zone.fixes or {} do
 		if notDone[def.id] then
 			table.insert(ids, def.id)
 		end
@@ -233,13 +232,13 @@ local function unfixedIds(fixes: { FixStatus }): { string }
 	return ids
 end
 
-function Budget.draftReceipt(spent: number, budget: number, fixes: { FixStatus }): Scoring.Receipt
-	return Scoring.buildReceipt(Budget.PREVIEW_STARS, spent, budget, unfixedIds(fixes))
+function Budget.draftReceipt(zone: ZoneDef, spent: number, budget: number, fixes: { FixStatus }): Scoring.Receipt
+	return Scoring.buildReceipt(Budget.PREVIEW_STARS, spent, budget, unfixedIds(zone, fixes))
 end
 
 -- Receipt final minus design points: what the house would lose at results at 4 stars.
-function Budget.previewPoints(spent: number, budget: number, fixes: { FixStatus }): number
-	local receipt = Budget.draftReceipt(spent, budget, fixes)
+function Budget.previewPoints(zone: ZoneDef, spent: number, budget: number, fixes: { FixStatus }): number
+	local receipt = Budget.draftReceipt(zone, spent, budget, fixes)
 	return receipt.final - receipt.lines[1].points
 end
 

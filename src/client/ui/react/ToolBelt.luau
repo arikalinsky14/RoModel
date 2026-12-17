@@ -16,7 +16,7 @@ local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
 local Icon = require("./Icon")
@@ -261,7 +261,7 @@ local function ToolBelt(props: Props)
 		if not active then
 			return nil
 		end
-		return LadderModel.build(ui.target :: string, ui.snapshot, TestZone)
+		return LadderModel.build(ui.target :: string, ui.snapshot, ZoneClient.get())
 	end, { active, ui.target, ui.snapshot } :: { any })
 
 	-- leaving the target or the mode cancels a pending pulse
@@ -436,7 +436,11 @@ local function ToolBelt(props: Props)
 		end
 		local options = Ladder.options(kind, b.tier)
 		if #options > 0 then
-			startPreview(b.tier, options[1], LadderModel.optionCost(target, ui.snapshot, TestZone, b.tier, options[1]))
+			startPreview(
+				b.tier,
+				options[1],
+				LadderModel.optionCost(target, ui.snapshot, ZoneClient.get(), b.tier, options[1])
+			)
 		else
 			startPreview(b.tier, nil, b.cost)
 		end

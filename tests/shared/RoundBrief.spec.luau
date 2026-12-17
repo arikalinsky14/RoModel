@@ -1,6 +1,8 @@
 --!strict
 local T = require("../T")
 local RoundBrief = require("../../src/shared/round/RoundBrief")
+local Zones = require("../../src/shared/zones/Zones")
+local ZoneSurprises = require("../../src/server/zones/ZoneSurprises")
 
 local function fake(values: { number })
 	local i = 0
@@ -8,6 +10,17 @@ local function fake(values: { number })
 		NextNumber = function(_self: any): number
 			i += 1
 			return values[i] or 0
+		end,
+	}
+end
+
+-- small deterministic generator (Lune has no Random)
+local function seeded(seed: number)
+	local x = seed * 7919 % 2147483647
+	return {
+		NextNumber = function(_self: any): number
+			x = (x * 48271) % 2147483647
+			return x / 2147483647
 		end,
 	}
 end
@@ -77,5 +90,53 @@ return function(t: T.Api)
 			t.ok(not string.find(s, utf8.char(8212)))
 		end
 		t.eq(RoundBrief.TIER_WORD.tight, "Tight")
+	end)
+
+	local function refOf(id: string): number
+		return Zones.get(id :: any).reference
+	end
+
+	t.test("drawRound picks only available zones, deterministic per seed", function()
+		local avail = Zones.available()
+		t.ok(#avail >= 1)
+		for seed = 1, 50 do
+			local a = RoundBrief.drawRound(seeded(seed), avail, refOf :: any)
+			local b = RoundBrief.drawRound(seeded(seed), avail, refOf :: any)
+			t.ok(table.find(avail, a.zone) ~= nil)
+			t.eq(a.zone, b.zone)
+			t.eq(a.budget, b.budget)
+			t.eq(a.client, b.client)
+		end
+	end)
+
+	t.test("drawZone reaches every id of a longer list and stays inside it", function()
+		local list: { any } = { "kitchen", "living", "bath" }
+		local seen: { [string]: boolean } = {}
+		for seed = 1, 60 do
+			local z = RoundBrief.drawZone(seeded(seed), list)
+			t.ok(table.find(list, z) ~= nil)
+			seen[z] = true
+		end
+		t.ok(seen.kitchen and seen.living and seen.bath)
+		t.eq(RoundBrief.drawZone(fake({ 0.999 }), { "kitchen" }), "kitchen")
+		t.eq(RoundBrief.drawZone(fake({ 0.999 }), list), "bath")
+	end)
+
+	t.test("drawRound uses the drawn zone's reference cost", function()
+		local b = RoundBrief.drawRound(fake({ 0, 0.5, 0.5, 0, 0, 0 }), { "kitchen", "bath" }, function(id)
+			return if id == "bath" then 5000 else 9000
+		end)
+		t.eq(b.zone, "kitchen")
+		t.eq(b.budget, 9000)
+		local c = RoundBrief.drawRound(fake({ 0.9, 0.5, 0.5, 0, 0, 0 }), { "kitchen", "bath" }, function(id)
+			return if id == "bath" then 5000 else 9000
+		end)
+		t.eq(c.zone, "bath")
+		t.eq(c.budget, 5000)
+	end)
+
+	t.test("surprises registry: kitchen has the mold, unknown zones none", function()
+		t.eq(#ZoneSurprises.get("kitchen"), 1)
+		t.eq(ZoneSurprises.get("living")[1], nil)
 	end)
 end

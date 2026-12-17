@@ -449,7 +449,7 @@ end
 type Intent = { cat: string, run: () -> () }
 
 function BotPlanner.plan(zone: ZoneDef, p: Personality, rng: Rng, renovateSeconds: number): { Action }
-	local budget = zone.budget or 9000
+	local budget = zone.budget or zone.reference
 	local target = budget * (1.35 - 0.7 * p.thrift) * (1 + (rng:NextNumber() * 0.2 - 0.1))
 	local paints: { string } = {}
 	for _, paint in Palette.paints.list do

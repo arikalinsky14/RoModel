@@ -13,7 +13,7 @@ local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
@@ -197,7 +197,7 @@ local function surfaceParts(id: string): ({ BasePart }, Vector3?)
 end
 
 local function startOf(id: string): Types.StartSurface?
-	for _, s in TestZone.startSurfaces or {} do
+	for _, s in ZoneClient.get().startSurfaces or {} do
 		if s.id == id then
 			return s
 		end
@@ -370,7 +370,7 @@ local function finish(how: "selected" | "idle" | "quiet")
 end
 
 local function deltaFor(): number
-	return LadderModel.optionCost(targetId, snapshot, TestZone, tier, option) or 0
+	return LadderModel.optionCost(targetId, snapshot, ZoneClient.get(), tier, option) or 0
 end
 
 local function begin(id: string, p: UiStore.Preview)

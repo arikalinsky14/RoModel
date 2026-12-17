@@ -12,7 +12,7 @@ local Look = require(ReplicatedStorage.Shared.reno.Look)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Palette = require(ReplicatedStorage.Shared.reno.Palette)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
@@ -190,7 +190,7 @@ local function OptionPicker(props: Props)
 	local differ = false
 	local first: number? = nil
 	for _, id in options do
-		local c = LadderModel.optionCost(props.target, props.snapshot, TestZone, tier, id) or 0
+		local c = LadderModel.optionCost(props.target, props.snapshot, ZoneClient.get(), tier, id) or 0
 		costs[id] = c
 		if first == nil then
 			first = c

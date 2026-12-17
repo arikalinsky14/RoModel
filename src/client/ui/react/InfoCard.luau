@@ -10,7 +10,7 @@ local React = require(ReplicatedStorage.Packages.React)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
-local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
+local ZoneClient = require("../../round/ZoneClient")
 local Icon = require("./Icon")
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
@@ -101,7 +101,7 @@ function InfoCard.Card()
 			word = InfoRows.word(info.cond),
 		})
 	else
-		local model = InfoRows.build(info.id, ui.snapshot, TestZone)
+		local model = InfoRows.build(info.id, ui.snapshot, ZoneClient.get())
 		if model.good then
 			table.insert(rows, { icons = { { name = "good", color = COND_COLOR.good } }, word = InfoRows.word("good") })
 		end
