@@ -75,19 +75,18 @@ Phase 2 decisions still hold unless named here. Each is easy to change later; am
    `PersistentPerPlayer` for the owner: the showcase tours every house and the before view
    reads other plots' rooms. A house is small (one zone, under 6 MeshParts per item), so 12
    persistent plots are cheap. `player.ReplicationFocus` stays the player's own floor.
-9. **Bots** (Ari's answer 1). At brief start, if the round has fewer than `MIN_HOUSES = 4`
-   houses, bots fill free slots up to 4. A bot gets a plot and a house like a player. Each
-   bot draws a personality (thrift 0 to 1, care 0 to 1, a colour family, a furniture appetite
-   0 to 3 items) and `BotPlanner` generates its own plan from the zone: which targets it
-   touches, which tier and option for each, which fixes it makes (care decides how many of
-   the required fixes it finds), which catalog items it buys and where they go, and the
-   order. No two bots share a plan. During renovate the bot carries its plan out live: each
-   action has a time, spread over the phase with random gaps (first between 8 and 30 s in,
-   none in the last 15 s), and some bots try one or two colours and undo them before settling,
-   as players do. Every action goes through `HouseState` methods, so it passes the same
-   checks as a player's; a rejected action is skipped. Bots get names from a fixed list
-   (`Hazel`, `Otis`, `Juno`, `Wren`, `Milo`, `Ivy`, `Theo`, `Nova`) and a bot glyph wherever
-   names show. Bots never send remotes.
+9. **Bots** (Ari's answer 1, amended 2026-12-17 after Ari's follow-up: bots pass as people,
+   and no live building since nobody can see another house during renovate). When the lobby
+   countdown starts with fewer than `MIN_HOUSES = 4` humans, bots fill free slots up to 4,
+   each appearing in the lobby name list at a random moment in the countdown, like a player
+   joining. A bot gets a plot and a house like a player. Each bot draws a personality
+   (thrift, care, colour family, furniture appetite) and `BotPlanner` generates its own varied
+   plan from the zone. The whole plan is applied in one go at renovate end, before the houses
+   lock, through `HouseState` methods, so every action passes the same checks as a player's;
+   a rejected action is skipped. Bots use player-style names from a fixed list, with no bot
+   mark anywhere, and the public round state never says which houses are bots (no `bot`
+   field crosses a remote). If a human joins and the lobby would exceed the houses needed,
+   a bot that has not reached the brief may leave. Bots never send remotes.
 10. **Bot votes** (Ari's answer 1). Each bot rates every house but its own during the
     showcase, at a random moment after that house unlocks. Stars:
     `clamp(round(1.5 + 2.0 * fixesDone / fixesTotal + 1.5 * min(1, changed / 8) + noise), 1, 5)`,
@@ -119,7 +118,7 @@ Phase 2 decisions still hold unless named here. Each is easy to change later; am
     start items built with `Assembler.build` at `World.placementCFrame` poses. While shown, the
     real `Room` and `Furniture` parts get `LocalTransparencyModifier = 1`. One clone at a time;
     built once per house and destroyed when the tour moves on.
-15. **Results screen.** Act 1: one row per house (name, glyph for bots, star count ticking
+15. **Results screen.** Act 1: one row per house (name, star count ticking
     from 3.0 to its adjusted value over 6 s, rows reordering as values pass each other). Act
     2: from last place up, each row opens into its receipt lines (design points, budget line,
     one line per unfixed fix with its icon, final), 3 s each, then the podium (top 3 enlarged,
@@ -153,7 +152,7 @@ export type Brief = {
 	tier: BudgetTier,
 	budget: number,        -- whole dollars, multiple of 500
 }
-export type HouseRef = { slot: number, name: string, bot: boolean }
+export type HouseRef = { slot: number, name: string }  -- no bot flag crosses a remote (decision 9)
 export type ShowSlot = {
 	slot: number,
 	startsAt: number,      -- server time (workspace:GetServerTimeNow base)
@@ -162,7 +161,7 @@ export type ShowSlot = {
 	endsAt: number,
 }
 export type ResultRow = {
-	slot: number, name: string, bot: boolean,
+	slot: number, name: string,
 	stars: number,          -- adjusted, one decimal
 	votes: number,          -- counted votes
 	receipt: { lines: { ReceiptLineLite }, final: number },
@@ -425,7 +424,7 @@ Task 0 (main, done while planning): `docs/design/roadmap-phase3.md`.
   unlock, pulses once at unlock, and shows the player's pick; own house shows a house glyph.
   Sends `Vote` and shakes on a failed result.
 - **Files:** new `src/client/ui/react/VoteBar.luau`, `src/client/Main.client.luau` (mount),
-  `src/client/ui/Icons.luau` (star, compare and bot glyphs if missing).
+  `src/client/ui/Icons.luau` (star and compare glyphs if missing).
 - **Done when:** `bash scripts/check.sh` passes; Studio screenshots (task 15).
 - **Report:** `docs/plans/reports/phase3-12.md`.
 
