@@ -65,3 +65,11 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 47 | done | b447032 | 54c094f | Read by controller: APPROVE pending Studio. Interior walls always cut; focus parameter removed. |
 | 47r | done | 5d15aa7 | (task47-results) | Studio recheck: pass. Interior wall a stub, Dining visible at both sizes, stub selectable, exterior cutaway unchanged. Nit: at one angle cabinets cover the end of "Kitchen". |
 | 48 | done | 46e5b44 | (this commit) | Main (controller), on Ari's word: room name labels removed (FloorLabel and spec deleted); floor outlines kept. |
+
+Fix round from Ari's phone check 2 (2026-12-17), branch `claude/phone-wall-edges-1797474978`.
+
+| Task | Status | Base | Commit | Notes |
+|---|---|---|---|---|
+| 49 | done | 2149420 | da72f76, 44bf9bb, 70e5753 | Implementer (Sonnet), read by controller: GuiHit kept in the inset-adjusted space (the implementer had added the inset back), safe insets measured against a full-screen reference gui. Studio and phone checks in reports/phase2-49.md. |
+| 50 | done | 70e5753 | (this commit) | Implementer ran out of quota midway; controller finished: hysteresis rule rewritten (switch at 0.75 m in, keep previous within 1.05 m), spec expectations fixed. |
+| 51 | done | 70e5753 | (this commit) | Controller: Icons.more, settings button renamed More. |
