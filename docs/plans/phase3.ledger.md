@@ -15,3 +15,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 | 4 | done | 1ef37dc | a5073ca | Controller read: APPROVE. voteCounts replicates Scoring's flat-voter rule (keep in sync). Plan amended after: bots per Ari's answer (decision 9, task 5). |
 | 5 | done | 1187f1e | 7a4a4a4 | Controller read: APPROVE. 50 seeds: 1006/1006 ok, spend 60-134%, all plans distinct. BotVoter adds a per-ballot taste offset +-0.4. Plans assume a fresh house; surprises can push real spend above target. Catalog has only cabinets, so purchases are cabinets. |
 | 6 | done | 195ca75 | d2eef5e | Controller read: APPROVE pending the combined Opus review of tasks 6 to 8 (server). Added HouseState.unlock (+ spec), outside the brief's list. Temporary per-join wiring in Main.server until task 8. |
+| 7 | done | 84b69dd | 9283a8f | Controller read: APPROVE pending combined server review. One detach path: PlotService -> onDetach -> HouseService.detach. |
