@@ -4,6 +4,7 @@ local serde = require("@lune/serde")
 local T = require("../T")
 local Materials = require("../../src/shared/reno/Materials")
 local MaterialAssets = require("../../src/shared/reno/MaterialAssets")
+local MaterialNormalAssets = require("../../src/shared/reno/MaterialNormalAssets")
 local Palette = require("../../src/shared/reno/Palette")
 local Catalog = require("../../src/shared/furniture/Catalog")
 
@@ -35,6 +36,10 @@ return function(t: T.Api)
 		end
 		for id in MaterialAssets do
 			t.ok(Materials.byId[id] ~= nil, "asset for unknown material " .. id)
+		end
+		for id in MaterialNormalAssets do
+			t.ok(Materials.byId[id] ~= nil, "normal map for unknown material " .. id)
+			t.ok(MaterialAssets[id] ~= nil, "normal map without colour map for " .. id)
 		end
 	end)
 

@@ -6,6 +6,7 @@
 -- material into src/materials, which default.project.json syncs into MaterialService.
 
 local MaterialAssets = require("./MaterialAssets")
+local MaterialNormalAssets = require("./MaterialNormalAssets")
 local deepFreeze = require("../furniture/Freeze")
 
 export type Material = {
@@ -14,6 +15,7 @@ export type Material = {
 	variant: string, -- MaterialVariant name
 	studsPerTile: number,
 	colorMap: number?,
+	normalMap: number?, -- optional, only some materials have one
 }
 
 local VARIANT_PREFIX = "RM_"
@@ -25,6 +27,7 @@ local function mat(id: string, base: string, studsPerTile: number): Material
 		variant = VARIANT_PREFIX .. id,
 		studsPerTile = studsPerTile,
 		colorMap = MaterialAssets[id],
+		normalMap = MaterialNormalAssets[id],
 	}
 end
 
@@ -80,14 +83,15 @@ function Materials.variantModels(): { [string]: { [string]: any } }
 	local out: { [string]: { [string]: any } } = {}
 	for _, m in list do
 		if m.colorMap ~= nil then
-			out[m.variant] = {
-				className = "MaterialVariant",
-				properties = {
-					BaseMaterial = m.base,
-					ColorMap = "rbxassetid://" .. tostring(m.colorMap),
-					StudsPerTile = m.studsPerTile,
-				},
+			local properties: { [string]: any } = {
+				BaseMaterial = m.base,
+				ColorMap = "rbxassetid://" .. tostring(m.colorMap),
+				StudsPerTile = m.studsPerTile,
 			}
+			if m.normalMap ~= nil then
+				properties.NormalMap = "rbxassetid://" .. tostring(m.normalMap)
+			end
+			out[m.variant] = { className = "MaterialVariant", properties = properties }
 		end
 	end
 	return out
