@@ -44,6 +44,8 @@ def main(out, size, engine):
 
     x = -1.8
     for item in spec["catalog"]:
+        if any(part["piece"] not in objs for part in item["parts"]):
+            continue  # other families have their own preview
         w = [p for p in spec["pieces"] if p["id"] == item["parts"][0]["piece"]][0]["size"]["x"]
         x += w / 2
         assemble(spec, objs, item, x)

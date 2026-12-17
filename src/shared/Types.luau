@@ -24,7 +24,7 @@ export type PieceKind =
 	| "arm"
 export type PieceDef = {
 	id: string,
-	family: string, -- "cabinet"
+	family: string, -- "cabinet" | "kitchen" | "appliance" (the art script family that builds it)
 	kind: PieceKind,
 	size: Vec3, -- bounding box, meters
 	sockets: { [string]: Vec3 }, -- offsets from this piece's origin (base centre)

@@ -267,18 +267,27 @@ function Recipe.resolved(itemId: string): Resolved?
 	return r
 end
 
--- True when the item has any door or handle piece (cabinets), so a front can replace them.
+-- True when a front can replace the item's doors and handles: it has a door or handle piece and
+-- every door is a 45 or 60 piece (applyFront maps doors by that width). Appliances, pantry and
+-- door-pair sink bases have doors outside the mapping, so they take no front.
 function Recipe.hasFronts(item: CatalogItem): boolean
 	if type(item) ~= "table" or type(item.parts) ~= "table" then
 		return false
 	end
+	local found = false
 	for _, part in item.parts do
 		local def = Pieces.byId[part.piece]
-		if def ~= nil and (def.kind == "door" or def.kind == "handle") then
-			return true
+		if def ~= nil and def.kind == "door" then
+			local width = string.match(part.piece, "_(%d+)$")
+			if width ~= "45" and width ~= "60" then
+				return false
+			end
+			found = true
+		elseif def ~= nil and def.kind == "handle" then
+			found = true
 		end
 	end
-	return false
+	return found
 end
 
 -- Returns a copy of the item with every door and handle swapped for the front's pieces.

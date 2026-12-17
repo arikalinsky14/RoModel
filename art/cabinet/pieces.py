@@ -221,10 +221,15 @@ def check_piece(ob, spec):
     return bad
 
 
+def own(spec):
+    """Pieces this script builds (family cabinet; older pieces.json files had no family)."""
+    return [p for p in spec["pieces"] if p.get("family", "cabinet") == "cabinet"]
+
+
 def build_all(prefix=""):
     spec = load_spec()
     out = {}
-    for p in spec["pieces"]:
+    for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = prefix + p["id"]
         out[p["id"]] = ob
@@ -258,7 +263,7 @@ def main(out_root):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     spec = load_spec()
     failed = False
-    for p in spec["pieces"]:
+    for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = p["id"]
         problems = check_piece(ob, p)

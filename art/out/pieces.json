@@ -1,6 +1,8 @@
 {
   "catalog": [
     {
+      "category": "kitchen",
+      "dated": true,
       "id": "cab_base60_oak",
       "parts": [
         {
@@ -21,9 +23,63 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
       ]
     },
     {
+      "category": "kitchen",
+      "dated": true,
       "id": "cab_base90_oak",
       "parts": [
         {
@@ -54,9 +110,62 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
       ]
     },
     {
+      "category": "kitchen",
       "id": "cab_base60_shaker",
       "parts": [
         {
@@ -77,9 +186,87 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
       ]
     },
     {
+      "category": "kitchen",
       "id": "cab_base90_shaker",
       "parts": [
         {
@@ -110,11 +297,1075 @@
           "socket": "TopSocket",
           "to": 1
         }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "cab_sink90_oak",
+      "parts": [
+        {
+          "piece": "frame_sink90"
+        },
+        {
+          "piece": "door_raised_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_sink_laminate_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "sink_undermount_tap",
+          "socket": "SinkSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_sink90_shaker",
+      "parts": [
+        {
+          "piece": "frame_sink90"
+        },
+        {
+          "piece": "door_shaker_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_sink_quartz_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "sink_undermount_tap",
+          "socket": "SinkSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "cab_wall60_oak",
+      "mount": "wall",
+      "mountHeight": 1.45,
+      "parts": [
+        {
+          "piece": "frame_wall60"
+        },
+        {
+          "piece": "door_raised_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_wall60_shaker",
+      "mount": "wall",
+      "mountHeight": 1.45,
+      "parts": [
+        {
+          "piece": "frame_wall60"
+        },
+        {
+          "piece": "door_shaker_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_base60_slab",
+      "parts": [
+        {
+          "piece": "frame_base60"
+        },
+        {
+          "piece": "door_slab_60",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_slim_30",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_quartz_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2A2C",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Warm white"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "cab_pantry60_shaker",
+      "parts": [
+        {
+          "piece": "frame_tall60"
+        },
+        {
+          "piece": "door_shaker_tall",
+          "socket": "DoorSocketLow",
+          "to": 1
+        },
+        {
+          "piece": "door_shaker_tall",
+          "socket": "DoorSocketUp",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketHi",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketLo",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "fridge_almond",
+      "parts": [
+        {
+          "piece": "body_fridge"
+        },
+        {
+          "piece": "door_fridge_short",
+          "socket": "DoorHigh",
+          "to": 1
+        },
+        {
+          "piece": "door_fridge_long",
+          "socket": "DoorLow",
+          "to": 1
+        },
+        {
+          "piece": "handle_chunky_v32",
+          "socket": "HandleSocketLo",
+          "to": 2
+        },
+        {
+          "piece": "handle_chunky_v32",
+          "socket": "HandleSocketHi",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "fridge_steel",
+      "parts": [
+        {
+          "piece": "body_fridge"
+        },
+        {
+          "piece": "door_fridge_long",
+          "socket": "DoorMid",
+          "to": 1
+        },
+        {
+          "piece": "door_fridge_short",
+          "socket": "DoorLow",
+          "to": 1
+        },
+        {
+          "piece": "handle_bar_v32",
+          "socket": "HandleSocketLo",
+          "to": 2
+        },
+        {
+          "piece": "handle_bar_v32",
+          "socket": "HandleSocketHi",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            }
+          },
+          "name": "Stainless"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#9A9EA3",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "range_almond",
+      "parts": [
+        {
+          "piece": "body_range"
+        },
+        {
+          "piece": "cooktop_coil",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "door_range",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_chunky_h45",
+          "socket": "HandleSocket",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "range_glass",
+      "parts": [
+        {
+          "piece": "body_range"
+        },
+        {
+          "piece": "cooktop_glass",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "door_range",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_bar_h50",
+          "socket": "HandleSocket",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            }
+          },
+          "name": "Stainless"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#9A9EA3",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1B1C1F",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "dated": true,
+      "id": "dishwasher_almond",
+      "parts": [
+        {
+          "piece": "body_dishwasher"
+        },
+        {
+          "piece": "door_dishwasher",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_chunky_h45",
+          "socket": "HandleSocket",
+          "to": 2
+        },
+        {
+          "piece": "top_laminate_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "kitchen",
+      "id": "dishwasher_steel",
+      "parts": [
+        {
+          "piece": "body_dishwasher"
+        },
+        {
+          "piece": "door_dishwasher",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "handle_bar_h50",
+          "socket": "HandleSocket",
+          "to": 2
+        },
+        {
+          "piece": "top_quartz_60",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#B6BABE",
+              "material": "Metal"
+            }
+          },
+          "name": "Stainless"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#9A9EA3",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#2A2B2E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#8E9297",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F1F1EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
       ]
     }
   ],
   "pieces": [
     {
+      "family": "cabinet",
       "id": "frame_base60",
       "kind": "frame",
       "size": {
@@ -137,6 +1388,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "frame_base90",
       "kind": "frame",
       "size": {
@@ -164,6 +1416,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_raised_60",
       "kind": "door",
       "size": {
@@ -186,6 +1439,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_raised_45",
       "kind": "door",
       "size": {
@@ -208,6 +1462,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_shaker_60",
       "kind": "door",
       "size": {
@@ -230,6 +1485,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "door_shaker_45",
       "kind": "door",
       "size": {
@@ -252,6 +1508,7 @@
       }
     },
     {
+      "family": "cabinet",
       "id": "knob_brass",
       "kind": "handle",
       "size": {
@@ -263,6 +1520,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "pull_bar_black",
       "kind": "handle",
       "size": {
@@ -274,6 +1532,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_laminate_60",
       "kind": "top",
       "size": {
@@ -285,6 +1544,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_laminate_90",
       "kind": "top",
       "size": {
@@ -296,6 +1556,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_quartz_60",
       "kind": "top",
       "size": {
@@ -307,6 +1568,7 @@
       "sockets": {}
     },
     {
+      "family": "cabinet",
       "id": "top_quartz_90",
       "kind": "top",
       "size": {
@@ -316,6 +1578,448 @@
       },
       "slot": "stone",
       "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "frame_sink90",
+      "kind": "frame",
+      "size": {
+        "x": 0.9,
+        "y": 0.87,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.1,
+          "z": -0.3
+        },
+        "SinkSocket": {
+          "x": 0,
+          "y": 0.668,
+          "z": 0.0075
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.87,
+          "z": -0.02
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_raised_pair_90",
+      "kind": "door",
+      "size": {
+        "x": 0.896,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.05,
+          "y": 0.52,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.05,
+          "y": 0.52,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_shaker_pair_90",
+      "kind": "door",
+      "size": {
+        "x": 0.896,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.05,
+          "y": 0.52,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.05,
+          "y": 0.52,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "top_sink_laminate_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "top_sink_quartz_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.03,
+        "z": 0.62
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "sink_undermount_tap",
+      "kind": "fixture",
+      "size": {
+        "x": 0.54,
+        "y": 0.491,
+        "z": 0.495
+      },
+      "slot": "steel",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "frame_wall60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 0.72,
+        "z": 0.34
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0,
+          "z": -0.18
+        },
+        "HandleSocketR": {
+          "x": 0.25,
+          "y": 0.04,
+          "z": -0.19
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_slab_60",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.72,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketL": {
+          "x": 0,
+          "y": 0.69,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0,
+          "y": 0.69,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "pull_slim_30",
+      "kind": "handle",
+      "size": {
+        "x": 0.3,
+        "y": 0.016,
+        "z": 0.022
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "kitchen",
+      "id": "frame_tall60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 2.1,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocketLow": {
+          "x": 0,
+          "y": 0.1,
+          "z": -0.3
+        },
+        "DoorSocketUp": {
+          "x": 0,
+          "y": 1.1,
+          "z": -0.3
+        }
+      }
+    },
+    {
+      "family": "kitchen",
+      "id": "door_shaker_tall",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.96,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketHi": {
+          "x": 0.25,
+          "y": 0.74,
+          "z": -0.01
+        },
+        "HandleSocketLo": {
+          "x": 0.25,
+          "y": 0.06,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "body_fridge",
+      "kind": "body",
+      "size": {
+        "x": 0.76,
+        "y": 1.78,
+        "z": 0.66
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorHigh": {
+          "x": 0,
+          "y": 1.215,
+          "z": -0.35
+        },
+        "DoorLow": {
+          "x": 0,
+          "y": 0.06,
+          "z": -0.35
+        },
+        "DoorMid": {
+          "x": 0,
+          "y": 0.615,
+          "z": -0.35
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_fridge_short",
+      "kind": "door",
+      "size": {
+        "x": 0.75,
+        "y": 0.545,
+        "z": 0.04
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketHi": {
+          "x": 0.31,
+          "y": 0.175,
+          "z": -0.04
+        },
+        "HandleSocketLo": {
+          "x": 0.31,
+          "y": 0.05,
+          "z": -0.04
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_fridge_long",
+      "kind": "door",
+      "size": {
+        "x": 0.75,
+        "y": 1.145,
+        "z": 0.04
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketHi": {
+          "x": 0.31,
+          "y": 0.775,
+          "z": -0.04
+        },
+        "HandleSocketLo": {
+          "x": 0.31,
+          "y": 0.05,
+          "z": -0.04
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "handle_bar_v32",
+      "kind": "handle",
+      "size": {
+        "x": 0.026,
+        "y": 0.32,
+        "z": 0.05
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "handle_chunky_v32",
+      "kind": "handle",
+      "size": {
+        "x": 0.04,
+        "y": 0.32,
+        "z": 0.045
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "body_range",
+      "kind": "body",
+      "size": {
+        "x": 0.76,
+        "y": 0.88,
+        "z": 0.64
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.07,
+          "z": -0.32
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.88,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_range",
+      "kind": "door",
+      "size": {
+        "x": 0.72,
+        "y": 0.6,
+        "z": 0.04
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocket": {
+          "x": 0,
+          "y": 0.5,
+          "z": -0.04
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "cooktop_coil",
+      "kind": "top",
+      "size": {
+        "x": 0.54,
+        "y": 0.034,
+        "z": 0.46
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "cooktop_glass",
+      "kind": "top",
+      "size": {
+        "x": 0.74,
+        "y": 0.013,
+        "z": 0.6
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "handle_bar_h50",
+      "kind": "handle",
+      "size": {
+        "x": 0.5,
+        "y": 0.026,
+        "z": 0.05
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "handle_chunky_h45",
+      "kind": "handle",
+      "size": {
+        "x": 0.45,
+        "y": 0.04,
+        "z": 0.045
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "appliance",
+      "id": "body_dishwasher",
+      "kind": "body",
+      "size": {
+        "x": 0.6,
+        "y": 0.87,
+        "z": 0.58
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.05,
+          "z": -0.305
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.87,
+          "z": -0.02
+        }
+      }
+    },
+    {
+      "family": "appliance",
+      "id": "door_dishwasher",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.78,
+        "z": 0.03
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocket": {
+          "x": 0,
+          "y": 0.69,
+          "z": -0.03
+        }
+      }
     }
   ]
 }

@@ -61,7 +61,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("every catalog item validates", function()
-		t.eq(#Catalog.items, 4)
+		t.eq(#Catalog.items, 16)
 		for _, item in Catalog.items do
 			t.eq(Recipe.validate(item), {}, item.id)
 		end
@@ -164,7 +164,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("pieces match the plan table", function()
-		t.eq(#Pieces.list, 12)
+		t.eq(#Pieces.list, 36)
 		t.eq(Pieces.byId["door_shaker_45"].price, 330)
 		t.eq(Pieces.byId["frame_base90"].sockets.DoorSocketR, { x = 0.225, y = 0.10, z = -0.30 })
 	end)
@@ -232,6 +232,17 @@ return function(t: T.Api)
 		t.eq(Recipe.applyFront(item, 5 :: any), nil)
 		t.ok(Recipe.hasFronts(item))
 		t.eq(item.parts[2].piece, "door_raised_45", "original untouched")
+	end)
+
+	t.test("hasFronts is false for items whose doors applyFront cannot map", function()
+		for _, id in { "fridge_steel", "range_glass", "dishwasher_steel", "cab_pantry60_shaker", "cab_sink90_shaker" } do
+			t.ok(not Recipe.hasFronts(Catalog.byId[id]), id)
+		end
+		for _, id in { "cab_wall60_oak", "cab_wall60_shaker", "cab_base60_slab" } do
+			local item = Catalog.byId[id]
+			t.ok(Recipe.hasFronts(item), id)
+			t.ok(Recipe.applyFront(item, "shaker_bar") ~= nil, id .. " applyFront")
+		end
 	end)
 
 	t.test("every palette material is allowed by Recipe", function()
