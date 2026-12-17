@@ -70,6 +70,19 @@ local function bath(
 	return familyPiece("bath", id, kind, size, sockets, slot, price)
 end
 
+-- Phase 4 task 10: living room pieces (family "living": seat kit, armoire, tables, console, shelf).
+-- Upholstery has its own slot "fabric" (frame, cushion and arm of a seat), so repaint never acts on it.
+local function living(
+	id: string,
+	kind: Types.PieceKind,
+	size: Vec3,
+	sockets: { [string]: Vec3 },
+	slot: string,
+	price: number
+): PieceDef
+	return familyPiece("living", id, kind, size, sockets, slot, price)
+end
+
 -- Handle spots on the inner edges of a pair of 45 cm doors built as one mesh.
 local function pairSockets(): { [string]: Vec3 }
 	return {
@@ -233,6 +246,90 @@ local list: { PieceDef } = {
 	bath("mirror_glass_round", "decor", v(0.61, 0.61, 0.012), {}, "glass", 80),
 	bath("towel_bar_round", "decor", v(0.63, 0.05, 0.09), {}, "metal", 70),
 	bath("towel_bar_slim", "decor", v(0.60, 0.05, 0.07), {}, "metal", 90),
+
+	-- Seat kit, track arm sofa 210 and loveseat 150: frame (back, deck and a set-back plinth), one
+	-- cushion mesh (seat and back cushions), a track arm used twice and a foot pair used twice.
+	living("frame_sofa3", "frame", v(2.10, 0.82, 0.92), {
+		ArmSocketL = v(-0.955, 0.12, -0.10),
+		ArmSocketR = v(0.955, 0.12, -0.10),
+		LegSocketL = v(-0.95, 0, 0),
+		LegSocketR = v(0.95, 0, 0),
+		CushionSocket = v(0, 0.30, -0.107),
+	}, "fabric", 700),
+	living("frame_sofa2", "frame", v(1.50, 0.82, 0.92), {
+		ArmSocketL = v(-0.655, 0.12, -0.10),
+		ArmSocketR = v(0.655, 0.12, -0.10),
+		LegSocketL = v(-0.65, 0, 0),
+		LegSocketR = v(0.65, 0, 0),
+		CushionSocket = v(0, 0.30, -0.107),
+	}, "fabric", 500),
+	living("cushion_sofa3", "cushion", v(1.71, 0.50, 0.726), {}, "fabric", 600),
+	living("cushion_sofa2", "cushion", v(1.11, 0.50, 0.726), {}, "fabric", 400),
+	living("arm_track", "arm", v(0.19, 0.51, 0.72), {}, "fabric", 150),
+	living("leg_pair_track", "leg", v(0.07, 0.12, 0.83), {}, "wood", 60),
+
+	-- Floral overstuffed sofa 220: skirted frame to the floor, three big cushions, rolled arms.
+	living("frame_overstuffed", "frame", v(2.20, 0.92, 1.00), {
+		ArmSocketL = v(-0.97, 0.20, -0.10),
+		ArmSocketR = v(0.97, 0.20, -0.10),
+		CushionSocket = v(0, 0.34, -0.10),
+	}, "fabric", 800),
+	living("cushion_overstuffed", "cushion", v(1.67, 0.56, 0.80), {}, "fabric", 700),
+	living("arm_rolled", "arm", v(0.26, 0.46, 0.80), {}, "fabric", 200),
+
+	-- Lounge armchair 76: the legs are the root (they set the footprint), frame and cushion sit on
+	-- them, two slim wood arms.
+	living("leg_lounge", "leg", v(0.76, 0.22, 0.78), {
+		FrameSocket = v(0, 0.22, 0),
+		CushionSocket = v(0, 0.36, -0.087),
+		ArmSocketL = v(-0.355, 0.22, -0.12),
+		ArmSocketR = v(0.355, 0.22, -0.12),
+	}, "wood", 110),
+	living("frame_lounge", "frame", v(0.66, 0.64, 0.774), {}, "fabric", 300),
+	living("cushion_lounge", "cushion", v(0.62, 0.44, 0.586), {}, "fabric", 200),
+	living("arm_slim", "arm", v(0.05, 0.40, 0.50), {}, "wood", 80),
+
+	-- Oak recliner 92: wood base and back frame, one cushion mesh (seat, back, head, footrest pad),
+	-- padded arms.
+	living("frame_recliner", "frame", v(0.92, 1.05, 0.95), {
+		CushionSocket = v(0, 0.22, -0.078),
+		ArmSocketL = v(-0.36, 0.22, -0.04),
+		ArmSocketR = v(0.36, 0.22, -0.04),
+	}, "wood", 330),
+	living("cushion_recliner", "cushion", v(0.72, 0.80, 0.784), {}, "fabric", 340),
+	living("arm_recliner", "arm", v(0.20, 0.44, 0.52), {}, "fabric", 120),
+
+	-- Oak TV armoire 110 x 180: carcass, upper door pair, lower drawer pair, crown, two knobs.
+	living("frame_armoire", "frame", v(1.10, 1.72, 0.58), {
+		DrawerSocket = v(0, 0.11, -0.30),
+		DoorSocket = v(0, 0.80, -0.30),
+		CrownSocket = v(0, 1.72, 0),
+	}, "wood", 380),
+	living("doors_armoire", "door", v(1.096, 0.92, 0.02), {
+		HandleSocketL = v(-0.05, 0.42, -0.01),
+		HandleSocketR = v(0.05, 0.42, -0.01),
+	}, "wood", 160),
+	living("drawers_armoire", "door", v(1.096, 0.66, 0.02), {}, "wood", 120),
+	living("crown_armoire", "top", v(1.18, 0.08, 0.64), {}, "wood", 70),
+
+	-- Tables: the base (legs) is the root so the footprint is the tabletop outline.
+	living("base_coffee_oak", "leg", v(1.10, 0.40, 0.60), { TopSocket = v(0, 0.40, 0) }, "wood", 120),
+	living("top_coffee_oak", "top", v(1.10, 0.04, 0.60), {}, "wood", 130),
+	living("base_coffee_frame", "leg", v(1.10, 0.395, 0.60), { TopSocket = v(0, 0.367, 0) }, "metal", 150),
+	living("top_coffee_rect", "top", v(1.06, 0.03, 0.56), {}, "wood", 280),
+	living("base_coffee_drum", "leg", v(0.80, 0.36, 0.80), { TopSocket = v(0, 0.36, 0) }, "stone", 300),
+	living("top_coffee_round", "top", v(0.80, 0.04, 0.80), {}, "stone", 250),
+	living("base_side", "leg", v(0.46, 0.47, 0.46), { TopSocket = v(0, 0.47, 0) }, "wood", 90),
+	living("top_side", "top", v(0.46, 0.03, 0.46), {}, "wood", 110),
+
+	-- Low media console 160: splayed legs (root), carcass with an open centre bay, two slab doors.
+	living("leg_console", "leg", v(1.60, 0.16, 0.42), { FrameSocket = v(0, 0.16, 0) }, "wood", 80),
+	living("frame_console", "frame", v(1.60, 0.46, 0.42), { DoorSocket = v(0, 0.03, -0.22) }, "paint", 330),
+	living("doors_console", "door", v(1.56, 0.42, 0.02), {}, "paint", 200),
+
+	-- Open bookshelf 80 x 180: carcass with back, and the loose shelf boards as one mesh.
+	living("frame_bookshelf", "frame", v(0.80, 1.80, 0.32), { ShelfSocket = v(0, 0.42, -0.01) }, "paint", 280),
+	living("shelves_bookshelf", "shelf", v(0.76, 1.105, 0.30), {}, "wood", 160),
 }
 
 local byId: { [string]: PieceDef } = {}

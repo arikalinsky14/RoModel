@@ -61,7 +61,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("every catalog item validates", function()
-		t.eq(#Catalog.items, 29)
+		t.eq(#Catalog.items, 41)
 		for _, item in Catalog.items do
 			t.eq(Recipe.validate(item), {}, item.id)
 		end
@@ -164,7 +164,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("pieces match the plan table", function()
-		t.eq(#Pieces.list, 57)
+		t.eq(#Pieces.list, 90)
 		t.eq(Pieces.byId["door_shaker_45"].price, 330)
 		t.eq(Pieces.byId["frame_base90"].sockets.DoorSocketR, { x = 0.225, y = 0.10, z = -0.30 })
 	end)

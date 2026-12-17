@@ -501,6 +501,213 @@ for _, item in bathItems do
 	table.insert(items, item)
 end
 
+-- Phase 4 task 10: living room. Upholstery is the fabric slot (paint is only the swatch disc colour,
+-- so repaint never recolours it), legs and arms of wood use the wood slot.
+local function upholstered(name: string, fabric: string, wood: string, woodMaterial: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = fabric, material = "Fabric" },
+			fabric = { color = fabric, material = "Fabric" },
+			wood = { color = wood, material = woodMaterial },
+		},
+	}
+end
+
+-- Case goods: paint is the carcass and doors, wood the legs, metal frames and stone the travertine.
+local function casework(name: string, body: string, bodyMaterial: string, wood: string, accent: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = body, material = bodyMaterial },
+			wood = { color = wood, material = bodyMaterial },
+			metal = { color = accent, material = "Metal" },
+			stone = { color = "#D9CBB0", material = "Marble" },
+		},
+	}
+end
+
+local trackSwatches = {
+	upholstered("Oatmeal", "#CFC3AE", "#5A3A22", "Wood"),
+	upholstered("Charcoal", "#45474B", "#5A3A22", "Wood"),
+	upholstered("Olive", "#6B6B3E", "#5A3A22", "Wood"),
+	upholstered("Terracotta", "#B8654A", "#5A3A22", "Wood"),
+}
+local loungeSwatches = {
+	upholstered("Oatmeal", "#CFC3AE", "#6B4A32", "Wood"),
+	upholstered("Rust", "#A8532E", "#6B4A32", "Wood"),
+	upholstered("Slate", "#5F6B76", "#6B4A32", "Wood"),
+}
+local datedSofaSwatches = {
+	upholstered("Dusty rose", "#C99A9A", "#C98E4B", "Wood"),
+	upholstered("Hunter green", "#2F5A40", "#C98E4B", "Wood"),
+}
+local datedChairSwatches = { upholstered("Dusty rose", "#C99A9A", "#C98E4B", "Wood") }
+
+local livingItems: { CatalogItem } = {
+	{
+		id = "sofa_floral",
+		category = "living",
+		name = "Floral sofa",
+		dated = true,
+		parts = {
+			{ piece = "frame_overstuffed" },
+			{ piece = "cushion_overstuffed", to = 1, socket = "CushionSocket" },
+			{ piece = "arm_rolled", to = 1, socket = "ArmSocketL" },
+			{ piece = "arm_rolled", to = 1, socket = "ArmSocketR" },
+		},
+		swatches = datedSofaSwatches,
+	},
+	{
+		id = "recliner_oak",
+		category = "living",
+		name = "Oak recliner",
+		dated = true,
+		parts = {
+			{ piece = "frame_recliner" },
+			{ piece = "cushion_recliner", to = 1, socket = "CushionSocket" },
+			{ piece = "arm_recliner", to = 1, socket = "ArmSocketL" },
+			{ piece = "arm_recliner", to = 1, socket = "ArmSocketR" },
+		},
+		swatches = datedChairSwatches,
+	},
+	{
+		id = "armoire_oak",
+		category = "living",
+		name = "TV armoire",
+		dated = true,
+		parts = {
+			{ piece = "frame_armoire" },
+			{ piece = "doors_armoire", to = 1, socket = "DoorSocket" },
+			{ piece = "drawers_armoire", to = 1, socket = "DrawerSocket" },
+			{ piece = "crown_armoire", to = 1, socket = "CrownSocket" },
+			{ piece = "knob_brass", to = 2, socket = "HandleSocketL" },
+			{ piece = "knob_brass", to = 2, socket = "HandleSocketR" },
+		},
+		swatches = { oakSwatches[1] },
+	},
+	{
+		id = "sofa_track",
+		category = "living",
+		name = "Sofa",
+		parts = {
+			{ piece = "frame_sofa3" },
+			{ piece = "cushion_sofa3", to = 1, socket = "CushionSocket" },
+			{ piece = "arm_track", to = 1, socket = "ArmSocketL" },
+			{ piece = "arm_track", to = 1, socket = "ArmSocketR" },
+			{ piece = "leg_pair_track", to = 1, socket = "LegSocketL" },
+			{ piece = "leg_pair_track", to = 1, socket = "LegSocketR" },
+		},
+		swatches = trackSwatches,
+	},
+	{
+		id = "loveseat_track",
+		category = "living",
+		name = "Loveseat",
+		parts = {
+			{ piece = "frame_sofa2" },
+			{ piece = "cushion_sofa2", to = 1, socket = "CushionSocket" },
+			{ piece = "arm_track", to = 1, socket = "ArmSocketL" },
+			{ piece = "arm_track", to = 1, socket = "ArmSocketR" },
+			{ piece = "leg_pair_track", to = 1, socket = "LegSocketL" },
+			{ piece = "leg_pair_track", to = 1, socket = "LegSocketR" },
+		},
+		swatches = trackSwatches,
+	},
+	{
+		id = "armchair_lounge",
+		category = "living",
+		name = "Lounge chair",
+		parts = {
+			{ piece = "leg_lounge" },
+			{ piece = "frame_lounge", to = 1, socket = "FrameSocket" },
+			{ piece = "cushion_lounge", to = 1, socket = "CushionSocket" },
+			{ piece = "arm_slim", to = 1, socket = "ArmSocketL" },
+			{ piece = "arm_slim", to = 1, socket = "ArmSocketR" },
+		},
+		swatches = loungeSwatches,
+	},
+	{
+		id = "coffee_oak",
+		category = "living",
+		name = "Oak table",
+		dated = true,
+		parts = {
+			{ piece = "base_coffee_oak" },
+			{ piece = "top_coffee_oak", to = 1, socket = "TopSocket" },
+		},
+		swatches = { oakSwatches[1] },
+	},
+	{
+		id = "coffee_rect",
+		category = "living",
+		name = "Coffee table",
+		parts = {
+			{ piece = "base_coffee_frame" },
+			{ piece = "top_coffee_rect", to = 1, socket = "TopSocket" },
+		},
+		swatches = {
+			casework("Walnut", "#6B4A32", "Wood", "#6B4A32", "#1C1C1E"),
+			casework("White oak", "#CDB48E", "Wood", "#CDB48E", "#C2A25B"),
+		},
+	},
+	{
+		id = "coffee_round",
+		category = "living",
+		name = "Round table",
+		parts = {
+			{ piece = "base_coffee_drum" },
+			{ piece = "top_coffee_round", to = 1, socket = "TopSocket" },
+		},
+		swatches = { casework("Travertine", "#D9CBB0", "Marble", "#D9CBB0", "#D9CBB0") },
+	},
+	{
+		id = "side_table",
+		category = "living",
+		name = "Side table",
+		parts = {
+			{ piece = "base_side" },
+			{ piece = "top_side", to = 1, socket = "TopSocket" },
+		},
+		swatches = {
+			casework("Walnut", "#6B4A32", "Wood", "#6B4A32", "#1C1C1E"),
+			casework("Black", "#242426", "SmoothPlastic", "#242426", "#1C1C1E"),
+			casework("White oak", "#CDB48E", "Wood", "#CDB48E", "#C2A25B"),
+		},
+	},
+	{
+		id = "console_media",
+		category = "living",
+		name = "Media console",
+		parts = {
+			{ piece = "leg_console" },
+			{ piece = "frame_console", to = 1, socket = "FrameSocket" },
+			{ piece = "doors_console", to = 2, socket = "DoorSocket" },
+		},
+		swatches = {
+			casework("Walnut", "#6B4A32", "Wood", "#4A3222", "#1C1C1E"),
+			casework("White", "#EFE8DA", "SmoothPlastic", "#B08B5E", "#1C1C1E"),
+			casework("Black", "#242426", "SmoothPlastic", "#242426", "#1C1C1E"),
+		},
+	},
+	{
+		id = "bookshelf_open",
+		category = "living",
+		name = "Bookshelf",
+		parts = {
+			{ piece = "frame_bookshelf" },
+			{ piece = "shelves_bookshelf", to = 1, socket = "ShelfSocket" },
+		},
+		swatches = {
+			casework("White oak", "#CDB48E", "Wood", "#CDB48E", "#C2A25B"),
+			casework("Black", "#242426", "SmoothPlastic", "#242426", "#1C1C1E"),
+		},
+	},
+}
+for _, item in livingItems do
+	table.insert(items, item)
+end
+
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do
 	byId[item.id] = item

@@ -2305,6 +2305,821 @@
           "name": "Bronze"
         }
       ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "sofa_floral",
+      "parts": [
+        {
+          "piece": "frame_overstuffed"
+        },
+        {
+          "piece": "cushion_overstuffed",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_rolled",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_rolled",
+          "socket": "ArmSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Dusty rose"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2F5A40",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#2F5A40",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Hunter green"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "recliner_oak",
+      "parts": [
+        {
+          "piece": "frame_recliner"
+        },
+        {
+          "piece": "cushion_recliner",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_recliner",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_recliner",
+          "socket": "ArmSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Dusty rose"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "armoire_oak",
+      "parts": [
+        {
+          "piece": "frame_armoire"
+        },
+        {
+          "piece": "doors_armoire",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "drawers_armoire",
+          "socket": "DrawerSocket",
+          "to": 1
+        },
+        {
+          "piece": "crown_armoire",
+          "socket": "CrownSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "sofa_track",
+      "parts": [
+        {
+          "piece": "frame_sofa3"
+        },
+        {
+          "piece": "cushion_sofa3",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketR",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketL",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Olive"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "loveseat_track",
+      "parts": [
+        {
+          "piece": "frame_sofa2"
+        },
+        {
+          "piece": "cushion_sofa2",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_track",
+          "socket": "ArmSocketR",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketL",
+          "to": 1
+        },
+        {
+          "piece": "leg_pair_track",
+          "socket": "LegSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#6B6B3E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Olive"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#B8654A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "armchair_lounge",
+      "parts": [
+        {
+          "piece": "leg_lounge"
+        },
+        {
+          "piece": "frame_lounge",
+          "socket": "FrameSocket",
+          "to": 1
+        },
+        {
+          "piece": "cushion_lounge",
+          "socket": "CushionSocket",
+          "to": 1
+        },
+        {
+          "piece": "arm_slim",
+          "socket": "ArmSocketL",
+          "to": 1
+        },
+        {
+          "piece": "arm_slim",
+          "socket": "ArmSocketR",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A8532E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#A8532E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#5F6B76",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#5F6B76",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Slate"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "dated": true,
+      "id": "coffee_oak",
+      "parts": [
+        {
+          "piece": "base_coffee_oak"
+        },
+        {
+          "piece": "top_coffee_oak",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "coffee_rect",
+      "parts": [
+        {
+          "piece": "base_coffee_frame"
+        },
+        {
+          "piece": "top_coffee_rect",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "coffee_round",
+      "parts": [
+        {
+          "piece": "base_coffee_drum"
+        },
+        {
+          "piece": "top_coffee_round",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#D9CBB0",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            }
+          },
+          "name": "Travertine"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "side_table",
+      "parts": [
+        {
+          "piece": "base_side"
+        },
+        {
+          "piece": "top_side",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "console_media",
+      "parts": [
+        {
+          "piece": "leg_console"
+        },
+        {
+          "piece": "frame_console",
+          "socket": "FrameSocket",
+          "to": 1
+        },
+        {
+          "piece": "doors_console",
+          "socket": "DoorSocket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#4A3222",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#B08B5E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "id": "bookshelf_open",
+      "parts": [
+        {
+          "piece": "frame_bookshelf"
+        },
+        {
+          "piece": "shelves_bookshelf",
+          "socket": "ShelfSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#CDB48E",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#242426",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        }
+      ]
     }
   ],
   "pieces": [
@@ -3311,6 +4126,576 @@
         "z": 0.07
       },
       "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_sofa3",
+      "kind": "frame",
+      "size": {
+        "x": 2.1,
+        "y": 0.82,
+        "z": 0.92
+      },
+      "slot": "fabric",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.955,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "ArmSocketR": {
+          "x": 0.955,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.3,
+          "z": -0.107
+        },
+        "LegSocketL": {
+          "x": -0.95,
+          "y": 0,
+          "z": 0
+        },
+        "LegSocketR": {
+          "x": 0.95,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "frame_sofa2",
+      "kind": "frame",
+      "size": {
+        "x": 1.5,
+        "y": 0.82,
+        "z": 0.92
+      },
+      "slot": "fabric",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.655,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "ArmSocketR": {
+          "x": 0.655,
+          "y": 0.12,
+          "z": -0.1
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.3,
+          "z": -0.107
+        },
+        "LegSocketL": {
+          "x": -0.65,
+          "y": 0,
+          "z": 0
+        },
+        "LegSocketR": {
+          "x": 0.65,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "cushion_sofa3",
+      "kind": "cushion",
+      "size": {
+        "x": 1.71,
+        "y": 0.5,
+        "z": 0.726
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "cushion_sofa2",
+      "kind": "cushion",
+      "size": {
+        "x": 1.11,
+        "y": 0.5,
+        "z": 0.726
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_track",
+      "kind": "arm",
+      "size": {
+        "x": 0.19,
+        "y": 0.51,
+        "z": 0.72
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "leg_pair_track",
+      "kind": "leg",
+      "size": {
+        "x": 0.07,
+        "y": 0.12,
+        "z": 0.83
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_overstuffed",
+      "kind": "frame",
+      "size": {
+        "x": 2.2,
+        "y": 0.92,
+        "z": 1
+      },
+      "slot": "fabric",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.97,
+          "y": 0.2,
+          "z": -0.1
+        },
+        "ArmSocketR": {
+          "x": 0.97,
+          "y": 0.2,
+          "z": -0.1
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.34,
+          "z": -0.1
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "cushion_overstuffed",
+      "kind": "cushion",
+      "size": {
+        "x": 1.67,
+        "y": 0.56,
+        "z": 0.8
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_rolled",
+      "kind": "arm",
+      "size": {
+        "x": 0.26,
+        "y": 0.46,
+        "z": 0.8
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "leg_lounge",
+      "kind": "leg",
+      "size": {
+        "x": 0.76,
+        "y": 0.22,
+        "z": 0.78
+      },
+      "slot": "wood",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.355,
+          "y": 0.22,
+          "z": -0.12
+        },
+        "ArmSocketR": {
+          "x": 0.355,
+          "y": 0.22,
+          "z": -0.12
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.36,
+          "z": -0.087
+        },
+        "FrameSocket": {
+          "x": 0,
+          "y": 0.22,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "frame_lounge",
+      "kind": "frame",
+      "size": {
+        "x": 0.66,
+        "y": 0.64,
+        "z": 0.774
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "cushion_lounge",
+      "kind": "cushion",
+      "size": {
+        "x": 0.62,
+        "y": 0.44,
+        "z": 0.586
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_slim",
+      "kind": "arm",
+      "size": {
+        "x": 0.05,
+        "y": 0.4,
+        "z": 0.5
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_recliner",
+      "kind": "frame",
+      "size": {
+        "x": 0.92,
+        "y": 1.05,
+        "z": 0.95
+      },
+      "slot": "wood",
+      "sockets": {
+        "ArmSocketL": {
+          "x": -0.36,
+          "y": 0.22,
+          "z": -0.04
+        },
+        "ArmSocketR": {
+          "x": 0.36,
+          "y": 0.22,
+          "z": -0.04
+        },
+        "CushionSocket": {
+          "x": 0,
+          "y": 0.22,
+          "z": -0.078
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "cushion_recliner",
+      "kind": "cushion",
+      "size": {
+        "x": 0.72,
+        "y": 0.8,
+        "z": 0.784
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "arm_recliner",
+      "kind": "arm",
+      "size": {
+        "x": 0.2,
+        "y": 0.44,
+        "z": 0.52
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_armoire",
+      "kind": "frame",
+      "size": {
+        "x": 1.1,
+        "y": 1.72,
+        "z": 0.58
+      },
+      "slot": "wood",
+      "sockets": {
+        "CrownSocket": {
+          "x": 0,
+          "y": 1.72,
+          "z": 0
+        },
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.8,
+          "z": -0.3
+        },
+        "DrawerSocket": {
+          "x": 0,
+          "y": 0.11,
+          "z": -0.3
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "doors_armoire",
+      "kind": "door",
+      "size": {
+        "x": 1.096,
+        "y": 0.92,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {
+        "HandleSocketL": {
+          "x": -0.05,
+          "y": 0.42,
+          "z": -0.01
+        },
+        "HandleSocketR": {
+          "x": 0.05,
+          "y": 0.42,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "drawers_armoire",
+      "kind": "door",
+      "size": {
+        "x": 1.096,
+        "y": 0.66,
+        "z": 0.02
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "crown_armoire",
+      "kind": "top",
+      "size": {
+        "x": 1.18,
+        "y": 0.08,
+        "z": 0.64
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_coffee_oak",
+      "kind": "leg",
+      "size": {
+        "x": 1.1,
+        "y": 0.4,
+        "z": 0.6
+      },
+      "slot": "wood",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_coffee_oak",
+      "kind": "top",
+      "size": {
+        "x": 1.1,
+        "y": 0.04,
+        "z": 0.6
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_coffee_frame",
+      "kind": "leg",
+      "size": {
+        "x": 1.1,
+        "y": 0.395,
+        "z": 0.6
+      },
+      "slot": "metal",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.367,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_coffee_rect",
+      "kind": "top",
+      "size": {
+        "x": 1.06,
+        "y": 0.03,
+        "z": 0.56
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_coffee_drum",
+      "kind": "leg",
+      "size": {
+        "x": 0.8,
+        "y": 0.36,
+        "z": 0.8
+      },
+      "slot": "stone",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.36,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_coffee_round",
+      "kind": "top",
+      "size": {
+        "x": 0.8,
+        "y": 0.04,
+        "z": 0.8
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "base_side",
+      "kind": "leg",
+      "size": {
+        "x": 0.46,
+        "y": 0.47,
+        "z": 0.46
+      },
+      "slot": "wood",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.47,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "top_side",
+      "kind": "top",
+      "size": {
+        "x": 0.46,
+        "y": 0.03,
+        "z": 0.46
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "leg_console",
+      "kind": "leg",
+      "size": {
+        "x": 1.6,
+        "y": 0.16,
+        "z": 0.42
+      },
+      "slot": "wood",
+      "sockets": {
+        "FrameSocket": {
+          "x": 0,
+          "y": 0.16,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "frame_console",
+      "kind": "frame",
+      "size": {
+        "x": 1.6,
+        "y": 0.46,
+        "z": 0.42
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.03,
+          "z": -0.22
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "doors_console",
+      "kind": "door",
+      "size": {
+        "x": 1.56,
+        "y": 0.42,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "living",
+      "id": "frame_bookshelf",
+      "kind": "frame",
+      "size": {
+        "x": 0.8,
+        "y": 1.8,
+        "z": 0.32
+      },
+      "slot": "paint",
+      "sockets": {
+        "ShelfSocket": {
+          "x": 0,
+          "y": 0.42,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "living",
+      "id": "shelves_bookshelf",
+      "kind": "shelf",
+      "size": {
+        "x": 0.76,
+        "y": 1.105,
+        "z": 0.3
+      },
+      "slot": "wood",
       "sockets": {}
     }
   ]
