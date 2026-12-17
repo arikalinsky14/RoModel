@@ -11,6 +11,7 @@ https://claude.ai/code/artifact/91108e72-b6c6-46b4-b406-d210cd2e490c
 - Luau, strict mode (`--!strict`) in every new file.
 - Rojo syncs `src/` into Studio. Toolchain is pinned in `rokit.toml`: rojo, stylua, selene, luau-lsp, lune.
 - Tests for pure modules live in `tests/**/*.spec.luau` and run under Lune (`lune run tests/run`). `bash scripts/check.sh` runs every check.
+- Tests that need the real engine live in `tests/engine/*.engine.luau` and run on Roblox servers through Open Cloud Luau Execution (`python3 scripts/engine_test.py`), so cloud sessions can run them with no Studio. Setup and limits: `docs/engine-tests.md`.
 - Blender (headless, `blender --background --python`) builds furniture pieces in `art/`.
 - Studio MCP is connected for reading and testing the open place. Code changes go through files, never by editing scripts inside Studio.
 
@@ -23,7 +24,7 @@ src/shared/    types, furniture recipes, catalog data, scoring math
 art/           Blender scripts per piece family, exports in art/out/
 docs/plans/    phase plans written by romodel-plan
 scripts/       check.sh (all mechanical checks)
-tests/         Lune specs for pure modules
+tests/         Lune specs for pure modules; tests/engine/ in-engine specs
 ```
 
 ## Hard rules

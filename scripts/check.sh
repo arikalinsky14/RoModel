@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RoModel mechanical checks: format, lint, types, Rojo build, unit tests, triangle counts.
+# RoModel mechanical checks: format, lint, types, Rojo build, unit tests, engine test build, triangle counts.
 # Usage: bash scripts/check.sh            (everything; art counts run when art/out has FBX files)
 #        bash scripts/check.sh --fix      (reformat with StyLua first)
 # Exit code is non-zero if any check fails. Works in Git Bash on Windows and in Linux or macOS shells.
@@ -34,7 +34,7 @@ if [ ! -s "$defs" ]; then
 	curl -sSfL -o "$defs" https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.71.0/scripts/globalTypes.d.luau
 fi
 
-lua_dirs=(src tests)
+lua_dirs=(src tests scripts/engine)
 [ -d art/tools ] && ls art/tools/*.luau >/dev/null 2>&1 && lua_dirs+=(art/tools)
 
 if [ "${1:-}" = "--fix" ]; then
@@ -53,6 +53,16 @@ step "rojo sourcemap" rojo sourcemap default.project.json -o sourcemap.json
 step "luau-lsp analyze" luau-lsp analyze --platform=roblox --definitions="$defs" --sourcemap=sourcemap.json --ignore="Packages/**" --ignore="**/Packages/**" src
 step "rojo build" rojo build default.project.json -o .cache/romodel.rbxl
 step "unit tests" lune run tests/run
+
+# In-engine specs (tests/engine) only run on Roblox servers: python3 scripts/engine_test.py.
+# Here they are only built and type-checked, which needs no network or API key.
+py=$(command -v python3 || command -v python || true)
+# The Windows Store "python" stub exists but cannot run scripts; skip when Python is missing.
+[ -n "$py" ] && ! "$py" -c "import sys; sys.exit(sys.version_info < (3, 9))" 2>/dev/null && py=""
+if [ -n "$py" ] && [ -d tests/engine ]; then
+	step "engine place build" "$py" scripts/engine_test.py --dry-run
+	step "engine specs analyze" luau-lsp analyze --platform=roblox --definitions="$defs" --sourcemap=.cache/engine.sourcemap.json tests/engine scripts/engine/task.luau
+fi
 
 if [ "${SKIP_ART:-0}" != "1" ] && ls art/out/*/*.fbx >/dev/null 2>&1; then
 	step "triangle counts" blender --background --python art/tools/tricount.py -- art/out
