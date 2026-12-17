@@ -63,6 +63,8 @@ local function usePreferred(): string
 	return value
 end
 
+local CAP_ROOM = 22 -- cap offset 3 + height 16 + 3 px clearance
+
 local function KeyCap(props: { text: string })
 	local theme = useTheme()
 	return e("TextLabel", {
@@ -383,7 +385,13 @@ local function VoteBar(props: Props)
 		Name = "VoteBar",
 		AnchorPoint = Vector2.new(0.5, 1),
 		-- centred between the safe left and right margins
-		Position = UDim2.new(0.5, (edges.bottomLeft.x - edges.bottomRight.x) / 2, 1, -edges.bottomLeft.y),
+		-- key caps hang 19 px under the buttons, so lift the bar by that much when they show
+		Position = UDim2.new(
+			0.5,
+			(edges.bottomLeft.x - edges.bottomRight.x) / 2,
+			1,
+			-edges.bottomLeft.y - (if showKeys then CAP_ROOM else 0)
+		),
 		Size = UDim2.fromOffset(rowW, size + DOT_ROW + GAP),
 		BackgroundTransparency = 1,
 	}, {
