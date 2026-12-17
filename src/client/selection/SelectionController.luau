@@ -304,6 +304,19 @@ local function onRotate()
 		if p.id == id then
 			task.spawn(function()
 				local ok, err = pcall(function()
+					local mount = Recipe.mountInfo(p.itemId)
+					if mount ~= nil and mount.mount == "wall" then
+						return nil -- a wall item faces away from its wall and stays that way
+					elseif mount ~= nil and mount.mount == "surface" then
+						return c.remotes.Move:InvokeServer(
+							id,
+							p.cellX,
+							p.cellZ,
+							PlaceMath.stepRot(p.rot, 6),
+							nil,
+							p.surface
+						)
+					end
 					-- a rotate clears the wall snap and may step the item off the wall to fit
 					local turned = PlaceMath.rotateOffWall(c.room, Recipe.footprintOf, snapshot.placements, p)
 					if not turned then

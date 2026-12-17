@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local World = require(ReplicatedStorage.Shared.placement.World)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
 local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
@@ -88,14 +89,17 @@ local function build(plot: Model, origin: CFrame): Built?
 	furniture.Name = "Furniture"
 	furniture.Parent = container
 	repaint(room)
-	for _, p in ZoneClient.get().startItems or {} do
+	local starts = ZoneClient.get().startItems or {}
+	for _, p in starts do
 		local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
 		local opts: Assembler.Options = { damage = p.damage }
 		local ok, model = pcall(Assembler.build, p.itemId, p.swatch, opts)
 		if ok then
 			local m = model :: Model
 			m.Name = p.id
-			m:PivotTo(World.placementCFrame(origin, p, fp, ZoneClient.get()))
+			m:PivotTo(
+				World.placementCFrame(origin, p, fp, ZoneClient.get(), Grid.elevation(p, Recipe.mountInfo, starts))
+			)
 			m.Parent = furniture
 		else
 			warn(string.format("BeforeView: could not build %s: %s", p.itemId, tostring(model)))

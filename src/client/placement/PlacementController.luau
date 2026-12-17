@@ -78,6 +78,7 @@ local movingId: string? = nil
 local replacing = false
 local cellX, cellZ, rot = 0, 0, 0
 local wall: string? = nil
+local surface: string? = nil -- the item a decor piece sits on
 -- Set by a rotate or a nudge off the wall. Drag and tap (click) moves clear it; mouse hover
 -- never snaps while it is set. Only moveToPoint snaps.
 local snapSuppressed = false
@@ -100,15 +101,21 @@ local function footprintOf(id: string): Vec2?
 	return Recipe.footprintOf(id)
 end
 
-local function candidateAt(cx: number, cz: number, r: number, w: string?): Placement
-	return { id = "ghost", itemId = itemId, swatch = swatch, cellX = cx, cellZ = cz, rot = r, wall = w }
+local function candidateAt(cx: number, cz: number, r: number, w: string?, s: string?): Placement
+	return { id = "ghost", itemId = itemId, swatch = swatch, cellX = cx, cellZ = cz, rot = r, wall = w, surface = s }
+end
+
+-- "floor", "rug", "wall" or "surface" for the item being placed.
+local function mountKind(): string
+	local info = Recipe.mountInfo(itemId)
+	return if info then info.mount else "floor"
 end
 
 local function currentCenter(): Vec2
 	local c = ctx
 	local fp = footprintOf(itemId)
 	if c and fp and wall then
-		local ctr = Grid.center(candidateAt(cellX, cellZ, rot, wall), fp, c.room)
+		local ctr = Grid.center(candidateAt(cellX, cellZ, rot, wall, surface), fp, c.room)
 		if ctr then
 			return ctr
 		end
@@ -176,8 +183,8 @@ local function evaluate()
 	if not (c and active) then
 		return
 	end
-	local candidate = candidateAt(cellX, cellZ, rot, wall)
-	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId)
+	local candidate = candidateAt(cellX, cellZ, rot, wall, surface)
+	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId, Recipe.mountInfo)
 	blocked = reason ~= "ok" or refused
 	if reason == "overlap" and otherId then
 		startPulse(otherId)
@@ -194,15 +201,17 @@ local function applyPose()
 	local c, g = ctx, ghost
 	if c and g then
 		local fp = footprintOf(itemId) or { x = 0, z = 0 }
-		g:PivotTo(World.placementCFrame(c.origin, candidateAt(cellX, cellZ, rot, wall), fp, c.room))
+		local cand = candidateAt(cellX, cellZ, rot, wall, surface)
+		local lift = Grid.elevation(cand, Recipe.mountInfo, snapshot.placements)
+		g:PivotTo(World.placementCFrame(c.origin, cand, fp, c.room, lift))
 	end
 end
 
-local function setCell(cx: number, cz: number, r: number, w: string?)
-	if cx ~= cellX or cz ~= cellZ or r ~= rot or w ~= wall then
+local function setCell(cx: number, cz: number, r: number, w: string?, s: string?)
+	if cx ~= cellX or cz ~= cellZ or r ~= rot or w ~= wall or s ~= surface then
 		refused = false
 	end
-	cellX, cellZ, rot, wall = cx, cz, r, w
+	cellX, cellZ, rot, wall, surface = cx, cz, r, w, s
 	applyPose()
 	evaluate()
 end
@@ -230,8 +239,26 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 	if explicit then
 		snapSuppressed = false
 	end
+	local mount = mountKind()
+	if mount == "wall" then
+		-- always on a face: the nearest one to the point, however far
+		local cx, cz, r, w = PlaceMath.wallTarget(c.room, p, fp, wall)
+		if cx and cz and r and w then
+			setCell(cx, cz, r, w, nil)
+		end
+		return
+	elseif mount == "surface" then
+		local decor = candidateAt(cellX, cellZ, rot, nil, nil)
+		decor.id = movingId or "ghost"
+		local cx, cz, host =
+			PlaceMath.surfaceTarget(c.room, footprintOf, Recipe.mountInfo, snapshot.placements, decor, p)
+		if cx and cz and host then
+			setCell(cx, cz, rot, nil, host)
+		end
+		return
+	end
 	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed, wall)
-	setCell(cx, cz, r, w)
+	setCell(cx, cz, r, w, nil)
 end
 
 local function finish(placedId: string?)
@@ -271,6 +298,7 @@ local function finish(placedId: string?)
 	movingId = nil
 	replacing = false
 	wall = nil
+	surface = nil
 	snapSuppressed = false
 	lastMouse = nil
 	if c then
@@ -293,16 +321,16 @@ local function confirm()
 	end
 	pending = true
 	local mine = session
-	local id, sw, cx, cz, r, moving, w = itemId, swatch, cellX, cellZ, rot, movingId, wall
+	local id, sw, cx, cz, r, moving, w, sf = itemId, swatch, cellX, cellZ, rot, movingId, wall, surface
 	local isReplace = replacing
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
 			if moving and isReplace then
-				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w)
+				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w, sf)
 			elseif moving then
-				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w)
+				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w, sf)
 			end
-			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w)
+			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w, sf)
 		end)
 		if session ~= mine then
 			return
@@ -324,25 +352,33 @@ local function rotateBy(delta: number)
 	if not (c and active) or pending then
 		return
 	end
+	local mount = mountKind()
+	if mount == "wall" then
+		return -- a wall item faces away from its wall and stays that way
+	elseif mount == "surface" then
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil, surface)
+		return
+	end
 	if wall then
 		-- turn about the flush centre, then step off the wall; overlaps are ignored here (the
 		-- ghost may show red for them) but a box leaving the room never passes
-		local turned = PlaceMath.rotateOffWall(c.room, footprintOf, {}, candidateAt(cellX, cellZ, rot, wall), delta)
+		local turned =
+			PlaceMath.rotateOffWall(c.room, footprintOf, {}, candidateAt(cellX, cellZ, rot, wall, nil), delta)
 		if turned then
 			snapSuppressed = true
-			setCell(turned.cellX, turned.cellZ, turned.rot, nil)
+			setCell(turned.cellX, turned.cellZ, turned.rot, nil, nil)
 			return
 		end
 	end
 	unsnap()
-	local cand = candidateAt(cellX, cellZ, rot, nil)
+	local cand = candidateAt(cellX, cellZ, rot, nil, nil)
 	local fp = footprintOf(cand.itemId)
 	if not fp then
-		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil, nil)
 		return
 	end
 	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta)
-	setCell(freed.cellX, freed.cellZ, freed.rot, nil)
+	setCell(freed.cellX, freed.cellZ, freed.rot, nil, nil)
 end
 
 local function nudge(dx: number, dz: number)
@@ -356,18 +392,26 @@ local function nudge(dx: number, dz: number)
 	if ax == 0 and az == 0 then
 		return
 	end
+	local mount = mountKind()
+	if surface then
+		setCell(cellX + ax, cellZ + az, rot, nil, surface) -- the server refuses a step off the top
+		return
+	end
 	if wall then
 		local room = Grid.roomAt(c.room, currentCenter())
 		local _, _, n = Grid.wallFace(c.room, wall, if room then room.id else "")
-		-- along the wall keeps the snap; any step across it leaves the wall
+		-- along the wall keeps the snap; any step across it leaves the wall (wall items stay on it)
 		local across = if n and n.x ~= 0 then ax else az
 		if n and across == 0 then
-			setCell(cellX + ax, cellZ + az, rot, wall)
+			setCell(cellX + ax, cellZ + az, rot, wall, nil)
+			return
+		end
+		if mount == "wall" then
 			return
 		end
 		unsnap()
 	end
-	setCell(cellX + ax, cellZ + az, rot, nil)
+	setCell(cellX + ax, cellZ + az, rot, nil, nil)
 end
 
 -- True when the point is over any drawn GUI (React panels included, not just the Hud).
@@ -379,6 +423,41 @@ end
 local function mousePoint(): (number, number)
 	local m = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
 	return m.X, m.Y
+end
+
+-- Room-local meters where `ray` meets the plane y = planeY (meters above the floor).
+local function rayToPlane(ray: Ray, planeY: number): Vec2?
+	local c = ctx
+	if not c then
+		return nil
+	end
+	local o = c.origin:PointToObjectSpace(ray.Origin)
+	local d = c.origin:VectorToObjectSpace(ray.Direction)
+	return CameraMath.rayToFloor(
+		{ x = Units.toMeters(o.X), y = Units.toMeters(o.Y) - planeY, z = Units.toMeters(o.Z) },
+		{ x = d.X, y = d.Y, z = d.Z }
+	)
+end
+
+-- Where the pointer is in room metres. A wall item reads the plane through its middle and a
+-- decor piece the plane of the top it is over, so the ghost follows the surface under the finger
+-- and not the floor behind it.
+local function screenPoint(x: number, y: number): Vec2?
+	local c = ctx
+	if not c then
+		return nil
+	end
+	local cam = workspace.CurrentCamera
+	local info = Recipe.mountInfo(itemId)
+	if cam and info and (info.mount == "wall" or surface ~= nil) then
+		local lift =
+			Grid.elevation(candidateAt(cellX, cellZ, rot, wall, surface), Recipe.mountInfo, snapshot.placements)
+		local p = rayToPlane(cam:ScreenPointToRay(x, y), lift + info.height / 2)
+		if p then
+			return p
+		end
+	end
+	return c.camera.screenToRoom(x, y)
 end
 
 local function onFrame()
@@ -400,27 +479,13 @@ local function onFrame()
 		if not last or last.X ~= mx or last.Y ~= my then
 			lastMouse = Vector2.new(mx, my)
 			if last and not c.hud:isOver(mx, my) and not overGui(mx, my) then
-				local p = c.camera.screenToRoom(mx, my)
+				local p = screenPoint(mx, my)
 				if p then
 					moveToPoint(p, false)
 				end
 			end
 		end
 	end
-end
-
--- Room-local meters where `ray` meets the plane y = planeY (meters above the floor).
-local function rayToPlane(ray: Ray, planeY: number): Vec2?
-	local c = ctx
-	if not c then
-		return nil
-	end
-	local o = c.origin:PointToObjectSpace(ray.Origin)
-	local d = c.origin:VectorToObjectSpace(ray.Direction)
-	return CameraMath.rayToFloor(
-		{ x = Units.toMeters(o.X), y = Units.toMeters(o.Y) - planeY, z = Units.toMeters(o.Z) },
-		{ x = d.X, y = d.Y, z = d.Z }
-	)
 end
 
 local function startSession(
@@ -431,7 +496,8 @@ local function startSession(
 	r: number,
 	moving: string?,
 	w: string?,
-	isReplace: boolean?
+	isReplace: boolean?,
+	sf: string?
 )
 	local c = ctx
 	if not c then
@@ -453,7 +519,7 @@ local function startSession(
 	swallowDrag = false
 	itemId, swatch, movingId = id, sw, moving
 	replacing = isReplace == true
-	cellX, cellZ, rot, wall = cx, cz, r, w
+	cellX, cellZ, rot, wall, surface = cx, cz, r, w, sf
 	pending, refused, dragging, blocked = false, false, false, false
 	ghost = model
 	model.Parent = cam
@@ -550,6 +616,37 @@ function PlacementController.begin(id: string, sw: number)
 			})
 		end
 	end
+	-- wall items open on the nearest face and decor on the first top, so the ghost starts valid
+	local info = Recipe.mountInfo(id)
+	if info ~= nil and info.mount == "wall" then
+		local wx, wz, wr, ww = PlaceMath.wallTarget(c.room, Grid.cellCenter(cx, cz), fp, nil)
+		if wx and wz and wr and ww then
+			startSession(id, sw, wx, wz, wr, nil, ww)
+			return
+		end
+	elseif info ~= nil and info.mount == "surface" then
+		local decor: Placement = { id = "ghost", itemId = id, swatch = sw, cellX = 0, cellZ = 0, rot = 0 }
+		for _, h in snapshot.placements do
+			local hinfo, hfp = Recipe.mountInfo(h.itemId), Recipe.footprintOf(h.itemId)
+			if hinfo ~= nil and hfp ~= nil and hinfo.top ~= nil then
+				local centre = Grid.topOf(c.room, h, hfp, hinfo)
+				if centre then
+					local sx, sz, host = PlaceMath.surfaceTarget(
+						c.room,
+						footprintOf,
+						Recipe.mountInfo,
+						snapshot.placements,
+						decor,
+						centre
+					)
+					if sx and sz and host then
+						startSession(id, sw, sx, sz, 0, nil, nil, nil, host)
+						return
+					end
+				end
+			end
+		end
+	end
 	startSession(id, sw, cx, cz, 0, nil, nil)
 end
 
@@ -559,7 +656,7 @@ function PlacementController.beginMove(id: string)
 	end
 	for _, p in snapshot.placements do
 		if p.id == id then
-			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall)
+			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall, nil, p.surface)
 			return
 		end
 	end
@@ -572,7 +669,9 @@ function PlacementController.beginReplace(oldId: string, newItemId: string, sw: 
 	end
 	for _, p in snapshot.placements do
 		if p.id == oldId then
-			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true)
+			local info = Recipe.mountInfo(newItemId)
+			local keep = if info ~= nil and info.mount == "surface" then p.surface else nil
+			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true, keep)
 			return
 		end
 	end
@@ -637,14 +736,16 @@ local function hitsGhost(x: number, y: number): boolean
 	if not c then
 		return false
 	end
-	local floorPoint = c.camera.screenToRoom(x, y)
+	local floorPoint = screenPoint(x, y)
 	if floorPoint and onGhost(floorPoint) then
 		return true
 	end
 	local cam = workspace.CurrentCamera
 	local resolved = Recipe.resolved(itemId)
 	if cam and resolved then
-		local lifted = rayToPlane(cam:ScreenPointToRay(x, y), resolved.height / 2)
+		local lift =
+			Grid.elevation(candidateAt(cellX, cellZ, rot, wall, surface), Recipe.mountInfo, snapshot.placements)
+		local lifted = rayToPlane(cam:ScreenPointToRay(x, y), lift + resolved.height / 2)
 		if lifted and onGhost(lifted) then
 			return true
 		end
@@ -669,8 +770,8 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 			return false
 		end
 		if hitsGhost(e.x - e.dx, e.y - e.dy) then
-			local p = c.camera.screenToRoom(e.x - e.dx, e.y - e.dy)
-			local now = c.camera.screenToRoom(e.x, e.y)
+			local p = screenPoint(e.x - e.dx, e.y - e.dy)
+			local now = screenPoint(e.x, e.y)
 			if p and now then
 				dragging = true
 				local center = currentCenter()
@@ -684,7 +785,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 		if not dragging then
 			return false
 		end
-		local p = c.camera.screenToRoom(e.x, e.y)
+		local p = screenPoint(e.x, e.y)
 		if p then
 			moveToPoint({ x = p.x + grab.x, z = p.z + grab.z }, true)
 		end
@@ -703,7 +804,7 @@ function PlacementController.handleGesture(e: Gestures.Event): boolean
 			end
 			return true
 		end
-		local p = c.camera.screenToRoom(e.x, e.y)
+		local p = screenPoint(e.x, e.y)
 		if not p then
 			return false
 		end
