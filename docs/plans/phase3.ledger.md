@@ -24,3 +24,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 | 11 | done | cf1a2b5 | c5964c0 | Checks pass; review folded into combined client review. Added ShowcaseTour (orchestration, setCompare for task 12), TourSchedule (+spec), InputActions.bindHold, RoundTuning.SLOT_SPACING. Phone framing to tune in task 15. |
 | 12 | done | d4c70a2 | 6d1ae27 | Checks pass; review folded into combined client review. VoteBarModel (+spec), new icons starFilled, compare, house. |
 | 13 | done | 5d7c405 | 562d484 | Checks pass; review folded into combined client review. ResultsModel (+spec); new receipt rows modelled on TodoPanel. |
+| 14 | done | 84c25b7 | bcaf95c | Checks pass; review folded into whole-branch review. Drawer starts below the key labels instead of moving undo/redo; touched SafeEdges and Metrics too. |
