@@ -57,6 +57,7 @@ export type State = {
 	undo: (self: State) -> Result,
 	redo: (self: State) -> Result,
 	lock: (self: State) -> (),
+	unlock: (self: State) -> (),
 	isLocked: (self: State) -> boolean,
 	snapshot: (self: State) -> Snapshot,
 	get: (self: State, id: any) -> Placement?,
@@ -535,6 +536,11 @@ end
 
 function HouseState.lock(self: Internal)
 	self.locked = true
+end
+
+-- Opens a locked house again (the round service unlocks at renovate start).
+function HouseState.unlock(self: Internal)
+	self.locked = false
 end
 
 function HouseState.isLocked(self: Internal): boolean

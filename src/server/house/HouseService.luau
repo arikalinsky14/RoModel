@@ -1,6 +1,8 @@
 --!strict
--- Wires the placement remotes to each player's HouseState, keeps the plot's furniture
+-- Wires the placement remotes to each house's HouseState, keeps the plot's furniture
 -- models in step with that state, and pushes full snapshots to the owning player only.
+-- Sessions are keyed by plot slot, so bots (no player) and humans share one key type.
+-- A house is locked until its round unlocks it; "time_up" is only for a house that ran out.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,18 +34,25 @@ type Reno = Types.Reno
 type Shown = { placement: Placement, model: Model }
 type SurfaceShown = { parts: { BasePart }, normal: Vector3?, reno: Reno? }
 type Session = {
+	slot: number,
+	player: Player?,
 	state: HouseState.State,
-	timer: RenovateTimer.Timer,
+	timer: RenovateTimer.Timer?, -- set by unlock, drives the expiry check
+	unlocked: boolean,
+	timeUp: boolean, -- locked because renovate time ran out
+	endsAt: number,
 	origin: CFrame,
 	furniture: Instance,
 	shown: { [string]: Shown },
 	surfaces: { [string]: SurfaceShown },
 	warnedSurfaces: { [string]: boolean },
+	warned: { [string]: boolean },
 }
 
 local HouseService = {}
 
-local sessions: { [Player]: Session } = {}
+local sessions: { [number]: Session } = {}
+local slotOfPlayer: { [Player]: number } = {}
 local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
 local remotesRef: Remotes.Remotes? = nil
 local started = false
@@ -56,9 +65,6 @@ end
 local function fail(reason: Types.Reason): Result
 	return { ok = false, reason = reason, id = nil }
 end
-
--- keyed by player then placement id, since ids repeat across players
-local warned: { [Player]: { [string]: boolean } } = {}
 
 local function poseOf(session: Session, p: Placement): CFrame
 	local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
@@ -76,19 +82,29 @@ local function renoEqual(a: Reno?, b: Reno?): boolean
 		and x.replaced == y.replaced
 end
 
-local function buildModel(player: Player, session: Session, p: Placement): Model?
+local function damageEqual(a: { Types.PieceDamage }?, b: { Types.PieceDamage }?): boolean
+	local x = a or {}
+	local y = b or {}
+	if #x ~= #y then
+		return false
+	end
+	for i, d in x do
+		local e = y[i]
+		if d.part ~= e.part or d.cond ~= e.cond or d.flaw ~= e.flaw then
+			return false
+		end
+	end
+	return true
+end
+
+local function buildModel(session: Session, p: Placement): Model?
 	local opts: Assembler.Options = { damage = p.damage, reno = p.reno }
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, opts)
 	if not ok then
-		local w = warned[player]
-		if w == nil then
-			w = {}
-			warned[player] = w
-		end
-		if w[p.id] then
+		if session.warned[p.id] then
 			return nil
 		end
-		w[p.id] = true
+		session.warned[p.id] = true
 		warn(string.format("HouseService: could not build %s: %s", p.itemId, tostring(built)))
 		return nil
 	end
@@ -103,13 +119,13 @@ local function buildModel(player: Player, session: Session, p: Placement): Model
 end
 
 -- Diff the new snapshot against what is shown, keyed by placement id.
-local function sync(player: Player, session: Session, snapshot: Types.Snapshot)
+local function sync(session: Session, snapshot: Types.Snapshot)
 	local seen: { [string]: boolean } = {}
 	for _, p in snapshot.placements do
 		seen[p.id] = true
 		local current = session.shown[p.id]
 		if current == nil then
-			local model = buildModel(player, session, p)
+			local model = buildModel(session, p)
 			if model then
 				session.shown[p.id] = { placement = p, model = model }
 			end
@@ -117,10 +133,11 @@ local function sync(player: Player, session: Session, snapshot: Types.Snapshot)
 			current.placement.itemId ~= p.itemId
 			or current.placement.swatch ~= p.swatch
 			or not renoEqual(current.placement.reno, p.reno)
+			or not damageEqual(current.placement.damage, p.damage)
 		then
 			current.model:Destroy()
 			session.shown[p.id] = nil
-			local model = buildModel(player, session, p)
+			local model = buildModel(session, p)
 			if model then
 				session.shown[p.id] = { placement = p, model = model }
 			end
@@ -208,30 +225,32 @@ local function collectSurfaces(plot: Model): { [string]: SurfaceShown }
 	return out
 end
 
-local function push(player: Player, snapshot: Types.Snapshot)
-	if remotesRef then
+local function push(player: Player?, snapshot: Types.Snapshot)
+	if remotesRef and player ~= nil and player.Parent ~= nil then
 		remotesRef.PlacementsChanged:FireClient(player, snapshot)
 	end
 end
 
 -- Bring models and surfaces in line with the state, then push the snapshot to the owner.
-local function publish(player: Player, session: Session)
+local function publish(session: Session)
 	local snapshot = session.state:snapshot()
 	local syncOk, err = pcall(function()
-		sync(player, session, snapshot)
+		sync(session, snapshot)
 		syncSurfaces(session, snapshot)
 	end)
 	if not syncOk then
 		warn("HouseService: model sync failed: " .. tostring(err))
 	end
-	push(player, snapshot)
+	push(session.player, snapshot)
 end
 
 -- Lock the house once the timer is up; returns true when this call did the locking.
-local function lockIfExpired(player: Player, session: Session): boolean
-	if session.timer:expired() and not session.state:isLocked() then
+local function lockIfExpired(session: Session): boolean
+	local timer = session.timer
+	if session.unlocked and timer ~= nil and timer:expired() and not session.state:isLocked() then
 		session.state:lock()
-		publish(player, session)
+		session.timeUp = true
+		publish(session)
 		return true
 	end
 	return false
@@ -248,7 +267,8 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 		if not valid() then
 			return fail("bad_args")
 		end
-		local session = sessions[player]
+		local slot = slotOfPlayer[player]
+		local session = if slot ~= nil then sessions[slot] else nil
 		if session == nil then
 			return fail("no_plot")
 		end
@@ -263,9 +283,13 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 	end
 	local session = found :: Session
 	-- the once-a-second check can lag by up to a second
-	local lockOk, lockErr = pcall(lockIfExpired, player, session)
+	local lockOk, lockErr = pcall(lockIfExpired, session)
 	if not lockOk then
 		warn("HouseService: expiry check error: " .. tostring(lockErr))
+	end
+	-- before the round unlocks the house the reason is "locked"; "time_up" only after it ran out
+	if session.state:isLocked() and not session.timeUp then
+		return fail("locked")
 	end
 
 	local stateOk, result = pcall(run, session.state)
@@ -275,45 +299,140 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 	end
 	local res = result :: Result
 	if res.ok then
-		publish(player, session)
+		publish(session)
 	end
 	return res
 end
 
-local function renovateSeconds(): number
-	if RunService:IsStudio() then
-		local override = workspace:GetAttribute("RenovateSeconds")
-		if override ~= nil then
-			return RenovateTimer.clampOverride(override)
-		end
-	end
-	return RenovateTimer.DEFAULT_SECONDS
+local function newState(budget: number?): HouseState.State
+	local content = {
+		budget = budget or TestZone.budget,
+		startItems = TestZone.startItems,
+		startSurfaces = TestZone.startSurfaces,
+		fixes = TestZone.fixes,
+	}
+	local state = HouseState.new(TestZone, content, TestZoneSurprises)
+	state:lock()
+	return state
 end
 
-function HouseService.onAssigned(player: Player, plot: Model, origin: CFrame)
-	if player.Parent == nil or sessions[player] ~= nil then
+-- Register a house. It starts locked on the zone's own budget; beginRound resets it.
+function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: Player?)
+	if sessions[slot] ~= nil or (player ~= nil and player.Parent == nil) then
 		return
 	end
 	local furniture = plot:FindFirstChild("Furniture")
 	if furniture == nil then
-		warn("HouseService: plot has no Furniture folder for " .. player.Name)
+		warn("HouseService: plot has no Furniture folder for slot " .. tostring(slot))
 		return
 	end
-	local timer = RenovateTimer.new(renovateSeconds(), function()
-		return workspace:GetServerTimeNow()
-	end)
 	local session: Session = {
-		state = HouseState.new(TestZone, TestZone, TestZoneSurprises),
-		timer = timer,
+		slot = slot,
+		player = player,
+		state = newState(nil),
+		timer = nil,
+		unlocked = false,
+		timeUp = false,
+		endsAt = 0,
 		origin = origin,
 		furniture = furniture,
 		shown = {},
 		surfaces = collectSurfaces(plot),
 		warnedSurfaces = {},
+		warned = {},
 	}
-	sessions[player] = session
-	player:SetAttribute("RenovateEndsAt", timer:endsAt())
-	publish(player, session) -- builds the starting items and paints the starting surfaces
+	sessions[slot] = session
+	if player ~= nil then
+		slotOfPlayer[player] = slot
+	end
+	publish(session) -- builds the starting items and paints the starting surfaces
+end
+
+function HouseService.detach(slot: number)
+	local session = sessions[slot]
+	if session == nil then
+		return
+	end
+	sessions[slot] = nil
+	if session.player ~= nil then
+		slotOfPlayer[session.player] = nil
+	end
+	for _, shown in session.shown do
+		shown.model:Destroy()
+	end
+	table.clear(session.shown)
+end
+
+-- Fresh state for the round: locked at once, models and paint reset, snapshot pushed to a human owner.
+function HouseService.beginRound(slot: number, budget: number)
+	local session = sessions[slot]
+	if session == nil then
+		return
+	end
+	session.state = newState(budget)
+	session.timer = nil
+	session.unlocked = false
+	session.timeUp = false
+	session.endsAt = 0
+	publish(session)
+end
+
+-- Open one house for editing until endsAt (server time, workspace:GetServerTimeNow base).
+function HouseService.unlock(slot: number, endsAt: number)
+	local session = sessions[slot]
+	if session == nil then
+		return
+	end
+	local ok, err = pcall(function()
+		session.state:unlock()
+	end)
+	if not ok then
+		warn("HouseService: unlock failed: " .. tostring(err))
+		return
+	end
+	session.unlocked = true
+	session.timeUp = false
+	session.endsAt = endsAt
+	session.timer = RenovateTimer.new(endsAt - workspace:GetServerTimeNow(), function()
+		return workspace:GetServerTimeNow()
+	end)
+	if session.player ~= nil then
+		session.player:SetAttribute("RenovateEndsAt", endsAt)
+	end
+	publish(session)
+end
+
+function HouseService.unlockAll(endsAt: number)
+	for slot in sessions do
+		HouseService.unlock(slot, endsAt)
+	end
+end
+
+-- Renovate time is over for everyone: lock and report time_up.
+function HouseService.lockAll()
+	for _, session in sessions do
+		session.state:lock()
+		session.timeUp = true
+		publish(session)
+	end
+end
+
+function HouseService.state(slot: number): HouseState.State?
+	local session = sessions[slot]
+	return if session then session.state else nil
+end
+
+function HouseService.snapshot(slot: number): Types.Snapshot?
+	local session = sessions[slot]
+	return if session then session.state:snapshot() else nil
+end
+
+-- Sync models and surfaces after something changed the state outside a remote (a bot plan).
+function HouseService.republish(slot: number)
+	local session = sessions[slot]
+	if session then
+		publish(session)
+	end
 end
 
 function HouseService.start(remotes: Remotes.Remotes)
@@ -399,8 +518,8 @@ function HouseService.start(remotes: Remotes.Remotes)
 			return
 		end
 		acc = 0
-		for player, session in sessions do
-			local ok, err = pcall(lockIfExpired, player, session)
+		for _, session in sessions do
+			local ok, err = pcall(lockIfExpired, session)
 			if not ok then
 				warn("HouseService: timer error: " .. tostring(err))
 			end
@@ -408,15 +527,10 @@ function HouseService.start(remotes: Remotes.Remotes)
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)
-		local session = sessions[player]
-		sessions[player] = nil
 		limiter:forget(player)
-		warned[player] = nil
-		if session then
-			for _, shown in session.shown do
-				shown.model:Destroy()
-			end
-			table.clear(session.shown)
+		local slot = slotOfPlayer[player]
+		if slot ~= nil then
+			HouseService.detach(slot)
 		end
 	end)
 end
