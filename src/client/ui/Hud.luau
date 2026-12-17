@@ -125,7 +125,7 @@ local function list(parent: Instance, horizontal: boolean, padding: number): UIL
 	return l
 end
 
-type ButtonOpts = { bg: Color3?, iconColor: Color3?, kind: string?, key: string?, order: number? }
+type ButtonOpts = { accent: boolean?, iconColor: Color3?, kind: string?, key: string?, order: number? }
 
 type Button = {
 	root: TextButton,
@@ -137,6 +137,12 @@ type Button = {
 local function Hud_new(): Hud
 	local variant = variantNow()
 	local cleanups: { () -> () } = {}
+	-- Paint functions, run once at build and again after every theme change.
+	local repaints: { () -> () } = {}
+	local function bind(fn: () -> ())
+		fn()
+		table.insert(repaints, fn)
+	end
 	local buttons: { Button } = {}
 	local controls: { [string]: { Button } } = {}
 	local keycaps: { { frame: Frame, label: TextLabel? } } = {}
@@ -170,17 +176,19 @@ local function Hud_new(): Hud
 
 	-- spec is text, or the name of an arrow icon ("arrowUp" ...).
 	local function addKeycap(button: Button, spec: string)
+		local tk = Theme.tokens()
 		local cap = Instance.new("Frame")
 		cap.Name = "KeyCap"
 		cap.AnchorPoint = Vector2.new(1, 1)
 		cap.Position = UDim2.fromScale(1.05, 1.05)
 		cap.AutomaticSize = Enum.AutomaticSize.XY
 		cap.Size = UDim2.fromOffset(0, 0)
-		cap.BackgroundColor3 = Theme.plasterDark
+		cap.BackgroundColor3 = tk.track
+		cap.BackgroundTransparency = tk.trackTransparency
 		cap.ZIndex = 5
 		corner(cap)
 		local stroke = Instance.new("UIStroke")
-		stroke.Color = Theme.charcoal
+		stroke.Color = tk.ink
 		stroke.Thickness = 1
 		stroke.Parent = cap
 		local pad = Instance.new("UIPadding")
@@ -194,17 +202,19 @@ local function Hud_new(): Hud
 		if type(iconFn) == "function" then
 			local holder = frame("Glyph", cap)
 			holder.Size = UDim2.fromOffset(12, 12)
-			local icon = (iconFn :: (Color3?) -> Frame)(Theme.charcoal)
-			icon.Parent = holder
+			bind(function()
+				holder:ClearAllChildren()
+				local icon = (iconFn :: (Color3?) -> Frame)(Theme.tokens().ink)
+				icon.Parent = holder
+			end)
 		else
 			local label = Instance.new("TextLabel")
 			label.BackgroundTransparency = 1
 			label.AutomaticSize = Enum.AutomaticSize.XY
 			label.Size = UDim2.fromOffset(0, 0)
-			label.Font = Theme.font
+			label.FontFace = Theme.fontMedium
 			label.Text = spec
 			label.TextSize = variant.cap
-			label.TextColor3 = Theme.charcoal
 			local limit = Instance.new("UITextSizeConstraint")
 			limit.MinTextSize = 9
 			limit.MaxTextSize = 16
@@ -212,6 +222,15 @@ local function Hud_new(): Hud
 			label.Parent = cap
 			entry.label = label
 		end
+		bind(function()
+			local now = Theme.tokens()
+			cap.BackgroundColor3 = now.track
+			cap.BackgroundTransparency = now.trackTransparency
+			stroke.Color = now.ink
+			if entry.label then
+				entry.label.TextColor3 = now.ink
+			end
+		end)
 		cap.Visible = InputActions.preferred() == "KeyboardAndMouse"
 		cap.Parent = button.root
 		table.insert(keycaps, entry)
@@ -236,19 +255,25 @@ local function Hud_new(): Hud
 		local face = Instance.new("CanvasGroup")
 		face.Name = "Face"
 		face.Size = UDim2.fromScale(1, 1)
-		face.BackgroundColor3 = o.bg or Theme.plaster
 		face.BorderSizePixel = 0
 		corner(face)
 		local stroke = Instance.new("UIStroke")
-		stroke.Color = Theme.charcoal
 		stroke.Thickness = 2
-		stroke.Transparency = 0.6
 		stroke.Parent = face
 		local iconHolder = frame("IconHolder", face)
 		iconHolder.AnchorPoint = Vector2.new(0.5, 0.5)
 		iconHolder.Position = UDim2.fromScale(0.5, 0.5)
 		iconHolder.Size = UDim2.fromScale(0.6, 0.6)
-		iconFn(o.iconColor or Theme.charcoal).Parent = iconHolder
+		bind(function()
+			local now = Theme.tokens()
+			face.BackgroundColor3 = if o.accent then now.accent else now.panel
+			face.BackgroundTransparency = if o.accent then 0 else now.panelTransparency
+			stroke.Color = now.stroke
+			stroke.Transparency = now.strokeTransparency
+			iconHolder:ClearAllChildren()
+			local iconColor = o.iconColor or (if o.accent then now.accentInk else now.ink)
+			iconFn(iconColor).Parent = iconHolder
+		end)
 		face.Parent = rootBtn
 
 		local button: Button = { root = rootBtn, face = face, size = constraint, kind = kind }
@@ -366,7 +391,7 @@ local function Hud_new(): Hud
 	local compareBtn = addButton("compare", cluster, Icons.revert, { order = 2 })
 	local cancelBtn = addButton("cancel", cluster, Icons.cross, { order = 3, key = "Esc" })
 	local confirmBtn =
-		addButton("confirm", cluster, Icons.check, { order = 4, bg = Theme.orange, kind = "confirm", key = "Enter" })
+		addButton("confirm", cluster, Icons.check, { order = 4, accent = true, kind = "confirm", key = "Enter" })
 
 	-- Right column above the commit cluster: undo and redo. One vertical
 	-- list so the rows stack by real size.
@@ -395,8 +420,12 @@ local function Hud_new(): Hud
 	-- Top edge lands at 0.28 of the safe area, just under the chat window (0.25 tall).
 	-- The Hud's ScreenInsets already exclude the topbar, so no TopbarInset term is needed.
 	drawer.Size = UDim2.fromScale(0.3, 0.52)
-	drawer.BackgroundColor3 = Theme.plaster
 	drawer.Visible = false
+	bind(function()
+		local now = Theme.tokens()
+		drawer.BackgroundColor3 = now.panel
+		drawer.BackgroundTransparency = now.panelTransparency
+	end)
 	corner(drawer)
 	local drawerLimit = Instance.new("UISizeConstraint")
 	-- The 170 floor is dropped on Small (see relayout) so the drawer never exceeds 30% of the width.
@@ -488,7 +517,6 @@ local function Hud_new(): Hud
 				card.LayoutOrder = index
 				card.AutomaticSize = Enum.AutomaticSize.Y
 				card.Size = UDim2.fromScale(1, 0)
-				card.BackgroundColor3 = Theme.plasterDark
 				corner(card)
 				local cardPad = Instance.new("UIPadding")
 				cardPad.PaddingLeft = UDim.new(0, 6)
@@ -506,7 +534,6 @@ local function Hud_new(): Hud
 				pick.LayoutOrder = 1
 				pick.Size = UDim2.new(1, 0, 0, pickHeight())
 				table.insert(picks, pick)
-				pick.BackgroundColor3 = Theme.plaster
 				pick.BorderSizePixel = 0
 				corner(pick)
 				local viewport = Instance.new("ViewportFrame")
@@ -529,9 +556,8 @@ local function Hud_new(): Hud
 				nameLabel.LayoutOrder = 2
 				nameLabel.BackgroundTransparency = 1
 				nameLabel.Size = UDim2.new(1, 0, 0, 18)
-				nameLabel.Font = Theme.font
+				nameLabel.FontFace = Theme.fontMedium
 				nameLabel.TextSize = 14
-				nameLabel.TextColor3 = Theme.charcoal
 				nameLabel.Text = item.swatches[1].name
 				local nameLimit = Instance.new("UITextSizeConstraint")
 				nameLimit.MinTextSize = 10
@@ -544,15 +570,23 @@ local function Hud_new(): Hud
 				priceLabel.LayoutOrder = 4
 				priceLabel.BackgroundTransparency = 1
 				priceLabel.Size = UDim2.new(1, 0, 0, 18)
-				priceLabel.Font = Theme.font
+				priceLabel.FontFace = Theme.fontMedium
 				priceLabel.TextSize = 14
-				priceLabel.TextColor3 = Theme.charcoal
 				priceLabel.Text = Money.format(Budget.itemPrice(item.id))
 				local priceLimit = Instance.new("UITextSizeConstraint")
 				priceLimit.MinTextSize = 10
 				priceLimit.MaxTextSize = 18
 				priceLimit.Parent = priceLabel
 				priceLabel.Parent = card
+				bind(function()
+					local now = Theme.tokens()
+					card.BackgroundColor3 = now.track
+					card.BackgroundTransparency = now.trackTransparency
+					pick.BackgroundColor3 = now.panel
+					pick.BackgroundTransparency = now.panelTransparency
+					nameLabel.TextColor3 = now.ink
+					priceLabel.TextColor3 = now.ink
+				end)
 
 				local dots = frame("Swatches", card)
 				dots.LayoutOrder = 3
@@ -583,9 +617,11 @@ local function Hud_new(): Hud
 					round.Parent = disc
 					local ring = Instance.new("UIStroke")
 					ring.Thickness = 3
-					ring.Color = Theme.blueprint
 					ring.Enabled = si == 1
 					ring.Parent = disc
+					bind(function()
+						ring.Color = Theme.tokens().secondaryIcon
+					end)
 					dotStrokes[si] = ring
 					disc.Parent = dot
 					dot.Parent = dots
@@ -815,7 +851,7 @@ local function Hud_new(): Hud
 			ring.ZIndex = 0
 			corner(ring)
 			local stroke = Instance.new("UIStroke")
-			stroke.Color = Theme.orange
+			stroke.Color = Theme.tokens().accent
 			stroke.Thickness = 4
 			stroke.Transparency = 0.8
 			stroke.Parent = ring
@@ -840,6 +876,19 @@ local function Hud_new(): Hud
 		table.clear(cleanups)
 		gui:Destroy()
 	end
+
+	local disconnectTheme = Theme.changed(function()
+		for _, fn in repaints do
+			fn()
+		end
+		for _, o in pulseObjects do
+			local pulseStroke = o:FindFirstChildOfClass("UIStroke")
+			if pulseStroke then
+				pulseStroke.Color = Theme.tokens().accent
+			end
+		end
+	end)
+	table.insert(cleanups, disconnectTheme)
 
 	self:setMode("idle")
 	self:setCanUndo(false)

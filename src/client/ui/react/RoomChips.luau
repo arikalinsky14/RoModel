@@ -1,5 +1,5 @@
 --!strict
--- One chip per room, top centre. The chip of the room holding the camera focus is Blueprint.
+-- One chip per room, top centre. The chip of the room holding the camera focus is highlighted.
 -- Tap eases the camera to that room. Room names are the only text. The ReactHud ScreenGui uses
 -- CoreUISafeInsets, so the chips already sit below Roblox's top bar buttons.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local Icons = require("../Icons")
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
+local useTheme = require("./useTheme")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
 
@@ -34,6 +35,7 @@ local function useFocusedRoom(): string?
 end
 
 local function RoomChips()
+	local theme = useTheme()
 	local mode = useUi(function(s)
 		return s.mode
 	end)
@@ -58,12 +60,12 @@ local function RoomChips()
 	}
 	for i, room in TestZone.rooms do
 		local active = room.id == focused
-		local fg = if active then Theme.plaster else Theme.charcoal
+		local fg = if active then theme.panel else theme.ink
 		chips["Room_" .. room.id] = e("TextButton", {
 			AutoButtonColor = false,
 			Text = "",
-			BackgroundColor3 = if active then Theme.blueprint else Theme.plaster,
-			BackgroundTransparency = if active then 0 else 0.15,
+			BackgroundColor3 = if active then theme.secondaryIcon else theme.panel,
+			BackgroundTransparency = if active then 0 else theme.panelTransparency,
 			BorderSizePixel = 0,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, height),
@@ -75,7 +77,8 @@ local function RoomChips()
 		}, {
 			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 			Stroke = e("UIStroke", {
-				Color = if active then Theme.blueprint else Theme.muted,
+				Color = if active then theme.secondaryIcon else theme.stroke,
+				Transparency = if active then 0 else theme.strokeTransparency,
 				Thickness = 1,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			}),
@@ -97,7 +100,7 @@ local function RoomChips()
 				Glyph = e(Icon, { make = Icons.room, color = fg, size = icon, order = 1 }),
 				Name = e("TextLabel", {
 					BackgroundTransparency = 1,
-					Font = Theme.font,
+					FontFace = Theme.fontMedium,
 					Text = room.name,
 					TextSize = textSize,
 					TextColor3 = fg,

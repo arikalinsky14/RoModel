@@ -39,8 +39,8 @@ export type Context = {
 	furniture: Folder,
 }
 
-local BLUEPRINT = Theme.blueprint
-local BRICK = Color3.fromHex("#C0463C")
+local BLUEPRINT = Theme.world.blueprint
+local BRICK = Theme.world.brick
 local GRAB_MARGIN = 0.15
 local PULSE_SECONDS = 0.6
 local KEY_ACTIONS = { "place_rotate90", "place_rotateL", "place_rotateR", "place_cancel", "place_confirm" }

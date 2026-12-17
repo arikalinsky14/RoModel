@@ -32,7 +32,7 @@ export type Context = {
 	onHold: ((id: string) -> ())?,
 }
 
-local BLUEPRINT = Theme.blueprint
+local BLUEPRINT = Theme.world.blueprint
 local RAY_LENGTH = 2000
 
 local SelectionController = {}

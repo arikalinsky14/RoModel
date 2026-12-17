@@ -1,5 +1,5 @@
 --!strict
--- Placeholder icons drawn from Frames and UIStroke in the charcoal family style, one stroke
+-- Placeholder icons drawn from Frames and UIStroke in the ink family style, one stroke
 -- weight. Each function returns a square Frame that fills its parent. No glyphs, no images.
 local Theme = require("./Theme")
 
@@ -95,7 +95,7 @@ local function arrow(color: Color3, dx: number, dy: number): Frame
 end
 
 function Icons.check(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.2, 0.52, 0.42, 0.74, c)
 	line(f, 0.42, 0.74, 0.8, 0.28, c)
@@ -103,7 +103,7 @@ function Icons.check(color: Color3?): Frame
 end
 
 function Icons.cross(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.24, 0.24, 0.76, 0.76, c)
 	line(f, 0.76, 0.24, 0.24, 0.76, c)
@@ -111,42 +111,42 @@ function Icons.cross(color: Color3?): Frame
 end
 
 function Icons.arrowUp(color: Color3?): Frame
-	return arrow(color or Theme.charcoal, 0, -1)
+	return arrow(color or Theme.tokens().ink, 0, -1)
 end
 
 function Icons.arrowDown(color: Color3?): Frame
-	return arrow(color or Theme.charcoal, 0, 1)
+	return arrow(color or Theme.tokens().ink, 0, 1)
 end
 
 function Icons.arrowLeft(color: Color3?): Frame
-	return arrow(color or Theme.charcoal, -1, 0)
+	return arrow(color or Theme.tokens().ink, -1, 0)
 end
 
 function Icons.arrowRight(color: Color3?): Frame
-	return arrow(color or Theme.charcoal, 1, 0)
+	return arrow(color or Theme.tokens().ink, 1, 0)
 end
 
 -- Nearly full turn, head clockwise.
 function Icons.rotate(color: Color3?): Frame
 	local f = root()
-	curvedArrow(f, arc(0.5, 0.5, 0.3, 100, 390, 14), false, color or Theme.charcoal)
+	curvedArrow(f, arc(0.5, 0.5, 0.3, 100, 390, 14), false, color or Theme.tokens().ink)
 	return f
 end
 
 function Icons.undo(color: Color3?): Frame
 	local f = root()
-	curvedArrow(f, arc(0.5, 0.55, 0.28, 420, 180, 10), false, color or Theme.charcoal)
+	curvedArrow(f, arc(0.5, 0.55, 0.28, 420, 180, 10), false, color or Theme.tokens().ink)
 	return f
 end
 
 function Icons.redo(color: Color3?): Frame
 	local f = root()
-	curvedArrow(f, arc(0.5, 0.55, 0.28, 420, 180, 10), true, color or Theme.charcoal)
+	curvedArrow(f, arc(0.5, 0.55, 0.28, 420, 180, 10), true, color or Theme.tokens().ink)
 	return f
 end
 
 function Icons.move(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.5, 0.14, 0.5, 0.86, c)
 	line(f, 0.14, 0.5, 0.86, 0.5, c)
@@ -159,7 +159,7 @@ end
 
 -- Trash can.
 function Icons.remove(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.28, 0.38, 0.44, 0.46, c)
 	line(f, 0.2, 0.3, 0.8, 0.3, c)
@@ -170,7 +170,7 @@ end
 
 -- Grid of four squares.
 function Icons.catalog(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.16, 0.16, 0.28, 0.28, c)
 	box(f, 0.56, 0.16, 0.28, 0.28, c)
@@ -201,7 +201,7 @@ end
 
 -- Sponge: rounded block with pores.
 function Icons.sponge(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.14, 0.32, 0.72, 0.38, c)
 	ring(f, 0.34, 0.46, 0.05, c)
@@ -212,7 +212,7 @@ end
 
 -- Paint roller: wide drum, arm and handle.
 function Icons.roller(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.14, 0.16, 0.66, 0.24, c)
 	line(f, 0.8, 0.28, 0.88, 0.28, c)
@@ -225,7 +225,7 @@ end
 
 -- Sander: flat block with a handle knob on top and grit marks underneath.
 function Icons.sander(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.16, 0.5, 0.68, 0.18, c)
 	line(f, 0.32, 0.5, 0.4, 0.3, c)
@@ -239,7 +239,7 @@ end
 
 -- Cabinet door: panel with an inset and a pull.
 function Icons.cabinetDoor(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.22, 0.14, 0.56, 0.72, c)
 	box(f, 0.32, 0.24, 0.36, 0.52, c)
@@ -249,7 +249,7 @@ end
 
 -- Crate: box with a lid line and a cross brace.
 function Icons.crate(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.16, 0.22, 0.68, 0.58, c)
 	line(f, 0.16, 0.38, 0.84, 0.38, c)
@@ -259,7 +259,7 @@ end
 
 -- Sledgehammer: long handle with a heavy head, tilted.
 function Icons.sledgehammer(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.22, 0.84, 0.62, 0.36, c)
 	line(f, 0.44, 0.2, 0.84, 0.5, c)
@@ -271,7 +271,7 @@ end
 
 -- Revert arrow: short hook turning back to the left.
 function Icons.revert(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.3, 0.36, 0.64, 0.36, c)
 	line(f, 0.64, 0.36, 0.78, 0.5, c)
@@ -283,7 +283,7 @@ end
 
 -- Clipboard: board, clip and text lines.
 function Icons.clipboard(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.22, 0.16, 0.56, 0.7, c)
 	box(f, 0.38, 0.1, 0.24, 0.12, c)
@@ -294,7 +294,7 @@ function Icons.clipboard(color: Color3?): Frame
 end
 
 function Icons.clock(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	ring(f, 0.5, 0.5, 0.34, c)
 	line(f, 0.5, 0.5, 0.5, 0.28, c)
@@ -309,7 +309,7 @@ end
 
 -- Worn: a scuffed plank with short wear marks.
 function Icons.worn(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.14, 0.3, 0.72, 0.4, c)
 	line(f, 0.28, 0.42, 0.44, 0.42, c)
@@ -319,7 +319,7 @@ end
 
 -- Damaged: a plank with a jagged crack.
 function Icons.damaged(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.14, 0.26, 0.72, 0.48, c)
 	line(f, 0.52, 0.26, 0.44, 0.44, c)
@@ -330,7 +330,7 @@ end
 
 -- Broken: two halves pulled apart with a gap.
 function Icons.broken(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.14, 0.3, 0.44, 0.3, c)
 	line(f, 0.14, 0.3, 0.14, 0.7, c)
@@ -347,7 +347,7 @@ end
 
 -- Target glyphs.
 function Icons.door(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.28, 0.12, 0.44, 0.76, c)
 	ring(f, 0.6, 0.5, 0.03, c)
@@ -355,7 +355,7 @@ function Icons.door(color: Color3?): Frame
 end
 
 function Icons.counter(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.12, 0.36, 0.88, 0.36, c)
 	box(f, 0.18, 0.4, 0.64, 0.42, c)
@@ -364,7 +364,7 @@ function Icons.counter(color: Color3?): Frame
 end
 
 function Icons.floor(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	line(f, 0.1, 0.5, 0.5, 0.3, c)
 	line(f, 0.5, 0.3, 0.9, 0.5, c)
@@ -377,7 +377,7 @@ end
 
 -- Piece glyphs for the info card. Frame: a cabinet box. Handle: a knob on a short stem.
 function Icons.frame(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.2, 0.18, 0.6, 0.64, c)
 	line(f, 0.2, 0.34, 0.8, 0.34, c)
@@ -385,7 +385,7 @@ function Icons.frame(color: Color3?): Frame
 end
 
 function Icons.handle(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	ring(f, 0.5, 0.4, 0.16, c)
 	line(f, 0.5, 0.56, 0.5, 0.84, c)
@@ -394,7 +394,7 @@ end
 
 -- Wall: a brick pattern.
 function Icons.wall(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.14, 0.2, 0.72, 0.6, c)
 	line(f, 0.14, 0.5, 0.86, 0.5, c)
@@ -405,7 +405,7 @@ end
 
 -- Star outline (five points), drawn with the shared stroke.
 function Icons.star(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	local pts = {}
 	for i = 0, 9 do
@@ -422,7 +422,7 @@ end
 
 -- Stain: an uneven blotch with a drip.
 function Icons.stain(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	ring(f, 0.46, 0.4, 0.26, c)
 	line(f, 0.6, 0.62, 0.66, 0.84, c)
@@ -432,7 +432,7 @@ end
 
 -- Room: walls and a floor line, open at the front.
 function Icons.room(color: Color3?): Frame
-	local c = color or Theme.charcoal
+	local c = color or Theme.tokens().ink
 	local f = root()
 	box(f, 0.16, 0.16, 0.68, 0.56, c)
 	line(f, 0.1, 0.84, 0.9, 0.84, c)
@@ -487,7 +487,7 @@ function Icons.story(parent: Instance): ScreenGui?
 	gui.ResetOnSpawn = false
 	local back = Instance.new("Frame")
 	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Theme.plaster
+	back.BackgroundColor3 = Theme.tokens().panel
 	back.BorderSizePixel = 0
 	back.Parent = gui
 	local grid = Instance.new("UIGridLayout")
@@ -502,7 +502,7 @@ function Icons.story(parent: Instance): ScreenGui?
 	for i, name in STORY_NAMES do
 		local cell = Instance.new("Frame")
 		cell.LayoutOrder = i
-		cell.BackgroundColor3 = Theme.plasterDark
+		cell.BackgroundColor3 = Theme.tokens().track
 		cell.BorderSizePixel = 0
 		local inset = Instance.new("UIPadding")
 		inset.PaddingTop = UDim.new(0, 12)

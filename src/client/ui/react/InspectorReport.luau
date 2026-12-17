@@ -12,6 +12,7 @@ local Icon = require("./Icon")
 local Icons = require("../Icons")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
+local useTheme = require("./useTheme")
 local useUi = require("./useUi")
 
 local e = React.createElement
@@ -29,6 +30,7 @@ end
 
 -- The clipboard button. Pulses until the report has been opened once (teaching).
 function InspectorReport.Button(props: { m: Metrics, order: number })
+	local theme = useTheme()
 	local ui = useUi(function(s)
 		return { open = s.reportOpen, seen = s.reportSeen }
 	end)
@@ -53,8 +55,8 @@ function InspectorReport.Button(props: { m: Metrics, order: number })
 	return e("TextButton", {
 		AutoButtonColor = false,
 		Text = "",
-		BackgroundColor3 = if ui.open then Theme.blueprint else Theme.plaster,
-		BackgroundTransparency = 0.15,
+		BackgroundColor3 = if ui.open then theme.secondaryIcon else theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,
 		Size = UDim2.fromOffset(m.row, m.row),
 		LayoutOrder = props.order,
@@ -64,9 +66,9 @@ function InspectorReport.Button(props: { m: Metrics, order: number })
 	}, {
 		Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 		Stroke = e("UIStroke", {
-			Color = if pulse then Theme.orange else Theme.muted,
+			Color = if pulse then theme.accent else theme.stroke,
 			Thickness = if pulse then 4 else 2,
-			Transparency = if pulse then 0 else 0.4,
+			Transparency = if pulse then 0 else theme.strokeTransparency,
 		}),
 		Scale = e("UIScale", { ref = scaleRef }),
 		Glyph = e("Frame", {
@@ -77,7 +79,7 @@ function InspectorReport.Button(props: { m: Metrics, order: number })
 		}, {
 			Icon = e(Icon, {
 				make = Icons.clipboard,
-				color = if ui.open then Theme.plaster else Theme.charcoal,
+				color = if ui.open then theme.panel else theme.ink,
 				size = m.icon,
 			}),
 		}),
@@ -86,6 +88,7 @@ end
 
 -- An empty tick box that fills with a check once the fix is done.
 local function Tick(props: { done: boolean, size: number, order: number })
+	local theme = useTheme()
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(props.size, props.size),
@@ -93,22 +96,23 @@ local function Tick(props: { done: boolean, size: number, order: number })
 	}, {
 		Box = e("Frame", {
 			BackgroundTransparency = if props.done then 0.7 else 1,
-			BackgroundColor3 = Theme.sage,
+			BackgroundColor3 = theme.under,
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0.2, 0) }),
 			Stroke = e("UIStroke", {
-				Color = if props.done then Theme.sage else Theme.muted,
+				Color = if props.done then theme.under else theme.muted,
 				Thickness = 2,
 			}),
 		}),
-		Check = if props.done then e(Icon, { make = Icons.check, color = Theme.charcoal, size = props.size }) else nil,
+		Check = if props.done then e(Icon, { make = Icons.check, color = theme.ink, size = props.size }) else nil,
 	})
 end
 
 -- The panel. Renders nothing while closed. Not a full-screen layer, so the belt stays tappable.
 function InspectorReport.Panel(props: { m: Metrics, order: number })
+	local theme = useTheme()
 	local ui = useUi(function(s)
 		return { open = s.reportOpen, fixes = s.snapshot.fixes }
 	end)
@@ -140,13 +144,13 @@ function InspectorReport.Panel(props: { m: Metrics, order: number })
 				SortOrder = Enum.SortOrder.LayoutOrder,
 				Padding = UDim.new(0, 8),
 			}),
-			Glyph = e(Icon, { make = iconFor(row.icon), color = Theme.charcoal, size = m.icon, order = 1 }),
+			Glyph = e(Icon, { make = iconFor(row.icon), color = theme.ink, size = m.icon, order = 1 }),
 			Word = e("TextLabel", {
 				BackgroundTransparency = 1,
-				Font = Theme.font,
+				FontFace = Theme.fontMedium,
 				Text = row.label,
 				TextSize = m.text,
-				TextColor3 = if row.done then Theme.muted else Theme.charcoal,
+				TextColor3 = if row.done then theme.muted else theme.ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Size = UDim2.fromOffset(m.text * 6, m.text + 4),
 				LayoutOrder = 2,
@@ -155,15 +159,15 @@ function InspectorReport.Panel(props: { m: Metrics, order: number })
 		})
 	end
 	return e("Frame", {
-		BackgroundColor3 = Theme.plaster,
-		BackgroundTransparency = 0.1,
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.fromOffset(0, 0),
 		LayoutOrder = props.order,
 	}, {
 		Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
-		Stroke = e("UIStroke", { Color = Theme.muted, Thickness = 2, Transparency = 0.3 }),
+		Stroke = e("UIStroke", { Color = theme.stroke, Thickness = 2, Transparency = theme.strokeTransparency }),
 		Rows = e(React.Fragment, nil, children),
 	})
 end

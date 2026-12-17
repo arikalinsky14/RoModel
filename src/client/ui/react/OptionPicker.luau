@@ -14,6 +14,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
+local useTheme = require("./useTheme")
 
 local e = React.createElement
 
@@ -32,13 +33,14 @@ export type Props = {
 
 local function hex(color: string?): Color3
 	if color == nil then
-		return Theme.plasterDark
+		return Theme.tokens().track
 	end
 	return Color3.fromHex(color)
 end
 
 -- A small drawn cabinet front: raised or shaker door with a knob or a bar pull.
 local function FrontThumb(props: { front: Palette.Front, size: number })
+	local theme = useTheme()
 	local raised = string.find(props.front.door45, "raised", 1, true) ~= nil
 	local knob = string.find(props.front.handle, "knob", 1, true) ~= nil
 	local pad = math.floor(props.size * 0.2)
@@ -48,7 +50,7 @@ local function FrontThumb(props: { front: Palette.Front, size: number })
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.55, 0.55),
-			BackgroundColor3 = Theme.muted,
+			BackgroundColor3 = theme.muted,
 			BorderSizePixel = 0,
 		})
 		else e("Frame", {
@@ -58,14 +60,14 @@ local function FrontThumb(props: { front: Palette.Front, size: number })
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 		}, {
-			Outline = e("UIStroke", { Color = Theme.muted, Thickness = 3 }),
+			Outline = e("UIStroke", { Color = theme.muted, Thickness = 3 }),
 		})
 	local handle = if knob
 		then e("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -math.floor(inner * 0.16), 0.5, 0),
 			Size = UDim2.fromOffset(8, 8),
-			BackgroundColor3 = Theme.amber,
+			BackgroundColor3 = theme.points,
 			BorderSizePixel = 0,
 			ZIndex = 2,
 		}, {
@@ -75,14 +77,14 @@ local function FrontThumb(props: { front: Palette.Front, size: number })
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -math.floor(inner * 0.16), 0.5, 0),
 			Size = UDim2.fromOffset(4, math.floor(inner * 0.4)),
-			BackgroundColor3 = Theme.charcoal,
+			BackgroundColor3 = theme.ink,
 			BorderSizePixel = 0,
 			ZIndex = 2,
 		})
 	return e("Frame", {
 		Position = UDim2.fromOffset(pad, pad),
 		Size = UDim2.fromOffset(inner, inner),
-		BackgroundColor3 = Theme.plaster,
+		BackgroundColor3 = theme.panel,
 		BorderSizePixel = 0,
 	}, { Panel = panel, Handle = handle, Corner = e("UICorner", { CornerRadius = UDim.new(0, 6) }) })
 end
@@ -145,6 +147,7 @@ local function swatch(kind: string, tier: string, id: string, size: number): any
 end
 
 local function OptionPicker(props: Props)
+	local theme = useTheme()
 	local tier = props.preview.tier
 	local options = Ladder.options(props.kind, tier)
 	if #options == 0 then
@@ -189,14 +192,15 @@ local function OptionPicker(props: Props)
 			Chip = e("Frame", {
 				LayoutOrder = 1,
 				Size = UDim2.fromOffset(chipW, chipW),
-				BackgroundColor3 = Theme.plasterDark,
+				BackgroundColor3 = theme.track,
+				BackgroundTransparency = theme.trackTransparency,
 				BorderSizePixel = 0,
 			}, {
 				Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 				Ring = e("UIStroke", {
-					Color = if chosen then Theme.orange else Theme.charcoal,
+					Color = if chosen then theme.accent else theme.stroke,
 					Thickness = if chosen then 4 else 1,
-					Transparency = if chosen then 0 else 0.7,
+					Transparency = if chosen then 0 else theme.strokeTransparency,
 				}),
 				Swatch = swatch(props.kind, tier, id, chipW),
 			}),
@@ -206,10 +210,10 @@ local function OptionPicker(props: Props)
 				LayoutOrder = 2,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(chipW + GAP, Metrics.COST_H),
-				Font = Theme.font,
+				FontFace = Theme.fontMedium,
 				Text = Money.format(costs[id]),
 				TextSize = 12,
-				TextColor3 = Theme.charcoal,
+				TextColor3 = theme.ink,
 			})
 		end
 		children["Option_" .. id] = e("TextButton", {
@@ -232,8 +236,8 @@ local function OptionPicker(props: Props)
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.97, -props.bottomOffset),
 		Size = UDim2.fromOffset(width, rowH + Metrics.PICKER_PAD),
-		BackgroundColor3 = Theme.plaster,
-		BackgroundTransparency = 0.1,
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,
 	}, {
 		Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),

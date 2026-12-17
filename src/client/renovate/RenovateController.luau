@@ -30,7 +30,7 @@ export type Context = {
 	selection: { clear: () -> (), selected: () -> string? },
 }
 
-local BLUEPRINT = Theme.blueprint
+local BLUEPRINT = Theme.world.blueprint
 
 local RenovateController = {}
 

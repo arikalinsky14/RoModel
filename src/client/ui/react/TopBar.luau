@@ -17,6 +17,7 @@ local InspectorReport = require("./InspectorReport")
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
+local useTheme = require("./useTheme")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
 
@@ -30,11 +31,14 @@ local URGENT_SECONDS = 60
 local DASH, GAP, THICK = 6, 4, 2
 local RECEIPT_WIDTH = 200
 
-local STATE_COLOR = {
-	Under = Theme.sage,
-	Near = Theme.amber,
-	Over = Theme.brick,
-}
+local function stateColor(theme: Theme.Tokens, state: string): Color3
+	if state == "Under" then
+		return theme.under
+	elseif state == "Near" then
+		return theme.points
+	end
+	return theme.over
+end
 
 local fixIconById: { [string]: string } = {}
 for _, fix in TestZone.fixes or {} do
@@ -126,10 +130,11 @@ end
 
 -- A panel with a muted, dashed outline that measures itself.
 local function DashedPanel(props: { children: any, size: UDim2?, order: number?, auto: boolean? })
+	local theme = useTheme()
 	local abs, setAbs = useState(Vector2.zero)
 	return e("Frame", {
-		BackgroundColor3 = Theme.plaster,
-		BackgroundTransparency = 0.15,
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,
 		AutomaticSize = if props.auto then Enum.AutomaticSize.XY else Enum.AutomaticSize.None,
 		Size = props.size or UDim2.fromOffset(0, 0),
@@ -138,7 +143,7 @@ local function DashedPanel(props: { children: any, size: UDim2?, order: number?,
 			setAbs(rbx.AbsoluteSize)
 		end,
 	}, {
-		Border = e(DashedBorder, { color = Theme.muted, size = abs }),
+		Border = e(DashedBorder, { color = theme.muted, size = abs }),
 		Content = e(React.Fragment, nil, props.children),
 	})
 end
@@ -162,7 +167,7 @@ end
 local function label(text: string, size: number, color: Color3, order: number, width: number?)
 	return e("TextLabel", {
 		BackgroundTransparency = 1,
-		Font = Theme.font,
+		FontFace = Theme.fontBold,
 		Text = text,
 		TextSize = size,
 		TextColor3 = color,
@@ -185,7 +190,7 @@ local function StarWithFour(props: { size: number, color: Color3, order: number 
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
 			Position = UDim2.fromScale(0, 0.06),
-			Font = Theme.font,
+			FontFace = Theme.fontBold,
 			Text = tostring(math.floor(Budget.PREVIEW_STARS)),
 			TextSize = math.floor(props.size * 0.5),
 			TextColor3 = props.color,
@@ -197,6 +202,7 @@ end
 -- the card and not the screen. Rows are not touch targets, so phones pack them tight enough for
 -- every line to fit under the points chip.
 local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any, order: number })
+	local theme = useTheme()
 	local m = props.m
 	local rowHeight = if m.big then 32 else 20
 	local iconSize = if m.big then m.icon else 18
@@ -211,19 +217,19 @@ local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any, order: nu
 		order += 1
 		local glyph
 		if line.kind == "Design" then
-			glyph = e(StarWithFour, { size = iconSize, color = Theme.muted, order = 1 })
+			glyph = e(StarWithFour, { size = iconSize, color = theme.muted, order = 1 })
 		elseif line.kind == "UnfixedFix" then
 			local name = fixIconById[line.fixId or ""] or "clipboard"
 			local make = (Icons :: any)[name] or Icons.clipboard
-			glyph = e(Icon, { make = make, color = Theme.muted, size = iconSize, order = 1 })
+			glyph = e(Icon, { make = make, color = theme.muted, size = iconSize, order = 1 })
 		else
 			glyph = e("TextLabel", {
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(iconSize, iconSize),
-				Font = Theme.font,
+				FontFace = Theme.fontMedium,
 				Text = "$",
 				TextSize = m.text,
-				TextColor3 = Theme.muted,
+				TextColor3 = theme.muted,
 				LayoutOrder = 1,
 			})
 		end
@@ -232,19 +238,19 @@ local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any, order: nu
 			Points = label(
 				if line.kind == "Design" then tostring(line.points) else signed(line.points),
 				m.text,
-				Theme.charcoal,
+				theme.ink,
 				2
 			),
 		})
 	end
 	rows.Rule = e("Frame", {
-		BackgroundColor3 = Theme.muted,
+		BackgroundColor3 = theme.muted,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, THICK),
 		LayoutOrder = order + 1,
 	})
 	rows.Total = row(order + 2, rowHeight, {
-		Total = label(tostring(props.receipt.final), m.text, Theme.charcoal, 1),
+		Total = label(tostring(props.receipt.final), m.text, theme.ink, 1),
 	})
 	return e(DashedPanel, { size = UDim2.fromOffset(RECEIPT_WIDTH, height), order = props.order }, {
 		Draft = e("Frame", {
@@ -264,6 +270,7 @@ local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any, order: nu
 end
 
 local function TopBar()
+	local theme = useTheme()
 	local ui = useUi(function(s)
 		return {
 			spent = s.snapshot.spent,
@@ -294,7 +301,7 @@ local function TopBar()
 	local shown = if extra ~= 0 then landing else ui.spent
 	local safeBudget = if hasBudget then ui.budget else 1
 	local state = Scoring.barState(shown, safeBudget)
-	local color = STATE_COLOR[state]
+	local color = stateColor(theme, state)
 	local points = Budget.previewPoints(shown, safeBudget, ui.fixes)
 	local receipt = Budget.draftReceipt(shown, safeBudget, ui.fixes)
 
@@ -354,14 +361,15 @@ local function TopBar()
 			Figures = e("TextLabel", {
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, 0, 0, m.text + 2),
-				Font = Theme.font,
+				FontFace = Theme.fontBold,
 				Text = Money.format(ui.spent) .. " / " .. Money.format(ui.budget),
 				TextSize = m.text,
-				TextColor3 = Theme.charcoal,
+				TextColor3 = theme.ink,
 				TextXAlignment = Enum.TextXAlignment.Right,
 			}),
 			Track = e("Frame", {
-				BackgroundColor3 = Theme.plasterDark,
+				BackgroundColor3 = theme.track,
+				BackgroundTransparency = theme.trackTransparency,
 				BorderSizePixel = 0,
 				Position = UDim2.fromOffset(0, m.text + 6),
 				Size = UDim2.new(0.72, 0, 0, m.barHeight),
@@ -382,7 +390,7 @@ local function TopBar()
 					})
 					else nil,
 				BudgetMark = e("Frame", {
-					BackgroundColor3 = Theme.charcoal,
+					BackgroundColor3 = theme.ink,
 					BorderSizePixel = 0,
 					Position = UDim2.new(1 / BAR_CAP, -1, 0, -2),
 					Size = UDim2.new(0, 2, 1, 4),
@@ -393,7 +401,7 @@ local function TopBar()
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, 0, 0, m.text + 4),
 				Size = UDim2.new(0.28, 0, 0, m.barHeight + 4),
-				Font = Theme.font,
+				FontFace = Theme.fontMedium,
 				Text = state,
 				TextSize = m.small,
 				TextColor3 = color,
@@ -451,8 +459,8 @@ local function TopBar()
 							PaddingLeft = UDim.new(0, 10),
 							PaddingRight = UDim.new(0, 10),
 						}),
-						Star = e(StarWithFour, { size = m.icon, color = Theme.muted, order = 1 }),
-						Points = label(pointsText, m.text, Theme.charcoal, 2),
+						Star = e(StarWithFour, { size = m.icon, color = theme.muted, order = 1 }),
+						Points = label(pointsText, m.text, theme.ink, 2),
 					}),
 				}),
 			}),
@@ -471,11 +479,11 @@ local function TopBar()
 				}),
 				Clock = e(Icon, {
 					make = Icons.clock,
-					color = if urgent then Theme.brick else Theme.charcoal,
+					color = if urgent then theme.over else theme.ink,
 					size = m.icon,
 					order = 1,
 				}),
-				Time = label(clock(remaining), m.text, if urgent then Theme.brick else Theme.charcoal, 2),
+				Time = label(clock(remaining), m.text, if urgent then theme.over else theme.ink, 2),
 			}),
 		}),
 		Report = e(InspectorReport.Panel, { m = m, order = 3 }),

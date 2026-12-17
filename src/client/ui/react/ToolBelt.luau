@@ -23,6 +23,7 @@ local Shake = require("../Shake")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
 local OptionPicker = require("./OptionPicker")
+local useTheme = require("./useTheme")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
 
@@ -63,13 +64,12 @@ export type Props = {
 	onReplace: (() -> ())?,
 }
 
--- Light-to-dark blueprint ramp over the ladder buttons (index 1 of n).
-local function ramp(i: number, n: number): (Color3, Color3)
+-- Panel-to-secondary-icon ramp over the ladder buttons (index 1 of n).
+local function ramp(theme: Theme.Tokens, i: number, n: number): (Color3, Color3)
 	local t = if n <= 1 then 0 else (i - 1) / (n - 1)
-	local light = Theme.blueprint:Lerp(Color3.new(1, 1, 1), 0.8)
-	local dark = Theme.blueprint:Lerp(Color3.new(0, 0, 0), 0.25)
-	local bg = light:Lerp(dark, t)
-	return bg, if t < 0.5 then Theme.charcoal else Theme.plaster
+	-- panel colour toward the secondary icon colour; text flips at the midpoint
+	local bg = theme.panel:Lerp(theme.secondaryIcon, 0.15 + 0.85 * t)
+	return bg, if t < 0.5 then theme.ink else theme.panel
 end
 
 type ToolButtonProps = {
@@ -94,6 +94,7 @@ type ToolButtonProps = {
 }
 
 local function ToolButton(props: ToolButtonProps)
+	local theme = useTheme()
 	local ref = useRef(nil :: TextButton?)
 	local scaleRef = useRef(nil :: UIScale?)
 	useEffect(function()
@@ -127,14 +128,14 @@ local function ToolButton(props: ToolButtonProps)
 		}, {
 			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 			Stroke = e("UIStroke", {
-				Color = if props.pulse then Theme.orange else Theme.charcoal,
+				Color = if props.pulse then theme.accent else theme.stroke,
 				Thickness = if props.pulse then 4 else 2,
-				Transparency = if props.pulse then 0 else 0.6,
+				Transparency = if props.pulse then 0 else theme.strokeTransparency,
 			}),
 			Scale = e("UIScale", { ref = scaleRef }),
 			Glyph = e(Icon, {
 				make = props.make,
-				color = if locked then Theme.muted else props.fg,
+				color = if locked then theme.muted else props.fg,
 				size = math.floor(props.size * 0.6),
 				anchor = Vector2.new(0.5, 0.5),
 				position = UDim2.fromScale(0.5, 0.5),
@@ -144,15 +145,18 @@ local function ToolButton(props: ToolButtonProps)
 					AnchorPoint = Vector2.new(0, 1),
 					Position = UDim2.new(0, 3, 1, -3),
 					Size = UDim2.fromOffset(16, 16),
-					BackgroundColor3 = Theme.plaster,
+					BackgroundColor3 = theme.panel,
 					BorderSizePixel = 0,
-					Font = Theme.font,
+					FontFace = Theme.fontMedium,
 					Text = props.keyCap,
 					TextSize = 11,
-					TextColor3 = Theme.charcoal,
+					TextColor3 = theme.ink,
 				}, {
 					Corner = e("UICorner", { CornerRadius = UDim.new(0, 3) }),
-					Stroke = e("UIStroke", { Color = Theme.charcoal, Thickness = 1 }),
+					Stroke = e(
+						"UIStroke",
+						{ Color = theme.stroke, Thickness = 1, Transparency = theme.strokeTransparency }
+					),
 				})
 				else nil,
 			Lock = if locked
@@ -160,7 +164,7 @@ local function ToolButton(props: ToolButtonProps)
 					and LOCK_ICON[props.lockIcon] ~= nil
 				then e(Icon, {
 					make = LOCK_ICON[props.lockIcon],
-					color = Theme.brick,
+					color = theme.over,
 					size = 18,
 					anchor = Vector2.new(1, 0),
 					position = UDim2.new(1, -2, 0, 2),
@@ -173,19 +177,19 @@ local function ToolButton(props: ToolButtonProps)
 			LayoutOrder = 2,
 			BackgroundTransparency = 1,
 			Size = UDim2.fromOffset(width, 14),
-			Font = Theme.font,
+			FontFace = Theme.fontMedium,
 			Text = Money.format(props.cost),
 			TextSize = 12,
-			TextColor3 = if locked then Theme.muted else Theme.charcoal,
+			TextColor3 = if locked then theme.muted else theme.ink,
 		})
 		children.Band = e("TextLabel", {
 			LayoutOrder = 3,
 			BackgroundTransparency = 1,
 			Size = UDim2.fromOffset(width, 12),
-			Font = Theme.font,
+			FontFace = Theme.fontMedium,
 			Text = string.rep("$", props.band),
 			TextSize = 10,
-			TextColor3 = Theme.muted,
+			TextColor3 = theme.muted,
 		})
 	end
 	return e("TextButton", {
@@ -225,6 +229,7 @@ local function usePreferred(): string
 end
 
 local function ToolBelt(props: Props)
+	local theme = useTheme()
 	local ui = useUi(function(s: UiStore.UiState)
 		return {
 			mode = s.mode,
@@ -458,8 +463,8 @@ local function ToolBelt(props: Props)
 			size = size,
 			width = width,
 			make = Icons.move,
-			bg = Theme.plaster,
-			fg = Theme.charcoal,
+			bg = theme.panel,
+			fg = theme.ink,
 			onActivated = function()
 				props.onMove()
 			end,
@@ -472,8 +477,8 @@ local function ToolBelt(props: Props)
 			size = size,
 			width = width,
 			make = Icons.rotate,
-			bg = Theme.plaster,
-			fg = Theme.charcoal,
+			bg = theme.panel,
+			fg = theme.ink,
 			keyCap = if preferred == "KeyboardAndMouse" then "R" else nil,
 			onActivated = function()
 				if not held.current then
@@ -515,7 +520,7 @@ local function ToolBelt(props: Props)
 		end
 	end
 	for i, b in ladderButtons do
-		local bg, fg = ramp(i, #ladderButtons)
+		local bg, fg = ramp(theme, i, #ladderButtons)
 		offsets[b.tier] = contentW + Metrics.PAD
 		children["Tier_" .. b.tier] = e(ToolButton, {
 			order = nextOrder(),
@@ -559,8 +564,8 @@ local function ToolBelt(props: Props)
 			size = size,
 			width = width,
 			make = TIER_ICON.remove,
-			bg = Theme.brick,
-			fg = Theme.plaster,
+			bg = theme.over,
+			fg = theme.panel,
 			cost = rb.cost,
 			band = rb.band,
 			locked = rb.locked,
