@@ -58,6 +58,18 @@ local function appliance(
 	return familyPiece("appliance", id, kind, size, sockets, slot, price)
 end
 
+-- Phase 4 task 11: bathroom pieces (family "bath": vanities, toilets, tub, linen cabinet, mirrors, towel bars).
+local function bath(
+	id: string,
+	kind: Types.PieceKind,
+	size: Vec3,
+	sockets: { [string]: Vec3 },
+	slot: string,
+	price: number
+): PieceDef
+	return familyPiece("bath", id, kind, size, sockets, slot, price)
+end
+
 -- Handle spots on the inner edges of a pair of 45 cm doors built as one mesh.
 local function pairSockets(): { [string]: Vec3 }
 	return {
@@ -168,6 +180,59 @@ local list: { PieceDef } = {
 	appliance("door_dishwasher", "door", v(0.596, 0.78, 0.03), {
 		HandleSocket = v(0, 0.69, -0.03),
 	}, "paint", 300),
+	-- Vanity 90: carcass with an open middle, door pair (kitchen sink pairs), one top with the basin
+	-- moulded in (origin at the basin bottom), a tap on the back of the top.
+	bath("frame_vanity90", "frame", v(0.90, 0.78, 0.52), {
+		DoorSocket = v(0, 0.06, -0.27),
+		TopSocket = v(0, 0.66, -0.01),
+	}, "paint", 800),
+	bath("top_vanity_marble_90", "top", v(0.90, 0.22, 0.54), { TapSocket = v(0, 0.15, 0.15) }, "stone", 250),
+	bath("top_vanity_quartz_90", "top", v(0.90, 0.15, 0.54), { TapSocket = v(0, 0.15, 0.15) }, "stone", 520),
+	bath("tap_vanity_twin", "fixture", v(0.19, 0.105, 0.13), {}, "metal", 120),
+	bath("tap_vanity_lever", "fixture", v(0.05, 0.152, 0.13), {}, "metal", 180),
+
+	-- Floating vanity 60: wall hung box, two drawer fronts as one mesh, shallow basin top.
+	bath("frame_float60", "frame", v(0.60, 0.40, 0.46), {
+		DoorSocket = v(0, 0.015, -0.24),
+		TopSocket = v(0, 0.35, -0.01),
+	}, "paint", 600),
+	bath("drawers_float", "door", v(0.596, 0.37, 0.02), {
+		HandleSocketTop = v(0, 0.30, -0.01),
+		HandleSocketLow = v(0, 0.11, -0.01),
+	}, "paint", 380),
+	bath("top_vanity_slab_60", "top", v(0.60, 0.08, 0.48), { TapSocket = v(0, 0.08, 0.13) }, "stone", 450),
+
+	-- Toilet: porcelain body (bowl, pedestal, tank), seat with lid, flush lever. Round front is the
+	-- dated one, elongated the sold one.
+	bath("toilet_body_round", "fixture", v(0.39, 0.78, 0.69), {
+		SeatSocket = v(0, 0.41, -0.095),
+		LeverSocket = v(-0.11, 0.70, 0.13),
+	}, "paint", 420),
+	bath("toilet_body_elong", "fixture", v(0.37, 0.78, 0.72), {
+		SeatSocket = v(0, 0.41, -0.09),
+		LeverSocket = v(-0.10, 0.70, 0.155),
+	}, "paint", 520),
+	bath("toilet_seat_round", "fixture", v(0.375, 0.045, 0.48), {}, "wood", 70),
+	bath("toilet_seat_elong", "fixture", v(0.355, 0.04, 0.52), {}, "wood", 90),
+	bath("toilet_lever", "fixture", v(0.075, 0.03, 0.05), {}, "metal", 40),
+
+	-- Alcove tub 150 x 76 with the tap on the back wall at the drain end.
+	bath("tub_alcove", "fixture", v(1.52, 0.42, 0.76), { TapSocket = v(-0.45, 0.52, 0.32) }, "paint", 1000),
+	bath("tub_tap", "fixture", v(0.22, 0.10, 0.12), {}, "metal", 220),
+
+	-- Linen cabinet 60: shallow tall carcass, a lower and an upper door (60 doors of the cabinet kit)
+	-- with an open cubby between them.
+	bath("frame_linen60", "frame", v(0.60, 1.80, 0.40), {
+		DoorSocketLow = v(0, 0.06, -0.21),
+		DoorSocketUp = v(0, 1.08, -0.21),
+	}, "paint", 700),
+
+	-- Wall pieces: mirrors (plate, or ring plus disc) and towel bars. Mirror glass has its own slot.
+	bath("mirror_plate", "decor", v(0.90, 0.75, 0.012), {}, "glass", 110),
+	bath("mirror_ring_round", "decor", v(0.66, 0.66, 0.04), { GlassSocket = v(0, 0.025, 0.006) }, "metal", 120),
+	bath("mirror_glass_round", "decor", v(0.61, 0.61, 0.012), {}, "glass", 80),
+	bath("towel_bar_round", "decor", v(0.63, 0.05, 0.09), {}, "metal", 70),
+	bath("towel_bar_slim", "decor", v(0.60, 0.05, 0.07), {}, "metal", 90),
 }
 
 local byId: { [string]: PieceDef } = {}

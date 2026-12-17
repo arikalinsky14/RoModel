@@ -1361,6 +1361,950 @@
           "name": "White"
         }
       ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "vanity90_oak",
+      "parts": [
+        {
+          "piece": "frame_vanity90"
+        },
+        {
+          "piece": "door_raised_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_vanity_marble_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "tap_vanity_twin",
+          "socket": "TapSocket",
+          "to": 5
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "vanity90_shaker",
+      "parts": [
+        {
+          "piece": "frame_vanity90"
+        },
+        {
+          "piece": "door_shaker_pair_90",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketL",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "top_vanity_quartz_90",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "tap_vanity_lever",
+          "socket": "TapSocket",
+          "to": 5
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#27384F",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "vanity60_float",
+      "mount": "wall",
+      "mountHeight": 0.45,
+      "parts": [
+        {
+          "piece": "frame_float60"
+        },
+        {
+          "piece": "drawers_float",
+          "socket": "DoorSocket",
+          "to": 1
+        },
+        {
+          "piece": "pull_slim_30",
+          "socket": "HandleSocketTop",
+          "to": 2
+        },
+        {
+          "piece": "pull_slim_30",
+          "socket": "HandleSocketLow",
+          "to": 2
+        },
+        {
+          "piece": "top_vanity_slab_60",
+          "socket": "TopSocket",
+          "to": 1
+        },
+        {
+          "piece": "tap_vanity_lever",
+          "socket": "TapSocket",
+          "to": 5
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2A2C",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Warm white"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "toilet_almond",
+      "parts": [
+        {
+          "piece": "toilet_body_round"
+        },
+        {
+          "piece": "toilet_seat_round",
+          "socket": "SeatSocket",
+          "to": 1
+        },
+        {
+          "piece": "toilet_lever",
+          "socket": "LeverSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "toilet_white",
+      "parts": [
+        {
+          "piece": "toilet_body_elong"
+        },
+        {
+          "piece": "toilet_seat_elong",
+          "socket": "SeatSocket",
+          "to": 1
+        },
+        {
+          "piece": "toilet_lever",
+          "socket": "LeverSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bone"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2B2E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Pale grey"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "tub_almond",
+      "parts": [
+        {
+          "piece": "tub_alcove"
+        },
+        {
+          "piece": "tub_tap",
+          "socket": "TapSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "tub_white",
+      "parts": [
+        {
+          "piece": "tub_alcove"
+        },
+        {
+          "piece": "tub_tap",
+          "socket": "TapSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9CDD1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bone"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2B2E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Pale grey"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "dated": true,
+      "id": "linen60_oak",
+      "parts": [
+        {
+          "piece": "frame_linen60"
+        },
+        {
+          "piece": "door_raised_60",
+          "socket": "DoorSocketLow",
+          "to": 1
+        },
+        {
+          "piece": "door_raised_60",
+          "socket": "DoorSocketUp",
+          "to": 1
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "knob_brass",
+          "socket": "HandleSocketR",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3A22",
+              "material": "Wood"
+            }
+          },
+          "name": "Dark oak"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "id": "linen60_shaker",
+      "parts": [
+        {
+          "piece": "frame_linen60"
+        },
+        {
+          "piece": "door_shaker_60",
+          "socket": "DoorSocketLow",
+          "to": 1
+        },
+        {
+          "piece": "door_shaker_60",
+          "socket": "DoorSocketUp",
+          "to": 1
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 2
+        },
+        {
+          "piece": "pull_bar_black",
+          "socket": "HandleSocketR",
+          "to": 3
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#F2F2EE",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#F4F4F2",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "mirror_plate",
+      "mount": "wall",
+      "mountHeight": 1.05,
+      "parts": [
+        {
+          "piece": "mirror_plate"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Plate"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "mirror_round",
+      "mount": "wall",
+      "mountHeight": 1.15,
+      "parts": [
+        {
+          "piece": "mirror_ring_round"
+        },
+        {
+          "piece": "mirror_glass_round",
+          "socket": "GlassSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C2A25B",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#C2A25B",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C2A25B",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Brass"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Nickel"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "towel_bar_brass",
+      "mount": "wall",
+      "mountHeight": 1.1,
+      "parts": [
+        {
+          "piece": "towel_bar_round"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B5A642",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "towel_bar_slim",
+      "mount": "wall",
+      "mountHeight": 1.1,
+      "parts": [
+        {
+          "piece": "towel_bar_slim"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#B9BDC1",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Nickel"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#D3DDE0",
+              "material": "Metal"
+            },
+            "metal": {
+              "color": "#5A4632",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#5A4632",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#5A4632",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bronze"
+        }
+      ]
     }
   ],
   "pieces": [
@@ -2020,6 +2964,354 @@
           "z": -0.03
         }
       }
+    },
+    {
+      "family": "bath",
+      "id": "frame_vanity90",
+      "kind": "frame",
+      "size": {
+        "x": 0.9,
+        "y": 0.78,
+        "z": 0.52
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.06,
+          "z": -0.27
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.66,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "top_vanity_marble_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.22,
+        "z": 0.54
+      },
+      "slot": "stone",
+      "sockets": {
+        "TapSocket": {
+          "x": 0,
+          "y": 0.15,
+          "z": 0.15
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "top_vanity_quartz_90",
+      "kind": "top",
+      "size": {
+        "x": 0.9,
+        "y": 0.15,
+        "z": 0.54
+      },
+      "slot": "stone",
+      "sockets": {
+        "TapSocket": {
+          "x": 0,
+          "y": 0.15,
+          "z": 0.15
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "tap_vanity_twin",
+      "kind": "fixture",
+      "size": {
+        "x": 0.19,
+        "y": 0.105,
+        "z": 0.13
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "tap_vanity_lever",
+      "kind": "fixture",
+      "size": {
+        "x": 0.05,
+        "y": 0.152,
+        "z": 0.13
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "frame_float60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 0.4,
+        "z": 0.46
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocket": {
+          "x": 0,
+          "y": 0.015,
+          "z": -0.24
+        },
+        "TopSocket": {
+          "x": 0,
+          "y": 0.35,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "drawers_float",
+      "kind": "door",
+      "size": {
+        "x": 0.596,
+        "y": 0.37,
+        "z": 0.02
+      },
+      "slot": "paint",
+      "sockets": {
+        "HandleSocketLow": {
+          "x": 0,
+          "y": 0.11,
+          "z": -0.01
+        },
+        "HandleSocketTop": {
+          "x": 0,
+          "y": 0.3,
+          "z": -0.01
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "top_vanity_slab_60",
+      "kind": "top",
+      "size": {
+        "x": 0.6,
+        "y": 0.08,
+        "z": 0.48
+      },
+      "slot": "stone",
+      "sockets": {
+        "TapSocket": {
+          "x": 0,
+          "y": 0.08,
+          "z": 0.13
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "toilet_body_round",
+      "kind": "fixture",
+      "size": {
+        "x": 0.39,
+        "y": 0.78,
+        "z": 0.69
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeverSocket": {
+          "x": -0.11,
+          "y": 0.7,
+          "z": 0.13
+        },
+        "SeatSocket": {
+          "x": 0,
+          "y": 0.41,
+          "z": -0.095
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "toilet_body_elong",
+      "kind": "fixture",
+      "size": {
+        "x": 0.37,
+        "y": 0.78,
+        "z": 0.72
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeverSocket": {
+          "x": -0.1,
+          "y": 0.7,
+          "z": 0.155
+        },
+        "SeatSocket": {
+          "x": 0,
+          "y": 0.41,
+          "z": -0.09
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "toilet_seat_round",
+      "kind": "fixture",
+      "size": {
+        "x": 0.375,
+        "y": 0.045,
+        "z": 0.48
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "toilet_seat_elong",
+      "kind": "fixture",
+      "size": {
+        "x": 0.355,
+        "y": 0.04,
+        "z": 0.52
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "toilet_lever",
+      "kind": "fixture",
+      "size": {
+        "x": 0.075,
+        "y": 0.03,
+        "z": 0.05
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "tub_alcove",
+      "kind": "fixture",
+      "size": {
+        "x": 1.52,
+        "y": 0.42,
+        "z": 0.76
+      },
+      "slot": "paint",
+      "sockets": {
+        "TapSocket": {
+          "x": -0.45,
+          "y": 0.52,
+          "z": 0.32
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "tub_tap",
+      "kind": "fixture",
+      "size": {
+        "x": 0.22,
+        "y": 0.1,
+        "z": 0.12
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "frame_linen60",
+      "kind": "frame",
+      "size": {
+        "x": 0.6,
+        "y": 1.8,
+        "z": 0.4
+      },
+      "slot": "paint",
+      "sockets": {
+        "DoorSocketLow": {
+          "x": 0,
+          "y": 0.06,
+          "z": -0.21
+        },
+        "DoorSocketUp": {
+          "x": 0,
+          "y": 1.08,
+          "z": -0.21
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "mirror_plate",
+      "kind": "decor",
+      "size": {
+        "x": 0.9,
+        "y": 0.75,
+        "z": 0.012
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "mirror_ring_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.66,
+        "y": 0.66,
+        "z": 0.04
+      },
+      "slot": "metal",
+      "sockets": {
+        "GlassSocket": {
+          "x": 0,
+          "y": 0.025,
+          "z": 0.006
+        }
+      }
+    },
+    {
+      "family": "bath",
+      "id": "mirror_glass_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.61,
+        "y": 0.61,
+        "z": 0.012
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "towel_bar_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.63,
+        "y": 0.05,
+        "z": 0.09
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bath",
+      "id": "towel_bar_slim",
+      "kind": "decor",
+      "size": {
+        "x": 0.6,
+        "y": 0.05,
+        "z": 0.07
+      },
+      "slot": "metal",
+      "sockets": {}
     }
   ]
 }

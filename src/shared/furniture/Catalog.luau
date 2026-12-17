@@ -303,6 +303,204 @@ for _, item in more do
 	table.insert(items, item)
 end
 
+-- Phase 4 task 11: bathroom. Porcelain uses paint (body) and wood (seat) in one colour, metal is
+-- the tap, lever and bar finish. Mirror glass has its own slot.
+local function porcelain(name: string, color: string, fittings: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = color, material = "SmoothPlastic" },
+			wood = { color = color, material = "SmoothPlastic" },
+			metal = { color = fittings, material = "Metal" },
+			stone = { color = color, material = "SmoothPlastic" },
+		},
+	}
+end
+
+local function mirror(name: string, frame: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = frame, material = "SmoothPlastic" },
+			wood = { color = frame, material = "SmoothPlastic" },
+			metal = { color = frame, material = "Metal" },
+			stone = { color = frame, material = "SmoothPlastic" },
+			glass = { color = "#D3DDE0", material = "Metal" },
+		},
+	}
+end
+
+local almondPorcelain = { porcelain("Almond", "#E6DCC6", "#B5A642") }
+local whitePorcelain = {
+	porcelain("White", "#F4F4F1", "#C9CDD1"),
+	porcelain("Bone", "#E9E4D6", "#C9CDD1"),
+	porcelain("Pale grey", "#D5D8DA", "#2A2B2E"),
+}
+local bathSlab = { slabSwatches[1], slabSwatches[3] }
+
+local bathItems: { CatalogItem } = {
+	{
+		id = "vanity90_oak",
+		category = "bath",
+		name = "Oak vanity",
+		dated = true,
+		parts = {
+			{ piece = "frame_vanity90" },
+			{ piece = "door_raised_pair_90", to = 1, socket = "DoorSocket" },
+			{ piece = "knob_brass", to = 2, socket = "HandleSocketL" },
+			{ piece = "knob_brass", to = 2, socket = "HandleSocketR" },
+			{ piece = "top_vanity_marble_90", to = 1, socket = "TopSocket" },
+			{ piece = "tap_vanity_twin", to = 5, socket = "TapSocket" },
+		},
+		swatches = oakSwatches,
+	},
+	{
+		id = "vanity90_shaker",
+		category = "bath",
+		name = "Shaker vanity",
+		parts = {
+			{ piece = "frame_vanity90" },
+			{ piece = "door_shaker_pair_90", to = 1, socket = "DoorSocket" },
+			{ piece = "pull_bar_black", to = 2, socket = "HandleSocketL" },
+			{ piece = "pull_bar_black", to = 2, socket = "HandleSocketR" },
+			{ piece = "top_vanity_quartz_90", to = 1, socket = "TopSocket" },
+			{ piece = "tap_vanity_lever", to = 5, socket = "TapSocket" },
+		},
+		swatches = shakerSwatches,
+	},
+	{
+		id = "vanity60_float",
+		category = "bath",
+		name = "Floating vanity",
+		mount = "wall",
+		mountHeight = 0.45,
+		parts = {
+			{ piece = "frame_float60" },
+			{ piece = "drawers_float", to = 1, socket = "DoorSocket" },
+			{ piece = "pull_slim_30", to = 2, socket = "HandleSocketTop" },
+			{ piece = "pull_slim_30", to = 2, socket = "HandleSocketLow" },
+			{ piece = "top_vanity_slab_60", to = 1, socket = "TopSocket" },
+			{ piece = "tap_vanity_lever", to = 5, socket = "TapSocket" },
+		},
+		swatches = bathSlab,
+	},
+	{
+		id = "toilet_almond",
+		category = "bath",
+		name = "Almond toilet",
+		dated = true,
+		parts = {
+			{ piece = "toilet_body_round" },
+			{ piece = "toilet_seat_round", to = 1, socket = "SeatSocket" },
+			{ piece = "toilet_lever", to = 1, socket = "LeverSocket" },
+		},
+		swatches = almondPorcelain,
+	},
+	{
+		id = "toilet_white",
+		category = "bath",
+		name = "Toilet",
+		parts = {
+			{ piece = "toilet_body_elong" },
+			{ piece = "toilet_seat_elong", to = 1, socket = "SeatSocket" },
+			{ piece = "toilet_lever", to = 1, socket = "LeverSocket" },
+		},
+		swatches = whitePorcelain,
+	},
+	{
+		id = "tub_almond",
+		category = "bath",
+		name = "Almond tub",
+		dated = true,
+		parts = {
+			{ piece = "tub_alcove" },
+			{ piece = "tub_tap", to = 1, socket = "TapSocket" },
+		},
+		swatches = almondPorcelain,
+	},
+	{
+		id = "tub_white",
+		category = "bath",
+		name = "Alcove tub",
+		parts = {
+			{ piece = "tub_alcove" },
+			{ piece = "tub_tap", to = 1, socket = "TapSocket" },
+		},
+		swatches = whitePorcelain,
+	},
+	{
+		id = "linen60_oak",
+		category = "bath",
+		name = "Oak linen",
+		dated = true,
+		parts = {
+			{ piece = "frame_linen60" },
+			{ piece = "door_raised_60", to = 1, socket = "DoorSocketLow" },
+			{ piece = "door_raised_60", to = 1, socket = "DoorSocketUp" },
+			{ piece = "knob_brass", to = 2, socket = "HandleSocketR" },
+			{ piece = "knob_brass", to = 3, socket = "HandleSocketR" },
+		},
+		swatches = oakSwatches,
+	},
+	{
+		id = "linen60_shaker",
+		category = "bath",
+		name = "Shaker linen",
+		parts = {
+			{ piece = "frame_linen60" },
+			{ piece = "door_shaker_60", to = 1, socket = "DoorSocketLow" },
+			{ piece = "door_shaker_60", to = 1, socket = "DoorSocketUp" },
+			{ piece = "pull_bar_black", to = 2, socket = "HandleSocketR" },
+			{ piece = "pull_bar_black", to = 3, socket = "HandleSocketR" },
+		},
+		swatches = { shakerSwatches[1], shakerSwatches[2] },
+	},
+	{
+		id = "mirror_plate",
+		category = "decor",
+		name = "Plate mirror",
+		dated = true,
+		mount = "wall",
+		mountHeight = 1.05,
+		parts = { { piece = "mirror_plate" } },
+		swatches = { mirror("Plate", "#B5A642") },
+	},
+	{
+		id = "mirror_round",
+		category = "decor",
+		name = "Round mirror",
+		mount = "wall",
+		mountHeight = 1.15,
+		parts = {
+			{ piece = "mirror_ring_round" },
+			{ piece = "mirror_glass_round", to = 1, socket = "GlassSocket" },
+		},
+		swatches = { mirror("Black", "#1C1C1E"), mirror("Brass", "#C2A25B"), mirror("Nickel", "#B9BDC1") },
+	},
+	{
+		id = "towel_bar_brass",
+		category = "decor",
+		name = "Brass bar",
+		dated = true,
+		mount = "wall",
+		mountHeight = 1.1,
+		parts = { { piece = "towel_bar_round" } },
+		swatches = { mirror("Brass", "#B5A642") },
+	},
+	{
+		id = "towel_bar_slim",
+		category = "decor",
+		name = "Towel bar",
+		mount = "wall",
+		mountHeight = 1.1,
+		parts = { { piece = "towel_bar_slim" } },
+		swatches = { mirror("Black", "#1C1C1E"), mirror("Nickel", "#B9BDC1"), mirror("Bronze", "#5A4632") },
+	},
+}
+for _, item in bathItems do
+	table.insert(items, item)
+end
+
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do
 	byId[item.id] = item
