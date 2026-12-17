@@ -27,10 +27,11 @@ Gate B (after this phase): friends ask for a second round without being prompted
 
 ## Ari's answers (2026-12-17)
 
-1. **Bots** (decision card, pending at writing; the plan follows the recommended option and
-   will be amended by number if Ari picks another): bots show pre-made houses (hand-authored
-   renovation plans with random tweaks, applied through the same server rules as players)
-   and they vote, with a simple rule. (Decisions 9 and 10.)
+1. **Bots** (Ari picked option A on the card, 2026-12-17, adding: "with enough options and
+   algorithmic random differences to allow for the illusion of real and intelligent AIs live
+   in game"): bots build their houses from generated plans with wide random variety, work
+   through them over the renovate phase like a live player, and vote with a noisy rule.
+   (Decisions 9 and 10, amended.)
 2. **More menu:** the gear became a "..." More menu in PR 10 (task 51); later sheets
    (purchases, leaderboard) go in it. Nothing to build here.
 
@@ -75,13 +76,18 @@ Phase 2 decisions still hold unless named here. Each is easy to change later; am
    reads other plots' rooms. A house is small (one zone, under 6 MeshParts per item), so 12
    persistent plots are cheap. `player.ReplicationFocus` stays the player's own floor.
 9. **Bots** (Ari's answer 1). At brief start, if the round has fewer than `MIN_HOUSES = 4`
-   houses, bots fill free slots up to 4. A bot gets a plot and a house like a player. At
-   renovate end the server applies one of three authored plans (`BotPlans`: thrifty, balanced,
-   splurge) to the bot's house through `HouseState` methods, so every action passes the same
-   checks as a player's. Each plan lists actions with option choices; the bot picks a random
-   option from a short list per action, using a seeded `Random`, and skips any action the
-   state rejects. Bots get names from a fixed list (`Hazel`, `Otis`, `Juno`, `Wren`, `Milo`,
-   `Ivy`, `Theo`, `Nova`) and a bot glyph wherever names show. Bots never send remotes.
+   houses, bots fill free slots up to 4. A bot gets a plot and a house like a player. Each
+   bot draws a personality (thrift 0 to 1, care 0 to 1, a colour family, a furniture appetite
+   0 to 3 items) and `BotPlanner` generates its own plan from the zone: which targets it
+   touches, which tier and option for each, which fixes it makes (care decides how many of
+   the required fixes it finds), which catalog items it buys and where they go, and the
+   order. No two bots share a plan. During renovate the bot carries its plan out live: each
+   action has a time, spread over the phase with random gaps (first between 8 and 30 s in,
+   none in the last 15 s), and some bots try one or two colours and undo them before settling,
+   as players do. Every action goes through `HouseState` methods, so it passes the same
+   checks as a player's; a rejected action is skipped. Bots get names from a fixed list
+   (`Hazel`, `Otis`, `Juno`, `Wren`, `Milo`, `Ivy`, `Theo`, `Nova`) and a bot glyph wherever
+   names show. Bots never send remotes.
 10. **Bot votes** (Ari's answer 1). Each bot rates every house but its own during the
     showcase, at a random moment after that house unlocks. Stars:
     `clamp(round(1.5 + 2.0 * fixesDone / fixesTotal + 1.5 * min(1, changed / 8) + noise), 1, 5)`,
@@ -188,7 +194,7 @@ export type Reason = ... | "wrong_phase" | "own_house"   -- added
 ```
 
 Pure modules (Lune-testable, no `game` at load, relative string requires):
-`src/shared/round/RoundMachine.luau`, `RoundBrief.luau`, `Ballots.luau`, `BotPlans.luau`,
+`src/shared/round/RoundMachine.luau`, `RoundBrief.luau`, `Ballots.luau`, `BotPlanner.luau`,
 `BotVoter.luau`, `src/shared/ui/ResultsModel.luau`. Server modules: `src/server/round/RoundService.luau`,
 `src/server/round/BotService.luau`. Client: `src/client/round/*`.
 
@@ -297,27 +303,33 @@ Task 0 (main, done while planning): `docs/design/roadmap-phase3.md`.
   design doc worked receipt (4.6 stars, 20% over, one unfixed fix) round-trips through rows.
 - **Report:** `docs/plans/reports/phase3-4.md`.
 
-### Task 5: Bot plans and bot voter (pure)
+### Task 5: Bot planner and bot voter (pure)
 - **Owner:** luau-implementer. **Review:** reviewer.
-- **Goal:** three authored renovation plans and the bot rating rule (decisions 9 and 10).
-- **Files:** `src/shared/round/BotPlans.luau`, `src/shared/round/BotVoter.luau`,
-  `tests/shared/BotPlans.spec.luau`, `tests/shared/BotVoter.spec.luau`.
-- **API:** `BotPlans.PLANS` (`thrifty`, `balanced`, `splurge`); `BotPlans.apply(state:
-  HouseState.State, planId, rng) -> number` (actions applied); each action is
-  `{ op = "renovate" | "place" | "remove" | "replace", ...args, options = { ... } }` where
-  `options` lists alternatives for the option or swatch argument. `BotVoter.rate(snapshot,
-  zone, rng) -> number` and `BotVoter.ballot(snapshots by slot, own slot, order, zone, rng) ->
-  { [number]: number }`.
-- **Content:** use real ids from `Catalog`, `Palette` and `TestZone`. Thrifty: cleans and
-  repaints, fixes 3 of 4 required fixes, no purchases, ends roughly 60 to 80% of $9,000.
-  Balanced: all 4 fixes, refaces cabinets, 1 or 2 purchases, roughly 90 to 105%. Splurge:
-  replaces most items and surfaces, all fixes, roughly 115 to 140%.
+- **Goal:** generated, varied bot plans with action times, and the bot rating rule
+  (decisions 9 and 10).
+- **Files:** `src/shared/round/BotPlanner.luau`, `src/shared/round/BotVoter.luau`,
+  `tests/shared/BotPlanner.spec.luau`, `tests/shared/BotVoter.spec.luau`.
+- **API:** `BotPlanner.personality(rng) -> Personality`; `BotPlanner.plan(zone, personality,
+  rng, renovateSeconds) -> { Action }` where `Action = { at: number, op: "renovate" | "place"
+  | "remove" | "replace" | "undo", args: { any } }` sorted by `at` (seconds from renovate
+  start); `BotPlanner.run(state: HouseState.State, actions, fromT, toT) -> number` applies the
+  actions with `fromT <= at < toT` and returns how many succeeded (rejections skipped).
+  `BotVoter.rate(snapshot, zone, rng) -> number` and `BotVoter.ballot(snapshots by slot, own
+  slot, order, zone, rng) -> { [number]: number }`.
+- **Content:** read targets from the zone (`startItems`, `startSurfaces`, `fixes`) and options
+  from `Catalog`, `Palette` and `Ladder`, never hard-coded ids, so new zones and items work.
+  Thrift and care steer tiers (thrifty bots clean and repaint, careful ones fix every required
+  fix, lavish ones replace and buy). Purchases are placed at cells that `Grid.check` accepts
+  (try random cells, back to a wall when the item prefers it, give up after a few tries).
 - **Done when:** specs pass; `bash scripts/check.sh` passes.
-- **Tests must cover:** every plan applies on a fresh `HouseState.new(TestZone, TestZone)` with
-  every action ok for 20 seeds; spend lands in each plan's range for those seeds; fixes done as
-  stated; `rate` bounds (all fixes plus 8 changes with noise +0.75 caps at 5; nothing done with
-  noise -0.75 floors at 1); `ballot` never rates its own slot, rates every other slot, and is
-  never flat when it rates 2 or more houses.
+- **Tests must cover:** for 50 seeds on a fresh `HouseState.new(TestZone, TestZone)`, running
+  the whole plan leaves no error and at least 80% of actions succeed; spend over those seeds
+  spans from under 80% to over 115% of $9,000; at least 45 of 50 plans differ (as action
+  lists); actions are sorted, the first at 8 to 30 s and none after renovateSeconds - 15;
+  `run` with split windows gives the same final snapshot as one window; `rate` bounds (all
+  fixes plus 8 changes with noise +0.75 caps at 5; nothing done with noise -0.75 floors at 1);
+  `ballot` never rates its own slot, rates every other slot, and is never flat when it rates
+  2 or more houses.
 - **Report:** `docs/plans/reports/phase3-5.md`.
 
 ### Task 6: HouseService per round, keyed by slot
@@ -358,7 +370,8 @@ Task 0 (main, done while planning): `docs/design/roadmap-phase3.md`.
   unlock and lock, bot plans at renovate end, showcase schedule, votes (human and bot), results,
   broadcast.
 - **Files:** new `src/server/round/RoundService.luau`, new `src/server/round/BotService.luau`
-  (bot slots, plan apply at renovate end via `HouseService.state` then `republish`, bot vote
+  (bot slots, personality and plan at renovate start, `BotPlanner.run` each
+  second on `HouseService.state(slot)` then `republish` when something changed, bot vote
   timers), `src/server/Main.server.luau`.
 - **Interfaces:** tasks 1 to 7. `RoundState` fires on every phase change and on lobby humans
   change; `GetRound` returns the last state. `Vote` uses `Ballots:vote` with the current
