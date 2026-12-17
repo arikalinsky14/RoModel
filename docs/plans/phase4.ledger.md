@@ -22,3 +22,4 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 23 | in progress | ed73b2a | | random surprise pools (Ari 2026-12-17) |
 | 24 | in progress | 6127c7a | | surprise notice |
 | 16 | in progress | 00d63df | | catalog category tabs |
+| 17 | in progress | b91a4f3 | | countertop colour |
