@@ -96,6 +96,19 @@ local function dining(
 	return familyPiece("dining", id, kind, size, sockets, slot, price)
 end
 
+-- Phase 4 task 12: lights and decor (family "decor": lamps and shades, plants, rugs, prints, books and vase).
+-- Sockets come from the Blender geometry (art/decor/pieces.py emit), so every piece sits where it was drawn.
+local function decor(
+	id: string,
+	kind: Types.PieceKind,
+	size: Vec3,
+	sockets: { [string]: Vec3 },
+	slot: string,
+	price: number
+): PieceDef
+	return familyPiece("decor", id, kind, size, sockets, slot, price)
+end
+
 -- Handle spots on the inner edges of a pair of 45 cm doors built as one mesh.
 local function pairSockets(): { [string]: Vec3 }
 	return {
@@ -372,6 +385,81 @@ local list: { PieceDef } = {
 	dining("pad_dchair", "cushion", v(0.38, 0.06, 0.38), {}, "fabric", 70),
 	dining("posts_dchair", "frame", v(0.454, 0.475, 0.034), {}, "wood", 50),
 	dining("back_dchair", "cushion", v(0.37, 0.26, 0.04), {}, "fabric", 60),
+
+	-- Lights and decor (task 12).
+	decor("stem_floor_brass", "lamp", v(0.34, 1.55, 0.34), {
+		ShadeSocket = v(0, 1.4, 0),
+	}, "metal", 70),
+	decor("shade_floor_drum", "lamp", v(0.44, 0.28, 0.44), {}, "shade", 40),
+	decor("base_arc", "lamp", v(0.34, 0.05, 0.3), {
+		ArcSocket = v(0.408, 0.05, 0),
+	}, "stone", 60),
+	decor("stem_arc", "lamp", v(0.84, 1.912, 0.024), {
+		ShadeSocket = v(0.417, 1.666, 0),
+	}, "metal", 110),
+	decor("shade_arc_dome", "lamp", v(0.36, 0.205, 0.36), {}, "shade", 50),
+	decor("base_lamp_ceramic", "lamp", v(0.2, 0.4, 0.2), {
+		ShadeSocket = v(0, 0.27, 0),
+	}, "paint", 75),
+	decor("shade_table", "lamp", v(0.34, 0.24, 0.34), {}, "shade", 35),
+	decor("sconce_bracket", "lamp", v(0.15, 0.24, 0.215), {
+		ShadeSocket = v(0, 0.11, -0.032),
+	}, "metal", 70),
+	decor("sconce_shade", "lamp", v(0.14, 0.17, 0.14), {}, "shade", 40),
+	decor("bar_hollywood", "lamp", v(0.7, 0.1, 0.089), {
+		BulbSocket = v(0, 0.016, -0.001),
+	}, "metal", 90),
+	decor("bar_bulbs", "lamp", v(0.568, 0.068, 0.068), {}, "bulb", 60),
+	decor("pot_floor_round", "decor", v(0.354, 0.3, 0.354), {
+		TrunkSocket = v(0, 0.265, 0),
+		LeafSocket = v(-0.001, 0.8, 0.005),
+		BladeSocket = v(-0.002, 0.265, 0.012),
+	}, "paint", 40),
+	decor("trunk_fiddle", "decor", v(0.29, 1.015, 0.29), {}, "wood", 30),
+	decor("leaves_fiddle", "decor", v(0.499, 0.536, 0.505), {}, "leaf", 110),
+	decor("blades_snake", "decor", v(0.48, 0.673, 0.449), {}, "leaf", 80),
+	decor("pot_basket", "decor", v(0.45, 0.32, 0.45), {
+		TrunkSocket = v(0, 0.285, 0),
+		LeafSocket = v(0.002, 0.546, -0.006),
+	}, "paint", 30),
+	decor("trunk_silk", "decor", v(0.36, 0.995, 0.36), {}, "wood", 20),
+	decor("leaves_silk", "decor", v(0.745, 0.872, 0.745), {}, "leaf", 50),
+	decor("pot_small", "decor", v(0.142, 0.11, 0.142), {
+		LeafSocket = v(0.003, 0.01, -0.003),
+		SucculentSocket = v(0.003, 0.073, 0),
+	}, "paint", 15),
+	decor("leaves_pothos", "decor", v(0.186, 0.139, 0.159), {}, "leaf", 35),
+	decor("leaves_succulent", "decor", v(0.127, 0.064, 0.13), {}, "leaf", 30),
+	decor("rug_border_rect", "decor", v(2.4, 0.015, 1.7), {
+		FieldSocket = v(0, 0, 0),
+	}, "trim", 80),
+	decor("rug_field_rect", "decor", v(2.392, 0.01, 1.692), {}, "fabric", 220),
+	decor("rug_border_round", "decor", v(1.8, 0.015, 1.8), {
+		FieldSocket = v(0, 0, 0),
+	}, "trim", 70),
+	decor("rug_field_round", "decor", v(1.792, 0.01, 1.792), {}, "fabric", 180),
+	decor("frame_print_brass", "decor", v(0.62, 0.82, 0.035), {
+		MatSocket = v(0, 0.055, 0.003),
+	}, "metal", 90),
+	decor("frame_print_thin", "decor", v(0.53, 0.73, 0.025), {
+		MatSocket = v(0, 0.01, 0.003),
+	}, "metal", 50),
+	decor("mat_print", "decor", v(0.51, 0.71, 0.014), {
+		Ink1Socket = v(0.1, 0.425, -0.009),
+		Ink2Socket = v(-0.07, 0.09, -0.009),
+		Ink3Socket = v(0.13, 0.09, -0.009),
+	}, "paint", 30),
+	decor("ink_print_1", "decor", v(0.15, 0.15, 0.004), {}, "ink1", 15),
+	decor("ink_print_2", "decor", v(0.22, 0.34, 0.004), {}, "ink2", 15),
+	decor("ink_print_3", "decor", v(0.115, 0.23, 0.004), {}, "ink3", 15),
+	decor("books_main", "decor", v(0.3, 0.1, 0.22), {
+		AccentSocket = v(0.01, 0.04, 0),
+		PagesSocket = v(0, 0.003, -0.001),
+		VaseSocket = v(0.045, 0.1, 0),
+	}, "paint", 25),
+	decor("book_accent", "decor", v(0.26, 0.032, 0.208), {}, "accent", 10),
+	decor("books_pages", "decor", v(0.29, 0.094, 0.206), {}, "pages", 10),
+	decor("vase_neutral", "decor", v(0.136, 0.29, 0.136), {}, "vase", 30),
 }
 
 local byId: { [string]: PieceDef } = {}

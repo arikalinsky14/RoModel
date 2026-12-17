@@ -3402,6 +3402,939 @@
           "name": "Charcoal"
         }
       ]
+    },
+    {
+      "category": "light",
+      "dated": true,
+      "id": "floor_lamp_brass",
+      "parts": [
+        {
+          "piece": "stem_floor_brass"
+        },
+        {
+          "piece": "shade_floor_drum",
+          "socket": "ShadeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "id": "floor_lamp_arc",
+      "parts": [
+        {
+          "piece": "base_arc"
+        },
+        {
+          "piece": "stem_arc",
+          "socket": "ArcSocket",
+          "to": 1
+        },
+        {
+          "piece": "shade_arc_dome",
+          "socket": "ShadeSocket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#2A2B2E",
+              "material": "Marble"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#E8E4DA",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "id": "table_lamp",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "base_lamp_ceramic"
+        },
+        {
+          "piece": "shade_table",
+          "socket": "ShadeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "paint": {
+              "color": "#F2F0EA",
+              "material": "SmoothPlastic"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#8E9F7E",
+              "material": "SmoothPlastic"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#C0734F",
+              "material": "SmoothPlastic"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "id": "wall_sconce",
+      "mount": "wall",
+      "mountHeight": 1.7,
+      "parts": [
+        {
+          "piece": "sconce_bracket"
+        },
+        {
+          "piece": "sconce_shade",
+          "socket": "ShadeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#2A2B2E",
+              "material": "Marble"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#E8E4DA",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "dated": true,
+      "id": "light_bar",
+      "mount": "wall",
+      "mountHeight": 1.84,
+      "parts": [
+        {
+          "piece": "bar_hollywood"
+        },
+        {
+          "piece": "bar_bulbs",
+          "socket": "BulbSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "bulb": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "shade": {
+              "color": "#F2E4BE",
+              "material": "Fabric"
+            },
+            "stone": {
+              "color": "#B5A642",
+              "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "plant_silk",
+      "parts": [
+        {
+          "piece": "pot_basket"
+        },
+        {
+          "piece": "trunk_silk",
+          "socket": "TrunkSocket",
+          "to": 1
+        },
+        {
+          "piece": "leaves_silk",
+          "socket": "LeafSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#4C7A3A",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#A07A4E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Wicker"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_fiddle",
+      "parts": [
+        {
+          "piece": "pot_floor_round"
+        },
+        {
+          "piece": "trunk_fiddle",
+          "socket": "TrunkSocket",
+          "to": 1
+        },
+        {
+          "piece": "leaves_fiddle",
+          "socket": "LeafSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#3A3B3E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_snake",
+      "parts": [
+        {
+          "piece": "pot_floor_round"
+        },
+        {
+          "piece": "blades_snake",
+          "socket": "BladeSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#3F6B34",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#3A3B3E",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_pothos",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "pot_small"
+        },
+        {
+          "piece": "leaves_pothos",
+          "socket": "LeafSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#4F7A3B",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#4F7A3B",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "plant_succulent",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "pot_small"
+        },
+        {
+          "piece": "leaves_succulent",
+          "socket": "SucculentSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#7FA38A",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EDEAE2",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "leaf": {
+              "color": "#7FA38A",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A4632",
+              "material": "Wood"
+            }
+          },
+          "name": "Terracotta"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "rug_rect",
+      "mount": "rug",
+      "parts": [
+        {
+          "piece": "rug_border_rect"
+        },
+        {
+          "piece": "rug_field_rect",
+          "socket": "FieldSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#9C8B6E",
+              "material": "Carpet"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A8502F",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#A8502F",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#E3D5B8",
+              "material": "Carpet"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#9AAA8C",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#9AAA8C",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#5F7157",
+              "material": "Carpet"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2F3E5C",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#2F3E5C",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#E3D5B8",
+              "material": "Carpet"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "rug_round",
+      "mount": "rug",
+      "parts": [
+        {
+          "piece": "rug_border_round"
+        },
+        {
+          "piece": "rug_field_round",
+          "socket": "FieldSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#D8CBB0",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#9C8B6E",
+              "material": "Carpet"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Carpet"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Carpet"
+            },
+            "trim": {
+              "color": "#B9B2A3",
+              "material": "Carpet"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "dated": true,
+      "id": "print_brass",
+      "mount": "wall",
+      "mountHeight": 1.25,
+      "parts": [
+        {
+          "piece": "frame_print_brass"
+        },
+        {
+          "piece": "mat_print",
+          "socket": "MatSocket",
+          "to": 1
+        },
+        {
+          "piece": "ink_print_1",
+          "socket": "Ink1Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_2",
+          "socket": "Ink2Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_3",
+          "socket": "Ink3Socket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#8E6B8A",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#3E7C7B",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#E8C98C",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "print_black",
+      "mount": "wall",
+      "mountHeight": 1.25,
+      "parts": [
+        {
+          "piece": "frame_print_thin"
+        },
+        {
+          "piece": "mat_print",
+          "socket": "MatSocket",
+          "to": 1
+        },
+        {
+          "piece": "ink_print_1",
+          "socket": "Ink1Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_2",
+          "socket": "Ink2Socket",
+          "to": 2
+        },
+        {
+          "piece": "ink_print_3",
+          "socket": "Ink3Socket",
+          "to": 2
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#C4683F",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#E3C79A",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#5E7A66",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sunset"
+        },
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#E9B44C",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#2E4057",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#8FA8A0",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Mustard"
+        },
+        {
+          "finishes": {
+            "ink1": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "ink2": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            },
+            "ink3": {
+              "color": "#B5543C",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EDE6D2",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Mono"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "id": "books_vase",
+      "mount": "surface",
+      "parts": [
+        {
+          "piece": "books_main"
+        },
+        {
+          "piece": "book_accent",
+          "socket": "AccentSocket",
+          "to": 1
+        },
+        {
+          "piece": "books_pages",
+          "socket": "PagesSocket",
+          "to": 1
+        },
+        {
+          "piece": "vase_neutral",
+          "socket": "VaseSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "accent": {
+              "color": "#3A3B3E",
+              "material": "Fabric"
+            },
+            "pages": {
+              "color": "#E6DDC8",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#C9BFAA",
+              "material": "Fabric"
+            },
+            "vase": {
+              "color": "#E8E2D4",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Stone"
+        },
+        {
+          "finishes": {
+            "accent": {
+              "color": "#B9B2A3",
+              "material": "Fabric"
+            },
+            "pages": {
+              "color": "#E6DDC8",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Fabric"
+            },
+            "vase": {
+              "color": "#B5654A",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Clay"
+        }
+      ]
     }
   ],
   "pieces": [
@@ -5154,6 +6087,556 @@
         "z": 0.04
       },
       "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "stem_floor_brass",
+      "kind": "lamp",
+      "size": {
+        "x": 0.34,
+        "y": 1.55,
+        "z": 0.34
+      },
+      "slot": "metal",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0,
+          "y": 1.4,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "shade_floor_drum",
+      "kind": "lamp",
+      "size": {
+        "x": 0.44,
+        "y": 0.28,
+        "z": 0.44
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "base_arc",
+      "kind": "lamp",
+      "size": {
+        "x": 0.34,
+        "y": 0.05,
+        "z": 0.3
+      },
+      "slot": "stone",
+      "sockets": {
+        "ArcSocket": {
+          "x": 0.408,
+          "y": 0.05,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "stem_arc",
+      "kind": "lamp",
+      "size": {
+        "x": 0.84,
+        "y": 1.912,
+        "z": 0.024
+      },
+      "slot": "metal",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0.417,
+          "y": 1.666,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "shade_arc_dome",
+      "kind": "lamp",
+      "size": {
+        "x": 0.36,
+        "y": 0.205,
+        "z": 0.36
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "base_lamp_ceramic",
+      "kind": "lamp",
+      "size": {
+        "x": 0.2,
+        "y": 0.4,
+        "z": 0.2
+      },
+      "slot": "paint",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0,
+          "y": 0.27,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "shade_table",
+      "kind": "lamp",
+      "size": {
+        "x": 0.34,
+        "y": 0.24,
+        "z": 0.34
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "sconce_bracket",
+      "kind": "lamp",
+      "size": {
+        "x": 0.15,
+        "y": 0.24,
+        "z": 0.215
+      },
+      "slot": "metal",
+      "sockets": {
+        "ShadeSocket": {
+          "x": 0,
+          "y": 0.11,
+          "z": -0.032
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "sconce_shade",
+      "kind": "lamp",
+      "size": {
+        "x": 0.14,
+        "y": 0.17,
+        "z": 0.14
+      },
+      "slot": "shade",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "bar_hollywood",
+      "kind": "lamp",
+      "size": {
+        "x": 0.7,
+        "y": 0.1,
+        "z": 0.089
+      },
+      "slot": "metal",
+      "sockets": {
+        "BulbSocket": {
+          "x": 0,
+          "y": 0.016,
+          "z": -0.001
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "bar_bulbs",
+      "kind": "lamp",
+      "size": {
+        "x": 0.568,
+        "y": 0.068,
+        "z": 0.068
+      },
+      "slot": "bulb",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "pot_floor_round",
+      "kind": "decor",
+      "size": {
+        "x": 0.354,
+        "y": 0.3,
+        "z": 0.354
+      },
+      "slot": "paint",
+      "sockets": {
+        "BladeSocket": {
+          "x": -0.002,
+          "y": 0.265,
+          "z": 0.012
+        },
+        "LeafSocket": {
+          "x": -0.001,
+          "y": 0.8,
+          "z": 0.005
+        },
+        "TrunkSocket": {
+          "x": 0,
+          "y": 0.265,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "trunk_fiddle",
+      "kind": "decor",
+      "size": {
+        "x": 0.29,
+        "y": 1.015,
+        "z": 0.29
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "leaves_fiddle",
+      "kind": "decor",
+      "size": {
+        "x": 0.499,
+        "y": 0.536,
+        "z": 0.505
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "blades_snake",
+      "kind": "decor",
+      "size": {
+        "x": 0.48,
+        "y": 0.673,
+        "z": 0.449
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "pot_basket",
+      "kind": "decor",
+      "size": {
+        "x": 0.45,
+        "y": 0.32,
+        "z": 0.45
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeafSocket": {
+          "x": 0.002,
+          "y": 0.546,
+          "z": -0.006
+        },
+        "TrunkSocket": {
+          "x": 0,
+          "y": 0.285,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "trunk_silk",
+      "kind": "decor",
+      "size": {
+        "x": 0.36,
+        "y": 0.995,
+        "z": 0.36
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "leaves_silk",
+      "kind": "decor",
+      "size": {
+        "x": 0.745,
+        "y": 0.872,
+        "z": 0.745
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "pot_small",
+      "kind": "decor",
+      "size": {
+        "x": 0.142,
+        "y": 0.11,
+        "z": 0.142
+      },
+      "slot": "paint",
+      "sockets": {
+        "LeafSocket": {
+          "x": 0.003,
+          "y": 0.01,
+          "z": -0.003
+        },
+        "SucculentSocket": {
+          "x": 0.003,
+          "y": 0.073,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "leaves_pothos",
+      "kind": "decor",
+      "size": {
+        "x": 0.186,
+        "y": 0.139,
+        "z": 0.159
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "leaves_succulent",
+      "kind": "decor",
+      "size": {
+        "x": 0.127,
+        "y": 0.064,
+        "z": 0.13
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "rug_border_rect",
+      "kind": "decor",
+      "size": {
+        "x": 2.4,
+        "y": 0.015,
+        "z": 1.7
+      },
+      "slot": "trim",
+      "sockets": {
+        "FieldSocket": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "rug_field_rect",
+      "kind": "decor",
+      "size": {
+        "x": 2.392,
+        "y": 0.01,
+        "z": 1.692
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "rug_border_round",
+      "kind": "decor",
+      "size": {
+        "x": 1.8,
+        "y": 0.015,
+        "z": 1.8
+      },
+      "slot": "trim",
+      "sockets": {
+        "FieldSocket": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "rug_field_round",
+      "kind": "decor",
+      "size": {
+        "x": 1.792,
+        "y": 0.01,
+        "z": 1.792
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "frame_print_brass",
+      "kind": "decor",
+      "size": {
+        "x": 0.62,
+        "y": 0.82,
+        "z": 0.035
+      },
+      "slot": "metal",
+      "sockets": {
+        "MatSocket": {
+          "x": 0,
+          "y": 0.055,
+          "z": 0.003
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "frame_print_thin",
+      "kind": "decor",
+      "size": {
+        "x": 0.53,
+        "y": 0.73,
+        "z": 0.025
+      },
+      "slot": "metal",
+      "sockets": {
+        "MatSocket": {
+          "x": 0,
+          "y": 0.01,
+          "z": 0.003
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "mat_print",
+      "kind": "decor",
+      "size": {
+        "x": 0.51,
+        "y": 0.71,
+        "z": 0.014
+      },
+      "slot": "paint",
+      "sockets": {
+        "Ink1Socket": {
+          "x": 0.1,
+          "y": 0.425,
+          "z": -0.009
+        },
+        "Ink2Socket": {
+          "x": -0.07,
+          "y": 0.09,
+          "z": -0.009
+        },
+        "Ink3Socket": {
+          "x": 0.13,
+          "y": 0.09,
+          "z": -0.009
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "ink_print_1",
+      "kind": "decor",
+      "size": {
+        "x": 0.15,
+        "y": 0.15,
+        "z": 0.004
+      },
+      "slot": "ink1",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "ink_print_2",
+      "kind": "decor",
+      "size": {
+        "x": 0.22,
+        "y": 0.34,
+        "z": 0.004
+      },
+      "slot": "ink2",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "ink_print_3",
+      "kind": "decor",
+      "size": {
+        "x": 0.115,
+        "y": 0.23,
+        "z": 0.004
+      },
+      "slot": "ink3",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "books_main",
+      "kind": "decor",
+      "size": {
+        "x": 0.3,
+        "y": 0.1,
+        "z": 0.22
+      },
+      "slot": "paint",
+      "sockets": {
+        "AccentSocket": {
+          "x": 0.01,
+          "y": 0.04,
+          "z": 0
+        },
+        "PagesSocket": {
+          "x": 0,
+          "y": 0.003,
+          "z": -0.001
+        },
+        "VaseSocket": {
+          "x": 0.045,
+          "y": 0.1,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "decor",
+      "id": "book_accent",
+      "kind": "decor",
+      "size": {
+        "x": 0.26,
+        "y": 0.032,
+        "z": 0.208
+      },
+      "slot": "accent",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "books_pages",
+      "kind": "decor",
+      "size": {
+        "x": 0.29,
+        "y": 0.094,
+        "z": 0.206
+      },
+      "slot": "pages",
+      "sockets": {}
+    },
+    {
+      "family": "decor",
+      "id": "vase_neutral",
+      "kind": "decor",
+      "size": {
+        "x": 0.136,
+        "y": 0.29,
+        "z": 0.136
+      },
+      "slot": "vase",
       "sockets": {}
     }
   ]

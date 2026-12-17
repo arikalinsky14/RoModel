@@ -782,6 +782,301 @@ for _, item in diningItems do
 	table.insert(items, item)
 end
 
+-- Phase 4 task 12: lights and decor. Lamp shades are light warm fabric (no light objects in the mesh).
+-- paint is the swatch disc colour (and the ceramic of a table lamp), metal the stem, stone a marble base.
+local SHADE = { color = "#F2E4BE", material = "Fabric" }
+
+local function lamp(name: string, metal: string, stone: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = metal, material = "Metal" },
+			metal = { color = metal, material = "Metal" },
+			stone = { color = stone, material = "Marble" },
+			shade = SHADE,
+			bulb = { color = "#FFF3D6", material = "SmoothPlastic" },
+		},
+	}
+end
+
+local function ceramic(name: string, color: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = color, material = "SmoothPlastic" },
+			shade = SHADE,
+		},
+	}
+end
+
+-- Pots are paint, trunks wood, foliage the leaf slot (one green per plant).
+local function potted(name: string, pot: string, leaf: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = pot, material = "SmoothPlastic" },
+			wood = { color = "#5A4632", material = "Wood" },
+			leaf = { color = leaf, material = "SmoothPlastic" },
+		},
+	}
+end
+
+-- Rugs: field colour (fabric, also the swatch disc) and a contrasting border (trim).
+local function rugSwatch(name: string, field: string, border: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = field, material = "Carpet" },
+			fabric = { color = field, material = "Carpet" },
+			trim = { color = border, material = "Carpet" },
+		},
+	}
+end
+
+-- Prints: frame metal, a cream mat, and three flat colour blocks (ink1 circle, ink2 arch, ink3 bars).
+-- A block set to the mat colour disappears, so the three prints also differ in composition.
+local function printSwatch(name: string, frame: string, mat: string, ink1: string, ink2: string, ink3: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = mat, material = "SmoothPlastic" },
+			metal = { color = frame, material = "Metal" },
+			ink1 = { color = ink1, material = "SmoothPlastic" },
+			ink2 = { color = ink2, material = "SmoothPlastic" },
+			ink3 = { color = ink3, material = "SmoothPlastic" },
+		},
+	}
+end
+
+local function shelfSet(name: string, cover: string, accent: string, vase: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = { color = cover, material = "Fabric" },
+			accent = { color = accent, material = "Fabric" },
+			pages = { color = "#E6DDC8", material = "SmoothPlastic" },
+			vase = { color = vase, material = "SmoothPlastic" },
+		},
+	}
+end
+
+local potSwatches = {
+	potted("White", "#EDEAE2", "#3F6B34"),
+	potted("Terracotta", "#B5654A", "#3F6B34"),
+	potted("Charcoal", "#3A3B3E", "#3F6B34"),
+}
+local smallPots = {
+	potted("White", "#EDEAE2", "#4F7A3B"),
+	potted("Terracotta", "#B5654A", "#4F7A3B"),
+}
+
+local decorItems: { CatalogItem } = {
+	{
+		id = "floor_lamp_brass",
+		category = "light",
+		name = "Brass lamp",
+		dated = true,
+		parts = {
+			{ piece = "stem_floor_brass" },
+			{ piece = "shade_floor_drum", to = 1, socket = "ShadeSocket" },
+		},
+		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
+	},
+	{
+		id = "floor_lamp_arc",
+		category = "light",
+		name = "Arc lamp",
+		parts = {
+			{ piece = "base_arc" },
+			{ piece = "stem_arc", to = 1, socket = "ArcSocket" },
+			{ piece = "shade_arc_dome", to = 2, socket = "ShadeSocket" },
+		},
+		swatches = { lamp("Black", "#1C1C1E", "#2A2B2E"), lamp("Brass", "#C2A25B", "#E8E4DA") },
+	},
+	{
+		id = "table_lamp",
+		category = "light",
+		name = "Table lamp",
+		mount = "surface",
+		parts = {
+			{ piece = "base_lamp_ceramic" },
+			{ piece = "shade_table", to = 1, socket = "ShadeSocket" },
+		},
+		swatches = {
+			ceramic("White", "#F2F0EA"),
+			ceramic("Sage", "#8E9F7E"),
+			ceramic("Terracotta", "#C0734F"),
+		},
+	},
+	{
+		id = "wall_sconce",
+		category = "light",
+		name = "Wall sconce",
+		mount = "wall",
+		mountHeight = 1.7,
+		parts = {
+			{ piece = "sconce_bracket" },
+			{ piece = "sconce_shade", to = 1, socket = "ShadeSocket" },
+		},
+		swatches = { lamp("Black", "#1C1C1E", "#2A2B2E"), lamp("Brass", "#C2A25B", "#E8E4DA") },
+	},
+	{
+		id = "light_bar",
+		category = "light",
+		name = "Light bar",
+		dated = true,
+		mount = "wall",
+		mountHeight = 1.84,
+		parts = {
+			{ piece = "bar_hollywood" },
+			{ piece = "bar_bulbs", to = 1, socket = "BulbSocket" },
+		},
+		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
+	},
+	{
+		id = "plant_silk",
+		category = "decor",
+		name = "Silk plant",
+		dated = true,
+		parts = {
+			{ piece = "pot_basket" },
+			{ piece = "trunk_silk", to = 1, socket = "TrunkSocket" },
+			{ piece = "leaves_silk", to = 1, socket = "LeafSocket" },
+		},
+		swatches = { potted("Wicker", "#A07A4E", "#4C7A3A") },
+	},
+	{
+		id = "plant_fiddle",
+		category = "decor",
+		name = "Fiddle leaf",
+		parts = {
+			{ piece = "pot_floor_round" },
+			{ piece = "trunk_fiddle", to = 1, socket = "TrunkSocket" },
+			{ piece = "leaves_fiddle", to = 1, socket = "LeafSocket" },
+		},
+		swatches = potSwatches,
+	},
+	{
+		id = "plant_snake",
+		category = "decor",
+		name = "Snake plant",
+		parts = {
+			{ piece = "pot_floor_round" },
+			{ piece = "blades_snake", to = 1, socket = "BladeSocket" },
+		},
+		swatches = potSwatches,
+	},
+	{
+		id = "plant_pothos",
+		category = "decor",
+		name = "Pothos",
+		mount = "surface",
+		parts = {
+			{ piece = "pot_small" },
+			{ piece = "leaves_pothos", to = 1, socket = "LeafSocket" },
+		},
+		swatches = smallPots,
+	},
+	{
+		id = "plant_succulent",
+		category = "decor",
+		name = "Succulent",
+		mount = "surface",
+		parts = {
+			{ piece = "pot_small" },
+			{ piece = "leaves_succulent", to = 1, socket = "SucculentSocket" },
+		},
+		swatches = {
+			potted("White", "#EDEAE2", "#7FA38A"),
+			potted("Terracotta", "#B5654A", "#7FA38A"),
+		},
+	},
+	{
+		id = "rug_rect",
+		category = "decor",
+		name = "Area rug",
+		mount = "rug",
+		parts = {
+			{ piece = "rug_border_rect" },
+			{ piece = "rug_field_rect", to = 1, socket = "FieldSocket" },
+		},
+		swatches = {
+			rugSwatch("Oatmeal", "#D8CBB0", "#9C8B6E"),
+			rugSwatch("Rust", "#A8502F", "#E3D5B8"),
+			rugSwatch("Sage", "#9AAA8C", "#5F7157"),
+			rugSwatch("Navy", "#2F3E5C", "#E3D5B8"),
+		},
+	},
+	{
+		id = "rug_round",
+		category = "decor",
+		name = "Round rug",
+		mount = "rug",
+		parts = {
+			{ piece = "rug_border_round" },
+			{ piece = "rug_field_round", to = 1, socket = "FieldSocket" },
+		},
+		swatches = {
+			rugSwatch("Oatmeal", "#D8CBB0", "#9C8B6E"),
+			rugSwatch("Charcoal", "#45474B", "#B9B2A3"),
+		},
+	},
+	{
+		id = "print_brass",
+		category = "decor",
+		name = "Framed print",
+		dated = true,
+		mount = "wall",
+		mountHeight = 1.25,
+		parts = {
+			{ piece = "frame_print_brass" },
+			{ piece = "mat_print", to = 1, socket = "MatSocket" },
+			{ piece = "ink_print_1", to = 2, socket = "Ink1Socket" },
+			{ piece = "ink_print_2", to = 2, socket = "Ink2Socket" },
+			{ piece = "ink_print_3", to = 2, socket = "Ink3Socket" },
+		},
+		swatches = { printSwatch("Brass", "#B5A642", "#EDE6D2", "#8E6B8A", "#3E7C7B", "#E8C98C") },
+	},
+	{
+		id = "print_black",
+		category = "decor",
+		name = "Art print",
+		mount = "wall",
+		mountHeight = 1.25,
+		parts = {
+			{ piece = "frame_print_thin" },
+			{ piece = "mat_print", to = 1, socket = "MatSocket" },
+			{ piece = "ink_print_1", to = 2, socket = "Ink1Socket" },
+			{ piece = "ink_print_2", to = 2, socket = "Ink2Socket" },
+			{ piece = "ink_print_3", to = 2, socket = "Ink3Socket" },
+		},
+		swatches = {
+			printSwatch("Sunset", "#1C1C1E", "#EDE6D2", "#C4683F", "#E3C79A", "#5E7A66"),
+			printSwatch("Mustard", "#1C1C1E", "#EDE6D2", "#E9B44C", "#2E4057", "#8FA8A0"),
+			printSwatch("Mono", "#1C1C1E", "#EDE6D2", "#1C1C1E", "#EDE6D2", "#B5543C"),
+		},
+	},
+	{
+		id = "books_vase",
+		category = "decor",
+		name = "Book decor",
+		mount = "surface",
+		parts = {
+			{ piece = "books_main" },
+			{ piece = "book_accent", to = 1, socket = "AccentSocket" },
+			{ piece = "books_pages", to = 1, socket = "PagesSocket" },
+			{ piece = "vase_neutral", to = 1, socket = "VaseSocket" },
+		},
+		swatches = {
+			shelfSet("Stone", "#C9BFAA", "#3A3B3E", "#E8E2D4"),
+			shelfSet("Clay", "#6B4A32", "#B9B2A3", "#B5654A"),
+		},
+	},
+}
+for _, item in decorItems do
+	table.insert(items, item)
+end
+
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do
 	byId[item.id] = item
