@@ -31,4 +31,4 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 20 | open | | | Studio functional pass (Remote Control on Ari's PC); checklist items collected in rows above |
 | 20 | done | aa53381 | eab8ca7 | Studio pass (Sonnet, Ari's PC); report docs/plans/reports/phase4-20.md: 6 fails |
 | 21 | done | eab8ca7 | 8b5064d | Studio fixes (server openings, greybox rebuild, icons, phone top row, fabric chips, chairs, frosted glass); combined task + whole-phase Opus review: CollisionFidelity line would break loading (removed), rotate drift fixed, round 2 (controller read). Open: CLAUDE.md load speed 3 fidelity not met for uploaded meshes (CreateMeshPartAsync later) |
-| 20r | in progress | 8b5064d | | Studio recheck of task 21 fixes |
+| 20r | done | 8b5064d | 035f661 | Studio recheck (Sonnet): 7 of 8 pass; frosted glass still see-through at 0.3, set to 0.08 (one constant, controller) |

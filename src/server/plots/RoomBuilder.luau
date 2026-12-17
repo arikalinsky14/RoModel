@@ -19,7 +19,7 @@ local FRAME_PROUD = 0.03 -- how far the frame stands out of the wall faces, mete
 local GLASS_THICK = 0.03
 local DOOR_THICK = 0.05
 local GLASS_TRANSPARENCY = 0.6
-local FROSTED_TRANSPARENCY = 0.3 -- obscured glass lets less through; drawn as plastic so nothing refracts
+local FROSTED_TRANSPARENCY = 0.08 -- obscured glass lets less through; drawn as plastic so nothing refracts
 
 local RoomBuilder = {}
 
