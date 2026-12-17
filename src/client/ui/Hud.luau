@@ -16,6 +16,8 @@ local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local Budget = require(ReplicatedStorage.Shared.reno.Budget)
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local HudLayout = require(ReplicatedStorage.Shared.ui.HudLayout)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
+local Edges = require("./Edges")
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
 local InputActions = require("../input/InputActions")
@@ -154,8 +156,9 @@ local function Hud_new(): Hud
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	gui.IgnoreGuiInset = false
+	-- No Roblox insets: relayout places everything from the true screen edges (ui/Edges).
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local self: Hud = {
@@ -753,7 +756,8 @@ local function Hud_new(): Hud
 	local function relayout()
 		local sm = smallNow()
 		small = sm
-		local btn, gap, margin = HudLayout.button(sm), HudLayout.gap(sm), HudLayout.margin(sm)
+		local btn, gap = HudLayout.button(sm), HudLayout.gap(sm)
+		local edges = Edges.get()
 		for _, b in buttons do
 			if b.kind == "confirm" then
 				local c = HudLayout.confirm(sm)
@@ -770,13 +774,15 @@ local function Hud_new(): Hud
 				k.label.TextSize = if sm then KEYCAP_SMALL else KEYCAP_BIG
 			end
 		end
-		history.Position = UDim2.fromOffset(margin, margin)
-		toggle.root.Position = UDim2.new(0, margin, 1, -HudLayout.beltBottom(sm))
-		cluster.Position = UDim2.new(1, -margin, 1, -margin)
-		-- above the belt buttons, under the undo row
-		local drawerBottom = HudLayout.beltBottom(sm) + btn + gap
-		drawer.Position = UDim2.new(0, margin, 1, -drawerBottom)
-		drawer.Size = UDim2.new(0.3, 0, 1, -(drawerBottom + HudLayout.topRowBottom(sm)))
+		history.Position = UDim2.fromOffset(edges.topLeftRow.x, edges.topLeftRow.y)
+		toggle.root.Position = UDim2.new(0, edges.bottomLeft.x, 1, -SafeEdges.beltBottom(edges))
+		cluster.Position = UDim2.new(1, -edges.bottomRight.x, 1, -edges.bottomRight.y)
+		-- above the belt buttons, under the undo row; clear of the island when it spans that band
+		local drawerBottom = SafeEdges.beltBottom(edges) + btn + gap
+		local drawerTop = SafeEdges.topRowBottom(edges)
+		local drawerLeft = SafeEdges.sideForEdges(edges, drawerTop, edges.h - drawerBottom)
+		drawer.Position = UDim2.new(0, drawerLeft, 1, -drawerBottom)
+		drawer.Size = UDim2.new(0.3, 0, 1, -(drawerBottom + drawerTop))
 		drawerLimit.MinSize = Vector2.new(if sm then 0 else 170, 0)
 	end
 	local camConn: RBXScriptConnection? = nil
@@ -793,7 +799,9 @@ local function Hud_new(): Hud
 	end
 	watchCamera()
 	local camSwapConn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	local edgesOff = Edges.onChanged(relayout)
 	table.insert(cleanups, function()
+		edgesOff()
 		camSwapConn:Disconnect()
 		if camConn then
 			camConn:Disconnect()

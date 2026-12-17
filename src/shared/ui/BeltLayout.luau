@@ -15,8 +15,17 @@ export type Layout = {
 
 local MIN_W = 160
 
-function BeltLayout.belt(areaW: number, small: boolean, size: number, pad: number): Layout
-	local maxW = math.max(MIN_W, areaW - HudLayout.beltLeft(small) - HudLayout.margin(small) - 2 * pad)
+-- left and right are the belt's x and the right-edge offset; they default to the plain margins.
+function BeltLayout.belt(
+	areaW: number,
+	small: boolean,
+	size: number,
+	pad: number,
+	left: number?,
+	right: number?
+): Layout
+	local maxW =
+		math.max(MIN_W, areaW - (left or HudLayout.beltLeft(small)) - (right or HudLayout.margin(small)) - 2 * pad)
 	if small then
 		return { cell = size, gap = 4, spacer = 4, maxW = maxW }
 	end
@@ -29,9 +38,9 @@ function BeltLayout.beltVisible(mode: string): boolean
 end
 
 -- The picker keeps clear of the action cluster on its right.
-function BeltLayout.pickerMaxWidth(areaW: number, small: boolean): number
-	local right = HudLayout.clusterWidth(small) + HudLayout.gap(small)
-	return math.max(MIN_W, areaW - HudLayout.beltLeft(small) - right)
+function BeltLayout.pickerMaxWidth(areaW: number, small: boolean, left: number?, rightEdge: number?): number
+	local right = HudLayout.clusterWidth(small, rightEdge) + HudLayout.gap(small)
+	return math.max(MIN_W, areaW - (left or HudLayout.beltLeft(small)) - right)
 end
 
 return BeltLayout

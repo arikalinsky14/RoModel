@@ -5,10 +5,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Icon = require("./Icon")
 local Theme = require("../Theme")
 local Metrics = require("./Metrics")
 local useTheme = require("./useTheme")
+local useEdges = require("./useEdges")
 local useViewport = require("./useViewport")
 local useUi = require("./useUi")
 
@@ -23,7 +25,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 	local open, setOpen = useState(false)
 	local viewport = useViewport()
 	local size = Metrics.beltSize(viewport.Y)
-	local margin = Metrics.margin(viewport.Y)
+	local edges = useEdges()
 	local mode = Theme.mode()
 	local drawerOpen = useUi(function(s)
 		return s.drawerOpen
@@ -81,7 +83,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 		Settings = e("Frame", {
 			Name = "Settings",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(Metrics.gearLeft(viewport.Y), margin),
+			Position = UDim2.fromOffset(SafeEdges.gearLeft(edges), edges.topLeftRow.y),
 			Size = UDim2.fromOffset(size, size),
 			ZIndex = 2,
 		}, {

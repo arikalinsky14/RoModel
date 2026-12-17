@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
@@ -16,6 +17,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
+local useEdges = require("./useEdges")
 local useTheme = require("./useTheme")
 
 local e = React.createElement
@@ -169,6 +171,7 @@ end
 
 local function OptionPicker(props: Props)
 	local theme = useTheme()
+	local edges = useEdges()
 	local tier = props.preview.tier
 	local options = Ladder.options(props.kind, tier)
 	if #options == 0 then
@@ -264,7 +267,7 @@ local function OptionPicker(props: Props)
 
 	return e("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, Metrics.beltLeft(props.viewportY), 1, -Metrics.margin(props.viewportY)),
+		Position = UDim2.new(0, SafeEdges.beltLeft(edges), 1, -edges.bottomLeft.y),
 		Size = UDim2.fromOffset(width, Metrics.pickerHeight(rowH)),
 		BackgroundColor3 = theme.panel,
 		BackgroundTransparency = theme.panelTransparency,

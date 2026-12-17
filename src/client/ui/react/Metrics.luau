@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudLayout = require(ReplicatedStorage.Shared.ui.HudLayout)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
 
 local Metrics = {}
@@ -58,6 +59,14 @@ function Metrics.cardBottom(viewportY: number, pickerRowH: number?): number
 		return HudLayout.margin(small) + Metrics.pickerHeight(pickerRowH) + 8
 	end
 	return HudLayout.beltBottom(small) + HudLayout.button(small) + 8
+end
+
+-- Same as cardBottom, from the live screen edges (bottom inset included).
+function Metrics.cardBottomAt(edges: SafeEdges.Edges, pickerRowH: number?): number
+	if pickerRowH ~= nil then
+		return edges.bottomLeft.y + Metrics.pickerHeight(pickerRowH) + 8
+	end
+	return SafeEdges.beltBottom(edges) + HudLayout.button(edges.small) + 8
 end
 
 return Metrics

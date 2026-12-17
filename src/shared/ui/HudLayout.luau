@@ -48,10 +48,10 @@ function HudLayout.beltBottom(small: boolean): number
 	return HudLayout.margin(small) + HudLayout.LABEL_H
 end
 
--- Width of the bottom-right action cluster from the right edge: margin, rotate, X, Confirm.
-function HudLayout.clusterWidth(small: boolean): number
+-- Width of the bottom-right action cluster from the right edge: edge offset (margin by default), rotate, X, Confirm.
+function HudLayout.clusterWidth(small: boolean, edge: number?): number
 	local g = HudLayout.gap(small)
-	return HudLayout.margin(small) + 2 * HudLayout.button(small) + HudLayout.confirm(small) + 2 * g
+	return (edge or HudLayout.margin(small)) + 2 * HudLayout.button(small) + HudLayout.confirm(small) + 2 * g
 end
 
 -- Vertical room the top-left history row takes, from the top edge.

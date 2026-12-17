@@ -1,13 +1,15 @@
 --!strict
--- Timer pill (top centre) and the budget bar with the to-do panel under it (top right). The ReactHud ScreenGui uses
--- CoreUISafeInsets, so everything here already sits below Roblox's top bar buttons and clear of
--- the notch. No explanatory text: dollars, signed points, glyphs, m:ss.
+-- Timer pill (top centre) and the budget bar with the to-do panel under it (top right). The
+-- ReactHud ScreenGui ignores the Roblox insets; positions come from the live screen edges
+-- (SafeEdges): in the Roblox top bar row where it is free, clear of the display corners and of
+-- the island band. No explanatory text: dollars, signed points, glyphs, m:ss.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Scoring = require(ReplicatedStorage.Shared.Scoring)
+local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local TodoModel = require(ReplicatedStorage.Shared.ui.TodoModel)
 local Haptics = require("../Haptics")
 local Icon = require("./Icon")
@@ -15,6 +17,7 @@ local Icons = require("../Icons")
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local TodoPanel = require("./TodoPanel")
+local useEdges = require("./useEdges")
 local useTheme = require("./useTheme")
 local useUi = require("./useUi")
 local useViewport = require("./useViewport")
@@ -108,7 +111,7 @@ local function useDigitWidth(textSize: number): number
 end
 
 -- Clock icon and m:ss in a fixed-size pill, so a tick never moves anything.
-local function TimerPill(props: { m: any, seconds: number, urgent: boolean, margin: number })
+local function TimerPill(props: { m: any, seconds: number, urgent: boolean, top: number })
 	local theme = useTheme()
 	local m = props.m
 	local digits = useDigitWidth(m.text)
@@ -117,7 +120,7 @@ local function TimerPill(props: { m: any, seconds: number, urgent: boolean, marg
 	return e("Frame", {
 		Name = "Timer",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, props.margin),
+		Position = UDim2.new(0.5, 0, 0, props.top),
 		Size = UDim2.fromOffset(2 * pad + m.icon + gap + digits, m.row),
 		BackgroundColor3 = theme.panel,
 		BackgroundTransparency = theme.panelTransparency,
@@ -165,7 +168,7 @@ local function TopBar()
 	end)
 	local viewport = useViewport()
 	local m = metricsFor(viewport)
-	local margin = Metrics.margin(viewport.Y)
+	local edges = useEdges()
 	local remaining = useRemaining(ui.endsAt, ui.locked)
 
 	local hasBudget = ui.budget > 0
@@ -203,12 +206,19 @@ local function TopBar()
 	local lo, hi = math.min(fillRatio, landRatio), math.max(fillRatio, landRatio)
 	local urgent = remaining <= URGENT_SECONDS and not ui.locked
 
+	-- budget bar and to-do panel share one right inset, from their combined vertical span
+	local spanH = m.row + 12
+	if #model.rows > 0 then
+		spanH += 6 + m.row + math.min(#model.rows, 4) * (m.icon + 6)
+	end
+	local rightInset = SafeEdges.sideForEdges(edges, edges.topRight.y, edges.topRight.y + spanH)
+
 	local bar = e("Frame", {
 		Name = "Budget",
 		BackgroundTransparency = 1,
 		ZIndex = 5,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -margin, 0, margin),
+		Position = UDim2.new(1, -rightInset, 0, edges.topRight.y),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.fromOffset(0, 0),
 	}, {
@@ -292,7 +302,7 @@ local function TopBar()
 		Todo = e(TodoPanel, { model = model, m = m, width = m.barWidth, order = 2 }),
 	})
 	return e(React.Fragment, nil, {
-		Timer = e(TimerPill, { m = m, seconds = remaining, urgent = urgent, margin = margin }),
+		Timer = e(TimerPill, { m = m, seconds = remaining, urgent = urgent, top = edges.topCenterY }),
 		Bar = bar,
 	})
 end

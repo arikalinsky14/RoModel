@@ -1,5 +1,7 @@
 --!strict
 -- Is a screen point over a visible, drawn GUI object? Shared by the HUD and the hover poll.
+local GuiService = game:GetService("GuiService")
+
 local GuiHit = {}
 
 local function drawn(o: GuiObject): boolean
@@ -16,9 +18,12 @@ local function drawn(o: GuiObject): boolean
 end
 
 -- x, y are inset-adjusted (as InputObject.Position). root limits the search to one ScreenGui
--- (nil: all of PlayerGui).
+-- (nil: all of PlayerGui). Our ScreenGuis ignore the Roblox inset, so their objects live in raw
+-- screen coordinates (AbsolutePosition space) and the inset is added back here. Callers keep
+-- passing the same inset-adjusted point they use for world rays.
 function GuiHit.over(playerGui: PlayerGui, x: number, y: number, root: Instance?): boolean
-	for _, o in playerGui:GetGuiObjectsAtPosition(x, y) do
+	local inset = GuiService:GetGuiInset()
+	for _, o in playerGui:GetGuiObjectsAtPosition(x + inset.X, y + inset.Y) do
 		local gui = o:FindFirstAncestorWhichIsA("ScreenGui")
 		if gui == nil or not gui.Enabled or (root ~= nil and gui ~= root) then
 			continue
