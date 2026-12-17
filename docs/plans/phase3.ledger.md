@@ -1,0 +1,11 @@
+# Phase 3 ledger
+
+Branch `claude/project-thread-88zi52` (cloud session), cut from main at 89ae49a.
+Cloud checks: tools installed from GitHub release zips into ~/.local/bin (no rokit);
+selene runs with `SELENE_CONFIG=.cache/selene-cloud.toml` whose std (`.cache/robloxish.yml`)
+is luau plus the Roblox globals as `any`, because the Roblox std download host is blocked;
+`SKIP_ART=1` (no Blender). Command: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh`.
+
+| Task | Status | Base | Commit | Notes |
+|---|---|---|---|---|
+| 0 | done | 89ae49a | | roadmap excerpt written while planning |
