@@ -5,6 +5,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RateLimit = require(Shared.net.RateLimit)
@@ -12,7 +13,8 @@ local Remotes = require(Shared.Remotes)
 local SettingsArgs = require(Shared.ui.SettingsArgs)
 
 local STORE_NAME = "PlayerSettings_v1"
-local SAVE_DEBOUNCE = 5 -- seconds
+local SAVE_DEBOUNCE = 6 -- seconds, Roblox allows one write per key every 6 s
+local CLOSE_WAIT = 25 -- seconds BindToClose waits for saves in flight
 local LIMIT_COUNT = 4
 local LIMIT_WINDOW = 10 -- seconds
 
@@ -23,6 +25,8 @@ local store: DataStore? = nil
 local themes: { [Player]: SettingsArgs.Theme } = {}
 local dirty: { [Player]: boolean } = {}
 local saveQueued: { [Player]: boolean } = {}
+local inFlight = 0
+local isStudio = RunService:IsStudio()
 local limiter = RateLimit.new(LIMIT_COUNT, LIMIT_COUNT / LIMIT_WINDOW, os.clock)
 
 local function keyFor(player: Player): string
@@ -47,11 +51,14 @@ local function save(player: Player, theme: SettingsArgs.Theme)
 	if not ds then
 		return
 	end
+	local key = keyFor(player)
+	inFlight += 1
 	local ok, err = pcall(function()
-		ds:SetAsync(keyFor(player), { theme = theme })
+		ds:SetAsync(key, { theme = theme })
 	end)
-	if not ok then
-		-- Studio without API access lands here; keep quiet there
+	inFlight -= 1
+	if not ok and not isStudio then
+		-- Studio without API access lands here, so stay quiet there
 		warn("SettingsService: save failed: " .. tostring(err))
 	end
 end
@@ -90,7 +97,9 @@ local function load(player: Player): SettingsArgs.Theme
 		return ds:GetAsync(keyFor(player))
 	end)
 	if not ok then
-		warn("SettingsService: load failed: " .. tostring(value))
+		if not isStudio then
+			warn("SettingsService: load failed: " .. tostring(value))
+		end
 		return "dark"
 	end
 	return SettingsArgs.themeFromSaved(value)
@@ -105,7 +114,7 @@ local function onAdded(player: Player)
 	task.spawn(function()
 		local loaded = load(player)
 		-- a change made while loading wins over the stored value
-		if player.Parent ~= nil and not dirty[player] then
+		if themes[player] ~= nil and not dirty[player] then
 			themes[player] = loaded
 			player:SetAttribute("Theme", loaded)
 		end
@@ -147,8 +156,16 @@ function SettingsService.start(remotes: Remotes.Remotes)
 		onAdded(player)
 	end
 	game:BindToClose(function()
+		local pending = {}
 		for player in dirty do
-			flush(player)
+			table.insert(pending, player)
+		end
+		for _, player in pending do
+			task.spawn(flush, player)
+		end
+		local deadline = os.clock() + CLOSE_WAIT
+		while inFlight > 0 and os.clock() < deadline do
+			task.wait(0.1)
 		end
 	end)
 end

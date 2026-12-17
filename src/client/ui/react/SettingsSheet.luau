@@ -47,63 +47,42 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> () })
 		})
 	end
 
-	return e("Frame", {
-		Name = "Settings",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(MARGIN, MARGIN),
-		Size = UDim2.fromOffset(size, size),
-	}, {
-		-- full-screen catcher behind the sheet: a tap anywhere else closes it
-		Catcher = if open
-			then e("TextButton", {
-				Name = "Catcher",
-				Text = "",
-				AutoButtonColor = false,
-				BackgroundTransparency = 1,
-				Position = UDim2.fromOffset(-MARGIN, -MARGIN),
-				Size = UDim2.new(1, 4000, 1, 4000),
-				ZIndex = 1,
-				[React.Event.Activated] = function()
-					setOpen(false)
-				end,
-			})
-			else nil,
-		Gear = e("TextButton", {
-			Name = "Gear",
-			Size = UDim2.fromOffset(size, size),
-			AutoButtonColor = false,
+	local catcher = if open
+		then e("TextButton", {
+			Name = "SettingsCatcher",
 			Text = "",
-			BackgroundColor3 = theme.panel,
-			BackgroundTransparency = theme.panelTransparency,
-			BorderSizePixel = 0,
-			ZIndex = 3,
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 1,
 			[React.Event.Activated] = function()
-				setOpen(not open)
+				setOpen(false)
 			end,
+		})
+		else nil
+
+	-- full-screen catcher behind the sheet: a tap anywhere else closes it
+	return e(React.Fragment, nil, {
+		Catcher = catcher,
+		Settings = e("Frame", {
+			Name = "Settings",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(MARGIN, MARGIN),
+			Size = UDim2.fromOffset(size, size),
+			ZIndex = 2,
 		}, {
-			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
-			Stroke = e("UIStroke", {
-				Color = theme.stroke,
-				Transparency = theme.strokeTransparency,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			}),
-			Icon = e(Icon, {
-				name = "gear",
-				color = theme.secondaryIcon,
-				size = size - 20,
-				anchor = Vector2.new(0.5, 0.5),
-				position = UDim2.fromScale(0.5, 0.5),
-			}),
-		}),
-		Sheet = if open
-			then e("Frame", {
-				Name = "Sheet",
-				Position = UDim2.fromOffset(0, size + GAP),
-				Size = UDim2.fromOffset(size * 2 + GAP * 3, size + GAP * 2),
+			Gear = e("TextButton", {
+				Name = "Gear",
+				Size = UDim2.fromOffset(size, size),
+				AutoButtonColor = false,
+				Text = "",
 				BackgroundColor3 = theme.panel,
 				BackgroundTransparency = theme.panelTransparency,
 				BorderSizePixel = 0,
-				ZIndex = 2,
+				ZIndex = 3,
+				[React.Event.Activated] = function()
+					setOpen(not open)
+				end,
 			}, {
 				Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 				Stroke = e("UIStroke", {
@@ -111,21 +90,46 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> () })
 					Transparency = theme.strokeTransparency,
 					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				}),
-				Pad = e("UIPadding", {
-					PaddingLeft = UDim.new(0, GAP),
-					PaddingRight = UDim.new(0, GAP),
-					PaddingTop = UDim.new(0, GAP),
-					PaddingBottom = UDim.new(0, GAP),
+				Icon = e(Icon, {
+					name = "gear",
+					color = theme.secondaryIcon,
+					size = size - 20,
+					anchor = Vector2.new(0.5, 0.5),
+					position = UDim2.fromScale(0.5, 0.5),
 				}),
-				Layout = e("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
-					Padding = UDim.new(0, GAP),
-					SortOrder = Enum.SortOrder.LayoutOrder,
-				}),
-				Sun = modeButton("sun", "light", 1),
-				Moon = modeButton("moon", "dark", 2),
-			})
-			else nil,
+			}),
+			Sheet = if open
+				then e("Frame", {
+					Name = "Sheet",
+					Position = UDim2.fromOffset(0, size + GAP),
+					Size = UDim2.fromOffset(size * 2 + GAP * 3, size + GAP * 2),
+					BackgroundColor3 = theme.panel,
+					BackgroundTransparency = theme.panelTransparency,
+					BorderSizePixel = 0,
+					ZIndex = 2,
+				}, {
+					Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+					Stroke = e("UIStroke", {
+						Color = theme.stroke,
+						Transparency = theme.strokeTransparency,
+						ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+					}),
+					Pad = e("UIPadding", {
+						PaddingLeft = UDim.new(0, GAP),
+						PaddingRight = UDim.new(0, GAP),
+						PaddingTop = UDim.new(0, GAP),
+						PaddingBottom = UDim.new(0, GAP),
+					}),
+					Layout = e("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						Padding = UDim.new(0, GAP),
+						SortOrder = Enum.SortOrder.LayoutOrder,
+					}),
+					Sun = modeButton("sun", "light", 1),
+					Moon = modeButton("moon", "dark", 2),
+				})
+				else nil,
+		}),
 	})
 end
 

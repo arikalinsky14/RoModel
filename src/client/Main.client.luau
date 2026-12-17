@@ -125,6 +125,11 @@ end)
 Cutaway.start(roomModel, origin)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
+local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
+local PICK_LIMIT = 4 -- matches the server limit: 4 taps per 10 s
+local PICK_WINDOW = 10
+local lastPick: { mode: Theme.Mode, at: number }? = nil
+local pickTimes: { number } = {}
 do
 	local deadline = os.clock() + 3
 	while player:GetAttribute("SettingsLoaded") ~= true and os.clock() < deadline do
@@ -132,9 +137,14 @@ do
 	end
 	local function applyTheme()
 		local mode = SettingsArgs.parseTheme(player:GetAttribute("Theme"))
-		if mode ~= nil then
-			Theme.set(mode)
+		if mode == nil then
+			return
 		end
+		-- late echoes of older picks must not flicker the theme right after a tap
+		if lastPick ~= nil and mode ~= lastPick.mode and os.clock() - lastPick.at < ECHO_IGNORE then
+			return
+		end
+		Theme.set(mode)
 	end
 	applyTheme()
 	player:GetAttributeChangedSignal("Theme"):Connect(applyTheme)
@@ -147,6 +157,19 @@ local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
 	TopBar = React.createElement(TopBar),
 	SettingsSheet = React.createElement(SettingsSheet, {
 		onPick = function(mode: Theme.Mode)
+			local now = os.clock()
+			local kept: { number } = {}
+			for _, t in pickTimes do
+				if now - t < PICK_WINDOW then
+					table.insert(kept, t)
+				end
+			end
+			pickTimes = kept
+			if #pickTimes >= PICK_LIMIT then
+				return
+			end
+			table.insert(pickTimes, now)
+			lastPick = { mode = mode, at = now }
 			Theme.set(mode)
 			remotes.SetTheme:FireServer(mode)
 		end,
