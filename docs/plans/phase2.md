@@ -1313,3 +1313,20 @@ Results: `docs/plans/reports/phase2-38.md`.
 ### Task 43 (needs-studio): Studio recheck of tasks 39 to 42 (and 44 if built)
 - **Owner:** main, Remote Control on Ari's PC, Sonnet.
 - **Report:** append "Recheck" to `docs/plans/reports/phase2-38.md`.
+
+### Task 44: Flat cost per unfixed fix (pending Ari's pick, recommended option)
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** check 14 of task 38: to-do rows must show exactly what fixing them gives. Today each
+  unfixed fix multiplies by 0.9 in list order, so values depend on position and shift after a fix.
+- **Decision F11 (amends the scoring rule "each one costs 10%"):** each unfixed required fix costs
+  a flat 10 percent of the points after the budget multiplier: final = round(base * M * (1 - 0.1 *
+  k)), floored at 0. Every UnfixedFix line has the same value, round(base * M * 0.1), with the
+  last line absorbing rounding so lines still sum to final. Tuning gets `FixCost = 0.10` in place
+  of `FixFactor`. Players still see points only (hard rule 2).
+- **Files:** `src/shared/Scoring.luau`, `tests/Scoring.spec.luau`, `src/shared/reno/Budget.luau` and
+  `tests/shared/Budget.spec.luau` if they read `FixFactor`, `src/shared/ui/TodoModel.luau` and spec.
+- **Tests must cover:** k = 0..4 finals; lines sum to final; each row equal (rounding only on the
+  last); fixing one fix changes the header by exactly that row and leaves the other rows unchanged
+  (TodoModel spec); budget over and under combined with fixes; k large enough to floor at 0 is
+  not reachable with 4 fixes but the floor is tested with a synthetic list of 12.
+- **Report:** `docs/plans/reports/phase2-44.md`.
