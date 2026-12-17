@@ -7,4 +7,5 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 |---|---|---|---|---|
 | 0 | done | 2a52c14 | | roadmap excerpt written while planning |
 | 1 | done | 6c506cf | 736ccbf | cloud Blender + art checks; 89-line diff, controller read it (no issues). Workbench previews need libegl1 in cloud |
-| 2 | in progress | 736ccbf | | contracts |
+| 2 | done | 736ccbf | a42a855 | contracts; Opus review APPROVE, its gaps became decision 13 and round 2 (controller read round 2 diff) |
+| 8 | in progress | a42a855 | | kitchen family (run before 3 to 7 so Ari can review renders in the morning) |
