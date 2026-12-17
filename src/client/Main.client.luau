@@ -160,6 +160,9 @@ local pendingReplace: string? = nil
 local _reactHandle = Mount.mount(React.createElement(React.Fragment, nil, {
 	TopBar = React.createElement(TopBar),
 	SettingsSheet = React.createElement(SettingsSheet, {
+		onOpen = function()
+			hud:closeCatalog()
+		end,
 		onPick = function(mode: Theme.Mode)
 			local now = os.clock()
 			local kept: { number } = {}
@@ -488,6 +491,13 @@ local function dispatch(events: { Gestures.Event })
 		end
 		-- any tap while previewing restores the preview first, then acts as in selected mode
 		-- a hold restores a live preview on purpose, like a tap: it selects the target
+		-- with a tier armed, a hold in a preview only opens the info card: it must not end
+		-- a sticky preview or select a target the tier may not fit
+		local state = UiStore.get()
+		if e.type == "hold" and state.armed ~= nil and state.mode == "previewing" then
+			SelectionController.holdInfoOnly(e.x, e.y)
+			continue
+		end
 		if e.type == "tap" or e.type == "hold" then
 			RenovateController.forceRestore()
 		end

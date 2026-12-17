@@ -75,6 +75,8 @@ local Theme = {
 		blueprint = Color3.fromHex("#2F5D8C"),
 		brick = Color3.fromHex("#C0463C"),
 		outline = Color3.fromHex("#E8833A"),
+		markText = Color3.new(1, 1, 1),
+		markStroke = Color3.new(0, 0, 0),
 	},
 }
 

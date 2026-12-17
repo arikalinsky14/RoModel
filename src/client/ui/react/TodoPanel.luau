@@ -21,6 +21,7 @@ local useRef: any = React.useRef
 
 local FADE = 0.4
 local COUNT = 0.4
+local MAX_ROWS = 4
 
 local function iconFor(name: string): (Color3?) -> Frame
 	local make = (Icons :: any)[name]
@@ -236,6 +237,9 @@ local function TodoPanel(props: { model: TodoModel.Model, m: any, width: number,
 		}),
 	}
 	for i, item in ordered do
+		if i > MAX_ROWS then
+			break
+		end
 		children["Row_" .. item.row.id] = e(TodoRow, {
 			row = item.row,
 			m = m,

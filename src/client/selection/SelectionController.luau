@@ -211,6 +211,23 @@ local function handleHold(c: Context, x: number, y: number): boolean
 	return true
 end
 
+-- Info card only: reports the target under a hold without selecting it (used while a tier is armed
+-- in a preview, where a hold must not change the selection).
+function SelectionController.holdInfoOnly(x: number, y: number): boolean
+	local c = ctx
+	if not c or c.placement.isActive() then
+		return false
+	end
+	local hit = pick(x, y)
+	if not hit then
+		return false
+	end
+	if c.onHold then
+		c.onHold(hit.id)
+	end
+	return true
+end
+
 function SelectionController.handleGesture(e: Gestures.Event): boolean
 	local c = ctx
 	if not c or c.placement.isActive() then

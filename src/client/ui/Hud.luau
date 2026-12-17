@@ -61,6 +61,7 @@ export type Hud = {
 	-- Wiggles every button of a control (a refused confirm) and opens the catalog drawer.
 	shake: (self: Hud, control: string) -> (),
 	openCatalog: (self: Hud) -> (),
+	closeCatalog: (self: Hud) -> (),
 	destroy: (self: Hud) -> (),
 }
 
@@ -662,11 +663,11 @@ local function Hud_new(): Hud
 		end
 	end
 
-	-- Name tag over the catalog button for about a second, same look as the belt tag.
+	-- Name tag right of the catalog button for about a second, same look as the belt tag.
 	local tagLabel = Instance.new("TextLabel")
 	tagLabel.Name = "NameTag"
-	tagLabel.AnchorPoint = Vector2.new(0, 1)
-	tagLabel.Position = UDim2.new(0, 0, 0, -6)
+	tagLabel.AnchorPoint = Vector2.new(0, 0.5)
+	tagLabel.Position = UDim2.new(1, 6, 0.5, 0)
 	tagLabel.Size = UDim2.fromOffset(0, 22)
 	tagLabel.AutomaticSize = Enum.AutomaticSize.X
 	tagLabel.BorderSizePixel = 0
@@ -870,6 +871,9 @@ local function Hud_new(): Hud
 	end
 	self.openCatalog = function(_: Hud)
 		setDrawerOpen(true)
+	end
+	self.closeCatalog = function(_: Hud)
+		setDrawerOpen(false)
 	end
 
 	self.stopPulse = function(_: Hud)

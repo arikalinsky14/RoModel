@@ -71,9 +71,9 @@ local function nameLabel(parent: Instance, room: Types.RoomRect, origin: CFrame)
 	label.FontFace = Theme.fontBold
 	label.Text = room.name
 	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextColor3 = Theme.world.markText
 	label.TextTransparency = NAME_TEXT_TRANSPARENCY
-	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeColor3 = Theme.world.markStroke
 	label.TextStrokeTransparency = 0.7
 	label.Active = false
 	label.Parent = gui

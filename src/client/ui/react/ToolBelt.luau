@@ -316,7 +316,7 @@ local function ToolBelt(props: Props)
 			Text = tag.name,
 			TextSize = 14,
 			TextColor3 = theme.tagInk,
-			ZIndex = 5,
+			ZIndex = 10,
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0, 6) }),
 			Pad = e("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
@@ -359,7 +359,7 @@ local function ToolBelt(props: Props)
 		local canvasX = if scroll ~= nil then scroll.CanvasPosition.X else 0
 		tagToken.current += 1
 		local mine = tagToken.current
-		setTag({ name = name, x = Metrics.beltLeft(viewport.Y) + x - canvasX + width / 2 })
+		setTag({ name = name, x = Metrics.beltLeft(viewport.Y) - Metrics.PAD + x - canvasX + width / 2 })
 		task.delay(TAG_SECONDS, function()
 			if tagToken.current == mine then
 				setTag(nil)

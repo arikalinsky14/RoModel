@@ -10,19 +10,30 @@ local Theme = require("../Theme")
 local Metrics = require("./Metrics")
 local useTheme = require("./useTheme")
 local useViewport = require("./useViewport")
+local useUi = require("./useUi")
 
 local e = React.createElement
 local useState: any = React.useState
+local useEffect: any = React.useEffect
 
 local GAP = 8
 
-local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> () })
+local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: (() -> ())? })
 	local theme = useTheme()
 	local open, setOpen = useState(false)
 	local viewport = useViewport()
 	local size = Metrics.beltSize(viewport.Y)
 	local margin = Metrics.margin(viewport.Y)
 	local mode = Theme.mode()
+	local drawerOpen = useUi(function(s)
+		return s.drawerOpen
+	end)
+	-- the catalog drawer opens over the same corner: it wins, the sheet closes
+	useEffect(function()
+		if drawerOpen then
+			setOpen(false)
+		end
+	end, { drawerOpen } :: { any })
 
 	local function modeButton(name: string, value: Theme.Mode, order: number)
 		local selected = mode == value
@@ -84,6 +95,9 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> () })
 				BorderSizePixel = 0,
 				ZIndex = 3,
 				[React.Event.Activated] = function()
+					if not open and props.onOpen then
+						props.onOpen()
+					end
 					setOpen(not open)
 				end,
 			}, {
