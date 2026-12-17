@@ -126,7 +126,7 @@ export type Brief = {
 	tier: BudgetTier,
 	budget: number, -- whole dollars, multiple of 500
 }
-export type HouseRef = { slot: number, name: string, bot: boolean }
+export type HouseRef = { slot: number, name: string }
 -- times are server time (workspace:GetServerTimeNow base)
 export type ShowSlot = {
 	slot: number,
@@ -145,7 +145,6 @@ export type ReceiptLineLite = {
 export type ResultRow = {
 	slot: number,
 	name: string,
-	bot: boolean,
 	stars: number, -- adjusted, one decimal
 	votes: number, -- counted votes
 	receipt: { lines: { ReceiptLineLite }, final: number },
@@ -159,7 +158,7 @@ export type RoundPublic = {
 	houses: { HouseRef }?, -- from brief onward, by slot ascending
 	show: { ShowSlot }?, -- showcase only, in tour order
 	results: { ResultRow }?, -- results only, in rank order
-	humans: { string }?, -- lobby only: display names in the server
+	humans: { string }?, -- lobby only: display names of everyone who has joined
 }
 
 return {}

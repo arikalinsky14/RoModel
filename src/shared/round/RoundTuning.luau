@@ -38,7 +38,20 @@ local RoundTuning = {
 	fast = fast,
 	MIN_HOUSES = 4,
 	MAX_SLOTS = 12,
-	BOT_NAMES = { "Hazel", "Otis", "Juno", "Wren", "Milo", "Ivy", "Theo", "Nova" },
+	BOT_NAMES = {
+		"HazelHomes",
+		"otis_k",
+		"JunoBuilds22",
+		"wrenly",
+		"MiloMakes4",
+		"ivy_reno",
+		"TheoTT",
+		"novaa_x",
+		"PaxDecor",
+		"sage.lane",
+		"RubyRoofs09",
+		"kit_nails",
+	},
 }
 
 function RoundTuning.lengths(isFast: boolean): Lengths

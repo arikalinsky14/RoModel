@@ -11,7 +11,6 @@ type ResultRow = Types.ResultRow
 
 export type HouseInfo = {
 	name: string,
-	bot: boolean,
 	spent: number,
 	budget: number,
 	unfixed: { string },
@@ -156,7 +155,6 @@ function Ballots.results(order: { number }, counted: Scoring.Ballots, houses: { 
 				row = {
 					slot = slot,
 					name = info.name,
-					bot = info.bot,
 					stars = math.floor(exact * 10 + 0.5) / 10,
 					votes = counts[slot] or 0,
 					receipt = { lines = lines, final = receipt.final },

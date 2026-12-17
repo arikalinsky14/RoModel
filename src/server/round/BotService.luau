@@ -1,6 +1,7 @@
 --!strict
--- Bots for the round loop (phase 3 decisions 9 and 10): fills empty slots, plays a generated
--- plan live through HouseState during renovate, and casts noisy votes during the showcase.
+-- Bots for the round loop (phase 3 decisions 9 and 10): joins the lobby like a player,
+-- applies a generated plan through HouseState when renovate ends, and casts noisy votes
+-- during the showcase. Only this server module knows which houses are bots.
 -- Everything a bot does goes through the same HouseState and Ballots checks as a player.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +18,7 @@ local PlotService = require("../plots/PlotService")
 
 local VOTE_MARGIN = 0.5 -- bots vote at least this long before a house's time runs out
 
-type Plan = { actions: { BotPlanner.Action }, lastT: number }
+type Plan = { actions: { BotPlanner.Action } }
 type PendingVote = { at: number, slot: number, voter: number, stars: number, show: Types.ShowSlot }
 
 local BotService = {}
@@ -25,19 +26,16 @@ local BotService = {}
 local plans: { [number]: Plan } = {}
 local isBot: { [number]: boolean } = {}
 local pending: { PendingVote } = {}
-local renovateStart = 0
+local joined: { number } = {} -- bot slots in the order they were added
 
 function BotService.isBot(slot: number): boolean
 	return isBot[slot] == true
 end
 
--- Add bots until the server has `minHouses` houses. Returns the new bot slots.
-function BotService.fill(minHouses: number, rng: Random): { number }
+local function pickName(rng: Random): string?
 	local taken: { [string]: boolean } = {}
-	local count = 0
 	for _, house in PlotService.houses() do
 		taken[house.name] = true
-		count += 1
 	end
 	local names: { string } = {}
 	for _, name in RoundTuning.BOT_NAMES do
@@ -45,46 +43,73 @@ function BotService.fill(minHouses: number, rng: Random): { number }
 			table.insert(names, name)
 		end
 	end
+	if #names == 0 then
+		return nil
+	end
+	return names[rng:NextInteger(1, #names)]
+end
+
+-- Add one bot with an unused name. Returns its slot, or nil when no slot or name is left.
+function BotService.addOne(rng: Random): number?
+	local name = pickName(rng)
+	if name == nil then
+		return nil
+	end
+	local slot = PlotService.addBot(name)
+	if slot == nil then
+		return nil
+	end
+	isBot[slot] = true -- right after addBot returns; removeAll also sweeps PlotService.botSlots()
+	table.insert(joined, slot)
+	return slot
+end
+
+-- Remove the most recently added bot. Returns whether one was removed.
+function BotService.removeOne(): boolean
+	local slot = table.remove(joined)
+	if slot == nil then
+		return false
+	end
+	PlotService.removeBot(slot) -- onDetach clears the bot data
+	return true
+end
+
+-- Add bots until the server has `minHouses` houses. Returns the new bot slots.
+function BotService.fill(minHouses: number, rng: Random): { number }
 	local added: { number } = {}
-	while count < minHouses and #names > 0 do
-		local name = table.remove(names, rng:NextInteger(1, #names)) :: string
-		local slot = PlotService.addBot(name)
+	while #PlotService.houses() < minHouses do
+		local slot = BotService.addOne(rng)
 		if slot == nil then
 			break
 		end
-		isBot[slot] = true -- right after addBot returns; removeAll also sweeps PlotService.houses()
 		table.insert(added, slot)
-		count += 1
 	end
 	return added
 end
 
 -- Renovate starts: every bot draws a personality and a plan for the phase length.
-function BotService.beginRenovate(now: number, renovateSeconds: number, rng: Random)
-	renovateStart = now
+function BotService.beginRenovate(renovateSeconds: number, rng: Random)
 	table.clear(plans)
 	for slot in isBot do
 		local personality = BotPlanner.personality(rng :: any)
-		plans[slot] = { actions = BotPlanner.plan(TestZone, personality, rng :: any, renovateSeconds), lastT = 0 }
+		plans[slot] = { actions = BotPlanner.plan(TestZone, personality, rng :: any, renovateSeconds) }
 	end
 end
 
--- Once a second during renovate: run each plan's due actions, then sync the models.
-function BotService.step(now: number)
-	local nowT = now - renovateStart
+-- Renovate is over: apply each bot's whole plan in one go, then sync the models. Every
+-- action goes through HouseState, so a rejected one is skipped. Call before the houses lock.
+function BotService.applyPlans()
 	for slot, plan in plans do
 		local state = HouseService.state(slot)
 		if state ~= nil then
-			local ok, done = pcall(BotPlanner.run, state, plan.actions, plan.lastT, nowT)
-			plan.lastT = nowT
+			local ok, err = pcall(BotPlanner.run, state, plan.actions, -math.huge, math.huge)
 			if not ok then
-				warn("BotService: plan failed for slot " .. tostring(slot) .. ": " .. tostring(done))
+				warn("BotService: plan failed for slot " .. tostring(slot) .. ": " .. tostring(err))
 			end
-			if not ok or done > 0 then
-				HouseService.republish(slot) -- a throw may still have applied some actions
-			end
+			HouseService.republish(slot) -- a throw may still have applied some actions
 		end
 	end
+	table.clear(plans)
 end
 
 -- Showcase starts: each bot rates every other house and picks a moment inside that
@@ -133,6 +158,10 @@ end
 function BotService.onDetach(slot: number)
 	plans[slot] = nil
 	isBot[slot] = nil
+	local at = table.find(joined, slot)
+	if at then
+		table.remove(joined, at)
+	end
 	for i = #pending, 1, -1 do
 		if pending[i].voter == slot then
 			table.remove(pending, i)
@@ -142,12 +171,7 @@ end
 
 -- Results are over: remove every bot plot.
 function BotService.removeAll()
-	local slots: { number } = {}
-	for _, house in PlotService.houses() do
-		if house.bot then
-			table.insert(slots, house.slot)
-		end
-	end
+	local slots: { number } = PlotService.botSlots()
 	for slot in isBot do
 		if not table.find(slots, slot) then
 			table.insert(slots, slot)
@@ -158,6 +182,7 @@ function BotService.removeAll()
 	end
 	table.clear(plans)
 	table.clear(isBot)
+	table.clear(joined)
 	table.clear(pending)
 end
 

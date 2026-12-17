@@ -179,13 +179,25 @@ function PlotService.slotOf(player: Player): number?
 	return if record then record.slot else nil
 end
 
+-- Slots of bot plots, ascending. Server only: no bot flag leaves through HouseRef.
+function PlotService.botSlots(): { number }
+	local out: { number } = {}
+	for slot = 0, MAX_SLOTS - 1 do
+		local record = slots[slot]
+		if record and record.bot then
+			table.insert(out, slot)
+		end
+	end
+	return out
+end
+
 -- Every attached plot, slot ascending.
 function PlotService.houses(): { Types.HouseRef }
 	local out: { Types.HouseRef } = {}
 	for slot = 0, MAX_SLOTS - 1 do
 		local record = slots[slot]
 		if record then
-			table.insert(out, { slot = slot, name = record.name, bot = record.bot })
+			table.insert(out, { slot = slot, name = record.name })
 		end
 	end
 	return out

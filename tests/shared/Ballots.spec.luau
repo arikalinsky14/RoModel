@@ -6,7 +6,7 @@ local Scoring = require("../../src/shared/Scoring")
 local show = { slot = 2, startsAt = 10, afterAt = 13, unlockAt = 15, endsAt = 25 }
 
 local function info(spent: number, unfixed: { string }?)
-	return { name = "n", bot = false, spent = spent, budget = 100, unfixed = unfixed or {} }
+	return { name = "n", spent = spent, budget = 100, unfixed = unfixed or {} }
 end
 
 return function(t: T.Api)

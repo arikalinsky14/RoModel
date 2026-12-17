@@ -46,8 +46,8 @@ return function(t: T.Api)
 		t.eq(RoundTuning.MAX_SLOTS, 12)
 	end)
 
-	t.test("bot names are 8 unique non-empty strings", function()
-		t.eq(#RoundTuning.BOT_NAMES, 8)
+	t.test("bot names are 12 unique non-empty strings", function()
+		t.eq(#RoundTuning.BOT_NAMES, 12)
 		local seen: { [string]: boolean } = {}
 		for _, name in RoundTuning.BOT_NAMES do
 			t.eq(type(name), "string")

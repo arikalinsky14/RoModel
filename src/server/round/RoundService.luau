@@ -1,6 +1,6 @@
 --!strict
 -- Runs the round loop on the server (phase 3 decisions 1 to 12 and 16): ticks the machine,
--- draws the brief, fills bots, resets and unlocks houses, collects votes, builds results and
+-- draws the brief, brings bots into the lobby, resets and unlocks houses, collects votes, builds results and
 -- broadcasts the public state. Pure rules live in shared/round; bots live in BotService.
 
 local Players = game:GetService("Players")
@@ -24,7 +24,8 @@ local BotService = require("./BotService")
 -- same settings as HouseService's limiter, separate buckets
 local BUCKET_CAPACITY = 20
 local BUCKET_PER_SECOND = 10
-local BOT_STEP_SECONDS = 1
+local JOIN_EARLIEST = 0.15 -- bots join the lobby between these fractions of the countdown
+local JOIN_LATEST = 0.85
 
 local RoundService = {}
 
@@ -47,6 +48,8 @@ local cachedBase: RoundTuning.Lengths? = nil -- Studio override cache, so Heartb
 local cachedSeconds = 0
 local cachedLengths: RoundTuning.Lengths? = nil
 local latest: Types.RoundPublic
+local lobbyJoins: { number } = {} -- server times when scheduled bots join, ascending
+local lobbyScheduled = false -- bots were scheduled for this countdown
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -91,6 +94,13 @@ local function build(): Types.RoundPublic
 		for _, player in Players:GetPlayers() do
 			table.insert(names, player.DisplayName)
 		end
+		local nameOf: { [number]: string } = {}
+		for _, house in PlotService.houses() do
+			nameOf[house.slot] = house.name
+		end
+		for _, slot in PlotService.botSlots() do
+			table.insert(names, nameOf[slot] or "")
+		end
 		state.humans = names
 	else
 		state.brief = brief
@@ -117,7 +127,69 @@ local function humanCount(): number
 	return #Players:GetPlayers()
 end
 
+local function clearLobbyBots()
+	table.clear(lobbyJoins)
+	lobbyScheduled = false
+end
+
+-- Houses the lobby would have once every scheduled bot has joined.
+local function plannedHouses(): number
+	return humanCount() + #PlotService.botSlots() + #lobbyJoins
+end
+
+-- A human joined: drop scheduled bots first, then bots that already joined. Returns whether
+-- the lobby name list changed.
+local function trimLobbyBots(): boolean
+	local changed = false
+	while plannedHouses() > RoundTuning.MIN_HOUSES do
+		if #lobbyJoins > 0 then
+			table.remove(lobbyJoins)
+		elseif BotService.removeOne() then
+			changed = true
+		else
+			break
+		end
+	end
+	return changed
+end
+
+-- Lobby countdown running: bots fill up to MIN_HOUSES, each at a random moment of the
+-- countdown. Returns whether the lobby name list changed.
+local function stepLobbyBots(): boolean
+	local endsAt = machine:endsAt()
+	if endsAt == 0 then
+		local had = lobbyScheduled and #PlotService.botSlots() > 0
+		if lobbyScheduled then
+			BotService.removeAll() -- nobody is left, so the bots leave too
+			clearLobbyBots()
+		end
+		return had
+	end
+	if not lobbyScheduled then
+		lobbyScheduled = true
+		local length = currentLengths().lobby
+		local start = endsAt - length
+		for _ = 1, RoundTuning.MIN_HOUSES - plannedHouses() do
+			table.insert(
+				lobbyJoins,
+				start + length * (JOIN_EARLIEST + (JOIN_LATEST - JOIN_EARLIEST) * rng:NextNumber())
+			)
+		end
+		table.sort(lobbyJoins)
+	end
+	local changed = false
+	local t = now()
+	while #lobbyJoins > 0 and lobbyJoins[1] <= t do
+		table.remove(lobbyJoins, 1)
+		if plannedHouses() < RoundTuning.MIN_HOUSES and BotService.addOne(rng) ~= nil then
+			changed = true
+		end
+	end
+	return changed
+end
+
 local function enterBrief()
+	clearLobbyBots()
 	brief = RoundBrief.draw(TestZone.budget or 9000, rng)
 	ballots = Ballots.new()
 	results = nil
@@ -144,7 +216,7 @@ end
 local function enterRenovate()
 	renovateEndsAt = machine:endsAt()
 	HouseService.unlockAll(renovateEndsAt)
-	BotService.beginRenovate(now(), renovateEndsAt - now(), rng)
+	BotService.beginRenovate(renovateEndsAt - now(), rng)
 end
 
 local function houseInfo(slot: number, refs: { [number]: Types.HouseRef }): Ballots.HouseInfo?
@@ -159,10 +231,11 @@ local function houseInfo(slot: number, refs: { [number]: Types.HouseRef }): Ball
 			table.insert(unfixed, fix.id)
 		end
 	end
-	return { name = ref.name, bot = ref.bot, spent = snap.spent, budget = snap.budget, unfixed = unfixed }
+	return { name = ref.name, spent = snap.spent, budget = snap.budget, unfixed = unfixed }
 end
 
 local function enterShowcase()
+	BotService.applyPlans() -- before the lock: bots build their whole plan at the end
 	HouseService.lockAll()
 	local slots: { number } = {}
 	for _, house in participantHouses() do
@@ -203,6 +276,7 @@ local function enterResults()
 end
 
 local function enterLobby()
+	clearLobbyBots()
 	BotService.removeAll()
 	table.clear(participants)
 	brief = nil
@@ -311,6 +385,10 @@ function RoundService.start(remotes: Remotes.Remotes)
 
 	Players.PlayerAdded:Connect(function()
 		if machine:phase() == "lobby" then
+			local ok, err = pcall(trimLobbyBots)
+			if not ok then
+				warn("RoundService: trimming lobby bots failed: " .. tostring(err))
+			end
 			broadcast()
 		end
 	end)
@@ -322,8 +400,7 @@ function RoundService.start(remotes: Remotes.Remotes)
 		end
 	end)
 
-	local acc = 0
-	RunService.Heartbeat:Connect(function(dt: number)
+	RunService.Heartbeat:Connect(function()
 		local phase = machine:phase()
 		if phase == "lobby" and machine:endsAt() == 0 then
 			machine:setLengths(currentLengths()) -- pick up RoundFast while the lobby waits
@@ -332,14 +409,14 @@ function RoundService.start(remotes: Remotes.Remotes)
 		if changed ~= nil then
 			onPhase(changed)
 			phase = changed
-		elseif phase == "lobby" and machine:endsAt() ~= latest.endsAt then
-			broadcast() -- countdown started or reset
-		end
-		if phase == "renovate" then
-			acc += dt
-			if acc >= BOT_STEP_SECONDS then
-				acc = 0
-				BotService.step(now())
+		elseif phase == "lobby" then
+			local ok, listChanged = pcall(stepLobbyBots)
+			if not ok then
+				warn("RoundService: lobby bots failed: " .. tostring(listChanged))
+				listChanged = false
+			end
+			if listChanged or machine:endsAt() ~= latest.endsAt then
+				broadcast() -- one broadcast per change: bot list, countdown start or reset
 			end
 		elseif phase == "showcase" then
 			BotService.castDue(now(), ballots, function(at: number)
