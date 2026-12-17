@@ -83,6 +83,19 @@ local function living(
 	return familyPiece("living", id, kind, size, sockets, slot, price)
 end
 
+-- Phase 4 task 9: dining pieces (family "dining": three table bases and tops, spindle and upholstered chair parts).
+-- The spindle chair seat is living's top_side and the upholstered chair stands on living's base_side.
+local function dining(
+	id: string,
+	kind: Types.PieceKind,
+	size: Vec3,
+	sockets: { [string]: Vec3 },
+	slot: string,
+	price: number
+): PieceDef
+	return familyPiece("dining", id, kind, size, sockets, slot, price)
+end
+
 -- Handle spots on the inner edges of a pair of 45 cm doors built as one mesh.
 local function pairSockets(): { [string]: Vec3 }
 	return {
@@ -319,7 +332,12 @@ local list: { PieceDef } = {
 	living("top_coffee_rect", "top", v(1.06, 0.03, 0.56), {}, "wood", 280),
 	living("base_coffee_drum", "leg", v(0.80, 0.36, 0.80), { TopSocket = v(0, 0.36, 0) }, "stone", 300),
 	living("top_coffee_round", "top", v(0.80, 0.04, 0.80), {}, "stone", 250),
-	living("base_side", "leg", v(0.46, 0.47, 0.46), { TopSocket = v(0, 0.47, 0) }, "wood", 90),
+	living("base_side", "leg", v(0.46, 0.47, 0.46), {
+		TopSocket = v(0, 0.47, 0),
+		PadSocket = v(0, 0.41, 0),
+		PostSocket = v(0, 0.455, 0.21),
+		BackPadSocket = v(0, 0.57, 0.205),
+	}, "wood", 90),
 	living("top_side", "top", v(0.46, 0.03, 0.46), {}, "wood", 110),
 
 	-- Low media console 160: splayed legs (root), carcass with an open centre bay, two slab doors.
@@ -330,6 +348,30 @@ local list: { PieceDef } = {
 	-- Open bookshelf 80 x 180: carcass with back, and the loose shelf boards as one mesh.
 	living("frame_bookshelf", "frame", v(0.80, 1.80, 0.32), { ShelfSocket = v(0, 0.42, -0.01) }, "paint", 280),
 	living("shelves_bookshelf", "shelf", v(0.76, 1.105, 0.30), {}, "wood", 160),
+
+	-- Oak trestle table 180 x 90: slab trestle ends with a stretcher (root), chunky top.
+	dining("base_trestle", "leg", v(1.80, 0.72, 0.90), { TopSocket = v(0, 0.72, 0) }, "wood", 280),
+	dining("top_trestle", "top", v(1.80, 0.04, 0.90), {}, "wood", 260),
+
+	-- Rectangular table for six, 180 x 90: tapered legs and aprons, thin top.
+	dining("base_dtable", "leg", v(1.80, 0.72, 0.90), { TopSocket = v(0, 0.72, 0) }, "wood", 380),
+	dining("top_dtable", "top", v(1.80, 0.03, 0.90), {}, "wood", 520),
+
+	-- Round pedestal table 120: lathe pedestal with a skirt (paint), round top (wood).
+	dining("base_pedestal", "leg", v(1.20, 0.72, 1.20), { TopSocket = v(0, 0.72, 0) }, "paint", 300),
+	dining("top_pedestal", "top", v(1.20, 0.03, 1.20), {}, "wood", 420),
+
+	-- Oak spindle chair: turned legs with rails (root), living's top_side as the seat, spindle back.
+	dining("leg_spindle", "leg", v(0.46, 0.44, 0.46), {
+		SeatSocket = v(0, 0.44, 0),
+		BackSocket = v(0, 0.47, 0.205),
+	}, "wood", 45),
+	dining("back_spindle", "frame", v(0.45, 0.46, 0.035), {}, "wood", 65),
+
+	-- Upholstered dining chair: living's base_side legs (root), drop-in seat pad, back posts, back pad.
+	dining("pad_dchair", "cushion", v(0.38, 0.06, 0.38), {}, "fabric", 70),
+	dining("posts_dchair", "frame", v(0.454, 0.475, 0.034), {}, "wood", 50),
+	dining("back_dchair", "cushion", v(0.37, 0.26, 0.04), {}, "fabric", 60),
 }
 
 local byId: { [string]: PieceDef } = {}

@@ -708,6 +708,80 @@ for _, item in livingItems do
 	table.insert(items, item)
 end
 
+-- Phase 4 task 9: dining. Tables are wood (the pedestal base is paint), chairs 120 to 300.
+local diningWood = {
+	casework("Light oak", "#D9B98A", "Wood", "#D9B98A", "#C2A25B"),
+	casework("Walnut", "#6B4A32", "Wood", "#6B4A32", "#1C1C1E"),
+}
+local diningChairSwatches = {
+	upholstered("Oatmeal", "#CFC3AE", "#6B4A32", "Wood"),
+	upholstered("Sage", "#8E9F7E", "#6B4A32", "Wood"),
+	upholstered("Charcoal", "#45474B", "#6B4A32", "Wood"),
+}
+local diningItems: { CatalogItem } = {
+	{
+		id = "table_trestle",
+		category = "dining",
+		name = "Oak table",
+		dated = true,
+		parts = {
+			{ piece = "base_trestle" },
+			{ piece = "top_trestle", to = 1, socket = "TopSocket" },
+		},
+		swatches = { oakSwatches[1] },
+	},
+	{
+		id = "chair_spindle",
+		category = "dining",
+		name = "Oak chair",
+		dated = true,
+		parts = {
+			{ piece = "leg_spindle" },
+			{ piece = "top_side", to = 1, socket = "SeatSocket" },
+			{ piece = "back_spindle", to = 1, socket = "BackSocket" },
+		},
+		swatches = { oakSwatches[1] },
+	},
+	{
+		id = "table_dining6",
+		category = "dining",
+		name = "Dining table",
+		parts = {
+			{ piece = "base_dtable" },
+			{ piece = "top_dtable", to = 1, socket = "TopSocket" },
+		},
+		swatches = diningWood,
+	},
+	{
+		id = "table_pedestal",
+		category = "dining",
+		name = "Round table",
+		parts = {
+			{ piece = "base_pedestal" },
+			{ piece = "top_pedestal", to = 1, socket = "TopSocket" },
+		},
+		swatches = {
+			casework("White", "#EFE8DA", "SmoothPlastic", "#EFE8DA", "#C2A25B"),
+			casework("Walnut", "#6B4A32", "Wood", "#6B4A32", "#1C1C1E"),
+		},
+	},
+	{
+		id = "chair_dining",
+		category = "dining",
+		name = "Dining chair",
+		parts = {
+			{ piece = "base_side" },
+			{ piece = "pad_dchair", to = 1, socket = "PadSocket" },
+			{ piece = "posts_dchair", to = 1, socket = "PostSocket" },
+			{ piece = "back_dchair", to = 1, socket = "BackPadSocket" },
+		},
+		swatches = diningChairSwatches,
+	},
+}
+for _, item in diningItems do
+	table.insert(items, item)
+end
+
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do
 	byId[item.id] = item

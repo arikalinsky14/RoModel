@@ -3120,6 +3120,288 @@
           "name": "Black"
         }
       ]
+    },
+    {
+      "category": "dining",
+      "dated": true,
+      "id": "table_trestle",
+      "parts": [
+        {
+          "piece": "base_trestle"
+        },
+        {
+          "piece": "top_trestle",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "dated": true,
+      "id": "chair_spindle",
+      "parts": [
+        {
+          "piece": "leg_spindle"
+        },
+        {
+          "piece": "top_side",
+          "socket": "SeatSocket",
+          "to": 1
+        },
+        {
+          "piece": "back_spindle",
+          "socket": "BackSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            },
+            "steel": {
+              "color": "#B9BDC1",
+              "material": "Metal"
+            },
+            "stone": {
+              "color": "#E8DCC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "id": "table_dining6",
+      "parts": [
+        {
+          "piece": "base_dtable"
+        },
+        {
+          "piece": "top_dtable",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D9B98A",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#D9B98A",
+              "material": "Wood"
+            }
+          },
+          "name": "Light oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "id": "table_pedestal",
+      "parts": [
+        {
+          "piece": "base_pedestal"
+        },
+        {
+          "piece": "top_pedestal",
+          "socket": "TopSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#EFE8DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#D9CBB0",
+              "material": "Marble"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "id": "chair_dining",
+      "parts": [
+        {
+          "piece": "base_side"
+        },
+        {
+          "piece": "pad_dchair",
+          "socket": "PadSocket",
+          "to": 1
+        },
+        {
+          "piece": "posts_dchair",
+          "socket": "PostSocket",
+          "to": 1
+        },
+        {
+          "piece": "back_dchair",
+          "socket": "BackPadSocket",
+          "to": 1
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AE",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#8E9F7E",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#8E9F7E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#45474B",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#6B4A32",
+              "material": "Wood"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
     }
   ],
   "pieces": [
@@ -4601,6 +4883,21 @@
       },
       "slot": "wood",
       "sockets": {
+        "BackPadSocket": {
+          "x": 0,
+          "y": 0.57,
+          "z": 0.205
+        },
+        "PadSocket": {
+          "x": 0,
+          "y": 0.41,
+          "z": 0
+        },
+        "PostSocket": {
+          "x": 0,
+          "y": 0.455,
+          "z": 0.21
+        },
         "TopSocket": {
           "x": 0,
           "y": 0.47,
@@ -4696,6 +4993,167 @@
         "z": 0.3
       },
       "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "base_trestle",
+      "kind": "leg",
+      "size": {
+        "x": 1.8,
+        "y": 0.72,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.72,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "top_trestle",
+      "kind": "top",
+      "size": {
+        "x": 1.8,
+        "y": 0.04,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "base_dtable",
+      "kind": "leg",
+      "size": {
+        "x": 1.8,
+        "y": 0.72,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.72,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "top_dtable",
+      "kind": "top",
+      "size": {
+        "x": 1.8,
+        "y": 0.03,
+        "z": 0.9
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "base_pedestal",
+      "kind": "leg",
+      "size": {
+        "x": 1.2,
+        "y": 0.72,
+        "z": 1.2
+      },
+      "slot": "paint",
+      "sockets": {
+        "TopSocket": {
+          "x": 0,
+          "y": 0.72,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "top_pedestal",
+      "kind": "top",
+      "size": {
+        "x": 1.2,
+        "y": 0.03,
+        "z": 1.2
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "leg_spindle",
+      "kind": "leg",
+      "size": {
+        "x": 0.46,
+        "y": 0.44,
+        "z": 0.46
+      },
+      "slot": "wood",
+      "sockets": {
+        "BackSocket": {
+          "x": 0,
+          "y": 0.47,
+          "z": 0.205
+        },
+        "SeatSocket": {
+          "x": 0,
+          "y": 0.44,
+          "z": 0
+        }
+      }
+    },
+    {
+      "family": "dining",
+      "id": "back_spindle",
+      "kind": "frame",
+      "size": {
+        "x": 0.45,
+        "y": 0.46,
+        "z": 0.035
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "pad_dchair",
+      "kind": "cushion",
+      "size": {
+        "x": 0.38,
+        "y": 0.06,
+        "z": 0.38
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "posts_dchair",
+      "kind": "frame",
+      "size": {
+        "x": 0.454,
+        "y": 0.475,
+        "z": 0.034
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "dining",
+      "id": "back_dchair",
+      "kind": "cushion",
+      "size": {
+        "x": 0.37,
+        "y": 0.26,
+        "z": 0.04
+      },
+      "slot": "fabric",
       "sockets": {}
     }
   ]
