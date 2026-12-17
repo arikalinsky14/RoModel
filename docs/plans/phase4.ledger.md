@@ -8,4 +8,5 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 0 | done | 2a52c14 | | roadmap excerpt written while planning |
 | 1 | done | 6c506cf | 736ccbf | cloud Blender + art checks; 89-line diff, controller read it (no issues). Workbench previews need libegl1 in cloud |
 | 2 | done | 736ccbf | a42a855 | contracts; Opus review APPROVE, its gaps became decision 13 and round 2 (controller read round 2 diff) |
-| 8 | in progress | a42a855 | | kitchen family (run before 3 to 7 so Ari can review renders in the morning) |
+| 8 | done | a42a855 | 66f8bab | kitchen family, 12 items, render in /mnt/project-files/phase4-renders/kitchen.png. Follow-ups: task 5 must keep wall items out of floor placement and bot plans; door-pair sink bases take no reface (Recipe.hasFronts), so the sagging sink door fix needs a front mapping for door pairs in task 4 |
+| 11 | in progress | 66f8bab | | bath family |
