@@ -23,4 +23,5 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 24 | in progress | 6127c7a | | surprise notice |
 | 16 | in progress | 00d63df | | catalog category tabs |
 | 17 | done | b91a4f3 | 8863d32 | countertop colour (second disc row, server-checked topSwatch, refinish keeps palette stone finishes, no price change); Sonnet review PASS. Task 20: check top row fits phone card; fold top colours into Palette later |
-| 18 | in progress | 8863d32 | | counters that join |
+| 18 | done | 8863d32 | 8c2f7eb | counters that join (visual, recomputed per change); Opus review APPROVE. Should-fix (Assembler extension only for BasePart templates) and nits folded into task 6. Task 20: check stretched tops with 0.15 and 0.075 m gaps, vanity basin stretch |
+| 6 | in progress | 8c2f7eb | | materials + task 18 should-fix |
