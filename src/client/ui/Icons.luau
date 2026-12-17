@@ -126,10 +126,13 @@ function Icons.arrowRight(color: Color3?): Frame
 	return arrow(color or Theme.tokens().ink, 1, 0)
 end
 
--- Nearly full turn, head clockwise.
+-- Turning an item: a nearly full circular arrow around a small square. The square keeps it
+-- apart from undo, redo and the straight arrows.
 function Icons.rotate(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
 	local f = root()
-	curvedArrow(f, arc(0.5, 0.5, 0.3, 100, 390, 14), false, color or Theme.tokens().ink)
+	curvedArrow(f, arc(0.5, 0.5, 0.4, 120, 400, 16), false, c)
+	box(f, 0.38, 0.38, 0.24, 0.24, c)
 	return f
 end
 

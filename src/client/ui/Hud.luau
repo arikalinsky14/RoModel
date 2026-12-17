@@ -1,11 +1,13 @@
 --!strict
--- Phase 1 HUD. Plain Instances built in code. Landscape layout:
---   left edge: catalog drawer (toggle bottom-left); bottom centre: tool belt;
---   bottom right: commit cluster; mid right: undo and redo.
--- Top right belongs to the React top bar. No text except swatch names, prices and key caps.
+-- Phase 1 HUD. Plain Instances built in code. Landscape layout, everything on the safe-area
+-- edges (sizes and margins in shared/ui/HudLayout):
+--   top left: undo, redo (the React gear follows); bottom left: catalog button, then the React
+--   tool belt; the catalog drawer opens from the left edge above the belt;
+--   bottom right: action cluster (rotate or compare, X, Confirm).
+-- The timer and budget (top) belong to the React top bar. No text except swatch names, prices
+-- and key caps. There are no on-screen nudge arrows; the arrow keys still nudge.
 -- The selected-target belt (Move, Rotate, ladder, Remove) is the React ToolBelt; the Hud only
--- fires onMove, onRotate and onRemove for it and owns the commit cluster.
-local GuiService = game:GetService("GuiService")
+-- fires onMove, onRotate and onRemove for it and owns the action cluster.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -13,7 +15,9 @@ local TweenService = game:GetService("TweenService")
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local Budget = require(ReplicatedStorage.Shared.reno.Budget)
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
+local HudLayout = require(ReplicatedStorage.Shared.ui.HudLayout)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
+local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
 local InputActions = require("../input/InputActions")
 local GuiHit = require("./GuiHit")
 local Icons = require("./Icons")
@@ -36,8 +40,6 @@ export type Hud = {
 	onCancel: Signal<>,
 	-- "tap" fires on release of a short press. "hold" fires repeatedly while held past the delay.
 	onRotate: Signal<string>,
-	-- Direction in room axes: dx = -1 left, +1 right; dz = -1 up the screen (away), +1 down.
-	onNudge: Signal<number, number>,
 	onUndo: Signal<>,
 	onRedo: Signal<>,
 	onMove: Signal<>,
@@ -52,8 +54,7 @@ export type Hud = {
 	setLocked: (self: Hud, b: boolean) -> (),
 	-- True when (x, y) in input pixels is over a visible, drawn HUD object.
 	isOver: (self: Hud, x: number, y: number) -> boolean,
-	-- Control names: catalog, confirm, cancel, rotate, compare, undo, redo,
-	-- nudgeUp, nudgeDown, nudgeLeft, nudgeRight.
+	-- Control names: catalog, confirm, cancel, rotate, compare, undo, redo.
 	pulse: (self: Hud, control: string) -> (),
 	stopPulse: (self: Hud) -> (),
 	-- Wiggles every button of a control (a refused confirm) and opens the catalog drawer.
@@ -65,12 +66,7 @@ export type Hud = {
 local HOLD_DELAY = 0.4
 local HOLD_REPEAT = 0.2
 
-type Variant = { btn: number, confirm: number, gap: number, cap: number }
-local VARIANTS: { [string]: Variant } = {
-	Small = { btn = 44, confirm = 60, gap = 6, cap = 10 },
-	Medium = { btn = 50, confirm = 72, gap = 10, cap = 12 },
-	Large = { btn = 64, confirm = 92, gap = 12, cap = 14 },
-}
+local KEYCAP_SMALL, KEYCAP_BIG = 10, 12
 
 local function newSignal<T...>(): Signal<T...>
 	local fns: { (T...) -> () } = {}
@@ -91,14 +87,10 @@ local function newSignal<T...>(): Signal<T...>
 	return { connect = connect, fire = fire }
 end
 
-local function variantNow(): Variant
-	local size = GuiService.ViewportDisplaySize
-	if size == Enum.DisplaySize.Large then
-		return VARIANTS.Large
-	elseif size == Enum.DisplaySize.Medium then
-		return VARIANTS.Medium
-	end
-	return VARIANTS.Small
+-- Small follows the camera viewport height, the same cut every React bar uses.
+local function smallNow(): boolean
+	local cam = workspace.CurrentCamera
+	return Viewport.isSmall(if cam then cam.ViewportSize.Y else 720)
 end
 
 local function corner(parent: Instance)
@@ -125,7 +117,15 @@ local function list(parent: Instance, horizontal: boolean, padding: number): UIL
 	return l
 end
 
-type ButtonOpts = { accent: boolean?, iconColor: Color3?, kind: string?, key: string?, order: number? }
+type ButtonOpts = {
+	accent: boolean?,
+	iconColor: Color3?,
+	kind: string?,
+	key: string?,
+	order: number?,
+	round: boolean?,
+	capBelow: boolean?,
+}
 
 type Button = {
 	root: TextButton,
@@ -135,7 +135,7 @@ type Button = {
 }
 
 local function Hud_new(): Hud
-	local variant = variantNow()
+	local small = smallNow()
 	local cleanups: { () -> () } = {}
 	-- Paint functions, run once at build and again after every theme change.
 	local repaints: { () -> () } = {}
@@ -164,7 +164,6 @@ local function Hud_new(): Hud
 		onConfirm = newSignal(),
 		onCancel = newSignal(),
 		onRotate = newSignal(),
-		onNudge = newSignal(),
 		onUndo = newSignal(),
 		onRedo = newSignal(),
 		onMove = newSignal(),
@@ -175,12 +174,13 @@ local function Hud_new(): Hud
 	-- Key caps -------------------------------------------------------------------------
 
 	-- spec is text, or the name of an arrow icon ("arrowUp" ...).
-	local function addKeycap(button: Button, spec: string)
+	local function addKeycap(button: Button, spec: string, below: boolean?)
 		local tk = Theme.tokens()
 		local cap = Instance.new("Frame")
 		cap.Name = "KeyCap"
-		cap.AnchorPoint = Vector2.new(1, 1)
-		cap.Position = UDim2.fromScale(1.05, 1.05)
+		-- hangs off the bottom right corner, or under the button for a row of neighbours
+		cap.AnchorPoint = if below then Vector2.new(0.5, 0) else Vector2.new(1, 1)
+		cap.Position = if below then UDim2.new(0.5, 0, 1, 2) else UDim2.fromScale(1.05, 1.05)
 		cap.AutomaticSize = Enum.AutomaticSize.XY
 		cap.Size = UDim2.fromOffset(0, 0)
 		cap.BackgroundColor3 = tk.track
@@ -214,7 +214,7 @@ local function Hud_new(): Hud
 			label.Size = UDim2.fromOffset(0, 0)
 			label.FontFace = Theme.fontMedium
 			label.Text = spec
-			label.TextSize = variant.cap
+			label.TextSize = if small then KEYCAP_SMALL else KEYCAP_BIG
 			local limit = Instance.new("UITextSizeConstraint")
 			limit.MinTextSize = 9
 			limit.MaxTextSize = 16
@@ -257,6 +257,9 @@ local function Hud_new(): Hud
 		face.Size = UDim2.fromScale(1, 1)
 		face.BorderSizePixel = 0
 		corner(face)
+		if o.round then
+			(face:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+		end
 		local stroke = Instance.new("UIStroke")
 		stroke.Thickness = 2
 		stroke.Parent = face
@@ -281,7 +284,7 @@ local function Hud_new(): Hud
 		controls[name] = controls[name] or {}
 		table.insert(controls[name], button)
 		if o.key then
-			addKeycap(button, o.key)
+			addKeycap(button, o.key, o.capBelow)
 		end
 		rootBtn.Parent = parent
 		return button
@@ -356,70 +359,77 @@ local function Hud_new(): Hud
 
 	-- Containers -----------------------------------------------------------------------
 
-	-- Catalog toggle and drawer, bottom left.
+	-- Catalog button, bottom left. The React tool belt starts after it.
 	local toggle = addButton("catalog", gui, Icons.catalog, {})
 	toggle.root.AnchorPoint = Vector2.new(0, 1)
-	toggle.root.Position = UDim2.fromScale(0.015, 0.97)
 
-	-- Tool belt, bottom centre.
-	local belt = frame("ToolBelt", gui)
-	belt.AnchorPoint = Vector2.new(0.5, 1)
-	belt.Position = UDim2.fromScale(0.5, 0.97)
-	belt.AutomaticSize = Enum.AutomaticSize.XY
-	belt.Size = UDim2.fromOffset(0, 0)
-
-	local placingBelt = frame("Placing", belt)
-	placingBelt.AutomaticSize = Enum.AutomaticSize.XY
-	placingBelt.Size = UDim2.fromOffset(0, 0)
-	table.insert(gaps, list(placingBelt, true, 8))
-	local nudgeLeft = addButton("nudgeLeft", placingBelt, Icons.arrowLeft, { order = 1, key = "arrowLeft" })
-	local nudgeDown = addButton("nudgeDown", placingBelt, Icons.arrowDown, { order = 2, key = "arrowDown" })
-	local nudgeUp = addButton("nudgeUp", placingBelt, Icons.arrowUp, { order = 3, key = "arrowUp" })
-	local nudgeRight = addButton("nudgeRight", placingBelt, Icons.arrowRight, { order = 4, key = "arrowRight" })
-	local nudgeButtons: { Button } = { nudgeLeft, nudgeDown, nudgeUp, nudgeRight }
-
-	-- Commit cluster, bottom right.
+	-- Action cluster, bottom right: rotate (or compare), X, then Confirm, the one large button.
 	local cluster = frame("Commit", gui)
 	cluster.AnchorPoint = Vector2.new(1, 1)
-	cluster.Position = UDim2.fromScale(0.985, 0.97)
 	cluster.AutomaticSize = Enum.AutomaticSize.XY
 	cluster.Size = UDim2.fromOffset(0, 0)
 	local clusterList = list(cluster, true, 8)
 	clusterList.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	table.insert(gaps, clusterList)
-	local rotateBtn = addButton("rotate", cluster, Icons.rotate, { order = 1, key = "R" })
+	local rotateBtn = addButton("rotate", cluster, Icons.rotate, { order = 1, key = "R", round = true })
 	local compareBtn = addButton("compare", cluster, Icons.revert, { order = 2 })
 	local cancelBtn = addButton("cancel", cluster, Icons.cross, { order = 3, key = "Esc" })
 	local confirmBtn =
 		addButton("confirm", cluster, Icons.check, { order = 4, accent = true, kind = "confirm", key = "Enter" })
 
-	-- Right column above the commit cluster: undo and redo. One vertical
-	-- list so the rows stack by real size.
-	local column = frame("RightColumn", gui)
-	column.AnchorPoint = Vector2.new(1, 1)
-	column.AutomaticSize = Enum.AutomaticSize.XY
-	column.Size = UDim2.fromOffset(0, 0)
-	local columnList = list(column, false, 8)
-	columnList.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	table.insert(gaps, columnList)
-
-	local history = frame("History", column)
-	history.LayoutOrder = 1
+	-- Undo and redo, top left; the React gear follows them.
+	local history = frame("History", gui)
 	history.AutomaticSize = Enum.AutomaticSize.XY
 	history.Size = UDim2.fromOffset(0, 0)
 	table.insert(gaps, list(history, true, 8))
-	local undoBtn = addButton("undo", history, Icons.undo, { order = 1, key = "Ctrl Z" })
-	local redoBtn = addButton("redo", history, Icons.redo, { order = 2, key = "Ctrl Y" })
+	local undoBtn = addButton("undo", history, Icons.undo, { order = 1, key = "Ctrl Z", capBelow = true })
+	local redoBtn = addButton("redo", history, Icons.redo, { order = 2, key = "Ctrl Y", capBelow = true })
+
+	-- Confirm glow: a soft accent ring that breathes while a placement waits for a decision.
+	local glow = Instance.new("Frame")
+	glow.Name = "ConfirmGlow"
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.new(1, 8, 1, 8)
+	glow.BackgroundTransparency = 1
+	glow.ZIndex = 0
+	glow.Visible = false
+	corner(glow)
+	local glowStroke = Instance.new("UIStroke")
+	glowStroke.Thickness = 4
+	glowStroke.Transparency = 0.8
+	glowStroke.Parent = glow
+	bind(function()
+		glowStroke.Color = Theme.tokens().accent
+	end)
+	glow.Parent = confirmBtn.root
+	local glowTween = TweenService:Create(
+		glowStroke,
+		TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Transparency = 0.2 }
+	)
+	table.insert(cleanups, function()
+		glowTween:Cancel()
+		glowTween:Destroy()
+	end)
+	local glowWanted, glowBlocked = false, false
+	local function updateGlow()
+		local on = glowWanted and not glowBlocked
+		glow.Visible = on
+		if on then
+			glowTween:Play()
+		else
+			glowTween:Cancel()
+			glowStroke.Transparency = 0.8
+		end
+	end
 
 	-- Drawer ---------------------------------------------------------------------------
 
 	local drawer = Instance.new("Frame")
 	drawer.Name = "Drawer"
+	-- Opens from the left edge, above the belt and under the undo row (sized in relayout).
 	drawer.AnchorPoint = Vector2.new(0, 1)
-	drawer.Position = UDim2.fromScale(0.015, 0.8)
-	-- Top edge lands at 0.28 of the safe area, just under the chat window (0.25 tall).
-	-- The Hud's ScreenInsets already exclude the topbar, so no TopbarInset term is needed.
-	drawer.Size = UDim2.fromScale(0.3, 0.52)
 	drawer.Visible = false
 	bind(function()
 		local now = Theme.tokens()
@@ -700,56 +710,62 @@ local function Hud_new(): Hud
 		cmpEnded:Disconnect()
 		setComparing(false)
 	end)
-	onClick(nudgeLeft, function()
-		self.onNudge.fire(-1, 0)
-	end)
-	onClick(nudgeRight, function()
-		self.onNudge.fire(1, 0)
-	end)
-	onClick(nudgeUp, function()
-		self.onNudge.fire(0, -1)
-	end)
-	onClick(nudgeDown, function()
-		self.onNudge.fire(0, 1)
-	end)
-
 	-- Layout variants ------------------------------------------------------------------
 
 	local function relayout()
-		local v = variantNow()
-		variant = v
+		local sm = smallNow()
+		small = sm
+		local btn, gap, margin = HudLayout.button(sm), HudLayout.gap(sm), HudLayout.margin(sm)
 		for _, b in buttons do
 			if b.kind == "confirm" then
-				b.root.Size = UDim2.fromOffset(v.confirm, v.confirm)
+				local c = HudLayout.confirm(sm)
+				b.root.Size = UDim2.fromOffset(c, c)
 			else
-				b.root.Size = UDim2.fromOffset(v.btn, v.btn)
+				b.root.Size = UDim2.fromOffset(btn, btn)
 			end
 		end
 		for _, l in gaps do
-			l.Padding = UDim.new(0, v.gap)
+			l.Padding = UDim.new(0, gap)
 		end
 		for _, k in keycaps do
 			if k.label then
-				k.label.TextSize = v.cap
+				k.label.TextSize = if sm then KEYCAP_SMALL else KEYCAP_BIG
 			end
 		end
-		column.Position = UDim2.new(0.985, 0, 0.97, -(v.confirm + v.gap))
-		drawerLimit.MinSize = Vector2.new(if v == VARIANTS.Small then 0 else 170, 0)
+		history.Position = UDim2.fromOffset(margin, margin)
+		toggle.root.Position = UDim2.new(0, margin, 1, -HudLayout.beltBottom(sm))
+		cluster.Position = UDim2.new(1, -margin, 1, -margin)
+		-- above the belt buttons, under the undo row
+		local drawerBottom = HudLayout.beltBottom(sm) + btn + gap
+		drawer.Position = UDim2.new(0, margin, 1, -drawerBottom)
+		drawer.Size = UDim2.new(0.3, 0, 1, -(drawerBottom + HudLayout.topRowBottom(sm)))
+		drawerLimit.MinSize = Vector2.new(if sm then 0 else 170, 0)
 	end
-	relayout()
-	local displayConn = GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(relayout)
+	local camConn: RBXScriptConnection? = nil
+	local function watchCamera()
+		if camConn then
+			camConn:Disconnect()
+			camConn = nil
+		end
+		local cam = workspace.CurrentCamera
+		if cam then
+			camConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
+		end
+		relayout()
+	end
+	watchCamera()
+	local camSwapConn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	table.insert(cleanups, function()
-		displayConn:Disconnect()
+		camSwapConn:Disconnect()
+		if camConn then
+			camConn:Disconnect()
+		end
 	end)
 
 	-- Key hints swap live with the preferred input.
 	local function applyHints(p: InputActions.Preferred)
 		for _, k in keycaps do
 			k.frame.Visible = p == "KeyboardAndMouse"
-		end
-		-- Hidden buttons drop out of the belt's list layout, so the belt closes the gap.
-		for _, b in nudgeButtons do
-			b.root.Visible = p == "KeyboardAndMouse"
 		end
 	end
 	applyHints(InputActions.preferred())
@@ -773,7 +789,6 @@ local function Hud_new(): Hud
 			stop()
 		end
 		setComparing(false)
-		placingBelt.Visible = m == "placing"
 		cluster.Visible = m == "placing" or m == "previewing"
 		-- placing turns the ghost (rotate); previewing compares before and after
 		rotateBtn.root.Visible = m == "placing"
@@ -782,6 +797,9 @@ local function Hud_new(): Hud
 		if m == "placing" or m == "previewing" or isLocked then
 			setDrawerOpen(false)
 		end
+		-- a pending placement or preview: Confirm breathes
+		glowWanted = m == "placing" or m == "previewing"
+		updateGlow()
 	end
 	self.setCanUndo = function(_: Hud, b: boolean)
 		setEnabled(undoBtn, b)
@@ -791,6 +809,8 @@ local function Hud_new(): Hud
 	end
 	self.setBlocked = function(_: Hud, b: boolean)
 		setEnabled(confirmBtn, not b)
+		glowBlocked = b
+		updateGlow()
 	end
 	self.isOver = function(_: Hud, x: number, y: number): boolean
 		local pg = gui.Parent

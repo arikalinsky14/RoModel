@@ -1,8 +1,10 @@
 --!strict
--- Budget bar, expected-points chip and timer, top right. The ReactHud ScreenGui uses
+-- Timer pill (top centre) and the budget bar with the points chip and report clipboard under it
+-- (top right). The ReactHud ScreenGui uses
 -- CoreUISafeInsets, so everything here already sits below Roblox's top bar buttons and clear of
 -- the notch. No explanatory text: dollars, one state word, signed points, glyphs, m:ss.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Budget = require(ReplicatedStorage.Shared.reno.Budget)
@@ -269,6 +271,76 @@ local function DraftReceipt(props: { receipt: Scoring.Receipt, m: any, order: nu
 	})
 end
 
+-- Width of the m:ss text for "0:00" at this size, measured once per size. Falls back to an
+-- estimate when the font is not ready. The label keeps this width as the digits change.
+local function useDigitWidth(textSize: number): number
+	local estimate = math.ceil(textSize * 2.4)
+	local width, setWidth = useState(estimate)
+	useEffect(function()
+		local alive = true
+		task.spawn(function()
+			local params = Instance.new("GetTextBoundsParams")
+			params.Text = "0:00"
+			params.Font = Theme.fontBold
+			params.Size = textSize
+			params.Width = 10000
+			local ok, bounds = pcall(function()
+				return TextService:GetTextBoundsAsync(params)
+			end)
+			if alive and ok and bounds.X > 0 then
+				setWidth(math.ceil(bounds.X) + 2)
+			end
+		end)
+		return function()
+			alive = false
+		end
+	end, { textSize } :: { any })
+	return width
+end
+
+-- Clock icon and m:ss in a fixed-size pill, so a tick never moves anything.
+local function TimerPill(props: { m: any, seconds: number, urgent: boolean, margin: number })
+	local theme = useTheme()
+	local m = props.m
+	local digits = useDigitWidth(m.text)
+	local pad, gap = 10, 6
+	local color = if props.urgent then theme.over else theme.ink
+	return e("Frame", {
+		Name = "Timer",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, props.margin),
+		Size = UDim2.fromOffset(2 * pad + m.icon + gap + digits, m.row),
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+	}, {
+		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		Stroke = e("UIStroke", {
+			Color = theme.stroke,
+			Transparency = theme.strokeTransparency,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}),
+		Clock = e("Frame", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, pad, 0.5, 0),
+			Size = UDim2.fromOffset(m.icon, m.icon),
+		}, { Icon = e(Icon, { make = Icons.clock, color = color, size = m.icon }) }),
+		Time = e("TextLabel", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, pad + m.icon + gap, 0.5, 0),
+			Size = UDim2.fromOffset(digits, m.text + 4),
+			FontFace = Theme.fontBold,
+			Text = clock(props.seconds),
+			TextSize = m.text,
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}),
+	})
+end
+
 local function TopBar()
 	local theme = useTheme()
 	local ui = useUi(function(s)
@@ -286,6 +358,7 @@ local function TopBar()
 	end)
 	local viewport = useViewport()
 	local m = metricsFor(viewport)
+	local margin = Metrics.margin(viewport.Y)
 	local open = ui.receiptOpen
 	local function setOpen(v: boolean)
 		UiStore.set({ receiptOpen = v })
@@ -341,10 +414,11 @@ local function TopBar()
 	local pointsText = signed(points)
 
 	local bar = e("Frame", {
+		Name = "Budget",
 		BackgroundTransparency = 1,
 		ZIndex = 5,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 8),
+		Position = UDim2.new(1, -margin, 0, margin),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.fromOffset(0, 0),
 	}, {
@@ -465,26 +539,6 @@ local function TopBar()
 				}),
 			}),
 			Clipboard = e(InspectorReport.Button, { m = m, order = 2 }),
-			Timer = e("Frame", {
-				BackgroundTransparency = 1,
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromOffset(0, m.row),
-				LayoutOrder = 3,
-			}, {
-				Layout = e("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
-					VerticalAlignment = Enum.VerticalAlignment.Center,
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					Padding = UDim.new(0, 6),
-				}),
-				Clock = e(Icon, {
-					make = Icons.clock,
-					color = if urgent then theme.over else theme.ink,
-					size = m.icon,
-					order = 1,
-				}),
-				Time = label(clock(remaining), m.text, if urgent then theme.over else theme.ink, 2),
-			}),
 		}),
 		Report = e(InspectorReport.Panel, { m = m, order = 3 }),
 		Receipt = if showReceipt then e(DraftReceipt, { receipt = receipt, m = m, order = 4 }) else nil,
@@ -503,6 +557,7 @@ local function TopBar()
 				end,
 			})
 			else nil,
+		Timer = e(TimerPill, { m = m, seconds = remaining, urgent = urgent, margin = margin }),
 		Bar = bar,
 	})
 end

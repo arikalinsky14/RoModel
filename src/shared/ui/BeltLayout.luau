@@ -1,7 +1,9 @@
 --!strict
--- Pure layout rules for the tool belt and the option picker, so neither shares screen space with
--- the Hud's history buttons, commit cluster or catalog drawer. Both are centred, so each side
--- reserve applies twice.
+-- Pure layout rules for the tool belt and the option picker. Both start after the catalog button
+-- at the bottom-left edge (HudLayout.beltLeft). The belt only shows while nothing is previewed,
+-- so only the picker has to stay clear of the bottom-right action cluster.
+local HudLayout = require("./HudLayout")
+
 local BeltLayout = {}
 
 export type Layout = {
@@ -12,32 +14,24 @@ export type Layout = {
 }
 
 local MIN_W = 160
-local BIG_SIDE = 280
--- Small: undo and redo take 104 px of a 667 px wide screen
-local SMALL_HISTORY_SIDE = 106
--- Small: compare or rotate, cancel and confirm take 170 px of a 667 px wide screen
-local SMALL_COMMIT_SIDE = 178
 
 function BeltLayout.belt(areaW: number, small: boolean, size: number, pad: number): Layout
+	local maxW = math.max(MIN_W, areaW - HudLayout.beltLeft(small) - HudLayout.margin(small) - 2 * pad)
 	if small then
-		return {
-			cell = size,
-			gap = 4,
-			spacer = 4,
-			maxW = math.max(MIN_W, areaW - 2 * SMALL_HISTORY_SIDE - 2 * pad),
-		}
+		return { cell = size, gap = 4, spacer = 4, maxW = maxW }
 	end
-	return { cell = size + 8, gap = 6, spacer = 12, maxW = math.max(MIN_W, areaW - 2 * BIG_SIDE) }
+	return { cell = size + 8, gap = 6, spacer = 12, maxW = maxW }
 end
 
--- A preview needs the bottom of the screen for its commit controls. On Small the open catalog
--- drawer reaches down into the belt's row.
-function BeltLayout.beltVisible(mode: string, small: boolean, drawerOpen: boolean): boolean
-	return mode ~= "previewing" and not (small and drawerOpen)
+-- A preview needs the bottom of the screen for its commit controls and its option picker.
+function BeltLayout.beltVisible(mode: string): boolean
+	return mode ~= "previewing"
 end
 
+-- The picker keeps clear of the action cluster on its right.
 function BeltLayout.pickerMaxWidth(areaW: number, small: boolean): number
-	return math.max(MIN_W, areaW - 2 * (if small then SMALL_COMMIT_SIDE else BIG_SIDE))
+	local right = HudLayout.clusterWidth(small) + HudLayout.gap(small)
+	return math.max(MIN_W, areaW - HudLayout.beltLeft(small) - right)
 end
 
 return BeltLayout

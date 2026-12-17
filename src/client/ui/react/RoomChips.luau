@@ -114,8 +114,14 @@ local function RoomChips()
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		ZIndex = 4,
+		-- top centre, under the timer pill
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
+		Position = UDim2.new(
+			0.5,
+			0,
+			0,
+			Metrics.margin(viewport.Y) + Metrics.beltSize(viewport.Y) + Metrics.gap(viewport.Y)
+		),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.fromOffset(0, 0),
 	}, chips)

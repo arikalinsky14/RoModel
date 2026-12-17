@@ -462,7 +462,6 @@ local function startSession(
 			rotateBy(if kind == "hold" then 1 else 6)
 		end)
 	)
-	table.insert(conns, hud.onNudge.connect(nudge))
 	InputActions.bindKey("place_rotate90", { Enum.KeyCode.R }, function()
 		rotateBy(6)
 	end)

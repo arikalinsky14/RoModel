@@ -74,13 +74,6 @@ end
 
 local InfoCard = {}
 
--- Distance above the belt's bottom edge (0.97 of the height) to the card: clear of the belt and,
--- while a tier with options is previewed, of the option picker (heights in Metrics).
-local function bottomOffset(viewportY: number, picker: boolean): number
-	local size = Metrics.beltSize(viewportY)
-	return Metrics.beltBlock(size) + (if picker then Metrics.pickerBlock(size) else 0) + 8
-end
-
 function InfoCard.Card()
 	local theme = useTheme()
 	local COND_COLOR = condColors(theme)
@@ -160,8 +153,13 @@ function InfoCard.Card()
 			e(Row, { order = i, icons = row.icons, word = row.word, text = textSize, icon = iconSize })
 	end
 	return e("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.97, -bottomOffset(viewport.Y, pickerUp)),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(
+			0,
+			Metrics.beltLeft(viewport.Y),
+			1,
+			-Metrics.cardBottom(viewport.Y, if pickerUp then Metrics.beltSize(viewport.Y) + Metrics.COST_H else nil)
+		),
 		BackgroundColor3 = theme.panel,
 		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,

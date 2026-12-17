@@ -1,5 +1,5 @@
 --!strict
--- Gear button (top left) and the small sheet under it: sun for light, moon for dark. The current
+-- Gear button (top left, after undo and redo) and the small sheet under it: sun for light, moon for dark. The current
 -- mode is drawn in accent with accentInk. No text. Tapping outside the sheet or the gear again
 -- closes it. A tap on a mode applies it locally at once and tells the server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,18 +7,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local React = require(ReplicatedStorage.Packages.React)
 local Icon = require("./Icon")
 local Theme = require("../Theme")
+local Metrics = require("./Metrics")
 local useTheme = require("./useTheme")
+local useViewport = require("./useViewport")
 
 local e = React.createElement
 local useState: any = React.useState
 
 local GAP = 8
-local MARGIN = 8
 
 local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> () })
 	local theme = useTheme()
 	local open, setOpen = useState(false)
-	local size = Theme.minTouch
+	local viewport = useViewport()
+	local size = Metrics.beltSize(viewport.Y)
+	local margin = Metrics.margin(viewport.Y)
 	local mode = Theme.mode()
 
 	local function modeButton(name: string, value: Theme.Mode, order: number)
@@ -67,7 +70,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> () })
 		Settings = e("Frame", {
 			Name = "Settings",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(MARGIN, MARGIN),
+			Position = UDim2.fromOffset(Metrics.gearLeft(viewport.Y), margin),
 			Size = UDim2.fromOffset(size, size),
 			ZIndex = 2,
 		}, {

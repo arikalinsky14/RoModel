@@ -28,7 +28,7 @@ export type Props = {
 	size: number,
 	maxWidth: number,
 	-- distance from the bottom of the screen safe area to the bottom of the picker, pixels
-	bottomOffset: number,
+	viewportY: number,
 }
 
 local function hex(color: string?): Color3
@@ -233,9 +233,9 @@ local function OptionPicker(props: Props)
 	end
 
 	return e("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.97, -props.bottomOffset),
-		Size = UDim2.fromOffset(width, rowH + Metrics.PICKER_PAD),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, Metrics.beltLeft(props.viewportY), 1, -Metrics.margin(props.viewportY)),
+		Size = UDim2.fromOffset(width, Metrics.pickerHeight(rowH)),
 		BackgroundColor3 = theme.panel,
 		BackgroundTransparency = theme.panelTransparency,
 		BorderSizePixel = 0,

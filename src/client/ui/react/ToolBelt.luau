@@ -1,5 +1,5 @@
 --!strict
--- The renovation belt for the selected target, bottom centre: Move and Rotate (items), the
+-- The renovation belt for the selected target, bottom left after the catalog button: Move and Rotate (items), the
 -- ladder left to right in a light-to-dark blueprint ramp, Remove apart in brick. It only renders
 -- LadderModel. Picking a tier writes UiStore.preview and mode "previewing"; showing the preview
 -- and sending Renovate belong to task 18. No words: icons, dollars and a $ band chip.
@@ -588,8 +588,8 @@ local function ToolBelt(props: Props)
 		contentW += width + layout.gap
 	end
 
-	-- Fits, or scrolls horizontally. The sides keep clear of the history buttons and the catalog
-	-- toggle, so the belt is centred and no wider than the space between them.
+	-- Fits, or scrolls horizontally, no wider than the space between the catalog button and the
+	-- right margin.
 	contentW = math.max(contentW - layout.gap, 1)
 	local beltW = math.min(contentW, layout.maxW)
 	local beltH = size + Metrics.LABEL_H
@@ -604,10 +604,16 @@ local function ToolBelt(props: Props)
 		end,
 	}, {
 		Belt = e("ScrollingFrame", {
-			Visible = BeltLayout.beltVisible(ui.mode, small, ui.drawerOpen),
+			Visible = BeltLayout.beltVisible(ui.mode),
 			ref = scrollRef,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromScale(0.5, 0.97),
+			AnchorPoint = Vector2.new(0, 1),
+			-- the belt buttons line up with the catalog button; the cost labels hang below them
+			Position = UDim2.new(
+				0,
+				Metrics.beltLeft(viewport.Y) - Metrics.PAD,
+				1,
+				-(Metrics.margin(viewport.Y) - Metrics.PAD)
+			),
 			Size = UDim2.fromOffset(beltW + 2 * Metrics.PAD, beltH + 2 * Metrics.PAD),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
@@ -631,7 +637,7 @@ local function ToolBelt(props: Props)
 				preview = ui.preview,
 				size = size,
 				maxWidth = BeltLayout.pickerMaxWidth(screenW, small),
-				bottomOffset = 0,
+				viewportY = viewport.Y,
 			})
 			else nil,
 	})
