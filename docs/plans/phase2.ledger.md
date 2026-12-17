@@ -58,4 +58,4 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 42 | done | 5ebf2ee | 7d9e06b | Read by controller: APPROVE. Name is a SurfaceGui on the room floor part (no second surface), rotated upright for the default camera yaw (FloorLabel, pure with spec). Orientation unverified: Studio recheck in 43. |
 | 44 | done | 5d8fbbd | b779c1e | Read by controller: APPROVE, built on the recommended option while Ari's pick is open (revert this commit if Ari keeps compounding). Flat FixCost 0.10, every row equal and stable. docs/design/roadmap-phase2.md lines 36 and 149 now differ. |
 | 43 | done | 5a9fd77 | 1d8fb1f | Studio recheck on Ari's PC. Pass: corners, phone rotate, budget panel, PC belt, to-do rows, disarm, keys. Fail: PC hover after rotate faces a wall (45), room names sideways and static (45). |
-| 45 | todo | | | |
+| 45 | done | 20f373a | febe6a3 | Read by controller: APPROVE pending Studio. Hover with snap suppressed snaps when the front would face a wall; names follow camera yaw (look vector, atan2(x, z)); if they read upside down the yaw convention is off by 180 (change the constant in FloorLabel.rotationForYaw). |
