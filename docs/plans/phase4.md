@@ -99,6 +99,19 @@ Phase 1 to 3 decisions hold unless named here. Each is easy to change; amend by 
 13. **Contract additions from the task 2 review:** dated start items, a `rug` mount, wall
     mount height in catalog data, a category per room, and an `arm` piece kind (see the
     contracts block). Folded into task 2 round 2 so later tasks do not reopen Types.
+14. **Random surprises** (Ari 2026-12-17: "randomized per game, never constant per room or
+    house"). Each zone has a pool of 3 to 5 possible surprises, good and bad, each with a
+    target surface or item that exists in that zone and a cost range. Every round draws 1 or 2
+    from the pool with the round rng (bad ones more likely; a good one in about a third of
+    rounds), costs drawn inside the range and rounded to $50. The draw is the same for every
+    house in a round, so voters compare like with like (easy to change to per house). Draws
+    stay on the server until revealed.
+15. **Surprise notice** (Ari 2026-12-17). When a surprise is revealed the player gets a notice
+    card at the top centre: a short headline ("Good news: hardwood under the carpet!" or "Bad
+    news: leak in the wall!") and the cost change in points style (+$600 / -$900 shown as
+    money, never a multiplier). It has an X and closes by itself after 5 seconds; a thin bar
+    shows the time left. Green-tinted for good, red-tinted for bad, theme tokens. Ari asked for
+    this text, so it is a named exception to CLAUDE.md rule 3; keep it to one line.
 
 ## Cloud toolchain (for the build session)
 
@@ -174,6 +187,13 @@ Owner `luau-implementer` unless named; `asset-builder` for Blender; review tier 
     every catalog item placed, wall and surface items, materials, screenshots at 667x375 and
     1920x1080.
 21. **Fixes from task 20.**
+23. **Random surprise pools** [reviewer]: decision 14. Server registry of pools per zone,
+    draw per round in RoundService, Budget and HouseService use the drawn list; bots unaware.
+    Specs: determinism per seed, every pool target exists in its zone, distribution over 500
+    seeds (good share about a third), costs in range and rounded.
+24. **Surprise notice** [sonnet-review]: decision 15. Server sends the revealed surprise (id,
+    good or bad, cost) to that player only at reveal; client notice card with X and 5 second
+    auto close; RevealEffect also plays on floors (good: warm shimmer, bad: dark stain pulse).
 22. **Gate B playtest** (needs-ari): a normal-length round on phone and PC, ideally with
     friends. Gate question: do friends ask for a second round without being prompted?
 
