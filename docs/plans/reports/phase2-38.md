@@ -102,3 +102,20 @@ Likely causes: 5 `PlacementController.rotateBy`/`unsnap` keeps the cell; 12 `Too
 (`FixFactor ^ i`); 18 and 19 `ToolBelt.luau` returns on `b.locked` before the re-tap disarm;
 19 Esc is reserved by Roblox (`PlacementController` and the key cap); 21 `RoomMarks.luau` name
 size and pale colour on a pale floor.
+
+## Recheck (task 43)
+
+Code at `5a9fd77` mirrored into the open place by script. Screenshots in `phase2-38/`.
+
+| Check | Result | Notes |
+|---|---|---|
+| 1 corners | pass, note | Drag (phone) and hover (PC) along K_N stay on K_N into the corner; the cabinet turns onto the side wall once the pointer is within about 0.2 m of it, as task 39 specifies. `recheck-phone-corner.jpg` |
+| 5 rotate, phone | pass | On all walls tried, rotate turns, then steps off; never faced a wall |
+| 5 rotate, PC | FAIL | After R, mouse hover keeps the rotation and does not re-snap, so hovering against another wall leaves the front in the wall, blue. A click placed a cabinet facing into D_E. `recheck-pc-rotate-hover-wall.jpg` |
+| 6 budget readable | pass | On a panel, dark and light. `recheck-phone-hud-dark.jpg` |
+| 12 PC belt | pass | Belt starts at x 78, catalog ends at 73. Switching emulator size during Play is not possible in Studio; only fresh sessions at each size were checked |
+| 14 to-do rows | pass | All +84; fixing the door took the header from 336 to 252; other rows unchanged. Task 44 is built while Ari's pick is still pending |
+| 18 retap disarms | pass | After confirming Clean and Reface. `recheck-phone-retap-disarm.jpg` |
+| 19 catalog, keys | pass | Opening the drawer disarms; Backspace and still right click cancel placement and preview; right drag orbits; key cap reads Bksp. `recheck-pc-keycaps.jpg` |
+| 21 room names | FAIL | Sharp and not mirrored, but sideways from the default camera (reads bottom to top), Dining is half hidden behind the doorway wall, and both are upside down after orbiting. `recheck-pc-belt-and-names.jpg`, `recheck-pc-light-names-orbit.jpg` |
+| Output | pass with notes | Same DataStore and `ContentId 203785492` messages as before |
