@@ -7,7 +7,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | Task | Status | Base | Commit |
 |---|---|---|---|
 | 0 design doc + roadmap | todo | | |
-| 1 contracts | todo | | |
+| 1 contracts | in progress | 525b36f | |
 | 2 CellMap + RoomGraph | todo | | |
 | 3 House1994 + HouseCheck | todo | | |
 | 4 HouseState | todo | | |

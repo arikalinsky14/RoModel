@@ -11,6 +11,7 @@ export type Remotes = {
 	Remove: RemoteFunction,
 	Undo: RemoteFunction,
 	Redo: RemoteFunction,
+	EditWall: RemoteFunction,
 	PlotAssigned: RemoteEvent,
 	PlacementsChanged: RemoteEvent,
 	SetTheme: RemoteEvent,
@@ -22,7 +23,7 @@ export type Remotes = {
 local FOLDER_NAME = "Remotes"
 local WAIT_SECONDS = 10
 
-local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo", "GetRound", "Vote" }
+local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo", "EditWall", "GetRound", "Vote" }
 local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 
 -- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
@@ -34,6 +35,8 @@ local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 -- RoundState(state: Types.RoundPublic) server to all clients, event
 -- GetRound() -> Types.RoundPublic? (nil when rate limited; retry)
 -- Vote(slot: number, stars: number) -> Result
+-- EditWall(action: "remove" | "add" | "door" | "close" | "move", ...args) -> Result
+--   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
 -- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
 
 local Remotes = {}

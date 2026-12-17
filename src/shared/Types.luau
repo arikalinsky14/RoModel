@@ -82,6 +82,7 @@ export type Placement = {
 	replaces: string?, -- id of the starting item this one replaced
 	surface: string?, -- id of the item a decor piece sits on
 	topSwatch: number?, -- index into CatalogItem.topSwatches
+	face: ("a" | "b")?, -- wall mounts: which face of the wall run (phase 5 decision 7)
 }
 -- A window or door cut into an exterior wall. along is metres from the wall's a end to the
 -- opening centre, sill is the height of its bottom (0 for doors).
@@ -146,6 +147,9 @@ export type Reason =
 	| "time_up"
 	| "wrong_phase"
 	| "own_house"
+	| "out_of_scope"
+	| "occupied"
+	| "sealed"
 -- id is the placement acted on
 export type Result = { ok: boolean, reason: Reason, id: string? }
 export type Surface = {
@@ -171,7 +175,46 @@ export type Snapshot = {
 	fixes: { FixStatus },
 	revealed: { Revealed },
 	locked: boolean,
+	walls: WallEdits?, -- phase 5: the player's wall edits; nil reads as no edits
 }
+
+-- Phase 5: cells, houses and scopes. Cells are 0.15 m (Units.GRID), indexed from the house origin.
+export type Cell = { x: number, z: number } -- integer cell indices
+export type CellKind = "floor" | "wall" | "door"
+-- cells inclusive, axis aligned
+export type RunDef = { id: string, a: Cell, b: Cell, loadBearing: boolean? }
+export type RoomSeed = { id: string, name: string, category: Category?, cell: Cell }
+export type ScopeId = ZoneId
+export type ScopeDef = {
+	scopeId: ScopeId,
+	seeds: { string }, -- room seed ids
+	reference: number,
+	icon: string,
+	fixes: { FixDef },
+}
+-- meters
+export type LotDef = { width: number, depth: number, frontYard: number }
+export type HouseDef = {
+	id: string,
+	cells: Cell, -- grid size in cells
+	runs: { RunDef },
+	exterior: { Wall },
+	seeds: { RoomSeed },
+	wallHeight: number,
+	stubHeight: number,
+	startItems: { Placement },
+	startSurfaces: { StartSurface },
+	scopes: { [ScopeId]: ScopeDef },
+	lot: LotDef,
+}
+export type WallEdits = {
+	removed: { [string]: boolean },
+	added: { RunDef },
+	doors: { { id: string, run: string, at: number, width: number } },
+	closed: { [string]: boolean },
+}
+export type CellRect = { x0: number, z0: number, x1: number, z1: number } -- inclusive cells
+export type RoomInfo = { id: string, seeds: { string }, cells: { number }, rects: { CellRect } }
 
 -- Phase 3: round loop. Tables crossing remotes are arrays or have only string keys.
 export type RoundPhase = "lobby" | "brief" | "renovate" | "showcase" | "results"
