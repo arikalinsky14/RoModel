@@ -107,9 +107,12 @@ function SafeEdges.beltBottom(edges: Edges): number
 	return edges.bottomLeft.y
 end
 
--- Bottom of the row of the top-left controls, from the top edge, plus a gap.
-function SafeEdges.topRowBottom(edges: Edges): number
-	return edges.topLeftRow.y + HudLayout.button(edges.small) + HudLayout.gap(edges.small) + HudLayout.KEYCAP_ROOM
+-- Top of the open catalog drawer, from the top edge: under the undo and redo row plus a gap.
+-- With keyboard and mouse the key labels hang under undo and redo, so the drawer also clears
+-- them. Touch has no labels and keeps the full drawer height. The one drawer top formula.
+function SafeEdges.drawerTop(edges: Edges, keyboard: boolean): number
+	local top = edges.topLeftRow.y + HudLayout.button(edges.small) + HudLayout.gap(edges.small)
+	return if keyboard then top + HudLayout.KEYCAP_ROOM else top
 end
 
 -- Width of the bottom-right action cluster from the right edge.

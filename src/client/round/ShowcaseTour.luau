@@ -22,6 +22,8 @@ local conn: RBXScriptConnection? = nil
 local compare = false
 local tourSlot: number? = nil
 local beforeOn = false
+local atHome = false
+local homeFn: (() -> ())? = nil
 
 local function plotOf(slot: number): Model?
 	local plots = workspace:FindFirstChild("Plots")
@@ -30,7 +32,7 @@ local function plotOf(slot: number): Model?
 end
 
 local function originOf(slot: number): CFrame
-	return CFrame.new(slot * RoundTuning.SLOT_SPACING, 0, 0)
+	return CFrame.new(RoundTuning.slotX(slot), 0, 0)
 end
 
 local function cutawayOn(room: Model?, origin: CFrame)
@@ -47,6 +49,22 @@ local function clearTour()
 	tourSlot, beforeOn = nil, false
 end
 
+-- The slot the camera frames and its plot: the one on show, or when its plot is gone (owner
+-- left) the next slot in the tour whose plot is still there. nil when none is left.
+local function targetFor(frame: TourSchedule.Frame): (number?, Model?)
+	local plot = plotOf(frame.slot)
+	if plot ~= nil then
+		return frame.slot, plot
+	end
+	for i = frame.index + 1, #show do
+		local later = plotOf(show[i].slot)
+		if later ~= nil then
+			return show[i].slot, later
+		end
+	end
+	return nil, nil
+end
+
 local function reconcile()
 	if not active then
 		return
@@ -55,15 +73,24 @@ local function reconcile()
 	if frame == nil then
 		return
 	end
-	local plot = plotOf(frame.slot)
-	if plot == nil then
+	local slot, plot = targetFor(frame)
+	if slot == nil or plot == nil then
+		-- nothing left to show: drop the before view and park the camera on the player's own house
+		clearTour()
+		if not atHome then
+			atHome = true
+			if homeFn then
+				homeFn()
+			end
+		end
 		return
 	end
-	local origin = originOf(frame.slot)
-	local wantBefore = frame.before or compare
-	if tourSlot ~= frame.slot then
+	atHome = false
+	local origin = originOf(slot)
+	local wantBefore = (frame.before and slot == frame.slot) or compare
+	if tourSlot ~= slot then
 		clearTour()
-		tourSlot = frame.slot
+		tourSlot = slot
 		TourCamera.start(TestZone, origin)
 		beforeOn = false
 		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin)
@@ -78,6 +105,18 @@ local function reconcile()
 		beforeOn = false
 		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin)
 	end
+end
+
+-- Called when the tour has no plot left to frame: the caller puts the camera on the player's own
+-- house. Runs once per such stretch.
+function ShowcaseTour.setHome(fn: () -> ())
+	homeFn = fn
+end
+
+-- True while a tour runs and this slot's plot is gone (owner left), so the vote bar can treat
+-- the house as inactive.
+function ShowcaseTour.isGone(slot: number): boolean
+	return active and plotOf(slot) == nil
 end
 
 -- Starts or updates the tour. Safe to call again with a new list.
@@ -104,6 +143,7 @@ function ShowcaseTour.finish(): boolean
 		clearTour()
 	end
 	compare = false
+	atHome = false
 	return was
 end
 

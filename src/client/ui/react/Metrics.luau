@@ -9,7 +9,7 @@ local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
 
 local Metrics = {}
 
-Metrics.LABEL_H = HudLayout.LABEL_H -- cost labels under a belt button
+Metrics.LABEL_H = HudLayout.LABEL_H -- cost labels above a belt button face
 Metrics.PAD = 8 -- room around the belt row
 Metrics.COST_H = 14 -- option cost label under a picker chip
 Metrics.PICKER_PAD = 12 -- picker frame padding added to its row height

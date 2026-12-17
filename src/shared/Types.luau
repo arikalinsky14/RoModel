@@ -126,7 +126,6 @@ export type Brief = {
 	tier: BudgetTier,
 	budget: number, -- whole dollars, multiple of 500
 }
-export type HouseRef = { slot: number, name: string }
 -- times are server time (workspace:GetServerTimeNow base)
 export type ShowSlot = {
 	slot: number,
@@ -153,9 +152,10 @@ export type ResultRow = {
 export type RoundPublic = {
 	round: number, -- counts up from 1
 	phase: RoundPhase,
+	startsAt: number, -- server time the phase began
 	endsAt: number, -- server time; 0 while the lobby waits for a human
 	brief: Brief?, -- from brief onward
-	houses: { HouseRef }?, -- from brief onward, by slot ascending
+	houseCount: number?, -- brief and renovate: how many houses play; no slots or names (blind voting)
 	show: { ShowSlot }?, -- showcase only, in tour order
 	results: { ResultRow }?, -- results only, in rank order
 	humans: { string }?, -- lobby only: display names of everyone who has joined

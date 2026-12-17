@@ -102,6 +102,7 @@ function BotService.applyPlans()
 	for slot, plan in plans do
 		local state = HouseService.state(slot)
 		if state ~= nil then
+			state:unlock() -- HouseService may have expiry-locked this house just before; lockAll locks right after
 			local ok, err = pcall(BotPlanner.run, state, plan.actions, -math.huge, math.huge)
 			if not ok then
 				warn("BotService: plan failed for slot " .. tostring(slot) .. ": " .. tostring(err))

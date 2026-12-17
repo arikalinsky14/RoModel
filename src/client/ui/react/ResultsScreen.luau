@@ -5,12 +5,10 @@
 -- from ResultsModel. Names, star values and signed points only, never multipliers (hard rule 2),
 -- no sentences (hard rule 3). The player's own row is outlined and matched by plot slot.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Report = require(ReplicatedStorage.Shared.ui.Report)
 local ResultsModel = require(ReplicatedStorage.Shared.ui.ResultsModel)
-local RoundTuning = require(ReplicatedStorage.Shared.round.RoundTuning)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Icon = require("./Icon")
@@ -52,12 +50,6 @@ end
 local function iconFor(name: string): (Color3?) -> Frame
 	local make = (Icons :: any)[name]
 	return if type(make) == "function" then make else Icons.clipboard
-end
-
--- Whole phase length for this client: fast mode is a Studio-only Workspace attribute.
-local function phaseLength(): number
-	local fast = RunService:IsStudio() and workspace:GetAttribute("RoundFast") == true
-	return RoundTuning.lengths(fast).results
 end
 
 local function Receipt(props: { lines: { Types.ReceiptLineLite }, textSize: number, icon: number })
@@ -258,8 +250,9 @@ local function ResultsScreen(props: Props)
 		return nil
 	end
 	local rows = round.results :: { Types.ResultRow }
-	local length = phaseLength()
-	local elapsed = math.clamp(now - (round.endsAt - length), 0, length)
+	-- both ends come from the server, so the client never guesses the results length
+	local length = math.max(round.endsAt - round.startsAt, 0)
+	local elapsed = math.clamp(now - round.startsAt, 0, length)
 	local model = ResultsModel.build(rows, length, elapsed)
 	local big = Metrics.isBig(viewport.Y)
 	local pad = math.max(edges.cornerPad, edges.sideSafe) + 16

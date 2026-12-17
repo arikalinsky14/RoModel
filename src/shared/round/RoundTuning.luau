@@ -49,11 +49,16 @@ local RoundTuning = {
 		"TheoTT",
 		"novaa_x",
 		"PaxDecor",
-		"sage.lane",
+		"sage_lane",
 		"RubyRoofs09",
 		"kit_nails",
 	},
 }
+
+-- X of plot `slot`: the plot origin is CFrame.new(slotX(slot), 0, 0). Server and client share this.
+function RoundTuning.slotX(slot: number): number
+	return slot * RoundTuning.SLOT_SPACING
+end
 
 function RoundTuning.lengths(isFast: boolean): Lengths
 	return if isFast then fast else normal

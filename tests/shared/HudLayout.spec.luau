@@ -40,20 +40,11 @@ return function(t: T.Api)
 		t.eq(HudLayout.beltBottom(Viewport.isSmall(375)), 8)
 		t.eq(HudLayout.beltBottom(Viewport.isSmall(1080)), 12)
 	end)
-	t.test("open catalog starts under the undo and redo key labels", function()
-		t.eq(HudLayout.drawerTop(Viewport.isSmall(375)), 8 + 44 + 6 + 22)
-		t.eq(HudLayout.drawerTop(Viewport.isSmall(1080)), 12 + 56 + 10 + 22)
-		for _, small in { true, false } do
-			t.eq(HudLayout.drawerTop(small) >= HudLayout.topRowBottom(small) + HudLayout.KEYCAP_ROOM, true)
-		end
-		t.eq(HudLayout.drawerTop(true) < 375 / 2, true)
-	end)
 	t.test("cluster width covers margin, rotate, X and Confirm", function()
 		t.eq(HudLayout.clusterWidth(true), 8 + 44 + 44 + 70 + 12)
 	end)
 	t.test("phone landscape fits the cluster and the top row", function()
 		-- 667x375: the cluster and the belt start must not cross
 		t.eq(HudLayout.beltLeft(true) < 667 - HudLayout.clusterWidth(true), true)
-		t.eq(HudLayout.topRowBottom(true) < 375 / 2, true)
 	end)
 end

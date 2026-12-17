@@ -56,15 +56,4 @@ function HudLayout.clusterWidth(small: boolean, edge: number?): number
 	return (edge or HudLayout.margin(small)) + 2 * HudLayout.button(small) + HudLayout.confirm(small) + 2 * g
 end
 
--- Vertical room the top-left history row takes, from the top edge.
-function HudLayout.topRowBottom(small: boolean): number
-	return HudLayout.margin(small) + HudLayout.button(small) + HudLayout.gap(small)
-end
-
--- Top of the open catalog drawer: under the undo and redo row and the key labels hanging below
--- it, so the drawer never covers Ctrl Z and Ctrl Y.
-function HudLayout.drawerTop(small: boolean): number
-	return HudLayout.topRowBottom(small) + HudLayout.KEYCAP_ROOM
-end
-
 return HudLayout

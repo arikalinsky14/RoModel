@@ -13,6 +13,17 @@ return function(t: T.Api)
 		t.eq(VoteBarModel.build({}, 1, 5, {}), nil)
 	end)
 
+	t.test("a house whose plot is gone is never active", function()
+		local gone = function(slot: number): boolean
+			return slot == 3
+		end
+		local m = VoteBarModel.build(show, 1, 110, {}, gone) :: VoteBarModel.Model
+		t.eq(m.unlocked, true)
+		t.eq(m.active, false)
+		local other = VoteBarModel.build(show, 1, 125, {}, gone) :: VoteBarModel.Model
+		t.eq(other.active, true)
+	end)
+
 	t.test("dimmed and inactive before unlock", function()
 		local m = VoteBarModel.build(show, 1, 104.9, {}) :: VoteBarModel.Model
 		t.eq(m.slot, 3)

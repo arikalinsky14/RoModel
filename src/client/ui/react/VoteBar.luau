@@ -9,6 +9,7 @@
 -- puts the earlier pick back.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -143,7 +144,7 @@ local function VoteBar(props: Props)
 	local show = if round ~= nil and round.phase == "showcase" then round.show else nil
 	local model: VoteBarModel.Model? = nil
 	if show ~= nil then
-		model = VoteBarModel.build(show, props.ownSlot, now, picks)
+		model = VoteBarModel.build(show, props.ownSlot, now, picks, ShowcaseTour.isGone)
 	end
 	modelRef.current = model
 
@@ -205,10 +206,42 @@ local function VoteBar(props: Props)
 		end
 	end, {})
 
+	-- Compare holds while the press lasts, even when the finger or mouse slides off the button
+	-- before letting go: the press input's own state and UserInputService.InputEnded both release.
+	local holdConns = useRef({} :: { RBXScriptConnection })
+	local function releaseCompare()
+		for _, c in holdConns.current do
+			c:Disconnect()
+		end
+		holdConns.current = {}
+		ShowcaseTour.setCompare(false)
+	end
+	local function holdCompare(input: InputObject)
+		for _, c in holdConns.current do
+			c:Disconnect()
+		end
+		ShowcaseTour.setCompare(true)
+		holdConns.current = {
+			input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+				if
+					input.UserInputState == Enum.UserInputState.End
+					or input.UserInputState == Enum.UserInputState.Cancel
+				then
+					releaseCompare()
+				end
+			end),
+			UserInputService.InputEnded:Connect(function(ended: InputObject)
+				if ended == input or (isPress(ended) and ended.UserInputType == input.UserInputType) then
+					releaseCompare()
+				end
+			end),
+		}
+	end
+
 	-- release the compare hold when the bar goes away
 	useEffect(function()
 		return function()
-			ShowcaseTour.setCompare(false)
+			releaseCompare()
 		end
 	end, {})
 
@@ -284,12 +317,12 @@ local function VoteBar(props: Props)
 			keyCap = if showKeys then "B" else nil,
 			onInputBegan = function(_rbx: GuiObject, input: InputObject)
 				if isPress(input) then
-					ShowcaseTour.setCompare(true)
+					holdCompare(input)
 				end
 			end,
 			onInputEnded = function(_rbx: GuiObject, input: InputObject)
 				if isPress(input) then
-					ShowcaseTour.setCompare(false)
+					releaseCompare()
 				end
 			end,
 		}),

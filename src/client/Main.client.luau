@@ -26,6 +26,7 @@ local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
 local RoundClient = require("./round/RoundClient")
 local ShowcaseTour = require("./round/ShowcaseTour")
+local AvatarHider = require("./round/AvatarHider")
 local SelectionController = require("./selection/SelectionController")
 local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
@@ -163,7 +164,8 @@ local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
-local function buildTree(renovating: boolean, showcasing: boolean?, resulting: boolean?): any
+local function buildTree(phase: Types.RoundPhase?): any
+	local renovating = phase == "renovate"
 	return React.createElement(React.Fragment, nil, {
 		LobbyScreen = React.createElement(LobbyScreen),
 		BriefCard = React.createElement(BriefCard),
@@ -190,8 +192,8 @@ local function buildTree(renovating: boolean, showcasing: boolean?, resulting: b
 				remotes.SetTheme:FireServer(mode)
 			end,
 		}),
-		VoteBar = if showcasing == true then React.createElement(VoteBar, { ownSlot = slot }) else nil,
-		ResultsScreen = if resulting == true then React.createElement(ResultsScreen, { ownSlot = slot }) else nil,
+		VoteBar = if phase == "showcase" then React.createElement(VoteBar, { ownSlot = slot }) else nil,
+		ResultsScreen = if phase == "results" then React.createElement(ResultsScreen, { ownSlot = slot }) else nil,
 		InfoCard = if renovating then React.createElement(InfoCard.Card) else nil,
 		ToolBelt = if renovating
 			then React.createElement(ToolBelt, {
@@ -217,7 +219,7 @@ local function buildTree(renovating: boolean, showcasing: boolean?, resulting: b
 	})
 end
 -- Outside renovate only the More menu (SettingsSheet) stays mounted.
-local reactHandle = Mount.mount(buildTree(false))
+local reactHandle = Mount.mount(buildTree(nil))
 Icons.story(player:WaitForChild("PlayerGui"))
 -- Mirror every HUD mode change into the store. A locked snapshot overrides the mode. The
 -- selected target id follows the selection; leaving selected or previewing clears it.
@@ -429,8 +431,9 @@ local function applyPhase(phase: Types.RoundPhase?)
 	phaseApplied = true
 	lastPhase = phase
 	inRenovate = renovating
+	AvatarHider.setHidden(not renovating) -- no owners or bots to spot while houses are on show
 	if renovating then
-		reactHandle.root:render(buildTree(true))
+		reactHandle.root:render(buildTree(phase))
 		hud:setVisible(true)
 		hud:setMode("idle")
 		DollhouseCamera.orbit(false)
@@ -460,10 +463,17 @@ local function applyPhase(phase: Types.RoundPhase?)
 	hud:setMode("idle")
 	hud:setVisible(false)
 	UiStore.set({ armed = Store.CLEAR, target = Store.CLEAR, preview = Store.CLEAR, ghostCost = Store.CLEAR })
-	reactHandle.root:render(buildTree(false, phase == "showcase", phase == "results"))
+	reactHandle.root:render(buildTree(phase))
 	DollhouseCamera.setControlEnabled(false)
 	DollhouseCamera.orbit(true)
 end
+ShowcaseTour.setHome(function()
+	-- the plot on show is gone: back to the player's own house, orbiting
+	DollhouseCamera.start(TestZone, origin)
+	DollhouseCamera.setControlEnabled(false)
+	DollhouseCamera.orbit(true)
+	Cutaway.start(roomModel, origin, TestZone)
+end)
 RoundClient.onChanged(function(s: Types.RoundPublic)
 	if s.phase == "showcase" and s.show then
 		ShowcaseTour.begin(s.show) -- a later push may refresh the list

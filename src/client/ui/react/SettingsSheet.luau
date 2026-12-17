@@ -15,6 +15,10 @@ local useViewport = require("./useViewport")
 local useUi = require("./useUi")
 
 local e = React.createElement
+
+-- above the full-screen lobby and results screens (ZIndex 20) so More always takes taps first
+local Z_CATCHER = 28
+local Z_BUTTON = 31
 local useState: any = React.useState
 local useEffect: any = React.useEffect
 
@@ -70,7 +74,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
-			ZIndex = 1,
+			ZIndex = Z_CATCHER,
 			[React.Event.Activated] = function()
 				setOpen(false)
 			end,
@@ -85,7 +89,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 			BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(SafeEdges.gearLeft(edges), edges.topLeftRow.y),
 			Size = UDim2.fromOffset(size, size),
-			ZIndex = 2,
+			ZIndex = Z_BUTTON - 1,
 		}, {
 			More = e("TextButton", {
 				Name = "More",
@@ -95,7 +99,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 				BackgroundColor3 = theme.panel,
 				BackgroundTransparency = theme.panelTransparency,
 				BorderSizePixel = 0,
-				ZIndex = 3,
+				ZIndex = Z_BUTTON,
 				[React.Event.Activated] = function()
 					if not open and props.onOpen then
 						props.onOpen()
@@ -125,7 +129,7 @@ local function SettingsSheet(props: { onPick: (mode: Theme.Mode) -> (), onOpen: 
 					BackgroundColor3 = theme.panel,
 					BackgroundTransparency = theme.panelTransparency,
 					BorderSizePixel = 0,
-					ZIndex = 2,
+					ZIndex = Z_BUTTON - 1,
 				}, {
 					Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 					Stroke = e("UIStroke", {

@@ -782,7 +782,7 @@ local function Hud_new(): Hud
 		cluster.Position = UDim2.new(1, -edges.bottomRight.x, 1, -edges.bottomRight.y)
 		-- above the belt buttons, under the undo row; clear of the island when it spans that band
 		local drawerBottom = SafeEdges.beltBottom(edges) + btn + gap
-		local drawerTop = SafeEdges.topRowBottom(edges)
+		local drawerTop = SafeEdges.drawerTop(edges, InputActions.preferred() == "KeyboardAndMouse")
 		local drawerLeft = SafeEdges.sideForEdges(edges, drawerTop, edges.h - drawerBottom)
 		drawer.Position = UDim2.new(0, drawerLeft, 1, -drawerBottom)
 		drawer.Size = UDim2.new(0.3, 0, 1, -(drawerBottom + drawerTop))
@@ -816,6 +816,7 @@ local function Hud_new(): Hud
 		for _, k in keycaps do
 			k.frame.Visible = p == "KeyboardAndMouse"
 		end
+		relayout() -- the drawer top depends on the key labels
 	end
 	applyHints(InputActions.preferred())
 	table.insert(cleanups, InputActions.onPreferredChanged(applyHints))

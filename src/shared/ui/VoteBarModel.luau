@@ -22,12 +22,13 @@ local VoteBarModel = {}
 
 VoteBarModel.STARS = 5
 
--- picks: stars by house slot. Returns nil for an empty tour.
+-- picks: stars by house slot. gone: optional, true for a slot whose plot left the server. Returns nil for an empty tour.
 function VoteBarModel.build(
 	show: { Types.ShowSlot },
 	ownSlot: number?,
 	now: number,
-	picks: { [number]: number }
+	picks: { [number]: number },
+	gone: ((slot: number) -> boolean)? -- the house's plot is gone (owner left): no voting
 ): Model?
 	local frame = TourSchedule.at(show, now)
 	if frame == nil then
@@ -50,7 +51,7 @@ function VoteBarModel.build(
 		index = frame.index,
 		own = own,
 		unlocked = unlocked,
-		active = unlocked and not own,
+		active = unlocked and not own and not (gone ~= nil and gone(frame.slot)),
 		lit = lit,
 		dots = dots,
 	}

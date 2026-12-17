@@ -52,9 +52,15 @@ return function(t: T.Api)
 		for _, name in RoundTuning.BOT_NAMES do
 			t.eq(type(name), "string")
 			t.ok(#name > 0)
+			t.ok(string.match(name, "^[%w_]+$") ~= nil, "bad characters in " .. name)
 			t.ok(not seen[name], "duplicate " .. name)
 			seen[name] = true
 		end
+	end)
+
+	t.test("slotX spaces plots by SLOT_SPACING", function()
+		t.eq(RoundTuning.slotX(0), 0)
+		t.eq(RoundTuning.slotX(3), 3 * RoundTuning.SLOT_SPACING)
 	end)
 
 	t.test("showcase offsets satisfy before < unlock < length", function()

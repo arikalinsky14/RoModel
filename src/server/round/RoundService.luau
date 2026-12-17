@@ -50,6 +50,15 @@ local cachedLengths: RoundTuning.Lengths? = nil
 local latest: Types.RoundPublic
 local lobbyJoins: { number } = {} -- server times when scheduled bots join, ascending
 local lobbyScheduled = false -- bots were scheduled for this countdown
+local joinCounter = 0 -- orders lobby joins; humans and bots share it
+local humanJoin: { [Player]: number } = {}
+local botJoin: { [number]: number } = {}
+local phaseStartedAt = 0
+
+local function nextJoin(): number
+	joinCounter += 1
+	return joinCounter
+end
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -76,8 +85,8 @@ local function currentLengths(): RoundTuning.Lengths
 	return lengths
 end
 
-local function participantHouses(): { Types.HouseRef }
-	local out: { Types.HouseRef } = {}
+local function participantHouses(): { PlotService.HouseRef }
+	local out: { PlotService.HouseRef } = {}
 	for _, house in PlotService.houses() do
 		if participants[house.slot] then
 			table.insert(out, house)
@@ -86,26 +95,41 @@ local function participantHouses(): { Types.HouseRef }
 	return out
 end
 
+type LobbyEntry = { at: number, name: string }
+
 local function build(): Types.RoundPublic
 	local phase = machine:phase()
-	local state: Types.RoundPublic = { round = machine:round(), phase = phase, endsAt = machine:endsAt() }
+	local state: Types.RoundPublic = {
+		round = machine:round(),
+		phase = phase,
+		startsAt = phaseStartedAt,
+		endsAt = machine:endsAt(),
+	}
 	if phase == "lobby" then
-		local names: { string } = {}
+		-- one list in join order, humans and bots interleaved
+		local entries: { LobbyEntry } = {}
 		for _, player in Players:GetPlayers() do
-			table.insert(names, player.DisplayName)
+			table.insert(entries, { at = humanJoin[player] or 0, name = player.DisplayName })
 		end
 		local nameOf: { [number]: string } = {}
 		for _, house in PlotService.houses() do
 			nameOf[house.slot] = house.name
 		end
 		for _, slot in PlotService.botSlots() do
-			table.insert(names, nameOf[slot] or "")
+			table.insert(entries, { at = botJoin[slot] or 0, name = nameOf[slot] or "" })
+		end
+		table.sort(entries, function(a: LobbyEntry, b: LobbyEntry): boolean
+			return a.at < b.at
+		end)
+		local names: { string } = {}
+		for _, entry in entries do
+			table.insert(names, entry.name)
 		end
 		state.humans = names
 	else
 		state.brief = brief
 		if phase ~= "showcase" and phase ~= "results" then
-			state.houses = participantHouses() -- blind voting: no names while houses are on show
+			state.houseCount = #participantHouses() -- a count only: blind voting, no slots or names
 		end
 	end
 	if phase == "showcase" then
@@ -181,7 +205,9 @@ local function stepLobbyBots(): boolean
 	local t = now()
 	while #lobbyJoins > 0 and lobbyJoins[1] <= t do
 		table.remove(lobbyJoins, 1)
-		if plannedHouses() < RoundTuning.MIN_HOUSES and BotService.addOne(rng) ~= nil then
+		local slot = if plannedHouses() < RoundTuning.MIN_HOUSES then BotService.addOne(rng) else nil
+		if slot ~= nil then
+			botJoin[slot] = nextJoin()
 			changed = true
 		end
 	end
@@ -219,7 +245,7 @@ local function enterRenovate()
 	BotService.beginRenovate(renovateEndsAt - now(), rng)
 end
 
-local function houseInfo(slot: number, refs: { [number]: Types.HouseRef }): Ballots.HouseInfo?
+local function houseInfo(slot: number, refs: { [number]: PlotService.HouseRef }): Ballots.HouseInfo?
 	local snap = HouseService.snapshot(slot)
 	local ref = refs[slot]
 	if snap == nil or ref == nil then
@@ -258,7 +284,7 @@ local function enterResults()
 		return machine:currentShow(at)
 	end)
 	BotService.clearVotes()
-	local refs: { [number]: Types.HouseRef } = {}
+	local refs: { [number]: PlotService.HouseRef } = {}
 	for _, house in PlotService.houses() do
 		refs[house.slot] = house
 	end
@@ -287,6 +313,7 @@ local function enterLobby()
 end
 
 local function onPhase(phase: Types.RoundPhase)
+	phaseStartedAt = now()
 	entering = true
 	local ok, err = pcall(function()
 		if phase == "brief" then
@@ -365,6 +392,10 @@ function RoundService.start(remotes: Remotes.Remotes)
 	started = true
 	remotesRef = remotes
 	machine = RoundMachine.new(currentLengths(), now)
+	phaseStartedAt = now()
+	for _, player in Players:GetPlayers() do
+		humanJoin[player] = nextJoin()
+	end
 	latest = build()
 
 	remotes.GetRound.OnServerInvoke = function(player: Player): Types.RoundPublic?
@@ -383,7 +414,8 @@ function RoundService.start(remotes: Remotes.Remotes)
 		return { ok = false, reason = "bad_args", id = nil }
 	end
 
-	Players.PlayerAdded:Connect(function()
+	Players.PlayerAdded:Connect(function(player: Player)
+		humanJoin[player] = nextJoin()
 		if machine:phase() == "lobby" then
 			local ok, err = pcall(trimLobbyBots)
 			if not ok then
@@ -394,6 +426,7 @@ function RoundService.start(remotes: Remotes.Remotes)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		limiter:forget(player)
+		humanJoin[player] = nil
 		ballots:drop(spectatorKey(player))
 		if machine:phase() == "lobby" then
 			task.defer(broadcast) -- the player is gone from GetPlayers next frame
@@ -408,7 +441,6 @@ function RoundService.start(remotes: Remotes.Remotes)
 		local changed = machine:tick(humanCount())
 		if changed ~= nil then
 			onPhase(changed)
-			phase = changed
 		elseif phase == "lobby" then
 			local ok, listChanged = pcall(stepLobbyBots)
 			if not ok then

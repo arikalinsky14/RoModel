@@ -18,21 +18,27 @@ local useViewport = require("./useViewport")
 local e = React.createElement
 local useState: any = React.useState
 local useEffect: any = React.useEffect
+local useRef: any = React.useRef
 
 local FADE = 0.6
 
--- The brief to draw and how opaque it is: held while phase is brief, then fades and drops.
+-- The brief to draw and how opaque it is: held while phase is brief, then fades and drops. The
+-- held brief lives in a ref and the fade effect depends only on being in brief, so a state push
+-- during the fade does not restart it.
 local function useShown(round: Types.RoundPublic?): (Types.RoundPublic?, number)
-	local held, setHeld = useState(nil :: Types.RoundPublic?)
+	local heldRef = useRef(nil :: Types.RoundPublic?)
+	local _, setTick = useState(0)
 	local alpha, setAlpha = useState(1)
 	local inBrief = round ~= nil and round.phase == "brief" and round.brief ~= nil
+	if inBrief then
+		heldRef.current = round
+	end
 	useEffect(function(): any
 		if inBrief then
-			setHeld(round)
 			setAlpha(1)
 			return nil
 		end
-		if held == nil then
+		if heldRef.current == nil then
 			return nil
 		end
 		local alive = true
@@ -42,7 +48,10 @@ local function useShown(round: Types.RoundPublic?): (Types.RoundPublic?, number)
 				local a = BriefLines.fade(os.clock() - start, FADE)
 				setAlpha(a)
 				if a <= 0 then
-					setHeld(nil)
+					heldRef.current = nil
+					setTick(function(n: number)
+						return n + 1
+					end)
 					return
 				end
 				task.wait()
@@ -51,11 +60,11 @@ local function useShown(round: Types.RoundPublic?): (Types.RoundPublic?, number)
 		return function()
 			alive = false
 		end
-	end, { inBrief, round } :: { any })
+	end, { inBrief } :: { any })
 	if inBrief then
 		return round, 1
 	end
-	return held, alpha
+	return heldRef.current, alpha
 end
 
 local function BriefCard()
@@ -76,7 +85,7 @@ local function BriefCard()
 	local pad = math.max(edges.cornerPad, edges.sideSafe) + 16
 	local title = if big then 40 else 26
 	local body = if big then 28 else 20
-	local houses = if shown.houses then #shown.houses else 0
+	local houses = shown.houseCount or 0
 
 	local function word(text: string, order: number, filled: boolean)
 		return e("TextLabel", {

@@ -13,6 +13,12 @@ local function iphone(): SafeEdges.Input
 end
 
 return function(t: T.Api)
+	t.test("drawerTop: clears the key labels only with keyboard and mouse", function()
+		local e = SafeEdges.compute(iphone()) -- small: button 44, gap 6, row y 9
+		t.eq(SafeEdges.drawerTop(e, false), 9 + 44 + 6)
+		t.eq(SafeEdges.drawerTop(e, true), 9 + 44 + 6 + 22)
+		t.eq(SafeEdges.drawerTop(e, true) < e.h / 2, true)
+	end)
 	t.test("notched phone: corner pad 16, top row after the Roblox buttons", function()
 		local e = SafeEdges.compute(iphone())
 		t.eq(e.cornerPad, 16)

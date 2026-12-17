@@ -7,13 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local RoundTuning = require(Shared.round.RoundTuning)
-local Types = require(Shared.Types)
 local TestZone = require(Shared.zones.TestZone)
 local Units = require(Shared.Units)
 local RoomBuilder = require("./RoomBuilder")
 
 local MAX_SLOTS = RoundTuning.MAX_SLOTS
-local SLOT_SPACING = RoundTuning.SLOT_SPACING
 local GROUND_MARGIN = 3 -- meters of walkable ground around the room
 local GROUND_DROP = 0.1 -- meters below the floor surface
 local SPAWN_OFFSET = 1.5 -- meters outside the west wall
@@ -32,6 +30,8 @@ type AttachFn = (slot: number, plot: Model, origin: CFrame, player: Player?) -> 
 type DetachFn = (slot: number) -> ()
 
 local PlotService = {}
+
+export type HouseRef = { slot: number, name: string }
 
 local records: { [Player]: Record } = {}
 local slots: { [number]: Record } = {}
@@ -94,7 +94,7 @@ local function create(player: Player?, name: string): Record?
 		warn(string.format("PlotService: no free plot for %s (all %d slots in use)", name, MAX_SLOTS))
 		return nil
 	end
-	local origin = CFrame.new(slot * SLOT_SPACING, 0, 0)
+	local origin = CFrame.new(RoundTuning.slotX(slot), 0, 0)
 	local plot, floor = buildPlot(slot, origin)
 	local record: Record = {
 		slot = slot,
@@ -179,7 +179,7 @@ function PlotService.slotOf(player: Player): number?
 	return if record then record.slot else nil
 end
 
--- Slots of bot plots, ascending. Server only: no bot flag leaves through HouseRef.
+-- Slots of bot plots, ascending. Server only: no bot flag leaves through HouseRef or the round state.
 function PlotService.botSlots(): { number }
 	local out: { number } = {}
 	for slot = 0, MAX_SLOTS - 1 do
@@ -192,8 +192,8 @@ function PlotService.botSlots(): { number }
 end
 
 -- Every attached plot, slot ascending.
-function PlotService.houses(): { Types.HouseRef }
-	local out: { Types.HouseRef } = {}
+function PlotService.houses(): { HouseRef }
+	local out: { HouseRef } = {}
 	for slot = 0, MAX_SLOTS - 1 do
 		local record = slots[slot]
 		if record then
