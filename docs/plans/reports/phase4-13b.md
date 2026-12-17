@@ -21,3 +21,8 @@ Status: done (offline half). `SELENE_CONFIG=.cache/selene-cloud.toml bash script
 
 ## Files
 art/materials/bake.py, art/out/materials/*.png, scripts/upload_materials.py, src/shared/reno/Materials.luau, src/shared/reno/MaterialNormalAssets.luau, tests/shared/Materials.spec.luau, docs/plans/reports/phase4-13b.md.
+
+## Upload session result (2026-12-17)
+- The Assets API returns a Decal id only (GET with readMask shows assetType Decal). The Image id is readable in the engine: `InsertService:LoadAsset(decalId)` then `Decal.Texture`. Done from the cloud through Open Cloud Luau Execution on the engine test place (same key, no Studio). The asset delivery hosts are blocked or unauthorized from cloud sessions.
+- `scripts/upload_materials.py` now resolves this itself (`resolve_images`, needs `scripts/engine_test.py`): `assetId` in uploads.json is the Image id, `decalId` keeps the Decal id. All 22 maps (16 colour, 6 normal) uploaded and resolved; `src/materials/` has 16 variant models.
+- Not yet checked: that the maps render in Studio, and the normal map green channel direction.

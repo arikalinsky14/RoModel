@@ -97,6 +97,44 @@ def write_luau(table: dict[str, dict]) -> None:
     gen(NORMAL_LUAU, "_n", "normal map")
 
 
+def resolve_images(table: dict[str, dict]) -> int:
+    """Swap each fresh Decal asset id for its Image id (what MaterialVariant maps need).
+
+    The Assets API returns a Decal id. Decal.Texture of that asset holds the Image id, which only
+    the engine can read, so one Luau Execution task on the engine test place loads every pending
+    Decal with InsertService. The Decal id is kept as "decalId"; "assetId" becomes the Image id.
+    """
+    pending = {k: int(e["assetId"]) for k, e in table.items() if e.get("assetId") and not e.get("decalId")}
+    if not pending:
+        return 0
+    spec = importlib.util.spec_from_file_location("engine_test", ROOT / "scripts" / "engine_test.py")
+    assert spec and spec.loader
+    et = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(et)
+    universe, place = et.load_ids()
+    script = (
+        'local IS = game:GetService("InsertService")\n'
+        "local ids = {" + ",".join(f'["{k}"]={v}' for k, v in pending.items()) + "}\n"
+        "for k, id in ids do\n"
+        "  local ok, m = pcall(function() return IS:LoadAsset(id) end)\n"
+        '  local tex = ""\n'
+        '  if ok then local d = m:FindFirstChildWhichIsA("Decal", true); if d then tex = d.Texture end end\n'
+        '  print("IMG|" .. k .. "|" .. tex)\n'
+        "end\nreturn 1"
+    )
+    _, logs = et.run_task(universe, place, 1, script)
+    n = 0
+    for line in logs:
+        parts = line.split("|")
+        m = re.search(r"(\d+)", parts[2]) if len(parts) == 3 and parts[0] == "IMG" else None
+        if m and parts[1] in pending:
+            ent = table[parts[1]]
+            ent["decalId"] = ent["assetId"]
+            ent["assetId"] = int(m.group(1))
+            n += 1
+    return n
+
+
 def save(uploads: dict) -> None:
     up.atomic_write(up.UPLOADS_JSON, json.dumps(uploads, indent=2, sort_keys=True) + "\n")
     write_luau(uploads.get(KEY, {}))
@@ -138,7 +176,12 @@ def main() -> int:
     print(f"{colour} colour maps and {len(files) - colour} normal maps on disk, {len(todo)} to upload")
     for key, path, sha, action in todo:
         print(f"  {action:8} {key}  {path.relative_to(ROOT)}  {sha[:10]}")
-    if args.dry_run or not todo:
+    if args.dry_run:
+        return 0
+    if not todo:
+        n = resolve_images(table)
+        save(uploads)
+        print(f"resolved {n} image ids")
         return 0
 
     try:
@@ -180,6 +223,7 @@ def main() -> int:
             up.log(f"FAILED {key}: {type(e).__name__}: {e}")
             if isinstance(e, up.OperationFailed):
                 up.reset_pending(table, key, old_asset)
+    print(f"resolved {resolve_images(table)} image ids")
     save(uploads)
     print("now run: lune run art/tools/gen_material_variants")
     return 1 if failed else 0

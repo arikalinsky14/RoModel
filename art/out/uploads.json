@@ -331,6 +331,118 @@
     "assetId": 116478482383287,
     "sha256": "f3adb5e5230acff2cb2bb86509f1b4e1e9eaae52af759109f3510b3dff0a1c3f"
   },
+  "materials": {
+    "butcher_block": {
+      "assetId": 97676753956919,
+      "decalId": 112641766199285,
+      "sha256": "a17c0f578da0a4c8babd11144f9567b7a150db2f0b7dd235587bdf600a771616"
+    },
+    "carpet_berber": {
+      "assetId": 136369842911364,
+      "decalId": 108883545681427,
+      "sha256": "900556b4e3a40947753c676c7d0b8cd71f55da4ed42b0d617765d5793b67419d"
+    },
+    "carpet_berber_n": {
+      "assetId": 123118244645934,
+      "decalId": 106286899912183,
+      "sha256": "8d3c031ec6fcca5b6588e7058d199f48f4d0943c09dc7d097804ed855e518ac6"
+    },
+    "carpet_oatmeal": {
+      "assetId": 132158776193943,
+      "decalId": 82667547379897,
+      "sha256": "5a5166fff59410ac80924a3c4031bceca38249337a5538179e69e6e1165262f4"
+    },
+    "carpet_oatmeal_n": {
+      "assetId": 80371832436355,
+      "decalId": 98274031701977,
+      "sha256": "f4d2b6950643eeeb3aa6199c48bd699961a622b07f34bbca536986d15d7baf3c"
+    },
+    "fabric_weave": {
+      "assetId": 103887900565586,
+      "decalId": 106031008098514,
+      "sha256": "476fbd6acb317a53046df6a34caf73de7cf856ef3258bffa6d8c8d1428f131ca"
+    },
+    "granite": {
+      "assetId": 72522010391431,
+      "decalId": 108074550365282,
+      "sha256": "1f703761314884c19ccb472767d927e81e9e49f2ffd1aabf72d35bc9ae6d23c4"
+    },
+    "laminate_wood": {
+      "assetId": 98188520676075,
+      "decalId": 129039713320495,
+      "sha256": "0bb0b4503311bd4622e3ab1bd78d73a7888c38d0e85e534aaa0f777a220d6fe7"
+    },
+    "plank_grey": {
+      "assetId": 74790328429085,
+      "decalId": 94824475946656,
+      "sha256": "4c4eaa3373f1d95568250cd944789974c71ae371fe441fd12616f41992768fb6"
+    },
+    "plank_grey_n": {
+      "assetId": 126023433847951,
+      "decalId": 123859408953125,
+      "sha256": "2adf4f8e67c61b3406d694afcb30b1cd2e822ff3dd23543e1134deaa0a37bc9d"
+    },
+    "plank_oak": {
+      "assetId": 108691249583505,
+      "decalId": 78271029614864,
+      "sha256": "f79d13e38498d8c5bd262ddd673e6a4b2986b631bb9f1b5548ec6ec5c31a968a"
+    },
+    "plank_oak_n": {
+      "assetId": 139948554577105,
+      "decalId": 112963955919394,
+      "sha256": "c38a24b2647938973b0662bcbe25824157d984f26752e0b8d57adc5fc643e5ac"
+    },
+    "porcelain": {
+      "assetId": 122189907487802,
+      "decalId": 121897071131713,
+      "sha256": "582ecb4b487b802f5913489d216eac2ff0d6f45904cb935eb6b634d1332f97f2"
+    },
+    "quartz": {
+      "assetId": 90365741723255,
+      "decalId": 126928683680937,
+      "sha256": "989dbb94ffb97936f7eee6cc3288358a7a4ee9d1f248b9a03c902280a5895e1d"
+    },
+    "tile_ceramic": {
+      "assetId": 86612668172973,
+      "decalId": 95068422882157,
+      "sha256": "10a2cb38afeafaa7e344e1baa55016a77d6cfa8f04a991a3e6a1836442676962"
+    },
+    "tile_ceramic_n": {
+      "assetId": 92509687346713,
+      "decalId": 108335221181372,
+      "sha256": "938f481cc135e566bd6bc55faf770f8e8b6c21635ed8a636b4a9723bbd896478"
+    },
+    "tile_mosaic": {
+      "assetId": 106438088223962,
+      "decalId": 115604159986028,
+      "sha256": "d8b9c56ae7e47a8ba85560d391ef5c5598414c502767440b6ba73c9a667f6d1a"
+    },
+    "tile_mosaic_n": {
+      "assetId": 130906993001391,
+      "decalId": 70907766766361,
+      "sha256": "474b5f228422678e7cc1911d700610e1deff14e392790972e27e8ec0e6e5b4e4"
+    },
+    "vinyl_sheet": {
+      "assetId": 86046106016275,
+      "decalId": 133015763160624,
+      "sha256": "47adc78cea03fe6abe5e6b40b3e8fe4e1bee9c8e0e8814829e23b3e803f82541"
+    },
+    "wallpaper_floral": {
+      "assetId": 120058154073727,
+      "decalId": 91958513949428,
+      "sha256": "0099e4770b504245ee1b039391d8fe923cd7772846819ca86e3ff1f5ab08c35e"
+    },
+    "wallpaper_stripe": {
+      "assetId": 136262828847059,
+      "decalId": 132899659477381,
+      "sha256": "23787dc8147aa496451c84bb979b05c67ab5efddf1531dd60e3072102c7a7603"
+    },
+    "wood_grain": {
+      "assetId": 126981409127717,
+      "decalId": 83158001068407,
+      "sha256": "7e507e85247b44936f7d25918d1b2c4def96d07702665ebeb417cce86b12a221"
+    }
+  },
   "mirror_glass_round": {
     "assetId": 91298961473990,
     "sha256": "e6104f95b8d89085ea6389dea4a220bafc5a36ea870fbedc9357fe55e29f604d"

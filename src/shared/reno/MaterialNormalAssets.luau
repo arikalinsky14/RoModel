@@ -3,6 +3,13 @@
 -- material id -> Roblox Image asset id of the baked normal map. A material missing here has no
 -- MaterialVariant map of that kind (greybox fallback for colour, flat surface for normal).
 
-local Assets: { [string]: number } = {}
+local Assets: { [string]: number } = {
+	carpet_berber = 123118244645934,
+	carpet_oatmeal = 80371832436355,
+	plank_grey = 126023433847951,
+	plank_oak = 139948554577105,
+	tile_ceramic = 92509687346713,
+	tile_mosaic = 130906993001391,
+}
 
 return table.freeze(Assets)
