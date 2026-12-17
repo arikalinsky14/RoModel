@@ -101,3 +101,42 @@ Branch `claude/phase4-plan` at aa53381. No game code changed.
 ## Studio state afterwards
 Play stopped, device simulation off, the two Workspace attributes cleared, Rojo server stopped, place
 not saved by me. The open place now holds the synced branch scripts (it had older ones before).
+
+## Recheck
+
+Branch at 974cbb5 (task 21 fixes). No code changed. 7 items pass, 1 fails (frosted glass).
+
+Setup: Rojo sync verified (all 113 `src` scripts in the open place matched disk, 16 `RM_` variants).
+`RoundFast = true`, `RenovateSeconds = 600`. Device simulator: iPhone 7 (667x375) and HD 1080.
+Zones seen: bath, living, kitchen. Screenshots are `phase4-20/recheck-*.jpg`; phone captures are
+saved downscaled (450x253).
+
+| Item | Result |
+|---|---|
+| 1. All pieces load, no PieceLoader warnings, start items are meshes | Pass |
+| 2. Server refuses sofa at entry door and cabinet across window | Pass |
+| 3. Kitchen catalog tab has an icon | Pass |
+| 4. Countertop colour row fits on phone, dots tappable | Pass |
+| 5. Reupholster chips show fabric colours | Pass |
+| 6. Kitchen dining chairs face the table | Pass |
+| 7. Bath window reads as frosted at an angle | **Fail** |
+| 8. Rotate button rotates a sofa on a rug | Pass |
+
+Notes:
+1. 136 of 136 pieces present. The only non-mesh visible parts seen were decals drawn on purpose
+   (`Band`, `Crack`). Items were inspected about 12 s after start, so the pop-in itself was not watched.
+2. Tested through `Remotes.Place` from the client, which skips the client check. `sofa_track` at cell
+   (47,4), rot 0 and 12: `overlap`. `cab_wall60_shaker` and `cab_pantry60_shaker` on `L_S` cell
+   (19,2), rot 12: `overlap`. Controls accepted: the same sofa at (47,20) and the same wall cabinet at
+   (32,2), both undone afterwards.
+4. Dots are 44 px hit areas; tapping the third countertop dot selected it.
+5. Four chips on the sofa. The charcoal chip has low contrast on the dark picker.
+7. The pane is SmoothPlastic at transparency 0.3, which tints but cannot blur. From inside at an angle
+   the character standing outside and the ground are sharp through it
+   (`recheck-1920x1080-bath-frosted-angle.jpg`). A much lower transparency (about 0.05 to 0.1) would
+   probably read as frosted (not tried). The cut wall was un-hidden by script for this shot, and for the
+   chair shots some cut walls were hidden by script.
+8. Tried with a `sofa_track` standing free on `rug_rect`, on both screen sizes.
+
+Studio afterwards: play stopped, device simulation off, both Workspace attributes cleared, Rojo server
+stopped, Rojo widget closed, place not saved by me. The open place now holds the 974cbb5 scripts.
