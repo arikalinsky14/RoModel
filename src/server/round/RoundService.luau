@@ -1,0 +1,305 @@
+--!strict
+-- Runs the round loop on the server (phase 3 decisions 1 to 12 and 16): ticks the machine,
+-- draws the brief, fills bots, resets and unlocks houses, collects votes, builds results and
+-- broadcasts the public state. Pure rules live in shared/round; bots live in BotService.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Types = require(Shared.Types)
+local Remotes = require(Shared.Remotes)
+local RateLimit = require(Shared.net.RateLimit)
+local RenovateTimer = require(Shared.house.RenovateTimer)
+local Ballots = require(Shared.round.Ballots)
+local RoundBrief = require(Shared.round.RoundBrief)
+local RoundMachine = require(Shared.round.RoundMachine)
+local RoundTuning = require(Shared.round.RoundTuning)
+local TestZone = require(Shared.zones.TestZone)
+local HouseService = require("../house/HouseService")
+local PlotService = require("../plots/PlotService")
+local BotService = require("./BotService")
+
+-- same settings as HouseService's limiter, separate buckets
+local BUCKET_CAPACITY = 20
+local BUCKET_PER_SECOND = 10
+local BOT_STEP_SECONDS = 1
+
+local RoundService = {}
+
+local started = false
+local remotesRef: Remotes.Remotes? = nil
+local machine: RoundMachine.Machine
+local rng = Random.new()
+local ballots = Ballots.new()
+local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
+
+local brief: Types.Brief? = nil
+local participants: { [number]: boolean } = {}
+local show: { Types.ShowSlot } = {}
+local order: { number } = {}
+local results: { Types.ResultRow }? = nil
+local renovateEndsAt = 0
+local latest: Types.RoundPublic
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+-- Fast mode and the renovate override are Studio only, read when a lobby starts.
+local function currentLengths(): RoundTuning.Lengths
+	local studio = RunService:IsStudio()
+	local lengths = RoundTuning.lengths(studio and workspace:GetAttribute("RoundFast") == true)
+	if studio then
+		local override = workspace:GetAttribute("RenovateSeconds")
+		if override ~= nil then
+			lengths = table.clone(lengths)
+			lengths.renovate = RenovateTimer.clampOverride(override)
+		end
+	end
+	return lengths
+end
+
+local function participantHouses(): { Types.HouseRef }
+	local out: { Types.HouseRef } = {}
+	for _, house in PlotService.houses() do
+		if participants[house.slot] then
+			table.insert(out, house)
+		end
+	end
+	return out
+end
+
+local function build(): Types.RoundPublic
+	local phase = machine:phase()
+	local state: Types.RoundPublic = { round = machine:round(), phase = phase, endsAt = machine:endsAt() }
+	if phase == "lobby" then
+		local names: { string } = {}
+		for _, player in Players:GetPlayers() do
+			table.insert(names, player.DisplayName)
+		end
+		state.humans = names
+	else
+		state.brief = brief
+		state.houses = participantHouses()
+	end
+	if phase == "showcase" then
+		state.show = show
+	elseif phase == "results" then
+		state.results = results
+	end
+	return state
+end
+
+local function broadcast()
+	latest = build()
+	if remotesRef then
+		remotesRef.RoundState:FireAllClients(latest)
+	end
+end
+
+local function humanCount(): number
+	return #Players:GetPlayers()
+end
+
+local function enterBrief()
+	brief = RoundBrief.draw(TestZone.budget, rng)
+	ballots = Ballots.new()
+	results = nil
+	show = {}
+	order = {}
+	table.clear(participants)
+	BotService.fill(RoundTuning.MIN_HOUSES, rng)
+	for _, house in PlotService.houses() do
+		participants[house.slot] = true
+		HouseService.beginRound(house.slot, (brief :: Types.Brief).budget)
+	end
+end
+
+local function enterRenovate()
+	renovateEndsAt = machine:endsAt()
+	HouseService.unlockAll(renovateEndsAt)
+	BotService.beginRenovate(now(), renovateEndsAt - now(), rng)
+end
+
+local function houseInfo(slot: number, refs: { [number]: Types.HouseRef }): Ballots.HouseInfo?
+	local snap = HouseService.snapshot(slot)
+	local ref = refs[slot]
+	if snap == nil or ref == nil then
+		return nil
+	end
+	local unfixed: { string } = {}
+	for _, fix in snap.fixes do
+		if not fix.done then
+			table.insert(unfixed, fix.id)
+		end
+	end
+	return { name = ref.name, bot = ref.bot, spent = snap.spent, budget = snap.budget, unfixed = unfixed }
+end
+
+local function enterShowcase()
+	HouseService.lockAll()
+	local slots: { number } = {}
+	for _, house in participantHouses() do
+		table.insert(slots, house.slot)
+	end
+	show = machine:beginShowcase(slots, function(n: number)
+		return rng:NextInteger(1, n)
+	end)
+	order = {}
+	for _, s in show do
+		table.insert(order, s.slot)
+	end
+	BotService.scheduleVotes(order, show, rng)
+end
+
+local function enterResults()
+	BotService.clearVotes()
+	local refs: { [number]: Types.HouseRef } = {}
+	for _, house in PlotService.houses() do
+		refs[house.slot] = house
+	end
+	local present: { number } = {}
+	local infos: { [number]: Ballots.HouseInfo } = {}
+	for _, slot in order do
+		local info = houseInfo(slot, refs)
+		if info ~= nil then
+			infos[slot] = info
+			table.insert(present, slot)
+		end
+	end
+	order = present
+	results = Ballots.results(order, ballots:counted(order), infos)
+end
+
+local function enterLobby()
+	BotService.removeAll()
+	table.clear(participants)
+	brief = nil
+	show = {}
+	order = {}
+	results = nil
+	machine:setLengths(currentLengths())
+end
+
+local function onPhase(phase: Types.RoundPhase)
+	local ok, err = pcall(function()
+		if phase == "brief" then
+			enterBrief()
+		elseif phase == "renovate" then
+			enterRenovate()
+		elseif phase == "showcase" then
+			enterShowcase()
+		elseif phase == "results" then
+			enterResults()
+		else
+			enterLobby()
+		end
+	end)
+	if not ok then
+		warn(string.format("RoundService: entering %s failed: %s", phase, tostring(err)))
+	end
+	print(string.format("RoundService: round %d %s", machine:round(), phase))
+	broadcast()
+end
+
+-- PlotService attached a house (after HouseService.attach). Humans who join in brief or
+-- renovate play the round; later ones watch with a locked house.
+function RoundService.onAttach(slot: number, player: Player?)
+	local phase = machine:phase()
+	if player ~= nil and (phase == "brief" or phase == "renovate") and brief ~= nil then
+		participants[slot] = true
+		HouseService.beginRound(slot, brief.budget)
+		if phase == "renovate" then
+			HouseService.unlock(slot, renovateEndsAt)
+		end
+	end
+	broadcast()
+end
+
+function RoundService.onDetach(slot: number)
+	participants[slot] = nil
+	ballots:drop(slot)
+	BotService.onDetach(slot)
+	broadcast()
+end
+
+local function castVote(player: Player, slot: any, stars: any): Types.Result
+	if not limiter:take(player) then
+		return { ok = false, reason = "rate_limited", id = nil }
+	end
+	local t = now()
+	local own = PlotService.slotOf(player)
+	local voterKey = -player.UserId
+	local ownSlot: number? = nil
+	if own ~= nil and participants[own] then
+		voterKey = own
+		ownSlot = own
+	end
+	local reason = ballots:vote(voterKey, ownSlot, machine:currentShow(t), t, slot, stars)
+	return { ok = reason == "ok", reason = reason, id = nil }
+end
+
+function RoundService.start(remotes: Remotes.Remotes)
+	assert(not started, "RoundService.start called twice")
+	started = true
+	remotesRef = remotes
+	machine = RoundMachine.new(currentLengths(), now)
+	latest = build()
+
+	remotes.GetRound.OnServerInvoke = function(_player: Player)
+		return latest
+	end
+	remotes.RoundState.OnServerEvent:Connect(function() end)
+	remotes.Vote.OnServerInvoke = function(player: Player, slot: any, stars: any): Types.Result
+		local ok, res = pcall(castVote, player, slot, stars)
+		if ok then
+			return res
+		end
+		warn("RoundService: vote failed: " .. tostring(res))
+		return { ok = false, reason = "bad_args", id = nil }
+	end
+
+	Players.PlayerAdded:Connect(function()
+		if machine:phase() == "lobby" then
+			broadcast()
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		limiter:forget(player)
+		ballots:drop(-player.UserId)
+		if machine:phase() == "lobby" then
+			task.defer(broadcast) -- the player is gone from GetPlayers next frame
+		end
+	end)
+
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		local phase = machine:phase()
+		if phase == "lobby" and machine:endsAt() == 0 then
+			machine:setLengths(currentLengths()) -- pick up RoundFast while the lobby waits
+		end
+		local changed = machine:tick(humanCount())
+		if changed ~= nil then
+			onPhase(changed)
+			phase = changed
+		elseif phase == "lobby" and machine:endsAt() ~= latest.endsAt then
+			broadcast() -- countdown started or reset
+		end
+		if phase == "renovate" then
+			acc += dt
+			if acc >= BOT_STEP_SECONDS then
+				acc = 0
+				BotService.step(now())
+			end
+		elseif phase == "showcase" then
+			BotService.castDue(now(), ballots, function(at: number)
+				return machine:currentShow(at)
+			end)
+		end
+	end)
+	print("RoundService: started")
+end
+
+return RoundService
