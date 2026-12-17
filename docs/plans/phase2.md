@@ -1045,3 +1045,195 @@ test it.** Every implementer ends commits with its own model's Co-Authored-By li
 - **Done when:** check passes; Studio recheck (no mark visible above a cut wall, mark visible
   when the wall is up).
 - **Report:** `docs/plans/reports/phase2-29.md`.
+
+## Fix tasks from Ari's phone check (task 23 feedback, 2026-12-17)
+
+Source: `docs/plans/reports/phase2-23.md` (Ari's notes) and the branding page
+https://claude.ai/artifact/7TM7y1eH31McowhfwJRr8Z (Workshop light, Keystone dark). Branch
+`claude/project-thread-26fcdk`, cut from `claude/nice-gates-szlgef` at 6d1567d. Left for later
+(do not build): furniture categories, countertop colour, auto-joining counters.
+
+### Decisions for tasks 30 to 38
+
+F1. **Drag targets a room, never a wall.** A drag or tap point picks the room under it (or the
+    nearest room rect when it lands in a wall, the gap or outside). The ghost centre is clamped
+    so its rotated footprint stays inside that room, then snapped to the grid inward. A ghost
+    therefore slides along a wall instead of entering it. The server check is unchanged.
+F2. **Snap auto-rotates (amends decision 6).** When the drag point is within
+    `footprint.z / 2 + 0.35 m` of a face of that room (perpendicular distance, measured to the
+    inner face), the ghost snaps flush to the nearest such face and turns to its facing rot,
+    whatever the current rot. Along the wall the centre follows the point, clamped so the width
+    fits inside the face segment (a face shorter than the item cannot snap). A snapped ghost
+    shows even when it overlaps another item (red, the other item pulses), so the player can
+    slide it along to a gap. Rotate and nudge-away still suppress snap until the next drag or tap.
+F3. **Theme.** One `Theme` module with two token sets of identical names: `light` (Workshop) and
+    `dark` (Keystone). Same layout, sizes, corner radii, icons and fonts in both; only colours
+    swap. Accent `#E8833A` in both. Default dark. Fonts: Montserrat Bold for timer, money,
+    points and tool names; Builder Sans Medium for rows, prices and small labels. World colours
+    (ghost blueprint, blocked brick, room outline) are not themed and live in `Theme.world`.
+F4. **Theme setting.** Saved per player on the server (DataStore, pcall, default dark), mirrored
+    to the player attribute `Theme` (`"dark"` or `"light"`). The HUD waits up to 3 s for the
+    attribute `SettingsLoaded` before it mounts, so it never flashes the wrong theme. A gear
+    button opens a small sheet with a sun and a moon button; no text.
+F5. **HUD layout (landscape, both sizes).** Everything hugs the safe-area edges (8 px margin on
+    Small, 12 px on Big). Top left: undo, redo, then gear. Top centre: timer pill with a fixed
+    width digit slot (no reflow on tick). Top right: budget panel, and under it the to-do panel.
+    Bottom left: the belt (catalog button first). Bottom right: the action cluster (round rotate
+    button with a turning-arrow icon unlike any nudge arrow, X, and Confirm, the only large
+    button, pulsing while a placement is pending). No on-screen nudge arrows on any device
+    (arrow keys still nudge). Small viewport sizes shrink to about 80 percent of today's.
+F6. **Points.** Nobody sees the 800 base or the design line. One to-do panel replaces the points
+    chip, the draft receipt and the inspector report panel: header is a star and the total
+    still to earn (`+180`); each row is a fix left with its icon and value (`+60`). A finished
+    fix ticks, fades out and the header counts down. Budget points (over or under) show as a
+    small tag on the budget bar (`-40` in the over colour, `+20` in the points colour), only
+    when non-zero. The state word (Under, Near, Over) goes; the bar colour speaks.
+    Row values come from `Budget.draftReceipt` lines (`UnfixedFix` lines as positive values to
+    earn); no multipliers reach the UI (hard rule 2).
+F7. **Belt.** No `$` band chips; prices stay. Pressing a belt button shows its name in a tag
+    above it for about 1 s (Montserrat Bold, tag colours from the theme). Tool names: Move,
+    Rotate, Keep, Clean, Repaint, Refinish, Reface, Replace, Remove, Catalog.
+F8. **Sticky tools (amends the mode table).** A tier picked on the belt stays armed. In
+    previewing: tapping empty floor or a wall that the tool does not fit does nothing (the
+    preview stays); tapping another target the armed tier fits moves the preview to that target
+    (the old one is restored, nothing is spent); confirm ok returns to selected on the same
+    target with the tier still armed and highlighted, so a tap on the next target previews it
+    straight away. Disarm only by X (cancel), Esc, tapping the armed tier again, picking another
+    tier or the catalog, undo or redo. While armed, targets the tier fits get the accent outline.
+F9. **Rooms in scope.** Room chips go. Each room in scope gets a thin accent outline on its
+    floor and its name in Montserrat Bold painted on the floor near the room centre (a
+    SurfaceGui on a thin non-colliding, non-query part). Out-of-scope rooms (none yet) would be
+    grey. Panning across the doorway still works as before.
+F10. **Reface.** Reface keeps fixing a broken door (design unchanged: a reface replaces every
+    door and handle with new good pieces, so `door` on s3 counts as fixed). The reface chips
+    draw each front in the item's current door colour and handle metal, so what you pick is
+    what you get. New doors are clean, so they look brighter than grimy neighbours until those
+    are cleaned; the report to Ari says so.
+
+### Task 30: Drag clamps to rooms and snaps with auto-rotate
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** Fix bugs 1 to 3 of task 23 with decisions F1 and F2.
+- **Files:** `src/shared/placement/PlaceMath.luau`, `src/client/placement/PlacementController.luau`,
+  `tests/shared/PlaceMath.spec.luau`.
+- **API:** `PlaceMath.dragTarget(zone, p: Vec2, footprint: Vec2, rot: number, allowSnap: boolean):
+  (cellX: number, cellZ: number, rot: number, wall: string?)`. Pure. `moveToPoint` uses it for
+  drag, tap and hover (hover passes `allowSnap = not snapSuppressed`, drag and tap clear
+  suppression first). `snapAt` and `PlaceMath.wallSnap` may be removed if nothing else uses
+  them (check `SelectionController`, tests).
+- **Rules:** keep `rotateOffWall`, nudge and keyboard behaviour. A wall result must pass
+  `Grid.check` apart from overlap (so never `bad_args` or `out_of_bounds`).
+- **Tests must cover:** point in the kitchen middle stays free and in bounds; point 0.1 m from
+  K_W with rot 0 snaps to K_W with rot 18; point inside the K_N wall (z 4.3) snaps to K_N rot 0;
+  point in the KD wall gap (x 5.47, z 1.0) picks a room and never returns out of bounds; a 0.9
+  item near the K_W/K_S corner snaps to the nearer face and its span stays inside the face;
+  KD_1 face from the kitchen (rot 6) and from the dining room (rot 18); a point beyond the
+  reach stays free; free result clamped inside the room for rot 0, 6 and 3 (45 degrees);
+  `allowSnap = false` never snaps; every result passes `Grid.check` with no other items.
+- **Done when:** `bash scripts/check.sh` passes. Studio check: drag a cabinet to each wall
+  by touch and mouse; it turns to face out and sits flush; it never enters a wall.
+- **Report:** `docs/plans/reports/phase2-30.md`.
+
+### Task 31: Theme tokens, light and dark
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F3. Replace `src/client/ui/Theme.luau` with the token module and move every
+  UI colour and font use in `src/client` onto it.
+- **Files:** `src/client/ui/Theme.luau`, new `src/shared/ui/ThemeTokens.luau` (pure token data
+  for both modes, Lune-tested), new `src/client/ui/react/useTheme.luau`, plus every file in
+  `src/client` that reads a colour or font (grep `Theme.`, `Color3.from`, `Enum.Font`).
+- **Tokens (light / dark):** panel `#F5EFE3` / `#1E2832` with panel transparency 0 / 0.14; ink
+  `#22303F` / `#F2E8D8`; mutedInk ink at 60 percent (expose `mutedTransparency = 0.4`); stroke
+  `#D9CFBD` / `#F2E8D8` at 0.86 transparency; secondaryIcon `#2F5A8C` / `#F2E8D8`; accent
+  `#E8833A` both; accentInk `#FFFFFF` / `#1E2832`; points `#2F5A8C` / `#F0A467`; under
+  `#8FAE7E` / `#7FC4A4`; over `#D0473E` / `#E5534B`; track `#E4DBCB` / `#F2E8D8` at 0.84
+  transparency; tagBg `#2F5A8C` / `#F2E8D8`; tagInk `#FFFFFF` / `#1E2832`. Fonts:
+  `Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)` and Builder Sans
+  Medium (`rbxasset://fonts/families/BuilderSans.json`, `Enum.FontWeight.Medium`), used through
+  `FontFace`. Keep `cornerRadius`, `iconStroke`, `minTouch`.
+- **API:** `Theme.mode(): "dark" | "light"`, `Theme.set(mode)`, `Theme.tokens()` (current set),
+  `Theme.changed(fn): () -> ()` (disconnect), `Theme.world = { blueprint, brick, outline }`.
+  React: `useTheme()` returns the current tokens and re-renders on change. The plain-Instance
+  `Hud` repaints its panels and buttons on `Theme.changed`.
+- **Done when:** check passes; no `Color3.from*` left in `src/client/ui` outside Theme and
+  world-colour uses; `tests/shared/ThemeTokens.spec.luau` checks both sets have the same keys
+  and the accent is identical.
+- **Report:** `docs/plans/reports/phase2-31.md`.
+
+### Task 32: Theme setting saved per player
+- **Owner:** luau-implementer. **Review:** reviewer.
+- **Goal:** Decision F4.
+- **Files:** new `src/server/settings/SettingsService.luau`, `src/server/Main.server.luau`,
+  `src/shared/Remotes.luau` (new RemoteEvent `SetTheme`), `src/client/Main.client.luau`, new
+  `src/client/ui/react/SettingsSheet.luau`, `src/client/ui/Icons.luau` (gear, sun, moon).
+- **Rules:** `SetTheme` takes one value: reject anything but the strings `"dark"` and
+  `"light"` (test with numbers, NaN, tables); rate-limit with `RateLimit` (at most 4 per 10 s).
+  DataStore `PlayerSettings_v1`, key `"u" .. userId`, value `{ theme = "dark" }`. Every
+  DataStore call in pcall; a failed load keeps the default; save on change (debounced 5 s)
+  and on leave; DataStore unavailable in Studio must not error. Set attribute `Theme` before
+  `SettingsLoaded = true`. Pure validation goes in `src/shared/ui/SettingsArgs.luau` with a Lune
+  spec.
+- **Done when:** check passes; Studio check: toggle to light, rejoin, still light.
+- **Report:** `docs/plans/reports/phase2-32.md`.
+
+### Task 33: HUD hugs the edges
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F5, and bug 4 (timer jitter).
+- **Files:** `src/client/ui/Hud.luau`, `src/client/ui/react/TopBar.luau`,
+  `src/client/ui/react/Metrics.luau`, `src/client/ui/Icons.luau` (rotate icon),
+  `src/shared/ui/BeltLayout.luau` and its spec if belt maths move.
+- **Rules:** keep every mode transition in the HUD modes table; keep keyboard nudge; the
+  timer digit slot is a fixed width measured once for `"0:00"` at the current text size.
+- **Done when:** check passes; Studio check at 667x375 and 1920x1080: nothing floats mid-screen,
+  the timer tick moves nothing else, no nudge arrows anywhere.
+- **Report:** `docs/plans/reports/phase2-33.md`.
+
+### Task 34: One to-do panel for points
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F6.
+- **Files:** new `src/shared/ui/TodoModel.luau` (pure: rows and header from
+  `Budget.fixStatus`/`Budget.draftReceipt`, plus the budget tag value) with
+  `tests/shared/TodoModel.spec.luau`; new `src/client/ui/react/TodoPanel.luau`;
+  `src/client/ui/react/TopBar.luau` (remove the points chip, draft receipt and state word, add
+  the budget tag); `src/client/ui/react/InspectorReport.luau` (retire the clipboard and panel;
+  keep any reveal hooks the surprise effect needs).
+- **Tests must cover:** no Design line and no base anywhere; header equals the sum of rows;
+  all fixes done gives an empty list and header `+0` (the panel then hides); budget tag nil
+  under grace, negative over, positive under (values from `Scoring`).
+- **Done when:** check passes.
+- **Report:** `docs/plans/reports/phase2-34.md`.
+
+### Task 35: Belt names and sticky tools
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decisions F7 and F8.
+- **Files:** `src/client/ui/react/ToolBelt.luau`, `src/shared/ui/LadderModel.luau` (drop
+  `band`), its spec, `src/client/Main.client.luau`, `src/client/selection/SelectionController.luau`,
+  `src/client/renovate/RenovateController.luau`, `src/client/ui/UiStore.luau` (`armed: Tier?`).
+- **Rules:** update the HUD modes table rows for previewing in the plan text of your report;
+  a drag still pans the camera; only a still tap applies.
+- **Done when:** check passes; Studio check: arm Clean, tap s1 then s2 then the floor; preview
+  follows, floor does nothing; X disarms.
+- **Report:** `docs/plans/reports/phase2-35.md`.
+
+### Task 36: Rooms in scope on the floor
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F9.
+- **Files:** `src/client/ui/react/RoomChips.luau` (delete) and its mount, `src/shared/ui/RoomChips.luau`
+  and spec (delete or keep only what the camera still uses), new
+  `src/client/camera/RoomMarks.luau`.
+- **Rules:** marks are client-side, Anchored, CanCollide, CanTouch and CanQuery off, CastShadow
+  off; they must follow the cutaway (never hide behind a cut wall) and never block a tap.
+- **Done when:** check passes; Studio check: both rooms outlined and named.
+- **Report:** `docs/plans/reports/phase2-36.md`.
+
+### Task 37: Reface chips show the real colour
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** Decision F10.
+- **Files:** `src/client/ui/react/OptionPicker.luau`, `src/shared/reno/Look.luau` if a helper
+  for "current door and handle colour of an item" is needed (Lune-test it in `Look.spec`).
+- **Done when:** check passes; Studio check: reface chips on s3 show honey oak doors.
+- **Report:** `docs/plans/reports/phase2-37.md`.
+
+### Task 38 (needs-studio): Studio check of tasks 30 to 37
+- **Owner:** main, run through a Remote Control session on Ari's PC in the RoModel folder.
+- **Goal:** run every Studio check listed above at 667x375 (touch) and 1920x1080 (mouse), in
+  both themes; screenshots in `docs/plans/reports/phase2-38/`.
+- **Report:** `docs/plans/reports/phase2-38.md`.

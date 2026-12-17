@@ -35,3 +35,19 @@ Branch: `claude/nice-gates-szlgef` (the cloud session requires this name; it sta
 | 27 | done | eeee87d | e0863de | Draft receipt full screen width. |
 | 28 | done | b0a2a70 | 00a5fbd | Wall flaw mark on the outside face. |
 | 29 | done | 63382ac | 62d1ecb | Paint flaw marks float on a cut wall. |
+
+Fix round from Ari's phone feedback: branch `claude/project-thread-26fcdk`, cut from
+`claude/nice-gates-szlgef` at 6d1567d. Tools installed by hand in the cloud container (no rokit);
+selene runs with a `std = "luau"` config (Roblox std download blocked), art counts skipped.
+
+| Task | Status | Base | Commit | Notes |
+|---|---|---|---|---|
+| 30 | todo | | | |
+| 31 | todo | | | |
+| 32 | todo | | | |
+| 33 | todo | | | |
+| 34 | todo | | | |
+| 35 | todo | | | |
+| 36 | todo | | | |
+| 37 | todo | | | |
+| 38 | todo | | | needs-studio |
