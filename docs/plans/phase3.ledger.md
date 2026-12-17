@@ -10,3 +10,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 |---|---|---|---|---|
 | 0 | done | 89ae49a | | roadmap excerpt written while planning |
 | 1 | done | ac1d2a8 | 1a49eca | Controller read (contracts only, small diff): APPROVE. RoundTuning.lengths(isFast) picks normal or fast. |
+| 2 | done | 66e13a8 | 864777e | Controller read (pure, 150 lines, 12 specs): APPROVE. setLengths added; server must call beginShowcase right after tick returns showcase. |
