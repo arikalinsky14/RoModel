@@ -14,6 +14,7 @@ local Palette = require("../reno/Palette")
 local Catalog = require("../furniture/Catalog")
 local Recipe = require("../furniture/Recipe")
 local Grid = require("../placement/Grid")
+local PlaceMath = require("../placement/PlaceMath")
 
 type ZoneDef = Types.ZoneDef
 type Vec2 = Types.Vec2
@@ -42,6 +43,7 @@ type Raw = { op: Op, args: { any }, quick: boolean? }
 local FIRST_MIN, FIRST_MAX = 8, 30
 local LAST_GAP = 15 -- nothing happens in the last 15 s
 local OVERSHOOT = 1.12
+local MAX_ARGS = 8 -- the longest remote call (replace) has eight arguments
 
 local BotPlanner = {}
 
@@ -112,7 +114,8 @@ type Ctx = {
 }
 
 local function applyRaw(state: HouseState.State, raw: Raw): Types.Result
-	return (state :: any)[raw.op](state, table.unpack(raw.args))
+	-- a fixed count keeps a nil wall from cutting off the surface argument
+	return (state :: any)[raw.op](state, table.unpack(raw.args, 1, MAX_ARGS))
 end
 
 local function rebuild(ctx: Ctx)
@@ -257,6 +260,7 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 					placement.cellZ,
 					placement.rot,
 					placement.wall,
+					placement.surface,
 				},
 			},
 		})
@@ -392,8 +396,47 @@ local function wallCandidate(ctx: Ctx, fp: Vec2): (number?, number?, number?, st
 	return cx, cz, rot, wall.id
 end
 
--- Buy one catalog item and stand it against a wall. The server (here the scratch house) decides
--- where it fits. Never free-standing in open floor.
+-- A spot for small decor: a random point on the top of a random placed item that has one,
+-- fitted by the same pure rule the client ghost uses. Returns cellX, cellZ and the host id.
+local function surfaceCandidate(ctx: Ctx, itemId: string, swatch: number): (number?, number?, string?)
+	local placements = ctx.scratch:snapshot().placements
+	local hosts: { Types.Placement } = {}
+	for _, pl in placements do
+		local info = Recipe.mountInfo(pl.itemId)
+		if info ~= nil and info.top ~= nil and (info.mount == "floor" or info.mount == "wall") then
+			table.insert(hosts, pl)
+		end
+	end
+	if #hosts == 0 then
+		return nil, nil, nil
+	end
+	local host = pick(ctx.rng, hosts)
+	local info = Recipe.mountInfo(host.itemId) :: Types.MountInfo
+	local hfp = Recipe.footprintOf(host.itemId)
+	local top = info.top
+	if hfp == nil or top == nil then
+		return nil, nil, nil
+	end
+	local centre = Grid.topOf(ctx.zone, host, hfp, info)
+	if centre == nil then
+		return nil, nil, nil
+	end
+	local l = { x = (ctx.rng:NextNumber() - 0.5) * top.sx, z = (ctx.rng:NextNumber() - 0.5) * top.sz }
+	local o = Grid.rotate(l, host.rot)
+	local decor: Types.Placement = { id = "bot", itemId = itemId, swatch = swatch, cellX = 0, cellZ = 0, rot = 0 }
+	return PlaceMath.surfaceTarget(
+		ctx.zone,
+		Recipe.footprintOf,
+		Recipe.mountInfo,
+		placements,
+		decor,
+		{ x = centre.x + o.x, z = centre.z + o.z }
+	)
+end
+
+-- Buy one catalog item. Decor goes on a surface; everything else stands against a wall (wall
+-- items hang on it). The server (here the scratch house) decides where it fits. Never
+-- free-standing in open floor.
 local function buy(ctx: Ctx): boolean
 	local itemId = chooseCatalogItem(ctx, nil)
 	local fp = Recipe.footprintOf(itemId)
@@ -401,6 +444,23 @@ local function buy(ctx: Ctx): boolean
 		return false
 	end
 	local swatch = randomSwatch(ctx, itemId)
+	local info = Recipe.mountInfo(itemId)
+	if info ~= nil and info.mount == "surface" then
+		for _ = 1, 12 do
+			local cx, cz, host = surfaceCandidate(ctx, itemId, swatch)
+			if cx ~= nil and cz ~= nil and host ~= nil then
+				local args = { itemId, swatch, cx, cz, 0, nil, host }
+				local ok = attempt(ctx, { { op = "place", args = args } }, function(snap)
+					return snap.spent <= ctx.cap
+				end)
+				if ok then
+					ctx.bought += 1
+					return true
+				end
+			end
+		end
+		return false
+	end
 	for _ = 1, 40 do
 		local cx, cz, rot, wall = wallCandidate(ctx, fp)
 		if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
@@ -576,7 +636,7 @@ function BotPlanner.run(state: HouseState.State, actions: { Action }, fromT: num
 	local done = 0
 	for _, a in actions do
 		if a.at >= fromT and a.at < toT then
-			local res = (state :: any)[a.op](state, table.unpack(a.args))
+			local res = (state :: any)[a.op](state, table.unpack(a.args, 1, MAX_ARGS))
 			if res.ok then
 				done += 1
 			end
