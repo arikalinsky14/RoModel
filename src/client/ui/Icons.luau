@@ -496,6 +496,42 @@ function Icons.star(color: Color3?): Frame
 	return f
 end
 
+-- Star filled: the outline with spokes to every point, so the shape reads as solid.
+function Icons.starFilled(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = Icons.star(c)
+	for i = 0, 9 do
+		local r = if i % 2 == 0 then 0.4 else 0.17
+		local a = math.rad(-90 + i * 36)
+		line(f, 0.5, 0.54, 0.5 + r * math.cos(a), 0.54 + r * math.sin(a), c)
+	end
+	return f
+end
+
+-- Compare: two frames side by side with a divider, for the before and after view.
+function Icons.compare(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	box(f, 0.12, 0.22, 0.76, 0.56, c)
+	line(f, 0.5, 0.14, 0.5, 0.86, c)
+	line(f, 0.22, 0.5, 0.4, 0.5, c)
+	head(f, 0.22, 0.5, -1, 0, 0.14, c)
+	line(f, 0.6, 0.5, 0.78, 0.5, c)
+	head(f, 0.78, 0.5, 1, 0, 0.14, c)
+	return f
+end
+
+-- House: roof and walls with a door, for the player's own house in the showcase.
+function Icons.house(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	line(f, 0.12, 0.46, 0.5, 0.14, c)
+	line(f, 0.5, 0.14, 0.88, 0.46, c)
+	box(f, 0.22, 0.44, 0.56, 0.42, c)
+	line(f, 0.5, 0.86, 0.5, 0.62, c)
+	return f
+end
+
 -- Stain: an uneven blotch with a drip.
 function Icons.stain(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
@@ -552,6 +588,9 @@ local STORY_NAMES = {
 	"floor",
 	"room",
 	"star",
+	"starFilled",
+	"compare",
+	"house",
 	"stain",
 	"frame",
 	"handle",
