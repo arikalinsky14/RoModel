@@ -1321,7 +1321,9 @@ Results: `docs/plans/reports/phase2-38.md`.
 - **Decision F11 (amends the scoring rule "each one costs 10%"):** each unfixed required fix costs
   a flat 10 percent of the points after the budget multiplier: final = round(base * M * (1 - 0.1 *
   k)), floored at 0. Every UnfixedFix line has the same value, round(base * M * 0.1), with the
-  last line absorbing rounding so lines still sum to final. Tuning gets `FixCost = 0.10` in place
+  last line absorbing rounding so lines still sum to final. **Amended by task 44:** every line is
+  exactly -round(base * M * 0.1) (clamped at 0), so rows never change when another fix is done;
+  final may differ from the exact formula by under k/2 points. Tuning gets `FixCost = 0.10` in place
   of `FixFactor`. Players still see points only (hard rule 2).
 - **Files:** `src/shared/Scoring.luau`, `tests/Scoring.spec.luau`, `src/shared/reno/Budget.luau` and
   `tests/shared/Budget.spec.luau` if they read `FixFactor`, `src/shared/ui/TodoModel.luau` and spec.
