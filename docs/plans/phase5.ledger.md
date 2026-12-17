@@ -7,7 +7,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | Task | Status | Base | Commit |
 |---|---|---|---|
 | 0 design doc + roadmap | todo | | |
-| 1 contracts | in progress | 525b36f | |
+| 1 contracts | done (Opus review, round 2 read by controller) | 525b36f | ce81c75 |
 | 2 CellMap + RoomGraph | todo | | |
 | 3 House1994 + HouseCheck | todo | | |
 | 4 HouseState | todo | | |
@@ -24,3 +24,8 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 15 Studio pass | todo | | |
 | 16 fixes | todo | | |
 | 17 phone check + Gate B (needs-ari) | todo | | |
+
+## Follow-ups
+- Task 4: make Snapshot.walls required (optional in task 1 so old builders compile).
+- Task 5 (doors): Category "door" has no CatalogTabs entry; RoomFit treats "door" as a room category (decide fit rule); Grid.check refuses mount "doorway" with bad_args until door placement lands.
+- Task 2: flood fill should loop offsets inline, not Units.neighbours (allocates 5 tables per call).
