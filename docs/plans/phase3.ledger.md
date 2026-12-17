@@ -19,3 +19,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 | 6-8 review | changes | 195ca75 | adb7bb2 | Opus reviewer on tasks 6 to 8 together: CHANGES. Must-fix: non-participant slots in results/votes; lockAll must not set timeUp. Should-fixes 1 to 6 accepted; plan decision 13 amended (blind in data). |
 | 6-8 r2 | done | de99c15 | b17f9e9 | Round 2 read by controller: must-fixes and should-fixes applied. Plot owner attributes removed (only Slot). GetRound returns nil when rate limited. |
 | 9 | done | 3dcb4a6 | 0426eeb | Checks pass; review folded into the combined client review (tasks 9 to 14) and the end-of-phase review. Added DollhouseCamera.setControlEnabled. |
+| 10 | done | e781bd1 | d4d6c87 | Checks pass; review folded into combined client review. New BriefLines (+spec), useServerNow hook. Screens self-gate by phase so the brief card can fade. |
