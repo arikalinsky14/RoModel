@@ -30,4 +30,5 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 19 | done | 7243dcf | 11ceda9 | bots furnish by room category, counter runs, reupholster, materials, budget cap; voter content term (decision 16); 13a fixes; Opus review CHANGES (RoomFit by category), round 2 (controller read). Task 20: check trim Highlight, Cutaway trim shadows |
 | 20 | open | | | Studio functional pass (Remote Control on Ari's PC); checklist items collected in rows above |
 | 20 | done | aa53381 | eab8ca7 | Studio pass (Sonnet, Ari's PC); report docs/plans/reports/phase4-20.md: 6 fails |
-| 21 | in progress | eab8ca7 | | fixes from task 20 |
+| 21 | done | eab8ca7 | 8b5064d | Studio fixes (server openings, greybox rebuild, icons, phone top row, fabric chips, chairs, frosted glass); combined task + whole-phase Opus review: CollisionFidelity line would break loading (removed), rotate drift fixed, round 2 (controller read). Open: CLAUDE.md load speed 3 fidelity not met for uploaded meshes (CreateMeshPartAsync later) |
+| 20r | in progress | 8b5064d | | Studio recheck of task 21 fixes |
