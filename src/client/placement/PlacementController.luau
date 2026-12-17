@@ -207,23 +207,6 @@ local function setCell(cx: number, cz: number, r: number, w: string?)
 	evaluate()
 end
 
--- The wall and facing rot the ghost snaps to at this cell, or nil and the given rot. A snap
--- only shows when its snapped placement passes the same local check as the ghost itself.
-local function snapAt(cx: number, cz: number, r: number): (string?, number)
-	local c, fp = ctx, footprintOf(itemId)
-	if not (c and fp) then
-		return nil, r
-	end
-	local id, sr = PlaceMath.wallSnap(Grid.cellCenter(cx, cz), r, fp, c.room)
-	if id then
-		local reason = Grid.check(c.room, footprintOf, snapshot.placements, candidateAt(cx, cz, sr, id), movingId)
-		if reason == "ok" then
-			return id, sr
-		end
-	end
-	return nil, r
-end
-
 -- Leaves the wall: the cell becomes the one nearest the flush centre, rot stays.
 local function unsnap()
 	snapSuppressed = true
@@ -240,17 +223,14 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 	if not c or pending then
 		return
 	end
-	local cx, cz = Grid.snap({
-		x = math.clamp(p.x, 0, c.room.size.x),
-		z = math.clamp(p.z, 0, c.room.size.z),
-	})
+	local fp = footprintOf(itemId)
+	if not fp then
+		return
+	end
 	if explicit then
 		snapSuppressed = false
 	end
-	local w, r = nil, rot
-	if not snapSuppressed then
-		w, r = snapAt(cx, cz, rot)
-	end
+	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed)
 	setCell(cx, cz, r, w)
 end
 

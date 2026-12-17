@@ -8,9 +8,6 @@ local Grid = require("./Grid")
 type Vec2 = Types.Vec2
 type ZoneDef = Types.ZoneDef
 
-local SNAP_DIST = 0.25
-local SNAP_STEPS = 3 -- 45 degrees
-
 local PlaceMath = {}
 
 local function segmentDistance(p: Vec2, a: Vec2, b: Vec2): number
@@ -74,37 +71,131 @@ function PlaceMath.stepRot(rot: number, delta: number): number
 	return (rot + delta) % Units.ROT_STEPS
 end
 
--- The nearest wall face of the ghost's room that its back edge is within 0.25 m of, with the
--- rotation within 45 degrees of the facing rot and its span inside the face. Returns the wall id
--- and its facing rot, or nil and the given rot.
-function PlaceMath.wallSnap(center: Vec2, rot: number, footprint: Vec2, zone: ZoneDef): (string?, number)
-	local room = Grid.roomAt(zone, center)
-	if not room then
-		return nil, rot
+local SNAP_REACH = 0.35
+local CELL_EPS = 1e-6
+
+type RoomRect = Types.RoomRect
+
+local function rectDistance(p: Vec2, r: RoomRect): number
+	local dx = math.max(r.min.x - p.x, 0, p.x - (r.min.x + r.size.x))
+	local dz = math.max(r.min.z - p.z, 0, p.z - (r.min.z + r.size.z))
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+-- The room under p, or the nearest room rect when p is in a wall, the gap or outside.
+local function pickRoom(zone: ZoneDef, p: Vec2): RoomRect?
+	local best: RoomRect? = nil
+	local bestDist = math.huge
+	for _, r in zone.rooms do
+		local d = rectDistance(p, r)
+		if d < bestDist then
+			best, bestDist = r, d
+		end
 	end
-	local bestId: string? = nil
-	local bestRot = rot
-	local bestGap = math.huge
-	for _, w in zone.walls do
-		local a, b, n = Grid.wallFace(zone, w.id, room.id)
-		if a and b and n then
-			local fr = Grid.facingRot(n)
-			local diff = math.abs(rot - fr) % Units.ROT_STEPS
-			diff = math.min(diff, Units.ROT_STEPS - diff)
-			if diff <= SNAP_STEPS then
-				local extent = -math.huge
-				for _, c in Grid.corners(center, footprint, rot) do
-					extent = math.max(extent, c.x * n.x + c.z * n.z)
-				end
-				local gap = math.abs(a.x * n.x + a.z * n.z - extent)
-				local inSpan = Grid.spanInFace(center, footprint, a, b, n)
-				if gap <= SNAP_DIST and inSpan and gap < bestGap then
-					bestId, bestRot, bestGap = w.id, fr, gap
+	return best
+end
+
+-- The grid cell nearest `v` whose centre lies in [lo, hi] (rounded inward). When no cell fits,
+-- returns nil.
+local function cellIn(v: number, lo: number, hi: number): number?
+	local cLo = math.ceil(lo / Units.GRID - CELL_EPS)
+	local cHi = math.floor(hi / Units.GRID + CELL_EPS)
+	if cLo > cHi then
+		return nil
+	end
+	return math.clamp(math.floor(v / Units.GRID + 0.5), cLo, cHi)
+end
+
+local function wallCandidate(
+	zone: ZoneDef,
+	room: RoomRect,
+	wallId: string,
+	p: Vec2,
+	fp: Vec2
+): (number?, number?, number?, number)
+	local a, b, n = Grid.wallFace(zone, wallId, room.id)
+	if not (a and b and n) then
+		return nil, nil, nil, math.huge
+	end
+	local dist = math.max(0, a.x * n.x + a.z * n.z - (p.x * n.x + p.z * n.z))
+	if dist > fp.z / 2 + SNAP_REACH then
+		return nil, nil, nil, math.huge
+	end
+	local rot = Grid.facingRot(n)
+	local flush: Vec2
+	local alongCell: number?
+	local lo, hi, along
+	if n.x ~= 0 then
+		lo, hi, along = math.min(a.z, b.z), math.max(a.z, b.z), p.z
+		alongCell = cellIn(along, lo + fp.x / 2, hi - fp.x / 2)
+		flush = { x = a.x - n.x * fp.z / 2, z = 0 }
+	else
+		lo, hi, along = math.min(a.x, b.x), math.max(a.x, b.x), p.x
+		alongCell = cellIn(along, lo + fp.x / 2, hi - fp.x / 2)
+		flush = { x = 0, z = a.z - n.z * fp.z / 2 }
+	end
+	if not alongCell then
+		return nil, nil, nil, math.huge
+	end
+	local fx, fz = Grid.snap(flush)
+	local cx, cz
+	if n.x ~= 0 then
+		cx, cz = fx, alongCell
+	else
+		cx, cz = alongCell, fz
+	end
+	local outside = math.max(lo - along, 0, along - hi)
+	return cx, cz, rot, dist + outside * 1e-3
+end
+
+-- Where a dragged ghost goes for the drag point p. Picks the room under p (or the nearest one),
+-- and when p is within footprint.z / 2 + 0.35 m of a face of it snaps flush to the nearest face
+-- and turns to its facing rot. Otherwise the centre is clamped so the rotated footprint stays
+-- inside the room, snapped inward to the grid. Returns cellX, cellZ, rot and the wall id.
+function PlaceMath.dragTarget(
+	zone: ZoneDef,
+	p: Vec2,
+	footprint: Vec2,
+	rot: number,
+	allowSnap: boolean
+): (number, number, number, string?)
+	local room = pickRoom(zone, p)
+	if not room then
+		local cx, cz = Grid.snap(p)
+		return cx, cz, rot, nil
+	end
+	if allowSnap then
+		local bestId: string? = nil
+		local bx, bz, br = 0, 0, rot
+		local bestScore = math.huge
+		local fpOf = function(_: string): Vec2?
+			return footprint
+		end
+		for _, w in zone.walls do
+			local cx, cz, r, score = wallCandidate(zone, room, w.id, p, footprint)
+			if cx and cz and r and score < bestScore then
+				local cand: Types.Placement =
+					{ id = "drag", itemId = "drag", swatch = 1, cellX = cx, cellZ = cz, rot = r, wall = w.id }
+				local reason = Grid.check(zone, fpOf, {}, cand, nil)
+				if reason == "ok" then
+					bestId, bx, bz, br, bestScore = w.id, cx, cz, r, score
 				end
 			end
 		end
+		if bestId then
+			return bx, bz, br, bestId
+		end
 	end
-	return bestId, bestRot
+	local ang = Grid.angle(rot)
+	local c, s = math.abs(math.cos(ang)), math.abs(math.sin(ang))
+	local hx = c * footprint.x / 2 + s * footprint.z / 2
+	local hz = s * footprint.x / 2 + c * footprint.z / 2
+	local x0, x1 = room.min.x + hx, room.min.x + room.size.x - hx
+	local z0, z1 = room.min.z + hz, room.min.z + room.size.z - hz
+	local midX, midZ = room.min.x + room.size.x / 2, room.min.z + room.size.z / 2
+	local cellX: number = cellIn(p.x, x0, x1) or math.floor(midX / Units.GRID + 0.5)
+	local cellZ: number = cellIn(p.z, z0, z1) or math.floor(midZ / Units.GRID + 0.5)
+	return cellX, cellZ, rot, nil
 end
 
 local MAX_STEP_CELLS = 3
