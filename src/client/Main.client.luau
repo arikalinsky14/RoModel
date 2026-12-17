@@ -41,6 +41,7 @@ local SettingsArgs = require(ReplicatedStorage.Shared.ui.SettingsArgs)
 local ToolBelt = require("./ui/react/ToolBelt")
 local TopBar = require("./ui/react/TopBar")
 local UiStore = require("./ui/UiStore")
+local ResultsScreen = require("./ui/react/ResultsScreen")
 local VoteBar = require("./ui/react/VoteBar")
 
 local MOUSE_ID = "mouse"
@@ -162,7 +163,7 @@ local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
-local function buildTree(renovating: boolean, showcasing: boolean?): any
+local function buildTree(renovating: boolean, showcasing: boolean?, resulting: boolean?): any
 	return React.createElement(React.Fragment, nil, {
 		LobbyScreen = React.createElement(LobbyScreen),
 		BriefCard = React.createElement(BriefCard),
@@ -190,6 +191,7 @@ local function buildTree(renovating: boolean, showcasing: boolean?): any
 			end,
 		}),
 		VoteBar = if showcasing == true then React.createElement(VoteBar, { ownSlot = slot }) else nil,
+		ResultsScreen = if resulting == true then React.createElement(ResultsScreen, { ownSlot = slot }) else nil,
 		InfoCard = if renovating then React.createElement(InfoCard.Card) else nil,
 		ToolBelt = if renovating
 			then React.createElement(ToolBelt, {
@@ -458,7 +460,7 @@ local function applyPhase(phase: Types.RoundPhase?)
 	hud:setMode("idle")
 	hud:setVisible(false)
 	UiStore.set({ armed = Store.CLEAR, target = Store.CLEAR, preview = Store.CLEAR, ghostCost = Store.CLEAR })
-	reactHandle.root:render(buildTree(false, phase == "showcase"))
+	reactHandle.root:render(buildTree(false, phase == "showcase", phase == "results"))
 	DollhouseCamera.setControlEnabled(false)
 	DollhouseCamera.orbit(true)
 end
