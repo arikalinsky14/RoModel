@@ -21,3 +21,4 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 7b | open | | | uploader hashes FBX bytes, and every re-export changes bytes (metadata), so a family rebuild marks all its pieces changed. Fix: hash geometry or export deterministically. Workaround used 2026-12-17: restored byte-identical files for 29 unchanged decor pieces |
 | 23 | in progress | ed73b2a | | random surprise pools (Ari 2026-12-17) |
 | 24 | in progress | 6127c7a | | surprise notice |
+| 16 | in progress | 00d63df | | catalog category tabs |
