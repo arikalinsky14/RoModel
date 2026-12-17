@@ -73,3 +73,28 @@ No script errors or warnings from game code. Seen in every run:
 - `DataStoreService: StudioAccessToApisNotAllowed` for `PlayerSettings_v1` (expected, API access is off).
 - `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type`, three
   times at start. The id does not appear in `src` or `Packages`.
+
+## Recheck (task 17)
+
+Branch at b48e9e4, Rojo sync verified (96 of 96 scripts). Fast mode, iPhone 7 (667x375) and HD 1080
+(1920x1080), two solo rounds at each, light then dark. No game code changed.
+
+| Check | Result |
+|---|---|
+| 667x375, both themes: timer readable, More clear of timer, undo, redo and budget bar | Pass (More ends x 358, timer 364 to 442, budget from 449) |
+| Lobby and results content starts below More | Pass |
+| No moon disc | Pass (`CelestialBodiesShown` is false) |
+| `Vote` in the lobby returns `wrong_phase` | Pass |
+| 1920x1080: key caps clear of the stars | Pass |
+| 1920x1080: key caps not clipped at the bottom | **Fail** |
+| Bot houses have more items than the start (6 to 8, start 5), every item touches a wall | Pass (12 bot houses, largest gap 0.00 studs) |
+| Full solo round with no script errors | Pass |
+
+**Fail detail.** The 1 to 5 and B key caps start at y 1071 and are 16 high on a 1080 screen, so the
+bottom 7 px are cut off and the letters are only half visible. See
+`phase3-15/1920x1080-light-showcase-vote-r2.jpg`. By the same layout, 667x375 with a keyboard would cut
+about 11 px (calculated, not captured).
+
+Output shows only the same DataStore and `ContentId 203785492` lines as the first pass.
+
+Screenshots: `phase3-15/*-r2.jpg` (bot houses are the three `bothouse` files).
