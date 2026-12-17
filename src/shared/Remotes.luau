@@ -14,18 +14,24 @@ export type Remotes = {
 	PlotAssigned: RemoteEvent,
 	PlacementsChanged: RemoteEvent,
 	SetTheme: RemoteEvent,
+	RoundState: RemoteEvent,
+	GetRound: RemoteFunction,
+	Vote: RemoteFunction,
 }
 
 local FOLDER_NAME = "Remotes"
 local WAIT_SECONDS = 10
 
-local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo" }
-local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme" }
+local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo", "GetRound", "Vote" }
+local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 
 -- Place(itemId, swatch, cellX, cellZ, rot, wall: string?) -> Result
 -- Move(id, cellX, cellZ, rot, wall: string?) -> Result
 -- Renovate(targetId: string, tier: Types.Tier, option: string?) -> Result
 -- SetTheme(theme: "dark" | "light") client to server, event
+-- RoundState(state: Types.RoundPublic) server to all clients, event
+-- GetRound() -> Types.RoundPublic
+-- Vote(slot: number, stars: number) -> Result
 -- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?) -> Result
 
 local Remotes = {}

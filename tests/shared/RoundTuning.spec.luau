@@ -1,0 +1,67 @@
+--!strict
+local T = require("../T")
+local RoundTuning = require("../../src/shared/round/RoundTuning")
+
+return function(t: T.Api)
+	t.test("normal lengths match decision 1 and 13", function()
+		t.eq(RoundTuning.normal, {
+			lobby = 30,
+			brief = 12,
+			renovate = 480,
+			showcasePerHouse = 15,
+			showcaseBefore = 3,
+			showcaseUnlock = 5,
+			results = 40,
+		})
+	end)
+
+	t.test("fast lengths match decision 2", function()
+		t.eq(RoundTuning.fast, {
+			lobby = 5,
+			brief = 3,
+			renovate = 30,
+			showcasePerHouse = 6,
+			showcaseBefore = 1,
+			showcaseUnlock = 2,
+			results = 12,
+		})
+	end)
+
+	t.test("fast and normal have the same keys", function()
+		for k in RoundTuning.normal :: any do
+			t.ok((RoundTuning.fast :: any)[k] ~= nil, k)
+		end
+		for k in RoundTuning.fast :: any do
+			t.ok((RoundTuning.normal :: any)[k] ~= nil, k)
+		end
+	end)
+
+	t.test("lengths picks the table", function()
+		t.eq(RoundTuning.lengths(true), RoundTuning.fast)
+		t.eq(RoundTuning.lengths(false), RoundTuning.normal)
+	end)
+
+	t.test("house counts", function()
+		t.eq(RoundTuning.MIN_HOUSES, 4)
+		t.eq(RoundTuning.MAX_SLOTS, 12)
+	end)
+
+	t.test("bot names are 8 unique non-empty strings", function()
+		t.eq(#RoundTuning.BOT_NAMES, 8)
+		local seen: { [string]: boolean } = {}
+		for _, name in RoundTuning.BOT_NAMES do
+			t.eq(type(name), "string")
+			t.ok(#name > 0)
+			t.ok(not seen[name], "duplicate " .. name)
+			seen[name] = true
+		end
+	end)
+
+	t.test("showcase offsets satisfy before < unlock < length", function()
+		for _, l in { RoundTuning.normal, RoundTuning.fast } do
+			t.ok(l.showcaseBefore > 0)
+			t.ok(l.showcaseBefore < l.showcaseUnlock)
+			t.ok(l.showcaseUnlock < l.showcasePerHouse)
+		end
+	end)
+end
