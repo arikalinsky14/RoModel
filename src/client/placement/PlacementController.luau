@@ -335,7 +335,14 @@ local function rotateBy(delta: number)
 		end
 	end
 	unsnap()
-	setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
+	local cand = candidateAt(cellX, cellZ, rot, nil)
+	local fp = footprintOf(cand.itemId)
+	if not fp then
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil)
+		return
+	end
+	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta)
+	setCell(freed.cellX, freed.cellZ, freed.rot, nil)
 end
 
 local function nudge(dx: number, dz: number)

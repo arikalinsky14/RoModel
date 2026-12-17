@@ -68,6 +68,59 @@ return function(t: T.Api)
 		t.eq(w1, "K_N")
 		t.eq(w2, "K_W")
 	end)
+	t.test("dragTarget releases the wall past the 0.1 m hysteresis", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local fp = { x = 0.9, z = 0.58 }
+		-- near the K_W corner but well off K_N: keeping K_N would not be within 0.1 m of K_W
+		local _, _, _, w = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.65 }, fp, 0, true, "K_N")
+		local _, _, _, wFree = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.65 }, fp, 0, true, nil)
+		t.ok(w ~= nil and wFree ~= nil, "both snap")
+		local _, _, _, w2 = PlaceMath.dragTarget(TestZone, { x = 0.05, z = 3.65 }, fp, 0, true, "K_N")
+		t.eq(w2, "K_W")
+	end)
+	t.test("rotateFree never ends with the front flush to a wall", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local Grid = require("../../src/shared/placement/Grid")
+		local fp = { x = 0.6, z = 0.58 }
+		local function fpOf(_: string): { x: number, z: number }?
+			return fp
+		end
+		local p: any = { id = "p1", itemId = "c60", swatch = 1, cellX = 10, cellZ = 10, rot = 0, wall = "K_N" }
+		local c = Grid.center(p, fp, TestZone) :: any
+		p.cellX, p.cellZ = Grid.snap(c)
+		local one = PlaceMath.rotateOffWall(TestZone, fpOf, {}, p, 6) :: any
+		local two = PlaceMath.rotateFree(TestZone, one, fp, 6)
+		t.eq(two.rot, 12)
+		t.eq(two.wall, nil)
+		t.eq(Grid.check(TestZone, fpOf, {}, two, nil), "ok")
+		local ctr = Grid.cellCenter(two.cellX, two.cellZ)
+		local a, _, n = Grid.wallFace(TestZone, "K_N", "kitchen")
+		if not (a and n) then
+			local room = Grid.roomAt(TestZone, ctr) :: any
+			a, _, n = Grid.wallFace(TestZone, "K_N", room.id)
+		end
+		t.ok(a ~= nil and n ~= nil, "face found")
+		if a and n then
+			local gap = a.x * n.x + a.z * n.z - (ctr.x * n.x + ctr.z * n.z) - fp.z / 2
+			t.ok(gap >= 0.45 - 1e-6, "front gap " .. gap)
+		end
+	end)
+	t.test("rotateFree leaves middle and non axis aligned turns in place", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local fp = { x = 0.6, z = 0.58 }
+		local mid: any = { id = "p1", itemId = "c60", swatch = 1, cellX = 18, cellZ = 14, rot = 0 }
+		for _, d in { 6, 12, 3 } do
+			local out = PlaceMath.rotateFree(TestZone, mid, fp, d)
+			t.eq(out.cellX, 18)
+			t.eq(out.cellZ, 14)
+			t.eq(out.rot, d)
+		end
+		local near: any = { id = "p1", itemId = "c60", swatch = 1, cellX = 10, cellZ = 18, rot = 9 }
+		local out = PlaceMath.rotateFree(TestZone, near, fp, 3)
+		t.eq(out.cellX, 10)
+		t.eq(out.cellZ, 18)
+		t.eq(out.rot, 12 % 24)
+	end)
 	local square = { { x = 0, z = 0 }, { x = 1, z = 0 }, { x = 1, z = 1 }, { x = 0, z = 1 } }
 	t.test("insideGrown", function()
 		t.ok(PlaceMath.insideGrown({ x = 0.5, z = 0.5 }, square, 0))

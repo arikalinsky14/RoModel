@@ -262,4 +262,61 @@ function PlaceMath.rotateOffWall(
 	return nil
 end
 
+local FRONT_NEAR = 0.1
+local FRONT_CLEAR = 0.45
+local MAX_FREE_STEPS = 6
+
+-- Rotates an unsnapped placement about its cell centre by `delta`. When the turned item's front
+-- edge (local -Z) is parallel to, facing and within 0.1 m of a wall face of its room, the cell
+-- steps away from that face (opposite its normal) until the front gap is at least 0.45 m, up to 6
+-- cells, keeping the box inside the room. If no step fits, returns the plain in-place rotation.
+function PlaceMath.rotateFree(zone: ZoneDef, p: Types.Placement, footprint: Vec2, delta: number): Types.Placement
+	local rot = PlaceMath.stepRot(p.rot, delta)
+	local plain: Types.Placement = {
+		id = p.id,
+		itemId = p.itemId,
+		swatch = p.swatch,
+		cellX = p.cellX,
+		cellZ = p.cellZ,
+		rot = rot,
+		wall = nil,
+	}
+	local ctr = Grid.cellCenter(p.cellX, p.cellZ)
+	local room = Grid.roomAt(zone, ctr)
+	if not room then
+		return plain
+	end
+	local f = Grid.rotate({ x = 0, z = -1 }, rot)
+	local fpOf = fixedFootprint(footprint)
+	for _, w in zone.walls do
+		local a, _, n = Grid.wallFace(zone, w.id, room.id)
+		if a and n then
+			local dot = f.x * n.x + f.z * n.z
+			if dot > 0.999 then
+				local gap = a.x * n.x + a.z * n.z - (ctr.x * n.x + ctr.z * n.z) - footprint.z / 2
+				if gap < FRONT_NEAR then
+					for k = 1, MAX_FREE_STEPS do
+						if gap + k * Units.GRID >= FRONT_CLEAR then
+							local cand: Types.Placement = {
+								id = p.id,
+								itemId = p.itemId,
+								swatch = p.swatch,
+								cellX = p.cellX - math.floor(n.x * k + 0.5),
+								cellZ = p.cellZ - math.floor(n.z * k + 0.5),
+								rot = rot,
+								wall = nil,
+							}
+							if (Grid.check(zone, fpOf, {}, cand, nil)) == "ok" then
+								return cand
+							end
+						end
+					end
+					return plain
+				end
+			end
+		end
+	end
+	return plain
+end
+
 return PlaceMath
