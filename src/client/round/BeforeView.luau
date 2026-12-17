@@ -135,7 +135,7 @@ local function setReal(plot: Model, on: boolean)
 	else
 		for _, p in hidden do
 			-- wall stubs rest hidden while no cutaway runs (Cutaway.stop leaves them so)
-			local isStub = p.Name == "Stub"
+			local isStub = string.sub(p.Name, 1, 4) == "Stub"
 			p.LocalTransparencyModifier = if isStub then 1 else 0
 		end
 		table.clear(hidden)

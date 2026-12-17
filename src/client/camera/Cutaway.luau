@@ -21,6 +21,9 @@ type WallState = {
 	id: string,
 	full: BasePart,
 	stub: BasePart,
+	extraFull: { BasePart }, -- Full_2 ... : the other solid pieces of a wall with openings
+	extraStub: { BasePart }, -- Stub_2 ...
+	trim: { BasePart }, -- frames, glass and door slabs; they fade with the wall
 	midX: number,
 	midZ: number,
 	normalX: number,
@@ -60,6 +63,15 @@ local function apply(w: WallState)
 	end
 	w.full.LocalTransparencyModifier = w.alpha
 	w.stub.LocalTransparencyModifier = 1 - w.alpha
+	for _, p in w.extraFull do
+		p.LocalTransparencyModifier = w.alpha
+	end
+	for _, p in w.trim do
+		p.LocalTransparencyModifier = w.alpha
+	end
+	for _, p in w.extraStub do
+		p.LocalTransparencyModifier = 1 - w.alpha
+	end
 	for i = #w.mounted, 1, -1 do
 		local p = w.mounted[i]
 		if p.Parent == nil then
@@ -154,6 +166,9 @@ local function evaluate(snap: boolean)
 		if goal ~= w.goal or snap then
 			w.goal = goal
 			w.full.CastShadow = goal == 0 and w.castShadow
+			for _, p in w.extraFull do
+				p.CastShadow = goal == 0 and w.castShadow
+			end
 			collectMounted(w)
 			if snap then
 				w.alpha = goal
@@ -276,6 +291,16 @@ function Cutaway.stop()
 		w.full.CastShadow = w.castShadow
 		w.full.LocalTransparencyModifier = 0
 		w.stub.LocalTransparencyModifier = 1
+		for _, p in w.extraFull do
+			p.CastShadow = w.castShadow
+			p.LocalTransparencyModifier = 0
+		end
+		for _, p in w.trim do
+			p.LocalTransparencyModifier = 0
+		end
+		for _, p in w.extraStub do
+			p.LocalTransparencyModifier = 1
+		end
 		for _, p in w.mounted do
 			p.LocalTransparencyModifier = 0
 		end
@@ -321,12 +346,37 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 					local c = origin:PointToObjectSpace(full.Position)
 					local half = Units.toMeters(full.Size.Z) / 2
 					local lnx, lnz = localN.X, localN.Z
+					-- RoomBuilder names the face midpoint, because a wall with openings has a Full
+					-- piece that is not centred on the wall
+					local attrX, attrZ = child:GetAttribute("MidX"), child:GetAttribute("MidZ")
+					local midX = Units.toMeters(c.X) - lnx * half
+					local midZ = Units.toMeters(c.Z) - lnz * half
+					if type(attrX) == "number" and type(attrZ) == "number" then
+						midX, midZ = attrX, attrZ
+					end
+					local extraFull: { BasePart } = {}
+					local extraStub: { BasePart } = {}
+					local trim: { BasePart } = {}
+					for _, piece in child:GetChildren() do
+						if piece:IsA("BasePart") and piece ~= full and piece ~= stub then
+							if string.sub(piece.Name, 1, 5) == "Full_" then
+								table.insert(extraFull, piece)
+							elseif string.sub(piece.Name, 1, 5) == "Stub_" then
+								table.insert(extraStub, piece)
+							elseif piece:GetAttribute("Trim") == true then
+								table.insert(trim, piece)
+							end
+						end
+					end
 					table.insert(found, {
 						id = string.sub(child.Name, 6),
 						full = full,
 						stub = stub,
-						midX = Units.toMeters(c.X) - lnx * half,
-						midZ = Units.toMeters(c.Z) - lnz * half,
+						extraFull = extraFull,
+						extraStub = extraStub,
+						trim = trim,
+						midX = midX,
+						midZ = midZ,
 						normalX = lnx,
 						normalZ = lnz,
 						interior = child:GetAttribute("Interior") == true,
@@ -347,6 +397,9 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 	walls = found
 	for _, w in walls do
 		w.stub.LocalTransparencyModifier = 1
+		for _, p in w.extraStub do
+			p.LocalTransparencyModifier = 1
+		end
 		hookFlaws(w)
 	end
 	local plotInst = plot

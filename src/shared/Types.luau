@@ -83,8 +83,19 @@ export type Placement = {
 	surface: string?, -- id of the item a decor piece sits on
 	topSwatch: number?, -- index into CatalogItem.topSwatches
 }
+-- A window or door cut into an exterior wall. along is metres from the wall's a end to the
+-- opening centre, sill is the height of its bottom (0 for doors).
+export type Opening = { kind: "window" | "door", along: number, width: number, sill: number, height: number }
 -- inner-face segment, outward normal away from the owning room
-export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string, interior: boolean? }
+export type Wall = {
+	id: string,
+	a: Vec2,
+	b: Vec2,
+	normal: Vec2,
+	room: string,
+	interior: boolean?,
+	openings: { Opening }?,
+}
 -- A surface's starting look and state; the snapshot's Surface adds an empty Reno.
 export type StartSurface = {
 	id: string, -- wall_<wallId> or floor_<roomId>

@@ -136,6 +136,7 @@ local zone: Types.ZoneDef = {
 			b = { x = KITCHEN_W, z = DEPTH },
 			normal = { x = 0, z = 1 },
 			room = "kitchen",
+			openings = { { kind = "window", along = 2.7, width = 1.2, sill = 1.05, height = 1.0 } },
 		},
 		{ id = "K_W", a = { x = 0, z = 0 }, b = { x = 0, z = DEPTH }, normal = { x = -1, z = 0 }, room = "kitchen" },
 		{
@@ -158,6 +159,7 @@ local zone: Types.ZoneDef = {
 			b = { x = DINING_X + DINING_W, z = DEPTH },
 			normal = { x = 1, z = 0 },
 			room = "dining",
+			openings = { { kind = "window", along = 2.1, width = 1.5, sill = 0.9, height = 1.0 } },
 		},
 		{
 			id = "KD_1",

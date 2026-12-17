@@ -5,8 +5,10 @@
 local Types = require("../Types")
 local Grid = require("../placement/Grid")
 local Recipe = require("../furniture/Recipe")
+local Openings = require("./Openings")
 
 local EPS = 1e-6
+local MIN_PIER = 0.05 -- wall left between two openings, meters
 
 local ZoneCheck = {}
 
@@ -60,6 +62,39 @@ function ZoneCheck.problems(zone: Types.ZoneDef): { string }
 				if not atEdge and not atMid then
 					add("wall " .. w.id .. " ends away from the zone edge and the interior wall")
 				end
+			end
+		end
+		-- openings: exterior walls only, inside the wall, clear of each other and the wall ends
+		if w.openings then
+			local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
+			local len = math.sqrt(dx * dx + dz * dz)
+			if w.interior == true and #w.openings > 0 then
+				add("wall " .. w.id .. " is interior and cannot hold openings")
+			end
+			local prevHi = 0
+			for i, o in Openings.sorted(w.openings) do
+				local tag = ("wall %s opening %d"):format(w.id, i)
+				local lo, hi = o.along - o.width / 2, o.along + o.width / 2
+				if o.kind ~= "window" and o.kind ~= "door" then
+					add(tag .. " has an unknown kind")
+				end
+				if not (o.width > 0 and o.height > 0 and o.sill >= 0) then
+					add(tag .. " has a bad size")
+				end
+				if o.kind == "door" and o.sill ~= 0 then
+					add(tag .. " is a door with a sill")
+				end
+				if lo < -EPS or hi > len + EPS then
+					add(tag .. " runs past the wall ends")
+				elseif i > 1 and lo < prevHi - EPS then
+					add(tag .. " overlaps the opening before it")
+				elseif lo < prevHi + MIN_PIER - EPS or hi > len - MIN_PIER + EPS then
+					add(tag .. " leaves too little wall beside it")
+				end
+				if o.sill + o.height > zone.wallHeight + EPS then
+					add(tag .. " is taller than the wall")
+				end
+				prevHi = hi
 			end
 		end
 	end

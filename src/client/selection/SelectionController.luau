@@ -154,7 +154,7 @@ local function pick(x: number, y: number): Pick?
 		if d:IsA("BasePart") then
 			local sid = d:GetAttribute("SurfaceId")
 			if type(sid) == "string" then
-				local cutFull = d.Name == "Full"
+				local cutFull = string.sub(d.Name, 1, 4) == "Full"
 					and string.sub(sid, 1, 5) == "wall_"
 					and c.cutaway.isCut(string.sub(sid, 6))
 				if not cutFull then

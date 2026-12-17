@@ -420,9 +420,9 @@ return function(t: T.Api)
 		local function chkz(list: { Types.Placement }, cand: Types.Placement): string
 			return (Grid.check(TestZone, fpm, list, cand, nil, mountOf))
 		end
-		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hang", 24, 0)), "ok") -- 0.6 apart
-		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hangwide", 24, 0)), "overlap") -- 0.61 wide: 1 cm
-		t.eq(chkz({ wpm("a", "hangwide", 20, 0) }, wpm("b", "hang", 24, 0)), "overlap")
+		t.eq(chkz({ wpm("a", "hang", 8, 0) }, wpm("b", "hang", 12, 0)), "ok") -- 0.6 apart
+		t.eq(chkz({ wpm("a", "hang", 8, 0) }, wpm("b", "hangwide", 12, 0)), "overlap") -- 0.61 wide: 1 cm
+		t.eq(chkz({ wpm("a", "hangwide", 8, 0) }, wpm("b", "hang", 12, 0)), "overlap")
 		-- the wall item needs a wall
 		t.eq(chkz({}, mp("b", "hang", 20, 26, 0)), "bad_args")
 		-- vertical ranges: 1.0 to 1.5 against 1.5 to 2.0 touch; 1.49 overlaps
@@ -430,23 +430,23 @@ return function(t: T.Api)
 		infos.hang3 = { mount = "wall", mountHeight = 1.49, height = 0.5 }
 		sizes.hang2 = sizes.hang
 		sizes.hang3 = sizes.hang
-		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hang2", 20, 0)), "ok")
-		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hang3", 20, 0)), "overlap")
+		t.eq(chkz({ wpm("a", "hang", 8, 0) }, wpm("b", "hang2", 8, 0)), "ok")
+		t.eq(chkz({ wpm("a", "hang", 8, 0) }, wpm("b", "hang3", 8, 0)), "overlap")
 		-- taller than the wall
 		infos.tall = { mount = "wall", mountHeight = 2.0, height = 0.5 }
 		sizes.tall = sizes.hang
-		t.eq(chkz({}, wpm("b", "tall", 20, 0)), "out_of_bounds")
+		t.eq(chkz({}, wpm("b", "tall", 8, 0)), "out_of_bounds")
 		infos.tall = { mount = "wall", mountHeight = 1.9, height = 0.5 }
-		t.eq(chkz({}, wpm("b", "tall", 20, 0)), "ok") -- 2.4 exactly
+		t.eq(chkz({}, wpm("b", "tall", 8, 0)), "ok") -- 2.4 exactly
 	end)
 
 	t.test("wall item hangs over a floor item at the same spot", function()
-		local floorOne = wp("f", "host", 20, 26, 0, "K_N")
+		local floorOne = wp("f", "host", 8, 26, 0, "K_N")
 		local function chkz(list: { Types.Placement }, cand: Types.Placement): string
 			return (Grid.check(TestZone, fpm, list, cand, nil, mountOf))
 		end
-		t.eq(chkz({ floorOne }, wp("w", "hang", 20, 26, 0, "K_N")), "ok")
-		t.eq(chkz({ wp("w", "hang", 20, 26, 0, "K_N") }, floorOne), "ok")
+		t.eq(chkz({ floorOne }, wp("w", "hang", 8, 26, 0, "K_N")), "ok")
+		t.eq(chkz({ wp("w", "hang", 8, 26, 0, "K_N") }, floorOne), "ok")
 	end)
 
 	t.test("wall items against floor items and decor by height, both orders", function()
@@ -459,34 +459,34 @@ return function(t: T.Api)
 			infos[name] = { mount = "wall", mountHeight = mh, height = 0.5 }
 			sizes[name] = sizes.hang
 		end
-		local base = wp("f", "host", 20, 26, 0, "K_N") -- 0 to 0.9
-		local fridge = wp("g", "fridge", 20, 26, 0, "K_N")
-		t.eq(chkz({ base }, wp("w", "high", 20, 26, 0, "K_N")), "ok")
-		t.eq(chkz({ wp("w", "high", 20, 26, 0, "K_N") }, base), "ok")
-		t.eq(chkz({ base }, wp("w", "touch", 20, 26, 0, "K_N")), "ok")
-		t.eq(chkz({ wp("w", "touch", 20, 26, 0, "K_N") }, base), "ok")
-		t.eq(chkz({ base }, wp("w", "over", 20, 26, 0, "K_N")), "overlap")
-		t.eq(chkz({ wp("w", "over", 20, 26, 0, "K_N") }, base), "overlap")
-		t.eq(chkz({ fridge }, wp("w", "high", 20, 26, 0, "K_N")), "overlap")
-		t.eq(chkz({ wp("w", "high", 20, 26, 0, "K_N") }, fridge), "overlap")
+		local base = wp("f", "host", 8, 26, 0, "K_N") -- 0 to 0.9
+		local fridge = wp("g", "fridge", 8, 26, 0, "K_N")
+		t.eq(chkz({ base }, wp("w", "high", 8, 26, 0, "K_N")), "ok")
+		t.eq(chkz({ wp("w", "high", 8, 26, 0, "K_N") }, base), "ok")
+		t.eq(chkz({ base }, wp("w", "touch", 8, 26, 0, "K_N")), "ok")
+		t.eq(chkz({ wp("w", "touch", 8, 26, 0, "K_N") }, base), "ok")
+		t.eq(chkz({ base }, wp("w", "over", 8, 26, 0, "K_N")), "overlap")
+		t.eq(chkz({ wp("w", "over", 8, 26, 0, "K_N") }, base), "overlap")
+		t.eq(chkz({ fridge }, wp("w", "high", 8, 26, 0, "K_N")), "overlap")
+		t.eq(chkz({ wp("w", "high", 8, 26, 0, "K_N") }, fridge), "overlap")
 		-- beside the fridge is fine
-		t.eq(chkz({ fridge }, wp("w", "high", 24, 26, 0, "K_N")), "ok")
+		t.eq(chkz({ fridge }, wp("w", "high", 12, 26, 0, "K_N")), "ok")
 		-- decor on the base (0.9 to 1.1) against a wall item
-		local dec = onSurface("d", "deco", 20, 26, 0, "f")
+		local dec = onSurface("d", "deco", 8, 26, 0, "f")
 		infos.low = { mount = "wall", mountHeight = 1.1, height = 0.5 }
 		infos.lower = { mount = "wall", mountHeight = 1.09, height = 0.5 }
 		sizes.low, sizes.lower = sizes.hang, sizes.hang
-		t.eq(chkz({ base, wp("w", "low", 20, 26, 0, "K_N") }, dec), "ok")
-		t.eq(chkz({ base, wp("w", "lower", 20, 26, 0, "K_N") }, dec), "overlap")
-		t.eq(chkz({ base, dec }, wp("w", "low", 20, 26, 0, "K_N")), "ok")
-		t.eq(chkz({ base, dec }, wp("w", "lower", 20, 26, 0, "K_N")), "overlap")
+		t.eq(chkz({ base, wp("w", "low", 8, 26, 0, "K_N") }, dec), "ok")
+		t.eq(chkz({ base, wp("w", "lower", 8, 26, 0, "K_N") }, dec), "overlap")
+		t.eq(chkz({ base, dec }, wp("w", "low", 8, 26, 0, "K_N")), "ok")
+		t.eq(chkz({ base, dec }, wp("w", "lower", 8, 26, 0, "K_N")), "overlap")
 		-- a floating vanity at 0.45 over a toilet
 		sizes.toilet = sizes.hang
 		infos.toilet = { mount = "floor", mountHeight = 0, height = 0.8 }
 		infos.vanity = { mount = "wall", mountHeight = 0.45, height = 0.5 }
 		sizes.vanity = sizes.hang
-		t.eq(chkz({ wp("t", "toilet", 20, 26, 0, "K_N") }, wp("v", "vanity", 20, 26, 0, "K_N")), "overlap")
+		t.eq(chkz({ wp("t", "toilet", 8, 26, 0, "K_N") }, wp("v", "vanity", 8, 26, 0, "K_N")), "overlap")
 		-- rugs stay exempt
-		t.eq(chkz({ mp("r", "rugA", 20, 26, 0) }, wp("w", "over", 20, 26, 0, "K_N")), "ok")
+		t.eq(chkz({ mp("r", "rugA", 8, 26, 0) }, wp("w", "over", 8, 26, 0, "K_N")), "ok")
 	end)
 end

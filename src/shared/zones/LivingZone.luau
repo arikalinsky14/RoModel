@@ -1,7 +1,7 @@
 --!strict
 -- The living zone (phase 4 task 4): a living room and an entry joined by a 1.2 m cased opening.
 -- Zone-local meters, (0, 0) at the living room's inner minimum corner. Design: docs/design/house-1990s.md.
--- Not yet here: windows (RoomBuilder draws solid walls), the front door slab and the entry
+-- Windows on L_S and L_W and the front door on E_S are wall openings. Not yet here: the entry
 -- bench (no catalog item). The brass print (s7) hangs over the sofa.
 
 local Types = require("../Types")
@@ -29,7 +29,14 @@ local rooms: { Types.RoomRect } = {
 local EAST = ENTRY_X + ENTRY_W
 
 local walls: { Types.Wall } = {
-	{ id = "L_S", a = { x = 0, z = 0 }, b = { x = LIVING_W, z = 0 }, normal = { x = 0, z = -1 }, room = "living" },
+	{
+		id = "L_S",
+		a = { x = 0, z = 0 },
+		b = { x = LIVING_W, z = 0 },
+		normal = { x = 0, z = -1 },
+		room = "living",
+		openings = { { kind = "window", along = 2.85, width = 2.1, sill = 0.6, height = 1.2 } },
+	},
 	{
 		id = "L_N",
 		a = { x = 0, z = DEPTH },
@@ -37,8 +44,22 @@ local walls: { Types.Wall } = {
 		normal = { x = 0, z = 1 },
 		room = "living",
 	},
-	{ id = "L_W", a = { x = 0, z = 0 }, b = { x = 0, z = DEPTH }, normal = { x = -1, z = 0 }, room = "living" },
-	{ id = "E_S", a = { x = ENTRY_X, z = 0 }, b = { x = EAST, z = 0 }, normal = { x = 0, z = -1 }, room = "entry" },
+	{
+		id = "L_W",
+		a = { x = 0, z = 0 },
+		b = { x = 0, z = DEPTH },
+		normal = { x = -1, z = 0 },
+		room = "living",
+		openings = { { kind = "window", along = 2.25, width = 1.2, sill = 0.9, height = 1.1 } },
+	},
+	{
+		id = "E_S",
+		a = { x = ENTRY_X, z = 0 },
+		b = { x = EAST, z = 0 },
+		normal = { x = 0, z = -1 },
+		room = "entry",
+		openings = { { kind = "door", along = 1.2, width = 0.9, sill = 0, height = 2.0 } },
+	},
 	{
 		id = "E_N",
 		a = { x = ENTRY_X, z = DEPTH },
