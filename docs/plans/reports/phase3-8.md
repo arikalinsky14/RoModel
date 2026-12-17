@@ -54,3 +54,36 @@ types, ranges) is tested through the pure `Ballots` spec (task 4); the remote on
 7. Player leaves mid-showcase: house skipped, absent from results, ballot dropped.
 8. Join during renovate: fresh house, unlocked until the round end; join during showcase: locked.
 9. `RenovateSeconds` override applies to the renovate length in fast mode.
+
+## Round 2 (Opus review fixes)
+Must-fix
+1. `RoundService.enterResults` skips slots with `participants[slot]` unset; `castVote` returns
+   `bad_args` for a non-number slot or a non-participant slot (a freed slot handed to a newcomer).
+2. `HouseService.lockAll` sets `unlocked = false` and `timeUp = false`, so remotes outside renovate
+   return `locked`. `time_up` only comes from `lockIfExpired` during renovate and persists until
+   renovate ends (lockAll then resets it).
+
+Should-fix
+1. `Main.server.luau` starts `RoundService` before `PlotService`.
+2. Spectator voter key is `-(MAX_SLOTS + abs(UserId))`, shared by vote and the PlayerRemoving drop.
+3. `PlotService.addBot` pcalls the attach callback and on failure releases the plot and slot and
+   returns nil. `BotService.fill` marks `isBot` right after `addBot` returns and `removeAll` also
+   sweeps `PlotService.houses()` for bots. `enterBrief` runs `beginRound` per human slot under
+   pcall, then fills bots and runs `beginRound` for each under pcall; only successes join
+   `participants`.
+4. `onAttach` broadcasts only for a human joining in brief or renovate, and neither `onAttach` nor
+   `onDetach` broadcasts while a phase entry runs (`entering` flag); bot detaches never broadcast.
+   Lobby joins broadcast once (PlayerAdded).
+5. `BotService.step` republishes the house when `BotPlanner.run` throws.
+6. Blind data: `RoundPublic.houses` is omitted in showcase and results; plot attributes
+   `OwnerName`, `OwnerUserId` and `Bot` removed (nothing read them; only `Slot` remains).
+   `PlotService` keeps names in its records for `houses()`.
+
+Nits
+- Removed unused `session.endsAt` from HouseService; fixed the stale TestZone comment.
+- `enterResults` flushes due bot votes with `castDue` at the showcase end time before clearing.
+- Studio lengths override is cached, so the lobby wait no longer clones every Heartbeat.
+- `GetRound` is rate limited with the same limiter; a limited call returns nil (return type
+  `RoundPublic?`; the comment in `src/shared/Remotes.luau` still says `RoundPublic`).
+
+Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix` all pass.

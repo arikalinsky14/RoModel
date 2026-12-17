@@ -13,6 +13,8 @@ local SettingsService = require("./settings/SettingsService")
 local remotes = Remotes.setupServer()
 HouseService.start(remotes)
 
+RoundService.start(remotes) -- before PlotService, so attaching players find the machine
+
 PlotService.start(remotes, function(slot: number, plot: Model, origin: CFrame, player: Player?)
 	if player ~= nil and player.Parent == nil then
 		return
@@ -23,5 +25,4 @@ end, function(slot: number)
 	HouseService.detach(slot)
 	RoundService.onDetach(slot)
 end)
-RoundService.start(remotes)
 SettingsService.start(remotes)

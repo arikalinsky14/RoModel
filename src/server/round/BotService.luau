@@ -52,7 +52,7 @@ function BotService.fill(minHouses: number, rng: Random): { number }
 		if slot == nil then
 			break
 		end
-		isBot[slot] = true
+		isBot[slot] = true -- right after addBot returns; removeAll also sweeps PlotService.houses()
 		table.insert(added, slot)
 		count += 1
 	end
@@ -77,10 +77,11 @@ function BotService.step(now: number)
 		if state ~= nil then
 			local ok, done = pcall(BotPlanner.run, state, plan.actions, plan.lastT, nowT)
 			plan.lastT = nowT
-			if ok and done > 0 then
-				HouseService.republish(slot)
-			elseif not ok then
+			if not ok then
 				warn("BotService: plan failed for slot " .. tostring(slot) .. ": " .. tostring(done))
+			end
+			if not ok or done > 0 then
+				HouseService.republish(slot) -- a throw may still have applied some actions
 			end
 		end
 	end
@@ -142,8 +143,15 @@ end
 -- Results are over: remove every bot plot.
 function BotService.removeAll()
 	local slots: { number } = {}
+	for _, house in PlotService.houses() do
+		if house.bot then
+			table.insert(slots, house.slot)
+		end
+	end
 	for slot in isBot do
-		table.insert(slots, slot)
+		if not table.find(slots, slot) then
+			table.insert(slots, slot)
+		end
 	end
 	for _, slot in slots do
 		PlotService.removeBot(slot) -- onDetach clears the bot data

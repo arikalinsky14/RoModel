@@ -40,7 +40,6 @@ type Session = {
 	timer: RenovateTimer.Timer?, -- set by unlock, drives the expiry check
 	unlocked: boolean,
 	timeUp: boolean, -- locked because renovate time ran out
-	endsAt: number,
 	origin: CFrame,
 	furniture: Instance,
 	shown: { [string]: Shown },
@@ -257,7 +256,7 @@ local function lockIfExpired(session: Session): boolean
 end
 
 -- Shared handler body: rate limit first, then argument shape, plot lookup and the state call.
--- The room is hard-coded to TestZone until phase 3 (round state and room choice).
+-- The room is TestZone for now (room choice comes with later zones).
 -- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
 local function handle(player: Player, valid: () -> boolean, run: (state: HouseState.State) -> Result): Result
 	local ok, found = pcall(function(): Session | Result
@@ -333,7 +332,6 @@ function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: 
 		timer = nil,
 		unlocked = false,
 		timeUp = false,
-		endsAt = 0,
 		origin = origin,
 		furniture = furniture,
 		shown = {},
@@ -373,7 +371,6 @@ function HouseService.beginRound(slot: number, budget: number)
 	session.timer = nil
 	session.unlocked = false
 	session.timeUp = false
-	session.endsAt = 0
 	publish(session)
 end
 
@@ -392,7 +389,6 @@ function HouseService.unlock(slot: number, endsAt: number)
 	end
 	session.unlocked = true
 	session.timeUp = false
-	session.endsAt = endsAt
 	session.timer = RenovateTimer.new(endsAt - workspace:GetServerTimeNow(), function()
 		return workspace:GetServerTimeNow()
 	end)
@@ -408,11 +404,13 @@ function HouseService.unlockAll(endsAt: number)
 	end
 end
 
--- Renovate time is over for everyone: lock and report time_up.
+-- Renovate is over for everyone: lock. Remotes now report "locked"; "time_up" only comes from
+-- lockIfExpired during renovate.
 function HouseService.lockAll()
 	for _, session in sessions do
 		session.state:lock()
-		session.timeUp = true
+		session.unlocked = false
+		session.timeUp = false
 		publish(session)
 	end
 end

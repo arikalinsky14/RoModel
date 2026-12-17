@@ -41,6 +41,11 @@ local show: { Types.ShowSlot } = {}
 local order: { number } = {}
 local results: { Types.ResultRow }? = nil
 local renovateEndsAt = 0
+local showEndsAt = 0
+local entering = false -- a phase entry is running; onPhase broadcasts once at its end
+local cachedBase: RoundTuning.Lengths? = nil -- Studio override cache, so Heartbeat does not clone
+local cachedSeconds = 0
+local cachedLengths: RoundTuning.Lengths? = nil
 local latest: Types.RoundPublic
 
 local function now(): number
@@ -54,8 +59,15 @@ local function currentLengths(): RoundTuning.Lengths
 	if studio then
 		local override = workspace:GetAttribute("RenovateSeconds")
 		if override ~= nil then
-			lengths = table.clone(lengths)
-			lengths.renovate = RenovateTimer.clampOverride(override)
+			local seconds = RenovateTimer.clampOverride(override)
+			local cached = cachedLengths
+			if cached ~= nil and cachedBase == lengths and cachedSeconds == seconds then
+				return cached
+			end
+			local copy = table.clone(lengths)
+			copy.renovate = seconds
+			cachedBase, cachedSeconds, cachedLengths = lengths, seconds, copy
+			return copy
 		end
 	end
 	return lengths
@@ -82,7 +94,9 @@ local function build(): Types.RoundPublic
 		state.humans = names
 	else
 		state.brief = brief
-		state.houses = participantHouses()
+		if phase ~= "showcase" and phase ~= "results" then
+			state.houses = participantHouses() -- blind voting: no names while houses are on show
+		end
 	end
 	if phase == "showcase" then
 		state.show = show
@@ -110,10 +124,20 @@ local function enterBrief()
 	show = {}
 	order = {}
 	table.clear(participants)
-	BotService.fill(RoundTuning.MIN_HOUSES, rng)
+	local budget = (brief :: Types.Brief).budget
+	local function begin(slot: number)
+		local ok, err = pcall(HouseService.beginRound, slot, budget)
+		if ok then
+			participants[slot] = true
+		else
+			warn(string.format("RoundService: beginRound failed for slot %d: %s", slot, tostring(err)))
+		end
+	end
 	for _, house in PlotService.houses() do
-		participants[house.slot] = true
-		HouseService.beginRound(house.slot, (brief :: Types.Brief).budget)
+		begin(house.slot)
+	end
+	for _, slot in BotService.fill(RoundTuning.MIN_HOUSES, rng) do
+		begin(slot)
 	end
 end
 
@@ -151,10 +175,15 @@ local function enterShowcase()
 	for _, s in show do
 		table.insert(order, s.slot)
 	end
+	showEndsAt = machine:endsAt()
 	BotService.scheduleVotes(order, show, rng)
 end
 
 local function enterResults()
+	-- votes due before the showcase ended still count; later ones are dropped
+	BotService.castDue(showEndsAt, ballots, function(at: number)
+		return machine:currentShow(at)
+	end)
 	BotService.clearVotes()
 	local refs: { [number]: Types.HouseRef } = {}
 	for _, house in PlotService.houses() do
@@ -163,7 +192,7 @@ local function enterResults()
 	local present: { number } = {}
 	local infos: { [number]: Ballots.HouseInfo } = {}
 	for _, slot in order do
-		local info = houseInfo(slot, refs)
+		local info = if participants[slot] then houseInfo(slot, refs) else nil
 		if info ~= nil then
 			infos[slot] = info
 			table.insert(present, slot)
@@ -184,6 +213,7 @@ local function enterLobby()
 end
 
 local function onPhase(phase: Types.RoundPhase)
+	entering = true
 	local ok, err = pcall(function()
 		if phase == "brief" then
 			enterBrief()
@@ -197,6 +227,7 @@ local function onPhase(phase: Types.RoundPhase)
 			enterLobby()
 		end
 	end)
+	entering = false
 	if not ok then
 		warn(string.format("RoundService: entering %s failed: %s", phase, tostring(err)))
 	end
@@ -214,24 +245,38 @@ function RoundService.onAttach(slot: number, player: Player?)
 		if phase == "renovate" then
 			HouseService.unlock(slot, renovateEndsAt)
 		end
+		if not entering then
+			broadcast() -- the lobby broadcasts on PlayerAdded, bots ride on onPhase
+		end
 	end
-	broadcast()
 end
 
 function RoundService.onDetach(slot: number)
+	local wasBot = BotService.isBot(slot)
 	participants[slot] = nil
 	ballots:drop(slot)
 	BotService.onDetach(slot)
-	broadcast()
+	if not wasBot and not entering then
+		broadcast()
+	end
+end
+
+-- Spectators (no participating house) vote under a key that cannot collide with a slot, even
+-- for Studio test players with negative UserIds.
+local function spectatorKey(player: Player): number
+	return -(RoundTuning.MAX_SLOTS + math.abs(player.UserId))
 end
 
 local function castVote(player: Player, slot: any, stars: any): Types.Result
 	if not limiter:take(player) then
 		return { ok = false, reason = "rate_limited", id = nil }
 	end
+	if type(slot) ~= "number" or not participants[slot] then
+		return { ok = false, reason = "bad_args", id = nil }
+	end
 	local t = now()
 	local own = PlotService.slotOf(player)
-	local voterKey = -player.UserId
+	local voterKey = spectatorKey(player)
 	local ownSlot: number? = nil
 	if own ~= nil and participants[own] then
 		voterKey = own
@@ -248,7 +293,10 @@ function RoundService.start(remotes: Remotes.Remotes)
 	machine = RoundMachine.new(currentLengths(), now)
 	latest = build()
 
-	remotes.GetRound.OnServerInvoke = function(_player: Player)
+	remotes.GetRound.OnServerInvoke = function(player: Player): Types.RoundPublic?
+		if not limiter:take(player) then
+			return nil
+		end
 		return latest
 	end
 	remotes.RoundState.OnServerEvent:Connect(function() end)
@@ -268,7 +316,7 @@ function RoundService.start(remotes: Remotes.Remotes)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		limiter:forget(player)
-		ballots:drop(-player.UserId)
+		ballots:drop(spectatorKey(player))
 		if machine:phase() == "lobby" then
 			task.defer(broadcast) -- the player is gone from GetPlayers next frame
 		end

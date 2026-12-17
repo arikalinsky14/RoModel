@@ -49,12 +49,10 @@ local function freeSlot(): number?
 	return nil
 end
 
-local function buildPlot(slot: number, ownerId: number, ownerName: string, bot: boolean, origin: CFrame): (Model, Part)
+-- No owner or bot attributes: plots replicate to every client and voting is blind.
+local function buildPlot(slot: number, origin: CFrame): (Model, Part)
 	local plot = Instance.new("Model")
 	plot.Name = "Plot_" .. slot
-	plot:SetAttribute("OwnerUserId", ownerId)
-	plot:SetAttribute("OwnerName", ownerName)
-	plot:SetAttribute("Bot", bot)
 	plot:SetAttribute("Slot", slot)
 
 	local room = RoomBuilder.build(TestZone, origin)
@@ -97,8 +95,7 @@ local function create(player: Player?, name: string): Record?
 		return nil
 	end
 	local origin = CFrame.new(slot * SLOT_SPACING, 0, 0)
-	local ownerId = if player then player.UserId else 0
-	local plot, floor = buildPlot(slot, ownerId, name, player == nil, origin)
+	local plot, floor = buildPlot(slot, origin)
 	local record: Record = {
 		slot = slot,
 		plot = plot,
@@ -160,7 +157,12 @@ function PlotService.addBot(name: string): number?
 		return nil
 	end
 	if attachFn then
-		attachFn(record.slot, record.plot, record.origin, nil)
+		local ok, err = pcall(attachFn, record.slot, record.plot, record.origin, nil)
+		if not ok then
+			warn("PlotService: bot attach failed: " .. tostring(err))
+			release(record) -- frees the slot, calls detach and destroys the plot
+			return nil
+		end
 	end
 	return record.slot
 end
