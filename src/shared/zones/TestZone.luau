@@ -66,6 +66,9 @@ end
 
 local zone: Types.ZoneDef = {
 	id = "test2",
+	zoneId = "kitchen",
+	reference = 9000,
+	icon = "",
 	size = { x = DINING_X + DINING_W, z = DEPTH },
 	rooms = {
 		{ id = "kitchen", name = "Kitchen", min = { x = 0, z = 0 }, size = { x = KITCHEN_W, z = DEPTH } },

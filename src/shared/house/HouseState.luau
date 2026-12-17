@@ -194,6 +194,9 @@ function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Su
 	local self: Internal = {
 		room = {
 			id = zone.id,
+			zoneId = zone.zoneId,
+			reference = zone.reference,
+			icon = zone.icon,
 			size = { x = zone.size.x, z = zone.size.z },
 			rooms = copyRooms(zone.rooms),
 			walls = copyWalls(zone.walls),

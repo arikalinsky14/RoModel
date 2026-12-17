@@ -5,7 +5,22 @@
 export type Vec3 = { x: number, y: number, z: number }
 -- meters, floor plane
 export type Vec2 = { x: number, z: number }
-export type PieceKind = "frame" | "door" | "handle" | "top"
+export type ZoneId = "kitchen" | "living" | "bath"
+export type Category = "kitchen" | "dining" | "living" | "bath" | "light" | "decor"
+export type Mount = "floor" | "wall" | "surface"
+export type PieceKind =
+	"frame"
+	| "door"
+	| "handle"
+	| "top"
+	| "seat"
+	| "cushion"
+	| "leg"
+	| "shelf"
+	| "body"
+	| "fixture"
+	| "lamp"
+	| "decor"
 export type PieceDef = {
 	id: string,
 	family: string, -- "cabinet"
@@ -21,7 +36,15 @@ export type RecipePart = { piece: string, to: number?, socket: string? }
 export type Finish = { color: string, material: string }
 -- finishes is keyed by slot
 export type Swatch = { name: string, finishes: { [string]: Finish } }
-export type CatalogItem = { id: string, parts: { RecipePart }, swatches: { Swatch } }
+export type CatalogItem = {
+	id: string,
+	parts: { RecipePart },
+	swatches: { Swatch },
+	category: Category,
+	name: string, -- one or two words, shown on press only
+	mount: Mount?, -- omitted means floor
+	topSwatches: { Swatch }?, -- optional alternate top finishes
+}
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
 export type Condition = "good" | "worn" | "damaged" | "broken"
@@ -48,6 +71,8 @@ export type Placement = {
 	damage: { PieceDamage }?, -- starting damage by part index; unlisted parts are good
 	reno: Reno?,
 	replaces: string?, -- id of the starting item this one replaced
+	surface: string?, -- id of the item a decor piece sits on
+	topSwatch: number?,
 }
 -- inner-face segment, outward normal away from the owning room
 export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string, interior: boolean? }
@@ -63,6 +88,9 @@ export type StartSurface = {
 }
 export type ZoneDef = {
 	id: string,
+	zoneId: ZoneId,
+	reference: number, -- reference cost the round budget draws from
+	icon: string, -- asset id string for the brief card, "" until art lands
 	size: Vec2, -- bounding box of all rooms, zone-local
 	rooms: { RoomRect },
 	walls: { Wall },
@@ -125,6 +153,7 @@ export type Brief = {
 	style: { string }, -- two RoundBrief style ids
 	tier: BudgetTier,
 	budget: number, -- whole dollars, multiple of 500
+	zone: ZoneId,
 }
 -- times are server time (workspace:GetServerTimeNow base)
 export type ShowSlot = {

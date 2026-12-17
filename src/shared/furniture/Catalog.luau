@@ -38,6 +38,8 @@ local shakerSwatches = { shaker("White", "#F2F2EE"), shaker("Sage", "#9CAF88"), 
 local items: { CatalogItem } = {
 	{
 		id = "cab_base60_oak",
+		category = "kitchen",
+		name = "Oak base",
 		parts = {
 			{ piece = "frame_base60" },
 			{ piece = "door_raised_60", to = 1, socket = "DoorSocket" },
@@ -48,6 +50,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "cab_base90_oak",
+		category = "kitchen",
+		name = "Oak wide",
 		parts = {
 			{ piece = "frame_base90" },
 			{ piece = "door_raised_45", to = 1, socket = "DoorSocketL" },
@@ -60,6 +64,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "cab_base60_shaker",
+		category = "kitchen",
+		name = "Shaker base",
 		parts = {
 			{ piece = "frame_base60" },
 			{ piece = "door_shaker_60", to = 1, socket = "DoorSocket" },
@@ -70,6 +76,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "cab_base90_shaker",
+		category = "kitchen",
+		name = "Shaker wide",
 		parts = {
 			{ piece = "frame_base90" },
 			{ piece = "door_shaker_45", to = 1, socket = "DoorSocketL" },

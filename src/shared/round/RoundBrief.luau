@@ -61,6 +61,7 @@ local function draw(reference: number, rng: Rng): Types.Brief
 		style = { STYLES[first].id, STYLES[second].id },
 		tier = tier,
 		budget = budget,
+		zone = "kitchen", -- task 3 draws from Zones.available()
 	}
 end
 
