@@ -94,11 +94,11 @@ Phase 1 to 3 decisions hold unless named here. Each is easy to change; amend by 
     placements, never stored.
 11. **Bots** read zones and the catalog, so they need no rewrite, but the planner learns
     categories (bots furnish the zone's rooms with fitting categories) and wall mounts.
+12. **Not in phase 4:** more houses or eras, lobby saved builds, analytics, sounds and tier
+    animations (phase 5 polish), gamepad, damage highlighting, Pro briefs.
 13. **Contract additions from the task 2 review:** dated start items, a `rug` mount, wall
     mount height in catalog data, a category per room, and an `arm` piece kind (see the
     contracts block). Folded into task 2 round 2 so later tasks do not reopen Types.
-12. **Not in phase 4:** more houses or eras, lobby saved builds, analytics, sounds and tier
-    animations (phase 5 polish), gamepad, damage highlighting, Pro briefs.
 
 ## Cloud toolchain (for the build session)
 
