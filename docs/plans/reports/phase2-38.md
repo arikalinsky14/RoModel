@@ -119,3 +119,16 @@ Code at `5a9fd77` mirrored into the open place by script. Screenshots in `phase2
 | 19 catalog, keys | pass | Opening the drawer disarms; Backspace and still right click cancel placement and preview; right drag orbits; key cap reads Bksp. `recheck-pc-keycaps.jpg` |
 | 21 room names | FAIL | Sharp and not mirrored, but sideways from the default camera (reads bottom to top), Dining is half hidden behind the doorway wall, and both are upside down after orbiting. `recheck-pc-belt-and-names.jpg`, `recheck-pc-light-names-orbit.jpg` |
 | Output | pass with notes | Same DataStore and `ContentId 203785492` messages as before |
+
+## Recheck (task 45)
+
+Code at `6621247` mirrored into the open place by script. Screenshots in `phase2-38/`.
+
+| Check | Result | Notes |
+|---|---|---|
+| 5 rotate then hover, PC | pass | After each of 4 R presses, hovered all walls including D_E and both KD faces: the front never faced into a wall (it stays parallel or turns to face out). A click on D_E placed a cabinet facing out. `recheck45-pc-placed.jpg` |
+| 5 free rotate in the middle | pass | Keeps its rotation at six mid-room points |
+| 21 names upright, PC | pass | Upright at the default camera and at 7 yaws around a full turn. `recheck45-pc-names-default.jpg`, `recheck45-pc-names-orbit-a.jpg`, `-b.jpg` |
+| 21 names readable | FAIL (occlusion) | The doorway wall hides part of "Dining" on PC and all of it on phone at the default camera, and at some other yaws. Phone "Kitchen" is upright but very small. `recheck45-phone-names-default.jpg` |
+| Phone orbit | not testable | Two-finger orbit cannot be simulated |
+| Output | pass with notes | Same DataStore and `ContentId 203785492` messages as before |
