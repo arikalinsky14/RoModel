@@ -10,4 +10,5 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 2 | done | 736ccbf | a42a855 | contracts; Opus review APPROVE, its gaps became decision 13 and round 2 (controller read round 2 diff) |
 | 8 | done | a42a855 | 66f8bab | kitchen family, 12 items, render in /mnt/project-files/phase4-renders/kitchen.png. Follow-ups: task 5 must keep wall items out of floor placement and bot plans; door-pair sink bases take no reface (Recipe.hasFronts), so the sagging sink door fix needs a front mapping for door pairs in task 4 |
 | 11 | done | 66f8bab | 85d21a1 | bath family, 13 items, render /mnt/project-files/phase4-renders/bath.png. Follow-ups: porcelain uses paint slot (ladder would repaint toilets; give porcelain its own slot in task 6), vanities take no reface (door pairs, same as sink bases) |
-| 10 | in progress | 85d21a1 | | living family |
+| 10 | done | 85d21a1 | 808b9f4 | living family, 12 items, render /mnt/project-files/phase4-renders/living.png. Follow-ups: new fabric slot; Ladder COVERS has no cushion/arm/leg, so a torn sofa is replace-only until mapped (suggest cushion+arm: reface and clean, leg: refinish and clean); hasFronts/applyFront know only doors and handles |
+| 9 | in progress | 808b9f4 | | dining family |
