@@ -1,6 +1,6 @@
 """Showcase render: the 4 catalog items assembled from the pieces using pieces.json sockets.
 
-Run: blender --background --python art/cabinet/preview.py -- [out.png] [size] [workbench|cycles]
+Run: bash scripts/blender.sh --background --python art/cabinet/preview.py -- [out.png] [size] [workbench|cycles]
 """
 import bpy
 import math

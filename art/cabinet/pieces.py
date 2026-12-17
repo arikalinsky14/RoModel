@@ -1,6 +1,6 @@
 """Cabinet piece kit. One builder per piece id, sizes read from art/out/pieces.json.
 
-Run: blender --background --python art/cabinet/pieces.py -- art/out
+Run: bash scripts/blender.sh --background --python art/cabinet/pieces.py -- art/out
 Modelling frame: Blender Z up, width along X, front facing -Y. Builders place parts with
 Roblox-style coordinates (x right, y up, z back, front = -z) through `P`, so the numbers match
 pieces.json; `P` maps them to Blender as (x, z, y). Origin = base centre of the bounding box.

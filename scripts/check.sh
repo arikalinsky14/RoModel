@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RoModel mechanical checks: format, lint, types, Rojo build, unit tests, triangle counts.
+# RoModel mechanical checks: format, lint, types, Rojo build, unit tests (incl. part caps), triangle counts.
 # Usage: bash scripts/check.sh            (everything; art counts run when art/out has FBX files)
 #        bash scripts/check.sh --fix      (reformat with StyLua first)
 # Exit code is non-zero if any check fails. Works in Git Bash on Windows and in Linux or macOS shells.
@@ -55,7 +55,8 @@ step "rojo build" rojo build default.project.json -o .cache/romodel.rbxl
 step "unit tests" lune run tests/run
 
 if [ "${SKIP_ART:-0}" != "1" ] && ls art/out/*/*.fbx >/dev/null 2>&1; then
-	step "triangle counts" blender --background --python art/tools/tricount.py -- art/out
+	# Real Blender if on PATH, else the bpy module (bash scripts/setup_blender.sh)
+	step "triangle counts" bash scripts/blender.sh --background --python art/tools/tricount.py -- art/out
 fi
 
 if [ $fail -eq 0 ]; then
