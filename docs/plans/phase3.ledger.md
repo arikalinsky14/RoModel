@@ -9,3 +9,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 | Task | Status | Base | Commit | Notes |
 |---|---|---|---|---|
 | 0 | done | 89ae49a | | roadmap excerpt written while planning |
+| 1 | done | ac1d2a8 | 1a49eca | Controller read (contracts only, small diff): APPROVE. RoundTuning.lengths(isFast) picks normal or fast. |
