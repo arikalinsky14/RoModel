@@ -76,7 +76,7 @@ Phase 1 to 3 decisions hold unless named here. Each is easy to change; amend by 
    as doors for reface, i.e. reupholster; appliance bodies as frames).
 7. **Wall-mounted items** (deferred from phase 2 decision 27): an item with `mount = "wall"`
    places only with `wall` set, at a fixed height from its recipe, and checks overlap against
-   other wall items on that wall span, not floor items. Small decor (`mount = "surface"`)
+   other wall items on that wall span, and against floor items and surface decor by full 3D box (height ranges), so a wall cabinet can hang over a base cabinet but never cuts into a fridge or pantry (amended after the task 5 review: Ari does not want items overlapping). Small decor (`mount = "surface"`)
    snaps onto counter tops, tables and shelves (CLAUDE.md load speed 3) and checks overlap
    only with decor on that surface.
 8. **Materials.** No CC0 texture host is reachable from cloud sessions, so materials are our
