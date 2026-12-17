@@ -30,3 +30,4 @@ is luau plus the Roblox globals as `any`, because the Roblox std download host i
 | 15 | done | 86b421e | da73b65 | Studio pass on Ari's PC: loop passes; fails: More over timer and results at 667x375; findings: sparse bots, moon disc, lobby vote reason, key caps over stars. |
 | 17 | done | da73b65 | 4c6d245 | Fixes for task 15: timer pill shifts clear of the top-left cluster, contentTop for lobby/results, Sky celestial off, wrong_phase outside showcase, key caps under buttons, bots wall-only purchases and no removals (6 to 8 items, 1008/1008 ok). Controller read: APPROVE; Studio recheck next. |
 | 17 recheck | done | b48e9e4 | 675cdb0 | Studio recheck: all pass except key caps clipped 7 px at the bottom. Controller fix: VoteBar lifts by CAP_ROOM 22 when caps show. |
+| 17 recheck 2 | done | c42b5c2 | 90599b1 | Key caps fully visible at 1920x1080 and 667x375 keyboard; touch bar on the bottom edge. Studio pass complete. |
