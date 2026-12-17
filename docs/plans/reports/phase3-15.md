@@ -98,3 +98,9 @@ about 11 px (calculated, not captured).
 Output shows only the same DataStore and `ContentId 203785492` lines as the first pass.
 
 Screenshots: `phase3-15/*-r2.jpg` (bot houses are the three `bothouse` files).
+
+## Recheck 2
+
+c42b5c2: **Pass.** With keyboard and mouse the key caps are fully on screen and below the stars (bottom
+at 364 of 375, and 1065 of 1080). Touch keeps the bar on the safe edge (button bottom 367 of 375). No
+errors in Output. Screenshots: `phase3-15/*-showcase-r3.jpg`.
