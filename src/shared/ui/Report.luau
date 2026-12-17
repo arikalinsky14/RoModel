@@ -14,6 +14,13 @@ local LABELS: { [string]: string } = {
 	top = "Countertop",
 	floor = "Floor",
 	stain = "Stain",
+	sofa = "Sofa",
+	crack = "Wall",
+	carpet = "Carpet",
+	entry = "Entry",
+	tap = "Tap",
+	mildew = "Mildew",
+	tile = "Tile",
 }
 
 function Report.label(fix: FixDef): string

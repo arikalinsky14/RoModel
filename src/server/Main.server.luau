@@ -9,6 +9,8 @@ local HouseService = require("./house/HouseService")
 local PieceLoader = require("./house/PieceLoader")
 local PlotService = require("./plots/PlotService")
 local RoundService = require("./round/RoundService")
+local ZoneCheck = require(Shared.zones.ZoneCheck)
+local Zones = require(Shared.zones.Zones)
 local SettingsService = require("./settings/SettingsService")
 
 -- Hide the default sky moon and sun discs that show as a grey disc below the horizon.
@@ -19,6 +21,15 @@ local function setupSky()
 	sky.CelestialBodiesShown = false
 end
 setupSky()
+
+-- A zone that RoomBuilder or the grid rules would reject must stop the server at start, not
+-- surface mid-round.
+for _, zoneId in Zones.available() do
+	local problems = ZoneCheck.problems(Zones.get(zoneId))
+	if #problems > 0 then
+		error("zone " .. zoneId .. " is invalid: " .. table.concat(problems, "; "))
+	end
+end
 
 PieceLoader.start() -- background; the assembler draws greybox boxes until pieces arrive
 

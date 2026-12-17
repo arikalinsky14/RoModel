@@ -189,39 +189,52 @@ function PlotService.addBot(name: string): number?
 end
 
 -- Set the zone for the round. Plots built for another zone get their room shell rebuilt in
--- place (the Room model keeps its identity, so clients keep their reference). Call before
+-- place (the Room model keeps its identity, so clients keep their reference). All shells are
+-- built before any is swapped, and the current zone changes last. Call before
 -- HouseService.beginRound so the house reads the new surfaces.
 function PlotService.setZone(zoneId: Types.ZoneId)
 	assert(Zones.isZoneId(zoneId) and table.find(Zones.available(), zoneId) ~= nil, "PlotService.setZone: bad zone")
-	currentZone = zoneId
 	local zone = Zones.get(zoneId)
-	for _, record in slots do
-		if record.zoneId ~= zoneId then
-			local oldRoom = record.plot:FindFirstChild("Room")
-			local fresh = RoomBuilder.build(zone, record.origin)
-			if oldRoom ~= nil then
-				oldRoom:ClearAllChildren()
-				for _, child in fresh:GetChildren() do
-					child.Parent = oldRoom
-				end
-				oldRoom:SetAttribute("ZoneId", zoneId) -- last, after the new parts
-				fresh:Destroy()
-				record.floor = floorOf(oldRoom :: Model, zone)
-			else
-				fresh:SetAttribute("ZoneId", zoneId)
-				fresh.Parent = record.plot
-				record.floor = floorOf(fresh, zone)
-			end
-			local size = groundSizeOf(zone)
-			record.ground.Size = size
-			record.ground.CFrame = groundPoseOf(zone, record.origin, size)
-			record.zoneId = zoneId
-			if record.player ~= nil then
-				record.player:SetAttribute("RoomId", zoneId)
-				record.player.ReplicationFocus = record.floor
+	-- Build every fresh shell first: a failure here leaves all plots and currentZone untouched.
+	local fresh: { [Record]: Model } = {}
+	local ok, err = pcall(function()
+		for _, record in slots do
+			if record.zoneId ~= zoneId then
+				fresh[record] = RoomBuilder.build(zone, record.origin)
 			end
 		end
+	end)
+	if not ok then
+		for _, model in fresh do
+			model:Destroy()
+		end
+		error(err, 0)
 	end
+	for record, model in fresh do
+		local oldRoom = record.plot:FindFirstChild("Room")
+		if oldRoom ~= nil then
+			oldRoom:ClearAllChildren()
+			for _, child in model:GetChildren() do
+				child.Parent = oldRoom
+			end
+			oldRoom:SetAttribute("ZoneId", zoneId) -- last, after the new parts
+			model:Destroy()
+			record.floor = floorOf(oldRoom :: Model, zone)
+		else
+			model:SetAttribute("ZoneId", zoneId)
+			model.Parent = record.plot
+			record.floor = floorOf(model, zone)
+		end
+		local size = groundSizeOf(zone)
+		record.ground.Size = size
+		record.ground.CFrame = groundPoseOf(zone, record.origin, size)
+		record.zoneId = zoneId
+		if record.player ~= nil then
+			record.player:SetAttribute("RoomId", zoneId)
+			record.player.ReplicationFocus = record.floor
+		end
+	end
+	currentZone = zoneId -- last: new plots built from now on use the zone
 end
 
 function PlotService.zoneId(): Types.ZoneId

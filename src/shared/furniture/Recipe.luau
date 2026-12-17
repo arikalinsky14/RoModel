@@ -268,8 +268,8 @@ function Recipe.resolved(itemId: string): Resolved?
 end
 
 -- True when a front can replace the item's doors and handles: it has a door or handle piece and
--- every door is a 45 or 60 piece (applyFront maps doors by that width). Appliances, pantry and
--- door-pair sink bases have doors outside the mapping, so they take no front.
+-- every door is a 45 or 60 piece or the 90 door pair (applyFront maps doors by that suffix).
+-- Appliances and the pantry have doors outside the mapping, so they take no front.
 function Recipe.hasFronts(item: CatalogItem): boolean
 	if type(item) ~= "table" or type(item.parts) ~= "table" then
 		return false
@@ -279,7 +279,7 @@ function Recipe.hasFronts(item: CatalogItem): boolean
 		local def = Pieces.byId[part.piece]
 		if def ~= nil and def.kind == "door" then
 			local width = string.match(part.piece, "_(%d+)$")
-			if width ~= "45" and width ~= "60" then
+			if width ~= "45" and width ~= "60" and not string.find(part.piece, "_pair_90$") then
 				return false
 			end
 			found = true
@@ -291,7 +291,7 @@ function Recipe.hasFronts(item: CatalogItem): boolean
 end
 
 -- Returns a copy of the item with every door and handle swapped for the front's pieces.
--- Doors map by width (the 45 or 60 suffix of the piece id). Nil for an unknown front, an item
+-- Doors map by width (the 45 or 60 suffix of the piece id, or the 90 pair). Nil for an unknown front, an item
 -- without fronts, or a door whose width has no mapping.
 function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 	if type(frontId) ~= "string" or not Recipe.hasFronts(item) then
@@ -307,7 +307,9 @@ function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 		local piece = part.piece
 		if def ~= nil and def.kind == "door" then
 			local width = string.match(part.piece, "_(%d+)$")
-			if width == "45" then
+			if string.find(part.piece, "_pair_90$") then
+				piece = front.pair90
+			elseif width == "45" then
 				piece = front.door45
 			elseif width == "60" then
 				piece = front.door60

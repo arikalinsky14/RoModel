@@ -109,6 +109,17 @@ return function(t: T.Api)
 		end
 	end)
 
+	t.test("the real zone draw reaches all three zones", function()
+		local seen: { [string]: boolean } = {}
+		for seed = 1, 60 do
+			seen[RoundBrief.drawRound(seeded(seed), Zones.available(), function(id)
+				return Zones.get(id).reference
+			end).zone] =
+				true
+		end
+		t.ok(seen.kitchen and seen.living and seen.bath)
+	end)
+
 	t.test("drawZone reaches every id of a longer list and stays inside it", function()
 		local list: { any } = { "kitchen", "living", "bath" }
 		local seen: { [string]: boolean } = {}
@@ -135,8 +146,10 @@ return function(t: T.Api)
 		t.eq(c.budget, 5000)
 	end)
 
-	t.test("surprises registry: kitchen has the mold, unknown zones none", function()
+	t.test("surprises registry: one per zone, unknown zones none", function()
 		t.eq(#ZoneSurprises.get("kitchen"), 1)
-		t.eq(ZoneSurprises.get("living")[1], nil)
+		t.eq(ZoneSurprises.get("living"), { { id = "hardwood", target = "floor_living", cost = -600 } })
+		t.eq(ZoneSurprises.get("bath"), { { id = "subfloor", target = "floor_bath", cost = 900 } })
+		t.eq(ZoneSurprises.get("attic")[1], nil)
 	end)
 end

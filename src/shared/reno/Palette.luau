@@ -10,7 +10,7 @@ export type ItemFinish = { id: string, wood: SlotFinish, paint: SlotFinish, ston
 -- color is nil when the finish keeps the surface's own colour
 export type SurfaceFinish = { id: string, color: string?, material: string }
 export type SurfaceOption = { id: string, color: string, material: string, rate: number }
-export type Front = { id: string, door45: string, door60: string, handle: string }
+export type Front = { id: string, door45: string, door60: string, pair90: string, handle: string }
 
 local function index<T>(list: { T }): { list: { T }, byId: { [string]: T } }
 	local byId: { [string]: T } = {}
@@ -80,9 +80,27 @@ local Palette = {
 		}),
 	},
 	fronts = index({
-		{ id = "raised_oak", door45 = "door_raised_45", door60 = "door_raised_60", handle = "knob_brass" } :: Front,
-		{ id = "shaker_bar", door45 = "door_shaker_45", door60 = "door_shaker_60", handle = "pull_bar_black" } :: Front,
-		{ id = "shaker_knob", door45 = "door_shaker_45", door60 = "door_shaker_60", handle = "knob_brass" } :: Front,
+		{
+			id = "raised_oak",
+			door45 = "door_raised_45",
+			door60 = "door_raised_60",
+			pair90 = "door_raised_pair_90",
+			handle = "knob_brass",
+		} :: Front,
+		{
+			id = "shaker_bar",
+			door45 = "door_shaker_45",
+			door60 = "door_shaker_60",
+			pair90 = "door_shaker_pair_90",
+			handle = "pull_bar_black",
+		} :: Front,
+		{
+			id = "shaker_knob",
+			door45 = "door_shaker_45",
+			door60 = "door_shaker_60",
+			pair90 = "door_shaker_pair_90",
+			handle = "knob_brass",
+		} :: Front,
 	}),
 }
 

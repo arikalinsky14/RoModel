@@ -87,11 +87,11 @@ function BotService.fill(minHouses: number, rng: Random): { number }
 end
 
 -- Renovate starts: every bot draws a personality and a plan for the phase length.
-function BotService.beginRenovate(zone: Types.ZoneDef, renovateSeconds: number, rng: Random)
+function BotService.beginRenovate(zone: Types.ZoneDef, budget: number, renovateSeconds: number, rng: Random)
 	table.clear(plans)
 	for slot in isBot do
 		local personality = BotPlanner.personality(rng :: any)
-		plans[slot] = { actions = BotPlanner.plan(zone, personality, rng :: any, renovateSeconds) }
+		plans[slot] = { actions = BotPlanner.plan(zone, personality, rng :: any, renovateSeconds, budget) }
 	end
 end
 

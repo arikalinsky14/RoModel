@@ -1,8 +1,10 @@
 --!strict
--- Zone registry. Only registered zones can be fetched; living and bath arrive in task 4.
+-- Zone registry. Only registered zones can be fetched.
 
 local Types = require("../Types")
 local TestZone = require("./TestZone")
+local LivingZone = require("./LivingZone")
+local BathZone = require("./BathZone")
 
 type ZoneId = Types.ZoneId
 
@@ -11,6 +13,8 @@ local ids = table.freeze(idList)
 
 local registry: { [string]: Types.ZoneDef } = {
 	kitchen = TestZone, -- the phase 2 test zone is the kitchen data module
+	living = LivingZone,
+	bath = BathZone,
 }
 
 local Zones = {}

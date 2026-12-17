@@ -6,8 +6,15 @@ local TestZoneSurprises = require("./TestZoneSurprises")
 
 export type Surprise = { id: string, target: string, cost: number }
 
+-- A negative cost is a saving: the oak boards under the living carpet refund part of the
+-- replace cost (the one good surprise in the house).
+local LivingSurprises: { Surprise } = { { id = "hardwood", target = "floor_living", cost = -600 } }
+local BathSurprises: { Surprise } = { { id = "subfloor", target = "floor_bath", cost = 900 } }
+
 local byZone: { [string]: { Surprise } } = {
 	kitchen = TestZoneSurprises,
+	living = LivingSurprises,
+	bath = BathSurprises,
 }
 
 local ZoneSurprises = {}

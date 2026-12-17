@@ -220,7 +220,15 @@ local function enterBrief()
 		return Zones.get(id).reference
 	end)
 	brief = drawn
-	PlotService.setZone(drawn.zone) -- rebuild room shells before the houses reset
+	-- rebuild room shells before the houses reset; a failure keeps the previous zone and the round
+	-- carries on with it
+	local zoneOk, zoneErr = pcall(PlotService.setZone, drawn.zone)
+	if not zoneOk then
+		warn("RoundService: setZone failed, keeping " .. PlotService.zoneId() .. ": " .. tostring(zoneErr))
+		local kept = PlotService.zoneId()
+		drawn = RoundBrief.draw(Zones.get(kept).reference, rng, kept)
+		brief = drawn
+	end
 	ballots = Ballots.new()
 	results = nil
 	show = {}
@@ -246,7 +254,12 @@ end
 local function enterRenovate()
 	renovateEndsAt = machine:endsAt()
 	HouseService.unlockAll(renovateEndsAt)
-	BotService.beginRenovate(Zones.get((brief :: Types.Brief).zone), renovateEndsAt - now(), rng)
+	BotService.beginRenovate(
+		Zones.get((brief :: Types.Brief).zone),
+		(brief :: Types.Brief).budget,
+		renovateEndsAt - now(),
+		rng
+	)
 end
 
 local function houseInfo(slot: number, refs: { [number]: PlotService.HouseRef }): Ballots.HouseInfo?

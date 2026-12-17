@@ -235,10 +235,10 @@ return function(t: T.Api)
 	end)
 
 	t.test("hasFronts is false for items whose doors applyFront cannot map", function()
-		for _, id in { "fridge_steel", "range_glass", "dishwasher_steel", "cab_pantry60_shaker", "cab_sink90_shaker" } do
+		for _, id in { "fridge_steel", "range_glass", "dishwasher_steel", "cab_pantry60_shaker" } do
 			t.ok(not Recipe.hasFronts(Catalog.byId[id]), id)
 		end
-		for _, id in { "cab_wall60_oak", "cab_wall60_shaker", "cab_base60_slab" } do
+		for _, id in { "cab_wall60_oak", "cab_wall60_shaker", "cab_base60_slab", "cab_sink90_oak", "cab_sink90_shaker" } do
 			local item = Catalog.byId[id]
 			t.ok(Recipe.hasFronts(item), id)
 			t.ok(Recipe.applyFront(item, "shaker_bar") ~= nil, id .. " applyFront")

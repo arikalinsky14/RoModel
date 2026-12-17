@@ -481,12 +481,10 @@ RoundClient.onChanged(function(s: Types.RoundPublic)
 	end
 	applyPhase(s.phase)
 end)
-RoundClient.start(remotes)
-applyPhase(RoundClient.phase())
-
 -- A new zone means the server rebuilt this plot's room shell in place. Wait for the room to
 -- carry the zone's tag (attributes arrive after the parts they follow), then restart the
--- modules that read the zone.
+-- modules that read the zone. Registered before RoundClient.start so the first brief that
+-- changes the zone is not missed.
 local zoneRestart = 0
 ZoneClient.onChanged(function(zone: Types.ZoneDef)
 	zoneRestart += 1
@@ -499,16 +497,23 @@ ZoneClient.onChanged(function(zone: Types.ZoneDef)
 		if mine ~= zoneRestart then
 			return
 		end
+		local timedOut = roomModel:GetAttribute("ZoneId") ~= zone.zoneId
 		task.wait() -- one frame for the last children to replicate
 		PlacementController.setRoom(zone)
 		SelectionController.setRoom(zone)
-		DollhouseCamera.start(zone, origin)
+		-- after the 5 s timeout in renovate the pose is kept: a reset would yank the player's view
+		if not (timedOut and inRenovate) then
+			DollhouseCamera.start(zone, origin)
+		end
 		DollhouseCamera.setControlEnabled(inRenovate)
 		DollhouseCamera.orbit(not inRenovate)
 		Cutaway.start(roomModel, origin, zone)
 		RoomMarks.start(zone, origin)
 	end)
 end)
+
+RoundClient.start(remotes)
+applyPhase(RoundClient.phase())
 
 -- undo and redo restore a live preview first (previewing -> selected), then go to the server
 local function undo()

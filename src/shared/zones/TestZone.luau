@@ -6,6 +6,7 @@
 
 local Types = require("../Types")
 local Freeze = require("../furniture/Freeze")
+local Kit = require("./ZoneKit")
 
 local KITCHEN_W = 5.4
 local DEPTH = 4.2
@@ -176,5 +177,23 @@ local zone: Types.ZoneDef = {
 		},
 	},
 }
+
+-- Phase 4 task 4: the dated kitchen grows an L and the dining room gets its furniture. These
+-- come after s1 to s5 so the phase 2 ids and fixes stay put. Left out until wall mounts land
+-- (task 5): the two oak wall cabinets. The dishwasher has no free run (the north run is full), so it is not a start item.
+local items = zone.startItems :: { Types.Placement }
+-- sink base 90 on the south wall: its pair of doors sags (not a required fix; a reface mends it)
+table.insert(
+	items,
+	Kit.onWall(zone, "s6", "cab_sink90_oak", "K_S", 3.0, { dmg(1, "worn", "grime"), dmg(2, "damaged", "sag") })
+)
+table.insert(items, Kit.onWall(zone, "s7", "range_almond", "K_W", 2.1, { dmg(1, "worn", "grime") }))
+table.insert(items, Kit.onWall(zone, "s8", "fridge_almond", "K_W", 0.45, nil))
+table.insert(items, Kit.free("s9", "table_trestle", 7.65, 2.1, 0, { dmg(1, "worn", "scuff") }))
+table.insert(items, Kit.free("s10", "chair_spindle", 7.2, 2.85, 12, nil))
+table.insert(items, Kit.free("s11", "chair_spindle", 8.1, 2.85, 12, { dmg(3, "broken", "loose") }))
+table.insert(items, Kit.free("s12", "chair_spindle", 7.2, 1.35, 0, nil))
+table.insert(items, Kit.free("s13", "chair_spindle", 8.1, 1.35, 0, nil))
+table.insert(items, Kit.onWall(zone, "s14", "floor_lamp_brass", "D_N", 9.3, nil))
 
 return Freeze(zone)

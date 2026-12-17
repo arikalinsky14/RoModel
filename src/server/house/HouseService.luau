@@ -385,8 +385,8 @@ function HouseService.beginRound(slot: number, budget: number, zoneId: Types.Zon
 	if session == nil then
 		return
 	end
-	if not Zones.isZoneId(zoneId) then
-		error("HouseService.beginRound: bad zone id " .. tostring(zoneId))
+	if not Zones.isZoneId(zoneId) or table.find(Zones.available(), zoneId) == nil then
+		error("HouseService.beginRound: zone not available " .. tostring(zoneId))
 	end
 	session.zoneId = zoneId
 	session.zone = Zones.get(zoneId)
