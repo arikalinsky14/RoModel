@@ -238,6 +238,11 @@ local function hookFlaws(w: WallState)
 	end
 end
 
+-- Id of the room holding the camera focus, or nil before the first pose or without zone rooms.
+function Cutaway.focusedRoomId(): string?
+	return focusedId
+end
+
 -- True while the wall is cut (or fading toward the stub), so its Full part must not be tapped.
 function Cutaway.isCut(wallId: string): boolean
 	for _, w in walls do

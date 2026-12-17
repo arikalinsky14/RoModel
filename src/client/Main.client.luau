@@ -16,6 +16,7 @@ local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local ZoneClient = require("./round/ZoneClient")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
 local Cutaway = require("./camera/Cutaway")
 local RoomMarks = require("./camera/RoomMarks")
 local DollhouseCamera = require("./camera/DollhouseCamera")
@@ -390,6 +391,10 @@ end
 -- Session start: the catalog button pulses until the first pick or placement.
 local firstPlacingDone = false
 hud:pulse("catalog")
+-- the drawer opens on the category of the room in view
+hud:setFocusCategory(function(): Types.Category?
+	return CatalogTabs.roomCategory(ZoneClient.get().rooms, Cutaway.focusedRoomId())
+end)
 hud.onDrawerOpened.connect(function()
 	-- opening the catalog puts the armed tool down
 	UiStore.set({ drawerOpen = true, armed = Store.CLEAR })

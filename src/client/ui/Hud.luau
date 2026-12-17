@@ -15,6 +15,8 @@ local TweenService = game:GetService("TweenService")
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local Budget = require(ReplicatedStorage.Shared.reno.Budget)
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
+local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
+local Types = require(ReplicatedStorage.Shared.Types)
 local HudLayout = require(ReplicatedStorage.Shared.ui.HudLayout)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Edges = require("./Edges")
@@ -65,6 +67,8 @@ export type Hud = {
 	stopPulse: (self: Hud) -> (),
 	-- Wiggles every button of a control (a refused confirm) and opens the catalog drawer.
 	shake: (self: Hud, control: string) -> (),
+	-- Where the drawer gets the category of the room in view each time it opens (nil: keep the last tab).
+	setFocusCategory: (self: Hud, fn: () -> Types.Category?) -> (),
 	openCatalog: (self: Hud) -> (),
 	closeCatalog: (self: Hud) -> (),
 	destroy: (self: Hud) -> (),
@@ -456,9 +460,46 @@ local function Hud_new(): Hud
 	drawerPad.PaddingTop = UDim.new(0, 8)
 	drawerPad.PaddingBottom = UDim.new(0, 8)
 	drawerPad.Parent = drawer
+	-- Icon-only category tabs across the top, one per category with a sold item.
+	local TAB_ROW = Theme.minTouch
+	local tabRow = Instance.new("ScrollingFrame")
+	tabRow.Name = "Tabs"
+	tabRow.BackgroundTransparency = 1
+	tabRow.BorderSizePixel = 0
+	tabRow.Size = UDim2.new(1, 0, 0, TAB_ROW)
+	tabRow.ScrollBarThickness = 0
+	tabRow.ScrollingDirection = Enum.ScrollingDirection.X
+	tabRow.AutomaticCanvasSize = Enum.AutomaticSize.X
+	tabRow.CanvasSize = UDim2.fromOffset(0, 0)
+	list(tabRow, true, 4)
+	tabRow.Parent = drawer
+	local tabCats = CatalogTabs.tabs(Catalog.items)
+	local tabButtons: { [string]: TextButton } = {}
+	local selectedTab: Types.Category? = nil
+	local function paintTab(cat: string)
+		local btn = tabButtons[cat]
+		local now = Theme.tokens()
+		local on = cat == selectedTab
+		btn.BackgroundColor3 = if on then now.accent else now.track
+		btn.BackgroundTransparency = if on then 0 else now.trackTransparency
+		local old = btn:FindFirstChild("Icon")
+		if old then
+			old:Destroy()
+		end
+		local make = (Icons :: any)[cat] :: ((Color3) -> Frame)?
+		if make then
+			local icon = make(if on then now.accentInk else now.ink)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Size = UDim2.fromScale(0.6, 0.6)
+			icon.Parent = btn
+		end
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Items"
-	scroll.Size = UDim2.fromScale(1, 1)
+
+	scroll.Position = UDim2.fromOffset(0, TAB_ROW + 6)
+	scroll.Size = UDim2.new(1, 0, 1, -(TAB_ROW + 6))
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
 	scroll.ScrollBarThickness = 4
@@ -472,7 +513,6 @@ local function Hud_new(): Hud
 	type Thumb = { viewport: ViewportFrame, camera: Camera, model: Model? }
 	local thumbs: { [string]: Thumb } = {}
 	local chosen: { [string]: number } = {}
-	local thumbsBuilt = false
 	local picks: { TextButton } = {}
 
 	-- Pick height is an offset (scale inside an AutomaticSize card collapses to 0):
@@ -518,18 +558,21 @@ local function Hud_new(): Hud
 		thumb.model = built
 	end
 
-	local function setDrawerOpen(open: boolean)
-		local wasOpen = drawer.Visible
-		drawer.Visible = open
-		if open and not wasOpen then
-			self.onDrawerOpened.fire()
-		elseif wasOpen and not open then
-			self.onDrawerClosed.fire()
+	local focusCategory: (() -> Types.Category?)? = nil
+	local builtCats: { [string]: boolean } = {}
+	local cardsByCat: { [string]: { Frame } } = {}
+	local setDrawerOpen: (boolean) -> ()
+
+	local function buildCategory(cat: string)
+		if builtCats[cat] then
+			return
 		end
-		if open and not thumbsBuilt then
-			thumbsBuilt = true
+		builtCats[cat] = true
+		local made: { Frame } = {}
+		cardsByCat[cat] = made
+		do
 			for index, item in Catalog.items do
-				if item.dated == true then
+				if item.dated == true or item.category ~= cat then
 					continue
 				end
 				chosen[item.id] = 1
@@ -667,7 +710,68 @@ local function Hud_new(): Hud
 					pc:Disconnect()
 				end)
 				card.Parent = scroll
+				table.insert(made, card)
 				renderThumb(item.id, 1)
+			end
+		end
+	end
+
+	local function selectTab(cat: Types.Category)
+		local prev = selectedTab
+		selectedTab = cat
+		buildCategory(cat)
+		for c, cards in cardsByCat do
+			for _, card in cards do
+				card.Visible = c == cat
+			end
+		end
+		for tabCat in tabButtons do
+			paintTab(tabCat)
+		end
+		if prev ~= cat then
+			scroll.CanvasPosition = Vector2.zero
+		end
+		local btn = tabButtons[cat]
+		if btn then
+			tabRow.CanvasPosition = Vector2.new(math.max(btn.AbsolutePosition.X - tabRow.AbsolutePosition.X, 0), 0)
+		end
+	end
+	for i, cat in tabCats do
+		local btn = Instance.new("TextButton")
+		btn.Name = "Tab_" .. cat
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.BorderSizePixel = 0
+		btn.LayoutOrder = i
+		btn.Size = UDim2.fromOffset(Theme.minTouch, Theme.minTouch)
+		corner(btn)
+		btn.Parent = tabRow
+		tabButtons[cat] = btn
+		local c = btn.Activated:Connect(function()
+			selectTab(cat)
+		end)
+		table.insert(cleanups, function()
+			c:Disconnect()
+		end)
+	end
+	bind(function()
+		for cat in tabButtons do
+			paintTab(cat)
+		end
+	end)
+
+	setDrawerOpen = function(open: boolean)
+		local wasOpen = drawer.Visible
+		drawer.Visible = open
+		if open and not wasOpen then
+			self.onDrawerOpened.fire()
+		elseif wasOpen and not open then
+			self.onDrawerClosed.fire()
+		end
+		if open and not wasOpen then
+			local cat = CatalogTabs.defaultTab(tabCats, if focusCategory then focusCategory() else nil, selectedTab)
+			if cat ~= nil then
+				selectTab(cat)
 			end
 		end
 	end
@@ -890,6 +994,9 @@ local function Hud_new(): Hud
 		for _, b in controls[control] or {} do
 			Shake.play(b.root)
 		end
+	end
+	self.setFocusCategory = function(_: Hud, fn: () -> Types.Category?)
+		focusCategory = fn
 	end
 	self.openCatalog = function(_: Hud)
 		setDrawerOpen(true)

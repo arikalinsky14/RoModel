@@ -439,6 +439,67 @@ function Icons.counter(color: Color3?): Frame
 	return f
 end
 
+-- Category glyphs for the catalog drawer tabs (kitchen uses Icons.counter).
+-- Round table with a plate: top line, two legs, a ring above.
+function Icons.dining(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	ring(f, 0.5, 0.3, 0.12, c)
+	line(f, 0.14, 0.55, 0.86, 0.55, c)
+	line(f, 0.28, 0.55, 0.22, 0.88, c)
+	line(f, 0.72, 0.55, 0.78, 0.88, c)
+	return f
+end
+
+-- Sofa: back, seat and two arms.
+function Icons.living(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	box(f, 0.2, 0.2, 0.6, 0.3, c)
+	box(f, 0.1, 0.4, 0.2, 0.34, c)
+	box(f, 0.7, 0.4, 0.2, 0.34, c)
+	box(f, 0.28, 0.5, 0.44, 0.24, c)
+	line(f, 0.2, 0.74, 0.2, 0.86, c)
+	line(f, 0.8, 0.74, 0.8, 0.86, c)
+	return f
+end
+
+-- Bathtub: rim line, rounded body, two feet.
+function Icons.bath(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	line(f, 0.1, 0.42, 0.9, 0.42, c)
+	box(f, 0.14, 0.42, 0.72, 0.3, c)
+	line(f, 0.26, 0.72, 0.22, 0.86, c)
+	line(f, 0.74, 0.72, 0.78, 0.86, c)
+	line(f, 0.24, 0.42, 0.24, 0.16, c)
+	return f
+end
+
+-- Table lamp: shade, stem, base.
+function Icons.light(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	line(f, 0.34, 0.14, 0.66, 0.14, c)
+	line(f, 0.34, 0.14, 0.22, 0.46, c)
+	line(f, 0.66, 0.14, 0.78, 0.46, c)
+	line(f, 0.22, 0.46, 0.78, 0.46, c)
+	line(f, 0.5, 0.46, 0.5, 0.82, c)
+	line(f, 0.32, 0.86, 0.68, 0.86, c)
+	return f
+end
+
+-- Potted plant: pot and two leaves.
+function Icons.decor(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	box(f, 0.3, 0.58, 0.4, 0.28, c)
+	line(f, 0.5, 0.58, 0.5, 0.3, c)
+	line(f, 0.5, 0.42, 0.26, 0.2, c)
+	line(f, 0.5, 0.34, 0.74, 0.14, c)
+	return f
+end
+
 function Icons.floor(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
 	local f = root()
@@ -585,6 +646,11 @@ local STORY_NAMES = {
 	"broken",
 	"door",
 	"counter",
+	"dining",
+	"living",
+	"bath",
+	"light",
+	"decor",
 	"floor",
 	"room",
 	"star",
