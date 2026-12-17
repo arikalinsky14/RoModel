@@ -1352,3 +1352,16 @@ Results: `docs/plans/reports/phase2-38.md`.
 - **Files:** `src/shared/placement/PlaceMath.luau`, `tests/shared/PlaceMath.spec.luau`,
   `src/shared/camera/FloorLabel.luau` and spec, `src/client/camera/RoomMarks.luau`.
 - **Report:** `docs/plans/reports/phase2-45.md`.
+
+### Task 46: Room names stay in view
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** task 45 recheck: the doorway wall hides "Dining" (fully at phone size from the
+  starting view) and "Kitchen" is very small on a phone.
+- **Rules:** the label sits on the camera-near half of its room: its position is the room centre
+  moved toward the camera by 25 percent of the room's extent along the camera's floor direction,
+  clamped so the text stays inside the room, updated with the same yaw watch that rotates it
+  (pure maths in `FloorLabel` with a spec). Text width about half the room width (was a third),
+  TextScaled, with a minimum so it never drops below about 18 px on a 667x375 screen at the
+  default zoom (estimate from the camera distance; state the estimate in the report).
+- **Files:** `src/shared/camera/FloorLabel.luau` and spec, `src/client/camera/RoomMarks.luau`.
+- **Report:** `docs/plans/reports/phase2-46.md`.
