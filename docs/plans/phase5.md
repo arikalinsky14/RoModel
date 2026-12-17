@@ -22,24 +22,47 @@ doorways; rooms and floors re-form from the walls on their own.
 
 ## Ari's answers
 
-Pending: the four questions posted 2026-12-17 (what can be built, what is on limits, house
-size, how floors behave). The plan is written on the recommended answers, which become
-decisions 1 to 4 below; amend by number if Ari answers differently.
+Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with these notes):
+
+1. Interior walls only: yes. "We will need door parts though... I do want actual door parts
+   eventually so we can make them sliding etc." Exterior walls stay fixed; expanding the house
+   may be a future update or a special round type. "Love the load bearing column idea."
+2. Both sides of a wall in scope to edit it: yes, "but wallpaper always fine" (a face whose
+   own room is in scope can always be painted or papered).
+3. "Find a real dated 90s ranch to base our design off of." One storey for now; multi storey
+   later; a split level maybe one day ("if this will be a royal pain we won't").
+4. Floor strip: yes, and "fixing strip shouldn't be super costly".
 
 ## Decisions
 
 1. **What players build** (recommended answer 1). Interior walls only: remove, add, move
    (= remove plus add, one undo step), cut a doorway, close a doorway. Straight runs on the
-   grid, axis aligned. Exterior walls, windows and the front door stay fixed. Some interior
-   walls are load bearing: removing one adds a beam cost and leaves a visible beam at ceiling
-   height (dollhouse view shows it as a header line). Nothing else changes for them.
+   grid, axis aligned. Exterior walls, windows and the front door stay fixed (expanding the
+   house is a later round type). Some interior walls are load bearing: removing one adds a
+   beam cost and leaves a visible header beam at ceiling height with a post at each end, plus
+   a column at mid span when the opening is longer than 4.2 m (28 cells). Beam, posts and
+   column are built by HouseBuilder from the run, not catalog items.
+   Doorways are real door parts, not just holes: every doorway (start or cut) gets a frame
+   with casing, and its door is a `door` category item mounted in the doorway (decision 17).
 2. **Scope** (answer 2). A round's scope is a set of room seeds (decision 6). Every placement,
    surface and wall edit must touch only cells inside scope rooms. A wall may change only when
-   the rooms on both sides are in scope. Out-of-scope rooms are drawn, furnished and lit, and
+   the rooms on both sides are in scope. A wall face is a surface of the room it faces, so
+   paint and wallpaper on a face are allowed whenever that face's room is in scope, whatever
+   is on the other side. Out-of-scope rooms are drawn, furnished and lit, and
    refuse every action (server `out_of_scope`, client shows no ghost there).
 3. **The house** (answer 3). One storey, about 3 bed and 2 bath, built from the phase 4 rooms
-   plus a main bedroom with ensuite, two small bedrooms and a laundry. Lot with front lawn,
-   driveway, back yard, fence and a street edge. Roof hidden while renovating (dollhouse),
+   plus a main bedroom with ensuite, two small bedrooms and a laundry. It follows the common
+   early 1990s builder "split bedroom" ranch (about 1,250 to 1,600 sq ft, for example the
+   48 by 42 ft, 3 bed, 2 bath split plans still sold as stock ranch plans): entry foyer at the
+   front centre, a vaulted great room behind or beside it, kitchen with breakfast area and a
+   sliding glass door to a back deck, the main suite (walk-in closet, ensuite with garden tub
+   and cultured marble vanity) at one end, the two small bedrooms and the hall bath at the
+   other end, laundry and mudroom between the kitchen and an attached two car garage. Era
+   finishes as `docs/design/house-1990s.md` (honey oak, brass, almond, beige carpet,
+   wallpaper borders, popcorn ceilings, mauve). The layout is our own, drawn to these
+   conventions, not a copy of a specific published plan (CLAUDE.md rule 8). Task 3 draws it
+   as a top-down sheet for Ari's taste check before the data is final.
+   Lot with front lawn, driveway, back yard, fence and a street edge. Roof hidden while renovating (dollhouse),
    shown in the showcase tour and lobby. Scopes in this phase: the three phase 4 zones
    (kitchen and dining, living and entry, bath and hall), now places in one house. New rooms
    are out of scope only (bedroom scopes are a later phase, so no bedroom catalog yet).
@@ -47,7 +70,9 @@ decisions 1 to 4 below; amend by number if Ari answers differently.
    finish belongs to a patch (the floor area a room had in the start house, plus strips from
    removed walls). Replacing the floor of a room replaces every patch in it. A strip left by a
    removed wall is a patch of its own with condition `damaged`, flaw `crack` (bare subfloor),
-   costed and fixed like any floor. Untouched patches keep their old finish, so a merged room
+   fixed like any floor but cheap: patching a strip to match a neighbouring floor is $40 per
+   metre of strip (decision 10), and replacing the whole room's floor covers it for free.
+   Untouched patches keep their old finish, so a merged room
    can show two floors until the player replaces it.
 5. **Cell model.** The house interior is a grid of 0.15 m cells (`Units.GRID`), indexed from
    the house origin. Each cell is `floor`, `wall` or `door`. An interior wall is a straight run
@@ -83,8 +108,9 @@ decisions 1 to 4 below; amend by number if Ari answers differently.
    - Every argument from the remote: reject wrong types, NaN and inf; test it.
 10. **Costs** (in `Budget`, players see money only): demolition $120 per metre of wall
     removed, beam $1,800 extra per load bearing run, new wall $220 per metre (framing and
-    drywall, finished in builder beige), doorway cut $450, doorway close $380. Floor strips are
-    priced as floor patches. Placeholders in the same bands as phase 4; tuned at Gate B.
+    drywall, finished in builder beige), doorway cut $450 (frame and casing included, door
+    bought separately), doorway close $380. A floor strip is patched for $40 per metre of
+    strip; it is free when the room's whole floor is replaced. Placeholders in the same bands as phase 4; tuned at Gate B.
 11. **Walls and placed items.** Wall mounted items keep `wall = <runId>` plus a face side. A run
     that is removed or split by a doorway re-checks its wall items (refuse the edit when any
     item would lose its wall). Floor items refer to cells only, so they are unaffected unless a
@@ -123,6 +149,17 @@ decisions 1 to 4 below; amend by number if Ari answers differently.
     | placing, tool armed | tap wall tool | wall tool (the other mode ends) |
     | any | phase leaves renovate | idle |
 
+17. **Doors.** A doorway has an optional door: a `door` category catalog item with mount
+    `doorway`, sized to the doorway width (0.75 m and 0.9 m variants), assembled from pieces
+    (slab, hinges or track, handle). This phase ships a hinged six panel door in honey oak and
+    white, plus a closed hollow core "dated" door for start rooms; the shared casing piece is
+    part of the doorway, not the door. The recipe keeps a `kind` (`hinged`, later `sliding`,
+    `pocket`, `bifold`) so sliding doors are new recipes, not new code. Removing a doorway
+    removes its door (refunded like any item). Doors are drawn closed or half open per round
+    (cosmetic only; no physics, CLAUDE.md load speed 3).
+18. **Later (recorded, not built).** Multi storey houses; a split level (only if it stays
+    simple); house expansion rounds that move exterior walls.
+
 ## Shared contracts (task 1)
 
 ```luau
@@ -143,11 +180,21 @@ export type HouseDef = {
 	startItems: { Placement }, startSurfaces: { StartSurface }, -- floors by patch id, walls by face id
 	scopes: { [ScopeId]: ScopeDef }, lot: LotDef,
 }
+-- Runs: a <= b on the varying axis (server normalises added runs).
+-- Doors: `at` is the cell offset from the run's `a` end to the door's first cell; `width` is in
+-- cells (6 for player cuts, 0.9 m). Start doorways live in HouseDef.doors with ids, so they can
+-- be closed without being player edits.
+export type DoorDef = { id: string, run: string, at: number, width: number }
 export type WallEdits = {
 	removed: { [string]: boolean }, added: { RunDef },
-	doors: { { id: string, run: string, at: number, width: number } },
+	doors: { DoorDef },
 	closed: { [string]: boolean },
 }
+-- HouseDef adds: doors: { DoorDef } (start doorways)
+-- Patch ids: `floor_<seedId>` for start patches, `floor_strip_<runId>` for strips.
+-- Placement.cellX/cellZ are grid points = Units.cellCorner of area cell (cellX, cellZ);
+-- footprints cover area cells.
+-- Mount adds "doorway"; Category adds "door"; Placement for a door uses `wall = <doorId>`.
 export type RoomInfo = { id: string, seeds: { string }, cells: { number }, rects: { CellRect } }
 export type CellRect = { x0: number, z0: number, x1: number, z1: number } -- inclusive cells
 -- Brief: `zone` stays as the scope id (no rename across the codebase)
@@ -178,9 +225,10 @@ Owner `luau-implementer` unless named; review tier in brackets.
    Specs: merging kitchen and dining keeps id `kitchen`; a new wall splits a room and the new
    part gets `room_<n>`; door cells join nothing; strip patches appear on removal; rectangles
    cover each patch exactly once; 50 random edit sequences keep invariants.
-3. **The 1994 house** [reviewer]: `src/shared/house/House1994.luau` per
-   `docs/design/house-1990s.md` plus the new rooms (layout drawn in the task: a hall spine with
-   bedrooms on one side), lot, load bearing runs (the kitchen to dining run is load bearing,
+3. **The 1994 house** [reviewer]: first a layout sheet (top-down PNG from a script, rooms
+   named, sizes in metres) per decision 3, added to `docs/design/house-1990s.md` and shown to
+   Ari (taste check, the build continues meanwhile); then `src/shared/house/House1994.luau`
+   with the new rooms, lot, load bearing runs (the kitchen to dining run is load bearing,
    kitchen to living is not), start items for every room (new rooms use the dated pieces from
    task 11 as greybox until art lands), start surfaces per patch and face, scopes from the
    three phase 4 zones with their fixes and references, surprises re-targeted in
@@ -210,8 +258,11 @@ Owner `luau-implementer` unless named; review tier in brackets.
    `Camera:ScreenPointToRay` for `InputObject` positions; no text, icons only.
 10. **Bots and voters** [reviewer]: decision 15; 50 seeds per scope stay valid; spec that
     about a third of kitchen and living rounds open the plan.
-11. **Art: out-of-scope rooms** (asset-builder): dated bed, dresser, nightstand, washer, dryer,
-    wire shelf; caps as before; render sheet; upload in a fresh session.
+11. **Art: out-of-scope rooms and doors** (asset-builder): dated bed, dresser, nightstand,
+    washer, dryer, wire shelf; door pieces per decision 17 (hollow core slab, six panel slab,
+    hinges, brass knob, shared casing) and the beam, post and column pieces of decision 1;
+    caps as before; render sheet; upload in a fresh session. Catalog entries for the doors
+    and the `doorway` mount (placement, budget, bots) go with task 5.
 12. **Art: exterior textures** (asset-builder): vinyl siding, shingles, grass, asphalt, concrete,
     fence boards; baked like phase 4 materials; upload in a fresh session.
 13. **Engine tests** (cloud, fresh session): run `scripts/engine_test.py` on the house build and
