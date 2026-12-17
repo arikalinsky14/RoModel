@@ -266,11 +266,12 @@ function Grid.elevation(p: Placement, mountOf: MountOf?, placements: { Placement
 	return 0
 end
 
--- True when the placement blocks a window or door. A wall item must stay out of an opening's
--- rectangle on its own wall (along and height). A floor item must stay out of the swing in front
--- of a door (0.8 m) and, when taller than the sill, out of the strip against a window; items
--- below the sill may stand there. Rugs and surface decor never block an opening.
-local function blocksOpening(
+-- The walls whose opening the placement blocks (empty when none). A wall item must stay out of an
+-- opening's rectangle on its own wall (along and height). A floor item must stay out of the swing
+-- in front of a door (0.8 m) and, when taller than the sill, out of the strip against a window;
+-- items below the sill may stand there. Rugs and surface decor never block an opening. This is
+-- the rule Grid.check applies; the client reads it to show which wall is in the way.
+function Grid.blockingOpenings(
 	zone: ZoneDef,
 	candidate: Placement,
 	mount: Types.Mount,
@@ -279,11 +280,12 @@ local function blocksOpening(
 	corners: { Vec2 },
 	height: number,
 	lo: number
-): boolean
+): { string }
+	local out: { string } = {}
 	if mount == "wall" then
 		local w = findWall(zone, candidate.wall :: string)
 		if not w or w.interior == true then
-			return false
+			return out
 		end
 		local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
 		local len = math.sqrt(dx * dx + dz * dz)
@@ -291,13 +293,14 @@ local function blocksOpening(
 		for _, o in w.openings or {} do
 			local across = math.abs(along - o.along) < (o.width + fp.x) / 2 - EPS
 			if across and lo < Openings.head(o) - EPS and o.sill < lo + height - EPS then
-				return true
+				table.insert(out, w.id)
+				break
 			end
 		end
-		return false
+		return out
 	end
 	if mount ~= "floor" then
-		return false
+		return out
 	end
 	for _, w in zone.walls do
 		if w.openings and w.interior ~= true then
@@ -305,13 +308,14 @@ local function blocksOpening(
 				if o.kind == "door" or height > o.sill + EPS then
 					local region = Openings.region(w.a, w.b, w.normal, o, Openings.depthOf(o))
 					if Grid.overlaps(corners, region) then
-						return true
+						table.insert(out, w.id)
+						break
 					end
 				end
 			end
 		end
 	end
-	return false
+	return out
 end
 
 -- Checks a placement against the zone and what is placed. Rules by mount (mountOf nil means every
@@ -322,7 +326,7 @@ end
 --     are wall ends), fits under the wall height, overlaps only wall items whose height range
 --     also overlaps, and floor items and decor whose height range overlaps (a wall cabinet hangs
 --     over a base cabinet, never into a fridge). The check is symmetric.
---   every item: must not block an opening (see blocksOpening); reported as "overlap" with "opening".
+--   every item: must not block an opening (see Grid.blockingOpenings); reported as "overlap" with "opening".
 --   surface: needs `surface`, the id of a placed floor or wall item with a top; every corner
 --     inside that top; overlaps only decor on the same surface.
 -- A move must pass its own placement id as ignoreId, or it overlaps itself.
@@ -379,7 +383,7 @@ function Grid.check(
 		return "out_of_bounds", nil
 	end
 	if
-		blocksOpening(
+		#Grid.blockingOpenings(
 			zone,
 			candidate,
 			mount,
@@ -388,7 +392,7 @@ function Grid.check(
 			mine,
 			if info then info.height else 0,
 			Grid.elevation(candidate, mountOf, placements)
-		)
+		) > 0
 	then
 		return "overlap", "opening"
 	end

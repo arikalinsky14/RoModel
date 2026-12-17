@@ -161,6 +161,9 @@ function RoomBuilder.build(zone: Types.ZoneDef, origin: CFrame): Model
 			stubPart:SetAttribute("SurfaceId", "wall_" .. wall.id)
 			stubPart.Parent = wallModel
 		end
+		-- one sub-model per wall holds all its trim, so a pulse needs a single Highlight
+		local trimModel = Instance.new("Model")
+		trimModel.Name = "Trim"
 		for i, o in Openings.sorted(list) do
 			local lo, hi = o.along - o.width / 2, o.along + o.width / 2
 			local head = math.min(Openings.head(o), zone.wallHeight)
@@ -173,7 +176,7 @@ function RoomBuilder.build(zone: Types.ZoneDef, origin: CFrame): Model
 					color,
 					Enum.Material.SmoothPlastic
 				)
-				sp.Parent = wallModel
+				sp.Parent = trimModel
 				sp:SetAttribute("Trim", true)
 				sp.CanQuery = false
 				sp.CanTouch = false
@@ -203,6 +206,11 @@ function RoomBuilder.build(zone: Types.ZoneDef, origin: CFrame): Model
 			else
 				slab("Door", lo + FRAME, hi - FRAME, o.sill, head - FRAME, DOOR_THICK, DOOR_COLOR)
 			end
+		end
+		if #trimModel:GetChildren() > 0 then
+			trimModel.Parent = wallModel
+		else
+			trimModel:Destroy()
 		end
 		wallModel:SetAttribute("MidX", (wall.a.x + wall.b.x) / 2 + tangent.X * shift)
 		wallModel:SetAttribute("MidZ", (wall.a.z + wall.b.z) / 2 + tangent.Z * shift)

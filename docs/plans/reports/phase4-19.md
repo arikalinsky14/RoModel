@@ -26,3 +26,19 @@
 - Pulse for "opening" recomputes the blocking walls on the client; Grid still reports only the string "opening".
 - Voter harmony uses Palette paint groups since no other colour harmony signal exists yet.
 - `git pull` merged the other session's materials commits cleanly before committing.
+
+# Round 2 (review fixes)
+
+## Changed
+- M1 `src/shared/round/RoomFit.luau`: `lightRoom` reads `room.category` alone (nil or "decor"). The bath hall keeps category "bath". `BotVoter.roomFit` ignores placements with `replaces` set. BotContent spec assertion renamed to "rooms with category nil or decor only get decor and lights".
+- S1 `src/shared/round/BotPlanner.luau`: replacements go through `chooseReplacement`: same category, same mount, footprint width within 0.3 m, same body kind (kind of the largest piece: frame, body, fixture, leg, ...). No candidate means no replace entry. Spec over 50 seeds per zone in BotContent (start item vs final item: width, mount, category, linen never becomes a toilet).
+- S2 `src/server/plots/RoomBuilder.luau`: each wall's trim sits in a sub-Model "Trim". `Cutaway.luau` reads trim from it; the pulse in `PlacementController.luau` puts one Highlight on each blocking wall's Trim model.
+- S4 `src/shared/placement/Grid.luau`: `Grid.blockingOpenings(...) -> {wallId}` holds the rule (including `height > sill`); `Grid.check` uses it and PlacementController.blockingWalls calls it (copy and the Openings require removed). Spec in `tests/shared/Openings.spec.luau` checks it agrees with Grid.check on 11 candidates.
+- N1 Cutaway: `goal == 0 and w.trimShadow[p] == true`, no name test. N2 pulse key is the joined wall ids. N3 BotContent: content term is 0 on an untouched house and negative on an all-misfit house. N4 item-only Jaccard check (at most 20% of pairs at 0.6 or above).
+
+## Tests
+`SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` passes.
+
+## Concerns
+- Client and RoomBuilder changes are not Studio-tested.
+- Item-only threshold of 20% is my pick (the brief gave none); chained replacements are compared against the original start item in the spec.

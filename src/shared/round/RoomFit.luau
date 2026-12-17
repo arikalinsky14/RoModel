@@ -6,9 +6,10 @@ local Types = require("../Types")
 
 local RoomFit = {}
 
--- Entry and hall rooms, and rooms with no furnishing category, only take decor and lights.
+-- Rooms with no furnishing category (nil or decor) only take decor and lights. Decided by category
+-- alone: a hall that carries a category (the bath hall, "bath") takes that category's items.
 function RoomFit.lightRoom(room: Types.RoomRect): boolean
-	return room.id == "entry" or room.id == "hall" or room.category == nil or room.category == "decor"
+	return room.category == nil or room.category == "decor"
 end
 
 -- True when an item of this category fits the room: its own category, or light and decor anywhere.

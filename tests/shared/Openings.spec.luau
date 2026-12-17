@@ -161,6 +161,53 @@ return function(t: T.Api)
 		t.eq((chk(flush("tall", 4))), "ok") -- on a solid stretch
 	end)
 
+	t.test("Grid.blockingOpenings names the walls Grid.check blocks on", function()
+		local cases = {
+			flush("hang", 27),
+			flush("hang", 20),
+			flush("hang", 13),
+			flush("high", 13),
+			flush("base", 13),
+			flush("base", 27),
+			flush("tall", 27),
+			free("base", 13, 6),
+			free("base", 13, 8),
+			free("tall", 27, 6),
+			free("rug", 13, 3),
+		}
+		for i, cand in cases do
+			local info = mountOf(cand.itemId)
+			local size = fp(cand.itemId)
+			local c = if size then Grid.center(cand, size, zone) else nil
+			if info ~= nil and size ~= nil and c ~= nil then
+				local walls = Grid.blockingOpenings(
+					zone,
+					cand,
+					info.mount,
+					c,
+					size,
+					Grid.corners(c, size, cand.rot),
+					info.height,
+					Grid.elevation(cand, mountOf, {})
+				)
+				local reason, other = chk(cand)
+				t.eq(#walls > 0, reason == "overlap" and other == "opening", "case " .. i)
+			end
+		end
+		-- a floor item shorter than a window's sill does not block the window strip
+		local low = Grid.blockingOpenings(
+			zone,
+			flush("base", 27),
+			"floor",
+			Grid.cellCenter(27, 2),
+			{ x = 0.6, z = 0.6 },
+			Grid.corners(Grid.cellCenter(27, 2), { x = 0.6, z = 0.6 }, 12),
+			0.9,
+			0
+		)
+		t.eq(#low, 0)
+	end)
+
 	t.test("rugs and decor do not block openings", function()
 		t.eq((chk(free("rug", 13, 3))), "ok")
 	end)

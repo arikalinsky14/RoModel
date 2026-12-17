@@ -16,6 +16,7 @@ local Ladder = require("../reno/Ladder")
 local Palette = require("../reno/Palette")
 local Catalog = require("../furniture/Catalog")
 local Recipe = require("../furniture/Recipe")
+local Pieces = require("../furniture/Pieces")
 local CounterJoin = require("../furniture/CounterJoin")
 local RoomFit = require("./RoomFit")
 local Grid = require("../placement/Grid")
@@ -229,6 +230,53 @@ local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): s
 	return pick(ctx.rng, ids)
 end
 
+-- The kind of the item's largest piece (frame, body, fixture, leg, top, lamp, decor), a broad
+-- stand-in for what the item is, so a swap never turns a linen closet into a toilet.
+local function bodyKind(itemId: string): string
+	local item = Catalog.byId[itemId]
+	local r = Recipe.resolved(itemId)
+	local best, bestVol = "", -1
+	if item ~= nil and r ~= nil then
+		for i, part in r.parts do
+			local vol = part.size.x * part.size.y * part.size.z
+			local def = Pieces.byId[item.parts[i].piece]
+			if def ~= nil and vol > bestVol then
+				best, bestVol = def.kind, vol
+			end
+		end
+	end
+	return best
+end
+
+-- Swap for an item: same category and mount, a footprint within 0.3 m in width, and the same body
+-- kind. Nil when the catalog has no such item.
+local function chooseReplacement(ctx: Ctx, oldId: string): string?
+	local old = Catalog.byId[oldId]
+	local oldFp = Recipe.footprintOf(oldId)
+	if old == nil or oldFp == nil then
+		return nil
+	end
+	local kind = bodyKind(oldId)
+	local ids: { string } = {}
+	for _, item in Catalog.items do
+		if item.id ~= oldId and item.dated ~= true and item.category == old.category then
+			local fp = Recipe.footprintOf(item.id)
+			if
+				fp ~= nil
+				and (item.mount or "floor") == (old.mount or "floor")
+				and math.abs(fp.x - oldFp.x) <= 0.3
+				and bodyKind(item.id) == kind
+			then
+				table.insert(ids, item.id)
+			end
+		end
+	end
+	if #ids == 0 then
+		return nil
+	end
+	return pick(ctx.rng, ids)
+end
+
 -- An item for a room: mostly its own category, otherwise light or decor, rarely anything.
 local function chooseForRoom(ctx: Ctx, room: Types.RoomRect): string
 	local rng = ctx.rng
@@ -285,24 +333,25 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 			local soft = base ~= nil and Ladder.upholstered(base)
 			add(0.3 + (1 - t) + (if soft then 0.9 else 0), { renoRaw(targetId, "reface", pick(rng, fronts)) })
 		end
-		local old = Catalog.byId[placement.itemId]
-		local newId = chooseCatalogItem(ctx, placement.itemId, if old ~= nil then { old.category } else nil)
-		add((1 - t) ^ 2 * 1.8 + (if upgrade then 0.5 else 0), {
-			{
-				op = "replace",
-				args = {
-					targetId,
-					newId,
-					randomSwatch(ctx, newId),
-					placement.cellX,
-					placement.cellZ,
-					placement.rot,
-					placement.wall,
-					placement.surface,
-					randomTop(ctx, newId),
+		local newId = chooseReplacement(ctx, placement.itemId)
+		if newId ~= nil then
+			add((1 - t) ^ 2 * 1.8 + (if upgrade then 0.5 else 0), {
+				{
+					op = "replace",
+					args = {
+						targetId,
+						newId,
+						randomSwatch(ctx, newId),
+						placement.cellX,
+						placement.cellZ,
+						placement.rot,
+						placement.wall,
+						placement.surface,
+						randomTop(ctx, newId),
+					},
 				},
-			},
-		})
+			})
+		end
 		return weightedOrder(rng, entries)
 	end
 

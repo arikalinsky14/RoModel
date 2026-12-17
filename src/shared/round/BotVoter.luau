@@ -84,7 +84,7 @@ function BotVoter.roomFit(snapshot: Snapshot, zone: ZoneDef): number?
 	for _, p in snapshot.placements do
 		local item = Catalog.byId[p.itemId]
 		local fp = Recipe.footprintOf(p.itemId)
-		if p.start ~= true and item ~= nil and fp ~= nil then
+		if p.start ~= true and p.replaces == nil and item ~= nil and fp ~= nil then
 			total += 1
 			local c = Grid.center(p, fp, zone)
 			local room = if c then Grid.roomAt(zone, c) else nil

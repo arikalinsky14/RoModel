@@ -14,7 +14,6 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
-local Openings = require(ReplicatedStorage.Shared.zones.Openings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
@@ -170,64 +169,56 @@ local function startPulse(id: string)
 	pulse = { hls = { hl }, id = id, t0 = os.clock() }
 end
 
--- Walls whose opening blocks the candidate: the wall a wall item hangs on, or the walls whose
--- door swing or window strip the floor item's corners reach (the same regions Grid checks).
+-- Walls whose opening blocks the candidate, from the same rule Grid.check applies.
 local function blockingWalls(candidate: Placement): { string }
 	local c = ctx
-	local out: { string } = {}
-	if not c then
-		return out
-	end
-	if candidate.wall ~= nil then
-		table.insert(out, candidate.wall)
-		return out
-	end
 	local fp = footprintOf(candidate.itemId)
-	if not fp then
-		return out
+	local info = Recipe.mountInfo(candidate.itemId)
+	if not (c and fp and info) then
+		return {}
 	end
-	local corners = Grid.corners(Grid.cellCenter(candidate.cellX, candidate.cellZ), fp, candidate.rot)
-	for _, w in c.room.walls or {} do
-		for _, o in w.openings or {} do
-			if
-				w.interior ~= true
-				and Grid.overlaps(corners, Openings.region(w.a, w.b, w.normal, o, Openings.depthOf(o)))
-			then
-				table.insert(out, w.id)
-				break
-			end
-		end
+	local center = Grid.center(candidate, fp, c.room)
+	if not center then
+		return {}
 	end
-	return out
+	return Grid.blockingOpenings(
+		c.room,
+		candidate,
+		info.mount,
+		center,
+		fp,
+		Grid.corners(center, fp, candidate.rot),
+		info.height,
+		Grid.elevation(candidate, Recipe.mountInfo, snapshot.placements)
+	)
 end
 
--- Brief highlight on the trim (frames, glass, door slab) of the walls that block the candidate.
+-- Brief highlight on the trim (frames, glass, door slab) of the walls that block the candidate:
+-- one Highlight per wall, on the wall's "Trim" model.
 local function startTrimPulse(candidate: Placement)
 	local c = ctx
 	local roomModel = if c then c.roomModel else nil
 	if not (c and roomModel) then
 		return
 	end
-	local key = "opening"
+	local walls = blockingWalls(candidate)
+	local key = table.concat(walls, ",")
 	if pulse and pulse.id == key then
 		return
 	end
 	local hls: { Highlight } = {}
-	for _, wallId in blockingWalls(candidate) do
+	for _, wallId in walls do
 		local wallModel = roomModel:FindFirstChild("Wall_" .. wallId)
-		if wallModel then
-			for _, part in wallModel:GetChildren() do
-				if part:IsA("BasePart") and part:GetAttribute("Trim") == true then
-					local hl = Instance.new("Highlight")
-					hl.FillColor = BRICK
-					hl.OutlineColor = BRICK
-					hl.FillTransparency = 0.5
-					hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-					hl.Adornee = part
-					hl.Parent = part
-					table.insert(hls, hl)
-				end
-			end
+		local trim = if wallModel then wallModel:FindFirstChild("Trim") else nil
+		if trim and trim:IsA("Model") then
+			local hl = Instance.new("Highlight")
+			hl.FillColor = BRICK
+			hl.OutlineColor = BRICK
+			hl.FillTransparency = 0.5
+			hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			hl.Adornee = trim
+			hl.Parent = trim
+			table.insert(hls, hl)
 		end
 	end
 	if #hls == 0 then

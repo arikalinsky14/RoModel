@@ -171,8 +171,8 @@ local function evaluate(snap: boolean)
 				p.CastShadow = goal == 0 and w.castShadow
 			end
 			for _, p in w.trim do
-				-- glass never casts; frames and door slabs follow the wall
-				p.CastShadow = goal == 0 and w.castShadow and p.Name ~= "Glass"
+				-- each trim part keeps its own shadow flag (glass never casts)
+				p.CastShadow = goal == 0 and w.trimShadow[p] == true
 			end
 			collectMounted(w)
 			if snap then
@@ -364,15 +364,21 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 					local extraStub: { BasePart } = {}
 					local trim: { BasePart } = {}
 					local trimShadow: { [BasePart]: boolean } = {}
+					local trimModel = child:FindFirstChild("Trim")
+					if trimModel then
+						for _, piece in trimModel:GetChildren() do
+							if piece:IsA("BasePart") and piece:GetAttribute("Trim") == true then
+								table.insert(trim, piece)
+								trimShadow[piece] = piece.CastShadow
+							end
+						end
+					end
 					for _, piece in child:GetChildren() do
 						if piece:IsA("BasePart") and piece ~= full and piece ~= stub then
 							if string.sub(piece.Name, 1, 5) == "Full_" then
 								table.insert(extraFull, piece)
 							elseif string.sub(piece.Name, 1, 5) == "Stub_" then
 								table.insert(extraStub, piece)
-							elseif piece:GetAttribute("Trim") == true then
-								table.insert(trim, piece)
-								trimShadow[piece] = piece.CastShadow
 							end
 						end
 					end

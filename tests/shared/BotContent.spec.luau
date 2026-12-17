@@ -134,33 +134,36 @@ return function(t: T.Api)
 			t.ok(over >= 1, "some bot overspends a little")
 		end)
 
-		t.test(zoneId .. ": purchases fit their rooms, entry and hall only get decor and lights", function()
-			local bought, fits = 0, 0
-			for _, r in results do
-				for _, pl in r.state:snapshot().placements do
-					local item = Catalog.byId[pl.itemId]
-					local fp = Recipe.footprintOf(pl.itemId)
-					if pl.start ~= true and pl.replaces == nil and item ~= nil and fp ~= nil then
-						local c = Grid.center(pl, fp, zone)
-						local room = if c then Grid.roomAt(zone, c) else nil
-						if room ~= nil then
-							bought += 1
-							if RoomFit.fits(item.category, room) then
-								fits += 1
-							end
-							if RoomFit.lightRoom(room) then
-								t.ok(
-									item.category == "decor" or item.category == "light",
-									"seed " .. r.seed .. " " .. pl.itemId .. " in " .. room.id
-								)
+		t.test(
+			zoneId .. ": purchases fit their rooms, rooms with category nil or decor only get decor and lights",
+			function()
+				local bought, fits = 0, 0
+				for _, r in results do
+					for _, pl in r.state:snapshot().placements do
+						local item = Catalog.byId[pl.itemId]
+						local fp = Recipe.footprintOf(pl.itemId)
+						if pl.start ~= true and pl.replaces == nil and item ~= nil and fp ~= nil then
+							local c = Grid.center(pl, fp, zone)
+							local room = if c then Grid.roomAt(zone, c) else nil
+							if room ~= nil then
+								bought += 1
+								if RoomFit.fits(item.category, room) then
+									fits += 1
+								end
+								if RoomFit.lightRoom(room) then
+									t.ok(
+										item.category == "decor" or item.category == "light",
+										"seed " .. r.seed .. " " .. pl.itemId .. " in " .. room.id
+									)
+								end
 							end
 						end
 					end
 				end
+				t.ok(bought > 0)
+				t.ok(fits / bought >= 0.85, ("fit %d of %d"):format(fits, bought))
 			end
-			t.ok(bought > 0)
-			t.ok(fits / bought >= 0.85, ("fit %d of %d"):format(fits, bought))
-		end)
+		)
 
 		t.test(zoneId .. ": every category of the zone is used across seeds", function()
 			local want: { [string]: boolean } = { light = true, decor = true }
@@ -180,6 +183,29 @@ return function(t: T.Api)
 			end
 			for cat in want do
 				t.ok(used[cat], "category " .. cat .. " is never bought")
+			end
+		end)
+
+		t.test(zoneId .. ": replacements keep mount and a similar footprint", function()
+			local startItem: { [string]: string } = {}
+			for _, st in zone.startItems or {} do
+				startItem[st.id] = st.itemId
+			end
+			for _, r in results do
+				for _, pl in r.state:snapshot().placements do
+					local oldId = if pl.replaces then startItem[pl.replaces] else nil
+					local ofp = if oldId then Recipe.footprintOf(oldId) else nil
+					local nfp = Recipe.footprintOf(pl.itemId)
+					local oldMount = if oldId then Recipe.mountInfo(oldId) else nil
+					local newMount = Recipe.mountInfo(pl.itemId)
+					if oldId ~= nil and ofp ~= nil and nfp ~= nil and oldMount ~= nil and newMount ~= nil then
+						local label = "seed " .. r.seed .. " " .. oldId .. " to " .. pl.itemId
+						t.ok(math.abs(ofp.x - nfp.x) <= 0.3 + 1e-9, label)
+						t.eq(newMount.mount, oldMount.mount, label)
+						t.eq(Catalog.byId[pl.itemId].category, Catalog.byId[oldId].category, label)
+						t.ok(not (string.find(oldId, "linen") and string.find(pl.itemId, "toilet")), label)
+					end
+				end
 			end
 		end)
 
@@ -205,12 +231,76 @@ return function(t: T.Api)
 			t.ok(identical <= 2, "identical houses " .. identical)
 		end)
 
+		t.test(zoneId .. ": houses differ by bought items alone", function()
+			local sets: { { [string]: boolean } } = {}
+			for _, r in results do
+				local items: { [string]: boolean } = {}
+				for k in tokens(r) do
+					if string.sub(k, 1, 5) == "item:" then
+						items[k] = true
+					end
+				end
+				table.insert(sets, items)
+			end
+			local pairsTotal, similar = 0, 0
+			for i = 1, #sets - 1 do
+				for j = i + 1, #sets do
+					pairsTotal += 1
+					if jaccard(sets[i], sets[j]) >= 0.6 then
+						similar += 1
+					end
+				end
+			end
+			t.ok(similar / pairsTotal <= 0.2, ("item-only similar pairs %d of %d"):format(similar, pairsTotal))
+		end)
+
+		t.test(zoneId .. ": content term is zero untouched and negative when everything is misfit", function()
+			t.eq(BotVoter.content(HouseState.new(zone, zone):snapshot(), zone), 0)
+			-- a house of lone mismatched items: take the first room with a category and buy an
+			-- item of a different category from the catalog into it
+			local misfit = HouseState.new(zone, zone)
+			local snap = misfit:snapshot()
+			local placements: { Types.Placement } = {}
+			for _, room in zone.rooms do
+				if not RoomFit.lightRoom(room) then
+					for _, item in Catalog.items do
+						local fp = Recipe.footprintOf(item.id)
+						if
+							item.category ~= room.category
+							and item.category ~= "decor"
+							and item.category ~= "light"
+							and fp ~= nil
+						then
+							local cellX, cellZ =
+								Grid.snap({ x = room.min.x + room.size.x / 2, z = room.min.z + room.size.z / 2 })
+							local pl: Types.Placement = {
+								id = "misfit_" .. room.id,
+								itemId = item.id,
+								swatch = 1,
+								cellX = cellX,
+								cellZ = cellZ,
+								rot = 0,
+							}
+							local c = Grid.center(pl, fp, zone)
+							local at = if c then Grid.roomAt(zone, c) else nil
+							if at ~= nil and at.id == room.id and Recipe.mountInfo(item.id).mount == "floor" then
+								table.insert(placements, pl)
+								break
+							end
+						end
+					end
+				end
+			end
+			t.ok(#placements > 0, "built a misfit house")
+			snap.placements = placements
+			t.ok(BotVoter.roomFit(snap, zone) == 0, "no item fits")
+			t.ok(BotVoter.content(snap, zone) < 0, "content is negative")
+		end)
+
 		t.test(zoneId .. ": voters see the content signals and keep their noise", function()
 			local stars: { [number]: boolean } = {}
 			for _, r in results do
 				local snap = r.state:snapshot()
-				local c = BotVoter.content(snap, zone)
-				t.ok(c >= -0.35 and c <= 0.5, "content term " .. c)
 				stars[BotVoter.rate(snap, zone, lcg(r.seed))] = true
 			end
 			local kinds = 0
