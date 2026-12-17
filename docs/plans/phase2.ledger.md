@@ -49,5 +49,5 @@ selene runs with a `std = "luau"` config (Roblox std download blocked), art coun
 | 34 | done | 93fe60f | 0095e78 | Read by controller (UI plus a small pure model with spec): APPROVE. InspectorReport deleted; reportOpen, reportSeen, receiptOpen removed from UiStore; catalog pulse now starts at session start. Studio checks (tick and fade, budget tag clipping at 667) collected for task 38. |
 | 35 | done | fbf4bbc | de3b3d1 | sonnet-review APPROVE. New ArmedOutline (cap 24). With a tier armed, tapping the floor no longer deselects. Folded into task 37: Catalog name tag in Hud, RenovateController.setSnapshot ends a preview whose target vanished (pre-existing). Studio checks collected for task 38. |
 | 36 | done | a9f1966 | 20bad93 | Read by controller: APPROVE. RoomChips (React and pure helper with spec) deleted. Name text orientation on the Top face untested (Studio check in task 38). Icons.room now unused. |
-| 37 | todo | | | |
+| 37 | done | eb8f0e3 | c032896 | Read by controller: APPROVE. Look.frontColors with spec. Folded (b) needed no change: setSnapshot already ends a preview whose target is gone (the task 35 review misread it); Studio check kept. |
 | 38 | todo | | | needs-studio |
