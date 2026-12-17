@@ -25,6 +25,7 @@ local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
 local RoundClient = require("./round/RoundClient")
+local ShowcaseTour = require("./round/ShowcaseTour")
 local SelectionController = require("./selection/SelectionController")
 local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
@@ -435,6 +436,17 @@ local function applyPhase(phase: Types.RoundPhase?)
 		end
 		return
 	end
+	if phase == "showcase" then
+		-- the tour camera and the before view take over (task 11)
+		local st = RoundClient.state()
+		if st and st.show then
+			ShowcaseTour.begin(st.show)
+		end
+	elseif ShowcaseTour.finish() then
+		-- results and lobby: the dollhouse camera goes back to the player's own house, orbiting
+		DollhouseCamera.start(TestZone, origin)
+		Cutaway.start(roomModel, origin, TestZone)
+	end
 	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
 	RenovateController.endQuiet()
 	PlacementController.cancel(true)
@@ -449,6 +461,9 @@ local function applyPhase(phase: Types.RoundPhase?)
 	DollhouseCamera.orbit(true)
 end
 RoundClient.onChanged(function(s: Types.RoundPublic)
+	if s.phase == "showcase" and s.show then
+		ShowcaseTour.begin(s.show) -- a later push may refresh the list
+	end
 	applyPhase(s.phase)
 end)
 RoundClient.start(remotes)
@@ -473,6 +488,10 @@ local function redo()
 end
 hud.onUndo.connect(undo)
 hud.onRedo.connect(redo)
+-- hold B to compare with the before view (touch and mouse hold the vote bar's compare button)
+InputActions.bindHold("compare", { Enum.KeyCode.B }, function(held: boolean)
+	ShowcaseTour.setCompare(held)
+end)
 InputActions.bindKey("undo", { Enum.KeyCode.Z }, undo, { "Control" })
 InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 

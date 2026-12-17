@@ -38,6 +38,7 @@ local RoundTuning = {
 	fast = fast,
 	MIN_HOUSES = 4,
 	MAX_SLOTS = 12,
+	SLOT_SPACING = 400, -- studs between plot origins along X (plot i sits at x = i * SLOT_SPACING)
 	BOT_NAMES = {
 		"HazelHomes",
 		"otis_k",

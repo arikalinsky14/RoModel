@@ -13,7 +13,7 @@ local Units = require(Shared.Units)
 local RoomBuilder = require("./RoomBuilder")
 
 local MAX_SLOTS = RoundTuning.MAX_SLOTS
-local SLOT_SPACING = 400 -- studs
+local SLOT_SPACING = RoundTuning.SLOT_SPACING
 local GROUND_MARGIN = 3 -- meters of walkable ground around the room
 local GROUND_DROP = 0.1 -- meters below the floor surface
 local SPAWN_OFFSET = 1.5 -- meters outside the west wall

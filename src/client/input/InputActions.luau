@@ -15,6 +15,7 @@ local MODIFIER_KEYS: { [Modifier]: { Enum.KeyCode } } = {
 local InputActions = {}
 
 local bindings: { [string]: RBXScriptConnection } = {}
+local holds: { [string]: { RBXScriptConnection } } = {}
 
 local function modifierDown(m: Modifier): boolean
 	for _, k in MODIFIER_KEYS[m] do
@@ -80,11 +81,40 @@ function InputActions.bindKey(action: string, keys: { Enum.KeyCode }, fn: () -> 
 	end)
 end
 
+-- Hold binding: fn(true) when any of `keys` goes down, fn(false) when it comes up. Ignored when a
+-- GUI already handled the press. Rebinding an action replaces the old binding.
+function InputActions.bindHold(action: string, keys: { Enum.KeyCode }, fn: (held: boolean) -> ())
+	InputActions.unbind(action)
+	local keySet: { [Enum.KeyCode]: boolean } = {}
+	for _, k in keys do
+		keySet[k] = true
+	end
+	holds[action] = {
+		UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+			if not gameProcessed and keySet[input.KeyCode] then
+				fn(true)
+			end
+		end),
+		UserInputService.InputEnded:Connect(function(input: InputObject)
+			if keySet[input.KeyCode] then
+				fn(false)
+			end
+		end),
+	}
+end
+
 function InputActions.unbind(action: string)
 	local conn = bindings[action]
 	if conn then
 		conn:Disconnect()
 		bindings[action] = nil
+	end
+	local hold = holds[action]
+	if hold then
+		for _, c in hold do
+			c:Disconnect()
+		end
+		holds[action] = nil
 	end
 end
 
