@@ -22,4 +22,5 @@ Cloud checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (se
 | 23 | in progress | ed73b2a | | random surprise pools (Ari 2026-12-17) |
 | 24 | in progress | 6127c7a | | surprise notice |
 | 16 | in progress | 00d63df | | catalog category tabs |
-| 17 | in progress | b91a4f3 | | countertop colour |
+| 17 | done | b91a4f3 | 8863d32 | countertop colour (second disc row, server-checked topSwatch, refinish keeps palette stone finishes, no price change); Sonnet review PASS. Task 20: check top row fits phone card; fold top colours into Palette later |
+| 18 | in progress | 8863d32 | | counters that join |
