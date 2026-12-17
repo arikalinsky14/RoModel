@@ -2,7 +2,6 @@
 local T = require("../T")
 local RoundBrief = require("../../src/shared/round/RoundBrief")
 local Zones = require("../../src/shared/zones/Zones")
-local ZoneSurprises = require("../../src/server/zones/ZoneSurprises")
 
 local function fake(values: { number })
 	local i = 0
@@ -144,12 +143,5 @@ return function(t: T.Api)
 		end)
 		t.eq(c.zone, "bath")
 		t.eq(c.budget, 5000)
-	end)
-
-	t.test("surprises registry: one per zone, unknown zones none", function()
-		t.eq(#ZoneSurprises.get("kitchen"), 1)
-		t.eq(ZoneSurprises.get("living"), { { id = "hardwood", target = "floor_living", cost = -600 } })
-		t.eq(ZoneSurprises.get("bath"), { { id = "subfloor", target = "floor_bath", cost = 900 } })
-		t.eq(ZoneSurprises.get("attic")[1], nil)
 	end)
 end

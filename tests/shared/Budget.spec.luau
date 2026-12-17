@@ -3,7 +3,7 @@ local T = require("../T")
 local Budget = require("../../src/shared/reno/Budget")
 local Types = require("../../src/shared/Types")
 local TestZone = require("../../src/shared/zones/TestZone")
-local Surprises = require("../../src/server/zones/TestZoneSurprises")
+local Surprises = { { id = "mold", target = "wall_K_W", cost = 1500 } }
 
 type Snap = Budget.SnapshotLike
 

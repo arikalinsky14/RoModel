@@ -312,7 +312,7 @@ local function handle(player: Player, valid: () -> boolean, run: (state: HouseSt
 	return res
 end
 
-local function newState(zoneId: Types.ZoneId, budget: number?): HouseState.State
+local function newState(zoneId: Types.ZoneId, budget: number?, surprises: { ZoneSurprises.Drawn }?): HouseState.State
 	local zone = Zones.get(zoneId)
 	local content: HouseState.Content = {
 		budget = budget or zone.reference,
@@ -320,7 +320,7 @@ local function newState(zoneId: Types.ZoneId, budget: number?): HouseState.State
 		startSurfaces = zone.startSurfaces,
 		fixes = zone.fixes,
 	}
-	local state = HouseState.new(zone, content, ZoneSurprises.get(zoneId))
+	local state = HouseState.new(zone, content, surprises or {})
 	state:lock()
 	return state
 end
@@ -380,9 +380,15 @@ function HouseService.detach(slot: number)
 	table.clear(session.shown)
 end
 
+-- Lobby houses (attach) have no surprises. The round draw comes from RoundService.
 -- Fresh state for the round: locked at once, models and paint reset, snapshot pushed to a human owner.
 -- The plot's room shell must already be built for zoneId (PlotService.setZone runs first).
-function HouseService.beginRound(slot: number, budget: number, zoneId: Types.ZoneId)
+function HouseService.beginRound(
+	slot: number,
+	budget: number,
+	zoneId: Types.ZoneId,
+	surprises: { ZoneSurprises.Drawn }?
+)
 	local session = sessions[slot]
 	if session == nil then
 		return
@@ -394,7 +400,7 @@ function HouseService.beginRound(slot: number, budget: number, zoneId: Types.Zon
 	session.zone = Zones.get(zoneId)
 	session.surfaces = collectSurfaces(session.plot) -- the shell may have been rebuilt
 	table.clear(session.warnedSurfaces)
-	session.state = newState(zoneId, budget)
+	session.state = newState(zoneId, budget, surprises)
 	session.timer = nil
 	session.unlocked = false
 	session.timeUp = false

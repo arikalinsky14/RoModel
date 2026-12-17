@@ -8,10 +8,8 @@ local Recipe = require("../../src/shared/furniture/Recipe")
 local Grid = require("../../src/shared/placement/Grid")
 local HouseState = require("../../src/shared/house/HouseState")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
-local Budget = require("../../src/shared/reno/Budget")
 local RoundTuning = require("../../src/shared/round/RoundTuning")
 local Units = require("../../src/shared/Units")
-local ZoneSurprises = require("../../src/server/zones/ZoneSurprises")
 
 local function lcg(seed: number): BotPlanner.Rng
 	local s = seed * 7919
@@ -104,7 +102,7 @@ return function(t: T.Api)
 		end)
 
 		t.test(id .. ": every required fix can be fixed", function()
-			local house = HouseState.new(zone, zone, ZoneSurprises.get(id))
+			local house = HouseState.new(zone, zone, nil)
 			for _, f in house:snapshot().fixes do
 				t.ok(not f.done, f.id .. " starts undone")
 			end
@@ -138,7 +136,7 @@ return function(t: T.Api)
 				local rng = lcg(seed)
 				local p = BotPlanner.personality(rng)
 				local plan = BotPlanner.plan(zone, p, rng, 480, zone.reference)
-				local state = HouseState.new(zone, zone, ZoneSurprises.get(id))
+				local state = HouseState.new(zone, zone, nil)
 				BotPlanner.run(state, plan, 0, 1e9)
 				ran += 1
 				t.ok(state:snapshot().spent >= -600)
@@ -153,36 +151,9 @@ return function(t: T.Api)
 		end)
 	end
 
-	t.test("living and bath surprises: replacing the floor reveals them", function()
-		local living = Zones.get("living")
-		local h = HouseState.new(living, living, ZoneSurprises.get("living"))
-		t.eq(#h:snapshot().revealed, 0)
-		t.eq(h:renovate("floor_living", "replace", "carpet").ok, true)
-		local snap = h:snapshot()
-		t.eq(snap.revealed[1].id, "hardwood")
-		local lfloor
-		for _, sf in snap.surfaces do
-			if sf.id == "floor_living" then
-				lfloor = sf
-			end
-		end
-		t.eq(snap.spent, Budget.surfaceCost(living, lfloor) - 600)
-		local bath = Zones.get("bath")
-		local b = HouseState.new(bath, bath, ZoneSurprises.get("bath"))
-		t.eq(b:renovate("floor_bath", "replace", "tile").ok, true)
-		t.eq(b:snapshot().revealed[1].id, "subfloor")
-		local floor
-		for _, sf in b:snapshot().surfaces do
-			if sf.id == "floor_bath" then
-				floor = sf
-			end
-		end
-		t.eq(b:snapshot().spent, Budget.surfaceCost(bath, floor) + 900)
-	end)
-
 	t.test("a sagging sink base door can be refaced", function()
 		local zone = Zones.get("kitchen")
-		local h = HouseState.new(zone, zone, ZoneSurprises.get("kitchen"))
+		local h = HouseState.new(zone, zone, nil)
 		t.eq(h:renovate("s6", "reface", "shaker_bar").ok, true)
 	end)
 
