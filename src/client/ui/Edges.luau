@@ -16,6 +16,7 @@ local listeners: { (SafeEdges.Edges) -> () } = {}
 local current: SafeEdges.Edges? = nil
 local signature = ""
 local probe: Frame? = nil
+local ref: Frame? = nil -- full screen, no insets: the origin and size the probe is measured against
 local started = false
 
 local function viewportSize(): Vector2
@@ -26,14 +27,17 @@ end
 local function read(): SafeEdges.Input
 	local vp = viewportSize()
 	local safe: SafeEdges.Insets = { left = 0, right = 0, top = 0, bottom = 0 }
-	local p = probe
-	if p ~= nil and p.AbsoluteSize.X > 0 and p.AbsoluteSize.Y > 0 then
-		local pos, size = p.AbsolutePosition, p.AbsoluteSize
+	local p, r = probe, ref
+	if p ~= nil and r ~= nil and p.AbsoluteSize.X > 0 and p.AbsoluteSize.Y > 0 and r.AbsoluteSize.X > 0 then
+		-- Measured against the full-screen reference, so whatever origin AbsolutePosition uses
+		-- (inset-adjusted or not) cancels out.
+		local pos, size = p.AbsolutePosition - r.AbsolutePosition, p.AbsoluteSize
+		local full = r.AbsoluteSize
 		safe = {
 			left = math.max(0, pos.X),
 			top = math.max(0, pos.Y),
-			right = math.max(0, vp.X - pos.X - size.X),
-			bottom = math.max(0, vp.Y - pos.Y - size.Y),
+			right = math.max(0, full.X - pos.X - size.X),
+			bottom = math.max(0, full.Y - pos.Y - size.Y),
 		}
 	end
 	local tb = GuiService.TopbarInset
@@ -76,16 +80,12 @@ local function refresh()
 	end
 end
 
-local function start()
-	if started then
-		return
-	end
-	started = true
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
+local function probeGui(name: string, insets: Enum.ScreenInsets, playerGui: PlayerGui): Frame
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "EdgeProbe"
+	gui.Name = name
 	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	gui.ScreenInsets = insets
+	gui.IgnoreGuiInset = true
 	local frame = Instance.new("Frame")
 	frame.Name = "Probe"
 	frame.BackgroundTransparency = 1
@@ -94,6 +94,17 @@ local function start()
 	frame.Size = UDim2.fromScale(1, 1)
 	frame.Parent = gui
 	gui.Parent = playerGui
+	return frame
+end
+
+local function start()
+	if started then
+		return
+	end
+	started = true
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	ref = probeGui("EdgeRef", Enum.ScreenInsets.None, playerGui)
+	local frame = probeGui("EdgeProbe", Enum.ScreenInsets.DeviceSafeInsets, playerGui)
 	probe = frame
 
 	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
