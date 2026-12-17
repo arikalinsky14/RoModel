@@ -43,3 +43,21 @@
   not run in Studio; the hit-test check above verifies it.
 - TopbarInset semantics (free rect vs occupied rect) follow the brief.
 - The to-do panel height used for the right inset span is an estimate in TopBar.
+
+## Results (Studio pass on Ari's PC, 6f0af7a)
+
+Code synced into the open RoModel.rbxlx by script (scripts match `src` by count and bytes).
+Phone = device simulator iPhone 16 landscape (851x391, side insets 59, no bottom inset reported).
+PC = Studio viewport 1622x772. Screenshots in `phase2-49/`.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Phone: corner buttons clear of corners, nothing under the island | Pass | Confirm 16 px from right and bottom; budget panel 51 px from right (island band); catalog and belt 16 px from left. |
+| Phone: bottom row clear of home bar | Not testable | The simulator reports a bottom safe inset of 0, so the real 21 pt home bar is not exercised. |
+| PC: top row right of Roblox buttons | Pass | Row starts x 218, past TopbarInset.Min.X 208. It sits 1 px below the top edge. |
+| Hover over HUD keeps the ghost still, suppresses card | Pass | `GuiHit.over` true over undo, timer, budget and to-do; ghost does not move while the pointer stays on them. Card suppression follows from the same test (no item sits under the HUD in the default view). |
+| Device rotation relayout | Not tested | The simulator cannot change device during Play. |
+
+Observations (not listed steps):
+- The catalog button and belt sit about 44 px above the bottom edge (room for the cost labels), while the action cluster sits 16 px above it.
+- PC: the open catalog drawer covers the Ctrl Z / Ctrl Y key labels.
