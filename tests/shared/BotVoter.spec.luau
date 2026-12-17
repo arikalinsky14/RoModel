@@ -1,0 +1,133 @@
+--!strict
+local T = require("../T")
+local BotVoter = require("../../src/shared/round/BotVoter")
+local BotPlanner = require("../../src/shared/round/BotPlanner")
+local HouseState = require("../../src/shared/house/HouseState")
+local TestZone = require("../../src/shared/zones/TestZone")
+
+local function lcg(seed: number): BotVoter.Rng
+	local s = seed
+	local function nx(): number
+		s = (s * 1103515245 + 12345) % 2147483648
+		return s / 2147483648
+	end
+	return {
+		NextNumber = function(_self: any): number
+			return nx()
+		end,
+		NextInteger = function(_self: any, a: number, b: number): number
+			return a + math.floor(nx() * (b - a + 1))
+		end,
+	}
+end
+
+-- A fake rng that always returns the same NextNumber.
+local function fixed(v: number): BotVoter.Rng
+	return {
+		NextNumber = function(_self: any): number
+			return v
+		end,
+		NextInteger = function(_self: any, a: number, _b: number): number
+			return a
+		end,
+	}
+end
+
+local function fresh()
+	return HouseState.new(TestZone, TestZone):snapshot()
+end
+
+local function done()
+	local state = HouseState.new(TestZone, TestZone)
+	local rng = lcg(5)
+	local p = BotPlanner.personality(rng)
+	p.care = 1
+	p.thrift = 0.2
+	BotPlanner.run(state, BotPlanner.plan(TestZone, p, rng, 480), 0, 1e9)
+	return state:snapshot()
+end
+
+return function(t: T.Api)
+	t.test("untouched house changes nothing", function()
+		t.eq(BotVoter.changed(fresh(), TestZone), 0)
+	end)
+
+	t.test("changed counts reno, removal, replace and purchases", function()
+		local s = HouseState.new(TestZone, TestZone)
+		t.eq(s:renovate("wall_K_S", "clean", nil).ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), TestZone), 1)
+		t.eq(s:remove("s4").ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), TestZone), 2)
+		t.eq(s:place("cab_base60_oak", 1, 21, 26, 0, "K_N").ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), TestZone), 3)
+		t.eq(s:renovate("s1", "clean", nil).ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), TestZone), 4)
+	end)
+
+	t.test("rate floors at 1 and caps at 5", function()
+		t.eq(BotVoter.rate(fresh(), TestZone, fixed(0)), 1) -- noise -0.75; 1.5 + 0 - 0.75 rounds to 1
+		local snap = done()
+		local full = snap.fixes
+		for _, f in full do
+			t.ok(f.done)
+		end
+		-- all fixes plus at least 8 changes, noise +0.75 (NextNumber just under 1)
+		t.ok(BotVoter.changed(snap, TestZone) >= 8)
+		t.eq(BotVoter.rate(snap, TestZone, fixed(0.9999999)), 5)
+	end)
+
+	t.test("rate follows the formula with zero noise", function()
+		local snap = fresh()
+		t.eq(BotVoter.starsFor(snap, TestZone, 0), 2) -- 1.5 rounds half up
+		t.eq(BotVoter.starsFor(done(), TestZone, 0), 5)
+	end)
+
+	t.test("rate stays within noise bounds", function()
+		local rng = lcg(3)
+		for _ = 1, 200 do
+			local s = BotVoter.rate(fresh(), TestZone, rng)
+			t.ok(s >= 1 and s <= 2)
+		end
+	end)
+
+	t.test("ballot skips own slot, rates all others, never flat", function()
+		local snaps: { [number]: any } = {}
+		for slot = 1, 5 do
+			snaps[slot] = fresh() -- identical houses make flat votes likely
+		end
+		for seed = 1, 100 do
+			local order = { 3, 1, 5, 2, 4 }
+			local b = BotVoter.ballot(snaps, 2, order, TestZone, lcg(seed))
+			t.eq(b[2], nil)
+			local first: number? = nil
+			local flat = true
+			local n = 0
+			for _, slot in order do
+				if slot ~= 2 then
+					t.ok(b[slot] ~= nil and b[slot] >= 1 and b[slot] <= 5 and b[slot] == math.floor(b[slot]))
+					n += 1
+					if first == nil then
+						first = b[slot]
+					elseif b[slot] ~= first then
+						flat = false
+					end
+				end
+			end
+			t.eq(n, 4)
+			t.ok(not flat, "flat ballot at seed " .. seed)
+		end
+	end)
+
+	t.test("ballot with two rated houses is not flat even when saturated", function()
+		local snaps: { [number]: any } = { [1] = done(), [2] = done(), [3] = done() }
+		for seed = 1, 50 do
+			local b = BotVoter.ballot(snaps, 3, { 1, 2, 3 }, TestZone, lcg(seed))
+			t.ok(b[1] ~= b[2])
+		end
+	end)
+
+	t.test("ballot of one rival is fine", function()
+		local b = BotVoter.ballot({ [1] = fresh() }, 2, { 1, 2 }, TestZone, lcg(1))
+		t.ok(b[1] ~= nil and b[2] == nil)
+	end)
+end
