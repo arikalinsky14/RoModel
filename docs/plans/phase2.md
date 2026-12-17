@@ -1365,3 +1365,14 @@ Results: `docs/plans/reports/phase2-38.md`.
   default zoom (estimate from the camera distance; state the estimate in the report).
 - **Files:** `src/shared/camera/FloorLabel.luau` and spec, `src/client/camera/RoomMarks.luau`.
 - **Report:** `docs/plans/reports/phase2-46.md`.
+
+### Task 47: Interior walls always cut away
+- **Owner:** luau-implementer. **Review:** sonnet-review.
+- **Goal:** task 46 recheck: the full-height kitchen-dining wall hides the dining room (and its
+  name) from the starting view. Decision F12: in the renovate view interior walls always show as
+  stubs, like the cutaway in build games; exterior walls keep the facing rule.
+- **Files:** `src/shared/camera/CutawayMath.luau` and its spec (interior walls always cut; drop the
+  eye/focus rule and the focus parameter if nothing else needs it), callers in
+  `src/client/camera/Cutaway.luau`.
+- **Rules:** wall flaw marks and selection already follow the cutaway (tasks 28, 29); keep that.
+- **Report:** `docs/plans/reports/phase2-47.md`.
