@@ -78,6 +78,19 @@ return function(t: T.Api)
 		local _, _, _, w2 = PlaceMath.dragTarget(TestZone, { x = 0.05, z = 3.65 }, fp, 0, true, "K_N")
 		t.eq(w2, "K_W")
 	end)
+	t.test("dragTarget with snap suppressed still turns a front facing the wall", function()
+		local TestZone = require("../../src/shared/zones/TestZone")
+		local Grid = require("../../src/shared/placement/Grid")
+		local fp = { x = 0.9, z = 0.58 }
+		local a = Grid.wallFace(TestZone, "K_N", "kitchen") :: any
+		local z = a.z - 0.2
+		local _, _, r, w = PlaceMath.dragTarget(TestZone, { x = 2.7, z = z }, fp, 12, false, nil)
+		t.eq(r, 0)
+		t.eq(w, "K_N")
+		local _, _, r2, w2 = PlaceMath.dragTarget(TestZone, { x = 2.7, z = z }, fp, 0, false, nil)
+		t.eq(r2, 0)
+		t.eq(w2, nil)
+	end)
 	t.test("rotateFree never ends with the front flush to a wall", function()
 		local TestZone = require("../../src/shared/zones/TestZone")
 		local Grid = require("../../src/shared/placement/Grid")
@@ -262,8 +275,8 @@ return function(t: T.Api)
 	t.test("dragTarget clamps a free ghost inside the room for rot 0, 6 and 3", function()
 		for _, rot in { 0, 6, 3 } do
 			for _, pt in { { 0.0, 0.0 }, { 5.4, 4.2 }, { 9, 9 }, { -3, 2 }, { 7.0, 4.0 } } do
-				local _, _, _, w, reason = drag(pt[1], pt[2], fp09, rot, false)
-				t.eq(w, nil)
+				-- a front facing a wall within 0.1 m still snaps (task 45), so w is not checked
+				local _, _, _, _, reason = drag(pt[1], pt[2], fp09, rot, false)
 				t.eq(reason, "ok")
 			end
 		end

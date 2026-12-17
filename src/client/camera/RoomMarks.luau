@@ -5,6 +5,7 @@
 -- Selection raycasts use an Include list, so these parts are never hit; they also have CanQuery
 -- off and the SurfaceGui is not Active, so they never block a tap.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
@@ -28,6 +29,10 @@ local RoomMarks = {}
 
 local folder: Folder? = nil
 local nameGuis: { SurfaceGui } = {}
+local nameLabels: { TextLabel } = {}
+local yawConn: RBXScriptConnection? = nil
+local lastYaw = CameraMath.DEFAULT_YAW
+local YAW_EPS = 1 -- degrees
 local generation = 0
 
 local function flat(part: BasePart)
@@ -83,10 +88,29 @@ local function nameLabel(floor: BasePart, room: Types.RoomRect, origin: CFrame)
 	label.TextTransparency = NAME_TEXT_TRANSPARENCY
 	label.Active = false
 	label.Parent = gui
+	table.insert(nameLabels, label)
 	return gui
 end
 
+-- Camera yaw in the zone's frame (CameraMath convention: forward = (sin yaw, cos yaw)).
+local function cameraYaw(origin: CFrame): number?
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return nil
+	end
+	local f = origin:VectorToObjectSpace(cam.CFrame.LookVector)
+	if f.X * f.X + f.Z * f.Z < 1e-6 then
+		return nil
+	end
+	return math.deg(math.atan2(f.X, f.Z))
+end
+
 function RoomMarks.stop()
+	if yawConn then
+		yawConn:Disconnect()
+		yawConn = nil
+	end
+	table.clear(nameLabels)
 	for _, g in nameGuis do
 		g:Destroy()
 	end
@@ -121,6 +145,22 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame, roomModel: Instanc
 	end
 	f.Parent = workspace
 	folder = f
+	lastYaw = CameraMath.DEFAULT_YAW
+	yawConn = RunService.RenderStepped:Connect(function()
+		local yaw = cameraYaw(origin)
+		if not yaw then
+			return
+		end
+		local d = math.abs((yaw - lastYaw + 180) % 360 - 180)
+		if d < YAW_EPS then
+			return
+		end
+		lastYaw = yaw
+		local rotation = FloorLabel.rotationForYaw(yaw)
+		for _, label in nameLabels do
+			label.Rotation = rotation
+		end
+	end)
 end
 
 return RoomMarks

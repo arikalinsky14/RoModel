@@ -157,11 +157,29 @@ local function wallCandidate(
 	return cx, cz, rot, dist
 end
 
+local FRONT_NEAR = 0.1
+
+-- True when the box at cell centre `ctr` turned to `rot` has its front edge (local -Z) parallel
+-- to, facing and within FRONT_NEAR of a wall face of `room`. Returns the face origin and normal.
+local function frontAgainstWall(zone: ZoneDef, room: RoomRect, ctr: Vec2, footprint: Vec2, rot: number): (Vec2?, Vec2?)
+	local f = Grid.rotate({ x = 0, z = -1 }, rot)
+	for _, w in zone.walls do
+		local a, _, n = Grid.wallFace(zone, w.id, room.id)
+		if a and n and f.x * n.x + f.z * n.z > 0.999 then
+			local gap = a.x * n.x + a.z * n.z - (ctr.x * n.x + ctr.z * n.z) - footprint.z / 2
+			if gap < FRONT_NEAR then
+				return a, n
+			end
+		end
+	end
+	return nil, nil
+end
+
 -- Where a dragged ghost goes for the drag point p. Picks the room under p (or the nearest one),
 -- and when p is within footprint.z / 2 + 0.35 m of a face of it snaps flush to the nearest face
 -- and turns to its facing rot. Otherwise the centre is clamped so the rotated footprint stays
 -- inside the room, snapped inward to the grid. Returns cellX, cellZ, rot and the wall id.
-function PlaceMath.dragTarget(
+local function dragCore(
 	zone: ZoneDef,
 	p: Vec2,
 	footprint: Vec2,
@@ -214,6 +232,28 @@ function PlaceMath.dragTarget(
 	return cellX, cellZ, rot, nil
 end
 
+function PlaceMath.dragTarget(
+	zone: ZoneDef,
+	p: Vec2,
+	footprint: Vec2,
+	rot: number,
+	allowSnap: boolean,
+	currentWall: string?
+): (number, number, number, string?)
+	local cx, cz, r, w = dragCore(zone, p, footprint, rot, allowSnap, currentWall)
+	if not allowSnap and w == nil then
+		-- a free result may not stand with its front against a wall face: snap as if allowed
+		local room = Grid.roomAt(zone, Grid.cellCenter(cx, cz))
+		if room and frontAgainstWall(zone, room, Grid.cellCenter(cx, cz), footprint, r) then
+			local sx, sz, sr, sw = dragCore(zone, p, footprint, rot, true, currentWall)
+			if sw ~= nil then
+				return sx, sz, sr, sw
+			end
+		end
+	end
+	return cx, cz, r, w
+end
+
 local MAX_STEP_CELLS = 3
 
 -- Rotates a placement by `delta` rot steps (default 6, 90 degrees). A wall-snapped one clears `wall`, turns about its derived
@@ -262,7 +302,6 @@ function PlaceMath.rotateOffWall(
 	return nil
 end
 
-local FRONT_NEAR = 0.1
 local FRONT_CLEAR = 0.45
 local MAX_FREE_STEPS = 6
 
@@ -286,32 +325,23 @@ function PlaceMath.rotateFree(zone: ZoneDef, p: Types.Placement, footprint: Vec2
 	if not room then
 		return plain
 	end
-	local f = Grid.rotate({ x = 0, z = -1 }, rot)
 	local fpOf = fixedFootprint(footprint)
-	for _, w in zone.walls do
-		local a, _, n = Grid.wallFace(zone, w.id, room.id)
-		if a and n then
-			local dot = f.x * n.x + f.z * n.z
-			if dot > 0.999 then
-				local gap = a.x * n.x + a.z * n.z - (ctr.x * n.x + ctr.z * n.z) - footprint.z / 2
-				if gap < FRONT_NEAR then
-					for k = 1, MAX_FREE_STEPS do
-						if gap + k * Units.GRID >= FRONT_CLEAR then
-							local cand: Types.Placement = {
-								id = p.id,
-								itemId = p.itemId,
-								swatch = p.swatch,
-								cellX = p.cellX - math.floor(n.x * k + 0.5),
-								cellZ = p.cellZ - math.floor(n.z * k + 0.5),
-								rot = rot,
-								wall = nil,
-							}
-							if (Grid.check(zone, fpOf, {}, cand, nil)) == "ok" then
-								return cand
-							end
-						end
-					end
-					return plain
+	local a, n = frontAgainstWall(zone, room, ctr, footprint, rot)
+	if a and n then
+		local gap = a.x * n.x + a.z * n.z - (ctr.x * n.x + ctr.z * n.z) - footprint.z / 2
+		for k = 1, MAX_FREE_STEPS do
+			if gap + k * Units.GRID >= FRONT_CLEAR then
+				local cand: Types.Placement = {
+					id = p.id,
+					itemId = p.itemId,
+					swatch = p.swatch,
+					cellX = p.cellX - math.floor(n.x * k + 0.5),
+					cellZ = p.cellZ - math.floor(n.z * k + 0.5),
+					rot = rot,
+					wall = nil,
+				}
+				if (Grid.check(zone, fpOf, {}, cand, nil)) == "ok" then
+					return cand
 				end
 			end
 		end

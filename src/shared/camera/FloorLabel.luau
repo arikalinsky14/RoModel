@@ -17,11 +17,10 @@ function FloorLabel.scalePos(floorCenter: V2, floorSize: V2, roomCenter: V2): (n
 end
 
 -- Label rotation (degrees, clockwise in gui space) so text reads upright for a camera at
--- `yaw` (CameraMath convention: forward = (sin yaw, cos yaw), right = (-cos yaw, sin yaw)).
--- Text direction in gui space is (right.x, right.z), whose clockwise angle is atan2(sin, -cos)
--- = 180 - yaw.
+-- `yaw` (CameraMath convention). Observed in Studio: the previous (180 - yaw) read bottom to top,
+-- so the label is turned a further 90 degrees.
 function FloorLabel.rotationForYaw(yaw: number): number
-	return (180 - yaw) % 360
+	return (270 - yaw) % 360
 end
 
 return FloorLabel

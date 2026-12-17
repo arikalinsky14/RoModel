@@ -22,8 +22,8 @@ return function(t: T.Api)
 	end)
 
 	t.test("rotation for the default yaw", function()
-		t.near(FloorLabel.rotationForYaw(45), 135)
-		t.near(FloorLabel.rotationForYaw(180), 0)
-		t.near(FloorLabel.rotationForYaw(270), 270)
+		t.near(FloorLabel.rotationForYaw(45), 225)
+		t.near(FloorLabel.rotationForYaw(135), 135)
+		t.near(FloorLabel.rotationForYaw(300), 330)
 	end)
 end
