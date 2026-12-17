@@ -126,7 +126,7 @@ DollhouseCamera.setKeysEnabled(function()
 	return not PlacementController.isActive()
 end)
 Cutaway.start(roomModel, origin)
-RoomMarks.start(TestZone, origin, roomModel)
+RoomMarks.start(TestZone, origin)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
 local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
