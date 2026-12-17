@@ -71,8 +71,20 @@ local zone: Types.ZoneDef = {
 	icon = "",
 	size = { x = DINING_X + DINING_W, z = DEPTH },
 	rooms = {
-		{ id = "kitchen", name = "Kitchen", min = { x = 0, z = 0 }, size = { x = KITCHEN_W, z = DEPTH } },
-		{ id = "dining", name = "Dining", min = { x = DINING_X, z = 0 }, size = { x = DINING_W, z = DEPTH } },
+		{
+			id = "kitchen",
+			name = "Kitchen",
+			category = "kitchen",
+			min = { x = 0, z = 0 },
+			size = { x = KITCHEN_W, z = DEPTH },
+		},
+		{
+			id = "dining",
+			name = "Dining",
+			category = "dining",
+			min = { x = DINING_X, z = 0 },
+			size = { x = DINING_W, z = DEPTH },
+		},
 	},
 	wallHeight = 2.4,
 	wallThickness = 0.12,

@@ -298,7 +298,8 @@ local function checkNew(itemId: any, swatch: any, cellX: any, cellZ: any, rot: a
 		return "bad_args"
 	end
 	local item = Recipe.get(itemId)
-	if not item then
+	if not item or item.dated == true then
+		-- dated originals only exist as start items; buying one reads as an unknown item
 		return "unknown_item"
 	end
 	if swatch < 1 or swatch > #item.swatches then

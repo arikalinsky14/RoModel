@@ -40,6 +40,7 @@ local items: { CatalogItem } = {
 		id = "cab_base60_oak",
 		category = "kitchen",
 		name = "Oak base",
+		dated = true,
 		parts = {
 			{ piece = "frame_base60" },
 			{ piece = "door_raised_60", to = 1, socket = "DoorSocket" },
@@ -52,6 +53,7 @@ local items: { CatalogItem } = {
 		id = "cab_base90_oak",
 		category = "kitchen",
 		name = "Oak wide",
+		dated = true,
 		parts = {
 			{ piece = "frame_base90" },
 			{ piece = "door_raised_45", to = 1, socket = "DoorSocketL" },

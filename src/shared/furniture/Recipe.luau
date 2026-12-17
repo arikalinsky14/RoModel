@@ -310,15 +310,9 @@ function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 		end
 		table.insert(parts, { piece = piece, to = part.to, socket = part.socket })
 	end
-	return deepFreeze({
-		id = item.id,
-		parts = parts,
-		swatches = item.swatches,
-		category = item.category,
-		name = item.name,
-		mount = item.mount,
-		topSwatches = item.topSwatches,
-	})
+	local copy: CatalogItem = table.clone(item)
+	copy.parts = parts
+	return deepFreeze(copy)
 end
 
 function Recipe.footprintOf(itemId: string): Types.Vec2?

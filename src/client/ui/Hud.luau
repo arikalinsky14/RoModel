@@ -529,6 +529,9 @@ local function Hud_new(): Hud
 		if open and not thumbsBuilt then
 			thumbsBuilt = true
 			for index, item in Catalog.items do
+				if item.dated == true then
+					continue
+				end
 				chosen[item.id] = 1
 				local card = Instance.new("Frame")
 				card.Name = item.id

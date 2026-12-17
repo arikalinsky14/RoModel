@@ -16,7 +16,7 @@ local room: Types.ZoneDef = {
 	walls = {},
 }
 
-local ITEM = "cab_base60_oak"
+local ITEM = "cab_base60_shaker"
 
 local function house()
 	return HouseState.new(TestZone, TestZone, Surprises)
@@ -65,6 +65,12 @@ return function(t: T.Api)
 		t.eq(#snap.fixes, 0)
 		t.eq(#snap.revealed, 0)
 		t.eq(snap.locked, false)
+	end)
+
+	t.test("dated items cannot be bought", function()
+		local s = fresh()
+		t.eq(s:place("cab_base60_oak", 1, 21, 26, 0, "K_N").reason, "unknown_item")
+		t.eq(s:replace("s3", "cab_base60_oak", 1, 16, 26, 0, "K_N").reason, "unknown_item")
 	end)
 
 	t.test("out of bounds and unknown item", function()
@@ -491,7 +497,7 @@ return function(t: T.Api)
 	t.test("replace a bought item inherits replaces", function()
 		local s = house()
 		s:replace("s3", "cab_base60_shaker", 1, 16, 26, 0, "K_N")
-		local r = s:replace("p1", "cab_base60_oak", 1, 16, 26, 0, "K_N")
+		local r = s:replace("p1", "cab_base60_shaker", 1, 16, 26, 0, "K_N")
 		t.eq(r.id, "p2")
 		t.eq((s:get("p2") :: Types.Placement).replaces, "s3")
 		t.eq(s:get("p1"), nil)
@@ -507,30 +513,30 @@ return function(t: T.Api)
 		local s = house()
 		local nan, inf = 0 / 0, math.huge
 		local bad: { { any } } = {
-			{ 1, "cab_base60_oak", 1, 16, 26, 0, "K_N" },
-			{ nil, "cab_base60_oak", 1, 16, 26, 0, "K_N" },
+			{ 1, "cab_base60_shaker", 1, 16, 26, 0, "K_N" },
+			{ nil, "cab_base60_shaker", 1, 16, 26, 0, "K_N" },
 			{ "s3", 5, 1, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", nan, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 9, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, nan, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16, inf, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16.5, 26, 0, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16, 26, nan, "K_N" },
-			{ "s3", "cab_base60_oak", 1, 16, 26, 0, 5 },
-			{ "s3", "cab_base60_oak", 1, 16, 26, 0, "nope" },
+			{ "s3", "cab_base60_shaker", nan, 16, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 9, 16, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, nan, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16, inf, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16.5, 26, 0, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16, 26, nan, "K_N" },
+			{ "s3", "cab_base60_shaker", 1, 16, 26, 0, 5 },
+			{ "s3", "cab_base60_shaker", 1, 16, 26, 0, "nope" },
 		}
 		for i, a in bad do
 			t.eq(s:replace(a[1], a[2], a[3], a[4], a[5], a[6], a[7]).reason, "bad_args", "case " .. i)
 		end
-		t.eq(s:replace("zz", "cab_base60_oak", 1, 16, 26, 0, "K_N").reason, "not_found")
+		t.eq(s:replace("zz", "cab_base60_shaker", 1, 16, 26, 0, "K_N").reason, "not_found")
 		t.eq(s:replace("s3", "nope", 1, 16, 26, 0, "K_N").reason, "unknown_item")
 		-- overlaps another item (s2 is at cellX 12)
-		t.eq(s:replace("s3", "cab_base60_oak", 1, 13, 26, 0, "K_N").reason, "overlap")
+		t.eq(s:replace("s3", "cab_base60_shaker", 1, 13, 26, 0, "K_N").reason, "overlap")
 		t.eq(s:snapshot().canUndo, false)
 		t.eq(s:get("s3") ~= nil, true)
 		t.eq(s:snapshot().spent, 0)
 		-- the old item is ignored for overlap
-		t.eq(s:replace("s3", "cab_base60_oak", 2, 16, 26, 0, "K_N").ok, true)
+		t.eq(s:replace("s3", "cab_base60_shaker", 2, 16, 26, 0, "K_N").ok, true)
 	end)
 
 	t.test("remove then undo a start item keeps id, damage and reno", function()
@@ -608,7 +614,7 @@ return function(t: T.Api)
 		t.eq(s:remove("s1").reason, "time_up")
 		t.eq(s:renovate("s1", "repaint", "sage").reason, "time_up")
 		t.eq(s:renovate("zz", "clean", nil).reason, "time_up")
-		t.eq(s:replace("s3", "cab_base60_oak", 1, 16, 26, 0, "K_N").reason, "time_up")
+		t.eq(s:replace("s3", "cab_base60_shaker", 1, 16, 26, 0, "K_N").reason, "time_up")
 		t.eq(s:undo().reason, "time_up")
 		t.eq(s:redo().reason, "time_up")
 		local snap = s:snapshot()

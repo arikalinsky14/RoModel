@@ -206,12 +206,12 @@ end
 local function chooseCatalogItem(ctx: Ctx, avoid: string?): string
 	local ids: { string } = {}
 	for _, item in Catalog.items do
-		if item.id ~= avoid then
+		if item.id ~= avoid and item.dated ~= true then
 			table.insert(ids, item.id)
 		end
 	end
 	if #ids == 0 then
-		return Catalog.items[1].id
+		return Catalog.items[#Catalog.items].id
 	end
 	return pick(ctx.rng, ids)
 end

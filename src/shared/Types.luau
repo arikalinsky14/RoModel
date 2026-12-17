@@ -7,7 +7,7 @@ export type Vec3 = { x: number, y: number, z: number }
 export type Vec2 = { x: number, z: number }
 export type ZoneId = "kitchen" | "living" | "bath"
 export type Category = "kitchen" | "dining" | "living" | "bath" | "light" | "decor"
-export type Mount = "floor" | "wall" | "surface"
+export type Mount = "floor" | "wall" | "surface" | "rug"
 export type PieceKind =
 	"frame"
 	| "door"
@@ -21,6 +21,7 @@ export type PieceKind =
 	| "fixture"
 	| "lamp"
 	| "decor"
+	| "arm"
 export type PieceDef = {
 	id: string,
 	family: string, -- "cabinet"
@@ -44,6 +45,8 @@ export type CatalogItem = {
 	name: string, -- one or two words, shown on press only
 	mount: Mount?, -- omitted means floor
 	topSwatches: { Swatch }?, -- optional alternate top finishes
+	dated: boolean?, -- true for start-house originals: hidden from the drawer, refused by place and replace
+	mountHeight: number?, -- metres, floor to item bottom; wall mounts only
 }
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
@@ -58,7 +61,7 @@ export type Reno = {
 	front: string?, -- Palette.fronts id (items with fronts only)
 	replaced: string?, -- surfaces only: Palette.surfaceReplace id
 }
-export type RoomRect = { id: string, name: string, min: Vec2, size: Vec2 }
+export type RoomRect = { id: string, name: string, min: Vec2, size: Vec2, category: Category? }
 export type Placement = {
 	id: string,
 	itemId: string,
@@ -72,7 +75,7 @@ export type Placement = {
 	reno: Reno?,
 	replaces: string?, -- id of the starting item this one replaced
 	surface: string?, -- id of the item a decor piece sits on
-	topSwatch: number?,
+	topSwatch: number?, -- index into CatalogItem.topSwatches
 }
 -- inner-face segment, outward normal away from the owning room
 export type Wall = { id: string, a: Vec2, b: Vec2, normal: Vec2, room: string, interior: boolean? }
@@ -87,8 +90,8 @@ export type StartSurface = {
 	flaw: Flaw?,
 }
 export type ZoneDef = {
-	id: string,
-	zoneId: ZoneId,
+	id: string, -- data id of this zone definition (for example "test2")
+	zoneId: ZoneId, -- round key the brief and Zones registry use
 	reference: number, -- reference cost the round budget draws from
 	icon: string, -- asset id string for the brief card, "" until art lands
 	size: Vec2, -- bounding box of all rooms, zone-local

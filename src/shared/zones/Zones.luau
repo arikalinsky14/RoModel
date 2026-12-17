@@ -6,7 +6,8 @@ local TestZone = require("./TestZone")
 
 type ZoneId = Types.ZoneId
 
-local ids: { ZoneId } = { "kitchen", "living", "bath" }
+local idList: { ZoneId } = { "kitchen", "living", "bath" }
+local ids = table.freeze(idList)
 
 local registry: { [string]: Types.ZoneDef } = {
 	kitchen = TestZone, -- the phase 2 test zone is the kitchen data module
