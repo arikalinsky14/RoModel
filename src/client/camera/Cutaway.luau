@@ -123,13 +123,12 @@ local function startFade()
 	end
 end
 
--- Everything below is room-local meters: the eye, the focus, wall face midpoints and normals.
+-- Everything below is room-local meters: the eye, wall face midpoints and normals.
 -- Runs on every pose change, which covers yaw changes and every focus move (including those under
 -- 0.25 m); the pose changes whenever the eye can change, so nothing is skipped.
 local function evaluate(snap: boolean)
 	local eyeWorld = DollhouseCamera.getPose()
 	local eye = origin:PointToObjectSpace(eyeWorld)
-	local focus = DollhouseCamera.getFocus()
 	local infos: { CutawayMath.WallInfo } = {}
 	for _, w in walls do
 		table.insert(infos, {
@@ -141,7 +140,7 @@ local function evaluate(snap: boolean)
 			interior = w.interior,
 		})
 	end
-	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus.x, focus.z)
+	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z))
 	local animate = false
 	for _, w in walls do
 		local goal = if set[w.id] then 1 else 0
