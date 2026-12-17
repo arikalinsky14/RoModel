@@ -16,6 +16,7 @@ local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
 local Theme = require("../ui/Theme")
@@ -433,10 +434,12 @@ local function confirm()
 end
 
 -- The cancel button and Esc: ignored while a confirm is in flight, so its reply decides.
+-- Cancelling also disarms the tier (decision F8).
 local function cancel()
 	if not active or pending then
 		return
 	end
+	UiStore.set({ armed = Store.CLEAR })
 	finish("selected")
 end
 

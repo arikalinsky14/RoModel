@@ -1,8 +1,10 @@
 --!strict
 -- The renovation belt for the selected target, bottom left after the catalog button: Move and Rotate (items), the
--- ladder left to right in a light-to-dark blueprint ramp, Remove apart in brick. It only renders
--- LadderModel. Picking a tier writes UiStore.preview and mode "previewing"; showing the preview
--- and sending Renovate belong to task 18. No words: icons, dollars and a $ band chip.
+-- ladder left to right, Remove apart. Every button is a panel with a secondaryIcon glyph; the armed
+-- tier is accent (decision F8) and Remove keeps its glyph in the over colour. It only renders
+-- LadderModel. Picking a tier arms it and writes UiStore.preview and mode "previewing"; showing the
+-- preview and sending Renovate belong to the renovate controller. No words except a tool name in a
+-- tag over a pressed button for about a second (decision F7); prices stay.
 -- While previewing only the option picker shows, so nothing competes with the Hud's commit cluster.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -38,6 +40,8 @@ local HOLD_REPEAT = 0.2
 local LOCK_HIDE = 0.3
 local LOCK_SLOP = 10
 local PULSE_SECONDS = 1
+local TAG_SECONDS = 1
+local TAG_H = 22
 
 local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	keep = Icons.revert,
@@ -64,12 +68,8 @@ export type Props = {
 	onReplace: (() -> ())?,
 }
 
--- Panel-to-secondary-icon ramp over the ladder buttons (index 1 of n).
-local function ramp(theme: Theme.Tokens, i: number, n: number): (Color3, Color3)
-	local t = if n <= 1 then 0 else (i - 1) / (n - 1)
-	-- panel colour toward the secondary icon colour; text flips at the midpoint
-	local bg = theme.panel:Lerp(theme.secondaryIcon, 0.15 + 0.85 * t)
-	return bg, if t < 0.5 then theme.ink else theme.panel
+local function isPress(input: InputObject): boolean
+	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
 end
 
 type ToolButtonProps = {
@@ -81,11 +81,11 @@ type ToolButtonProps = {
 	bg: Color3,
 	fg: Color3,
 	cost: number?,
-	band: number?,
 	locked: boolean?,
 	lockIcon: string?,
 	pulse: boolean?,
 	onActivated: (button: GuiObject) -> (),
+	onPress: (() -> ())?,
 	onInputBegan: ((_rbx: GuiObject, input: InputObject) -> ())?,
 	onInputEnded: ((_rbx: GuiObject, input: InputObject) -> ())?,
 	onInputChanged: ((_rbx: GuiObject, input: InputObject) -> ())?,
@@ -172,7 +172,7 @@ local function ToolButton(props: ToolButtonProps)
 				else nil,
 		}),
 	}
-	if props.cost ~= nil and props.band ~= nil then
+	if props.cost ~= nil then
 		children.Cost = e("TextLabel", {
 			LayoutOrder = 2,
 			BackgroundTransparency = 1,
@@ -181,15 +181,6 @@ local function ToolButton(props: ToolButtonProps)
 			Text = Money.format(props.cost),
 			TextSize = 12,
 			TextColor3 = if locked then theme.muted else theme.ink,
-		})
-		children.Band = e("TextLabel", {
-			LayoutOrder = 3,
-			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(width, 12),
-			FontFace = Theme.fontMedium,
-			Text = string.rep("$", props.band),
-			TextSize = 10,
-			TextColor3 = theme.muted,
 		})
 	end
 	return e("TextButton", {
@@ -206,16 +197,19 @@ local function ToolButton(props: ToolButtonProps)
 				props.onActivated(button)
 			end
 		end,
-		[React.Event.InputBegan] = props.onInputBegan,
+		[React.Event.InputBegan] = function(rbx: GuiObject, input: InputObject)
+			if isPress(input) and props.onPress ~= nil then
+				props.onPress()
+			end
+			if props.onInputBegan ~= nil then
+				props.onInputBegan(rbx, input)
+			end
+		end,
 		[React.Event.InputEnded] = props.onInputEnded,
 		[React.Event.InputChanged] = props.onInputChanged,
 		[React.Event.MouseEnter] = props.onMouseEnter,
 		[React.Event.MouseLeave] = props.onMouseLeave,
 	}, children)
-end
-
-local function isPress(input: InputObject): boolean
-	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
 end
 
 local function usePreferred(): string
@@ -237,10 +231,14 @@ local function ToolBelt(props: Props)
 			snapshot = s.snapshot,
 			preview = s.preview,
 			drawerOpen = s.drawerOpen,
+			armed = s.armed,
 		}
 	end)
 	local viewport = useViewport()
 	local pulsing, setPulsing = useState(false)
+	-- name tag over the last pressed button: x is the screen centre, a new press replaces it
+	local tag, setTag = useState(nil :: { name: string, x: number }?)
+	local tagToken = useRef(0)
 	local holdToken = useRef(0)
 	local held = useRef(false)
 	local scrollRef = useRef(nil :: ScrollingFrame?)
@@ -288,6 +286,7 @@ local function ToolBelt(props: Props)
 	useEffect(function()
 		return function()
 			pulseToken.current += 1
+			tagToken.current += 1
 			holdToken.current += 1
 			hideLockInfo()
 		end
@@ -297,8 +296,38 @@ local function ToolBelt(props: Props)
 		hideLockInfo()
 	end, { ui.target, ui.mode } :: { any })
 
+	local small = not Metrics.isBig(viewport.Y)
+	local size = Metrics.beltSize(viewport.Y)
+	local beltH = size + Metrics.LABEL_H
+	local tagEl = if tag ~= nil
+		then e("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(
+				0,
+				tag.x,
+				1,
+				-(Metrics.margin(viewport.Y) - Metrics.PAD + beltH + 2 * Metrics.PAD + 2)
+			),
+			Size = UDim2.fromOffset(0, TAG_H),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = theme.tagBg,
+			BorderSizePixel = 0,
+			FontFace = Theme.fontBold,
+			Text = tag.name,
+			TextSize = 14,
+			TextColor3 = theme.tagInk,
+			ZIndex = 5,
+		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Pad = e("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+		})
+		else nil
 	if not active or model == nil or #model.buttons == 0 then
-		return nil
+		-- Move or Remove leave the belt at once; their name tag still finishes its second
+		if tagEl == nil then
+			return nil
+		end
+		return e("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, { Tag = tagEl })
 	end
 	local m = model :: LadderModel.Model
 	local target = ui.target :: string
@@ -316,11 +345,27 @@ local function ToolBelt(props: Props)
 		end
 	end
 
-	local small = not Metrics.isBig(viewport.Y)
-	local size = Metrics.beltSize(viewport.Y)
 	local screenW = if areaW > 0 then areaW else viewport.X
 	local layout = BeltLayout.belt(screenW, small, size, Metrics.PAD)
 	local width = layout.cell
+
+	-- x of each button inside the row, filled while building; the tag and the scroll use it
+	local function showTag(tool: string, x: number)
+		local name = LadderModel.toolName(tool)
+		if name == nil then
+			return
+		end
+		local scroll = scrollRef.current
+		local canvasX = if scroll ~= nil then scroll.CanvasPosition.X else 0
+		tagToken.current += 1
+		local mine = tagToken.current
+		setTag({ name = name, x = Metrics.beltLeft(viewport.Y) + x - canvasX + width / 2 })
+		task.delay(TAG_SECONDS, function()
+			if tagToken.current == mine then
+				setTag(nil)
+			end
+		end)
+	end
 
 	-- first button x of each tier inside the row, filled while building; used to scroll to it
 	local offsets: { [string]: number } = {}
@@ -349,6 +394,7 @@ local function ToolBelt(props: Props)
 	local function startPreview(tier: Types.Tier, option: string?, cost: number?)
 		UiStore.set({
 			preview = { tier = tier, option = option, delta = cost or 0 },
+			armed = tier,
 			mode = "previewing",
 		})
 	end
@@ -375,7 +421,13 @@ local function ToolBelt(props: Props)
 			props.onRemove()
 			return
 		end
+		-- tapping the armed tier again puts it down
+		if ui.armed == b.tier then
+			UiStore.set({ armed = Store.CLEAR })
+			return
+		end
 		if b.tier == "replace" and kind == "item" then
+			UiStore.set({ armed = Store.CLEAR })
 			if props.onReplace ~= nil then
 				props.onReplace()
 			end
@@ -458,13 +510,17 @@ local function ToolBelt(props: Props)
 		return order
 	end
 	if m.move then
+		local moveX = contentW + Metrics.PAD
 		children.Move = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
 			width = width,
 			make = Icons.move,
 			bg = theme.panel,
-			fg = theme.ink,
+			fg = theme.secondaryIcon,
+			onPress = function()
+				showTag("move", moveX)
+			end,
 			onActivated = function()
 				props.onMove()
 			end,
@@ -472,13 +528,17 @@ local function ToolBelt(props: Props)
 		contentW += width + layout.gap
 	end
 	if m.rotate then
+		local rotateX = contentW + Metrics.PAD
 		children.Rotate = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
 			width = width,
 			make = Icons.rotate,
 			bg = theme.panel,
-			fg = theme.ink,
+			fg = theme.secondaryIcon,
+			onPress = function()
+				showTag("rotate", rotateX)
+			end,
 			keyCap = if preferred == "KeyboardAndMouse" then "R" else nil,
 			onActivated = function()
 				if not held.current then
@@ -519,21 +579,24 @@ local function ToolBelt(props: Props)
 			table.insert(ladderButtons, b)
 		end
 	end
-	for i, b in ladderButtons do
-		local bg, fg = ramp(theme, i, #ladderButtons)
-		offsets[b.tier] = contentW + Metrics.PAD
+	for _, b in ladderButtons do
+		local isArmed = ui.armed == b.tier and not b.locked
+		local buttonX = contentW + Metrics.PAD
+		offsets[b.tier] = buttonX
 		children["Tier_" .. b.tier] = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
 			width = width,
 			make = TIER_ICON[b.tier],
-			bg = bg,
-			fg = fg,
+			bg = if isArmed then theme.accent else theme.panel,
+			fg = if isArmed then theme.accentInk else theme.secondaryIcon,
 			cost = b.cost,
-			band = b.band,
 			locked = b.locked,
 			lockIcon = b.lockIcon,
 			pulse = pulsing and b.works,
+			onPress = function()
+				showTag(b.tier, buttonX)
+			end,
 			onActivated = function(button: GuiObject)
 				onTier(b, button)
 			end,
@@ -559,16 +622,19 @@ local function ToolBelt(props: Props)
 			BackgroundTransparency = 1,
 			Size = UDim2.fromOffset(layout.spacer, 1),
 		})
+		local removeX = contentW + Metrics.PAD
 		children.Remove = e(ToolButton, {
 			order = nextOrder(),
 			size = size,
 			width = width,
 			make = TIER_ICON.remove,
-			bg = theme.over,
-			fg = theme.panel,
+			bg = theme.panel,
+			fg = theme.over,
 			cost = rb.cost,
-			band = rb.band,
 			locked = rb.locked,
+			onPress = function()
+				showTag("remove", removeX)
+			end,
 			lockIcon = rb.lockIcon,
 			onActivated = function(button: GuiObject)
 				onTier(rb, button)
@@ -592,7 +658,6 @@ local function ToolBelt(props: Props)
 	-- right margin.
 	contentW = math.max(contentW - layout.gap, 1)
 	local beltW = math.min(contentW, layout.maxW)
-	local beltH = size + Metrics.LABEL_H
 
 	local showPicker = ui.mode == "previewing" and ui.preview ~= nil and #Ladder.options(kind, ui.preview.tier) > 0
 
@@ -629,6 +694,7 @@ local function ToolBelt(props: Props)
 				Size = UDim2.fromOffset(contentW, beltH),
 			}, children),
 		}),
+		Tag = tagEl,
 		Picker = if showPicker
 			then e(OptionPicker, {
 				kind = kind,

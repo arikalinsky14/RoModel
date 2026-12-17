@@ -13,6 +13,8 @@ export type UiState = {
 	mode: Mode,
 	target: string?,
 	preview: Preview?,
+	-- the belt tier that stays picked between targets (decision F8); nil when disarmed
+	armed: Types.Tier?,
 	ghostCost: number?,
 	endsAt: number?,
 	drawerOpen: boolean, -- the Hud's catalog drawer

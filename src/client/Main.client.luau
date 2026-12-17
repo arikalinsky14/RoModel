@@ -11,12 +11,15 @@ local UserInputService = game:GetService("UserInputService")
 local React = require(ReplicatedStorage.Packages.React)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
+local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local TestZone = require(ReplicatedStorage.Shared.zones.TestZone)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Cutaway = require("./camera/Cutaway")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
+local ArmedOutline = require("./selection/ArmedOutline")
 local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
@@ -217,6 +220,10 @@ hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
 		patch.target = Store.CLEAR
 		patch.preview = Store.CLEAR
 	end
+	-- an armed tier lives only in selected and previewing (decision F8)
+	if mode ~= "selected" and mode ~= "previewing" then
+		patch.armed = Store.CLEAR
+	end
 	UiStore.set(patch)
 end
 -- The belt starts a preview by writing the store; the HUD follows with its previewing cluster.
@@ -256,6 +263,7 @@ SelectionController.start({
 		end
 	end,
 })
+ArmedOutline.start({ furniture = furniture, roomModel = roomModel })
 RenovateController.start({
 	hud = hud,
 	remotes = remotes,
@@ -283,6 +291,7 @@ applySnapshot = function(s: Types.Snapshot)
 		hud:setMode("idle")
 		UiStore.set({
 			snapshot = s,
+			armed = Store.CLEAR,
 			mode = "locked",
 			target = Store.CLEAR,
 			preview = Store.CLEAR,
@@ -354,6 +363,7 @@ hud.onCatalogPick.connect(function(itemId: string, swatch: number)
 	-- a pick while previewing restores the preview first (the mode becomes placing)
 	RenovateController.endQuiet()
 	SelectionController.clear()
+	UiStore.set({ armed = Store.CLEAR })
 	if replaceId ~= nil then
 		PlacementController.beginReplace(replaceId, itemId, swatch)
 	else
@@ -387,10 +397,12 @@ end)
 
 -- undo and redo restore a live preview first (previewing -> selected), then go to the server
 local function undo()
+	UiStore.set({ armed = Store.CLEAR })
 	RenovateController.forceRestore()
 	invoke(remotes.Undo)
 end
 local function redo()
+	UiStore.set({ armed = Store.CLEAR })
 	RenovateController.forceRestore()
 	invoke(remotes.Redo)
 end
@@ -403,8 +415,77 @@ InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 local gestures = Gestures.new()
 local mouseDown = false
 
+local function kindOf(id: string): ("item" | "wall" | "floor")?
+	local snap = UiStore.get().snapshot
+	for _, p in snap.placements do
+		if p.id == id then
+			return "item"
+		end
+	end
+	for _, sf in snap.surfaces do
+		if sf.id == id then
+			return sf.kind
+		end
+	end
+	return nil
+end
+
+-- Sticky tools (decision F8): a still tap while a tier is armed. Returns true when the tap is
+-- fully handled here. A tap on a target the tier does not fit (not a floor) disarms and returns
+-- false, so the normal selection tap runs.
+local function armedTap(x: number, y: number): boolean
+	local state = UiStore.get()
+	local tier = state.armed
+	if tier == nil or state.snapshot.locked or PlacementController.isActive() then
+		return false
+	end
+	if state.mode ~= "selected" and state.mode ~= "previewing" then
+		return false
+	end
+	local id = SelectionController.idAt(x, y)
+	if id == nil then
+		return true -- empty ground: the preview or selection stays, the tier stays armed
+	end
+	if not LadderModel.fits(id, state.snapshot, tier) then
+		if string.sub(id, 1, 6) == "floor_" or state.mode == "previewing" then
+			return true -- floor and non-fitting taps while previewing do nothing
+		end
+		UiStore.set({ armed = Store.CLEAR })
+		return false
+	end
+	if state.mode == "previewing" and id == state.target then
+		return true
+	end
+	local kind = kindOf(id)
+	if kind == nil then
+		return true
+	end
+	-- keep the option picked so far when it applies to this kind of target, else the first one
+	local options = Ladder.options(kind, tier)
+	local option: string? = options[1]
+	local cur = state.preview
+	if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then
+		option = cur.option
+	end
+	RenovateController.forceRestore()
+	SelectionController.select(id)
+	UiStore.set({
+		preview = {
+			tier = tier,
+			option = option,
+			delta = LadderModel.optionCost(id, state.snapshot, TestZone, tier, option) or 0,
+		},
+		mode = "previewing",
+	})
+	return true
+end
+
 local function dispatch(events: { Gestures.Event })
 	for _, e in events do
+		-- only a still tap acts on an armed tier; drags and holds never reach here as taps
+		if e.type == "tap" and armedTap(e.x, e.y) then
+			continue
+		end
 		-- any tap while previewing restores the preview first, then acts as in selected mode
 		-- a hold restores a live preview on purpose, like a tap: it selects the target
 		if e.type == "tap" or e.type == "hold" then

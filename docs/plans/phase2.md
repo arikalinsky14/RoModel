@@ -325,18 +325,25 @@ must keep these transitions:
 | idle | tap item, wall or stub; tap floor (nothing selected) | selected |
 | selected | tap another target | selected (new target) |
 | selected | tap empty floor | idle |
+| selected, tier armed | tap empty floor or ground | selected (selection and armed tier kept) |
+| selected, tier armed | tap a target the tier fits | previewing (that target selected, same tier, first option) |
+| selected, tier armed | tap a target the tier does not fit | selected (that target, tier disarmed) |
 | selected | tap an unlocked tier | previewing |
 | selected | tap a locked tier | selected (shake, working tiers light up) |
 | selected | Move, or Replace (items) | placing (move or replace ghost) |
 | selected | Remove ok | idle |
 | selected | catalog pick | placing (selection cleared) |
 | previewing | another option (the belt is hidden: cancel first to pick another tier) | previewing |
-| previewing | confirm ok | selected (same target) |
+| previewing | confirm ok | selected (same target, tier stays armed) |
 | previewing | confirm refused | previewing (button shakes) |
-| previewing | cancel, Esc, undo, redo, tap another target | selected (preview restored first; a tap selects the new target) |
-| previewing | catalog pick | placing (preview restored, selection cleared) |
+| previewing | cancel (X), Esc | selected (preview restored, tier disarmed) |
+| previewing | undo, redo | selected (preview restored, tier disarmed) |
+| previewing | tap empty floor, ground, or a target the armed tier does not fit | previewing (nothing happens) |
+| previewing | tap another target the armed tier fits | previewing (old preview restored, new target selected, same tier; option kept if it applies to the new target kind, else the first) |
+| previewing | catalog pick | placing (preview restored, selection cleared, tier disarmed) |
 | placing | confirm ok, cancel, Esc | idle (replace ok: selected on the new item) |
-| any | snapshot with `locked = true` | locked (placement and preview cancelled, selection cleared; camera, info card and report still work) |
+| selected, tier armed | tap the armed tier again, tap another tier | selected, tier disarmed / previewing the other tier |
+| any | snapshot with `locked = true` | locked (placement and preview cancelled, selection cleared, tier disarmed; camera, info card and report still work) |
 
 ## Tasks
 
