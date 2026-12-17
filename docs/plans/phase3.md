@@ -111,7 +111,9 @@ Phase 2 decisions still hold unless named here. Each is easy to change later; am
     orbits the house's zone slowly from a fixed dollhouse pitch and the cutaway runs on that
     house. Hold-to-compare shows the before view while held (touch and mouse; keyboard `B`).
     Your own house shows a glyph instead of the star row. No names, no spend and no to-do
-    during the showcase (blind voting).
+    during the showcase (blind voting). Blind in the data too (amended after the task 6 to 8 review): `RoundPublic.houses`
+    is omitted during the showcase and plots carry no owner name; names reach clients only
+    in results rows. A client learns only whether the house on show is its own (by slot).
 14. **Before view** is client-only: a local clone of the toured plot's `Room` repainted with
     the start look (`Look.surface` with an empty `Reno`, `SurfacePainter`), plus the zone's
     start items built with `Assembler.build` at `World.placementCFrame` poses. While shown, the
@@ -199,7 +201,7 @@ Pure modules (Lune-testable, no `game` at load, relative string requires):
 `src/server/round/BotService.luau`. Client: `src/client/round/*`.
 
 Instance conventions: plots keep phase 1 names (`Plot_<slot>`, `Room`, `Furniture`) and gain
-attributes `Bot` (boolean) and `OwnerName` (string). Bot plots have `OwnerUserId = 0`. Client
+attribute `Bot` (boolean); no owner name (decision 13). Bot plots have `OwnerUserId = 0`. Client
 rays still use `Camera:ScreenPointToRay`; no new rays this phase.
 
 ### Lessons applied from the phase 2 retro
