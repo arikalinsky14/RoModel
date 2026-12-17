@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local HouseService = require("./house/HouseService")
+local PieceLoader = require("./house/PieceLoader")
 local PlotService = require("./plots/PlotService")
 local RoundService = require("./round/RoundService")
 local SettingsService = require("./settings/SettingsService")
@@ -18,6 +19,8 @@ local function setupSky()
 	sky.CelestialBodiesShown = false
 end
 setupSky()
+
+PieceLoader.start() -- background; the assembler draws greybox boxes until pieces arrive
 
 local remotes = Remotes.setupServer()
 HouseService.start(remotes)
