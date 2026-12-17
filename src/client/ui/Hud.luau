@@ -21,6 +21,7 @@ local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
 local InputActions = require("../input/InputActions")
 local GuiHit = require("./GuiHit")
 local Icons = require("./Icons")
+local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Shake = require("./Shake")
 local Theme = require("./Theme")
 
@@ -661,8 +662,44 @@ local function Hud_new(): Hud
 		end
 	end
 
+	-- Name tag over the catalog button for about a second, same look as the belt tag.
+	local tagLabel = Instance.new("TextLabel")
+	tagLabel.Name = "NameTag"
+	tagLabel.AnchorPoint = Vector2.new(0, 1)
+	tagLabel.Position = UDim2.new(0, 0, 0, -6)
+	tagLabel.Size = UDim2.fromOffset(0, 22)
+	tagLabel.AutomaticSize = Enum.AutomaticSize.X
+	tagLabel.BorderSizePixel = 0
+	tagLabel.FontFace = Theme.fontBold
+	tagLabel.Text = LadderModel.toolName("catalog") or ""
+	tagLabel.TextSize = 14
+	tagLabel.ZIndex = 5
+	tagLabel.Visible = false
+	corner(tagLabel)
+	local tagPad = Instance.new("UIPadding")
+	tagPad.PaddingLeft = UDim.new(0, 8)
+	tagPad.PaddingRight = UDim.new(0, 8)
+	tagPad.Parent = tagLabel
+	bind(function()
+		local now = Theme.tokens()
+		tagLabel.BackgroundColor3 = now.tagBg
+		tagLabel.TextColor3 = now.tagInk
+	end)
+	tagLabel.Parent = toggle.root
+	local tagToken = 0
+	table.insert(cleanups, function()
+		tagToken += 1
+	end)
 	onClick(toggle, function()
 		setDrawerOpen(not drawer.Visible)
+		tagToken += 1
+		local mine = tagToken
+		tagLabel.Visible = true
+		task.delay(1, function()
+			if tagToken == mine then
+				tagLabel.Visible = false
+			end
+		end)
 	end)
 
 	-- Wiring ---------------------------------------------------------------------------

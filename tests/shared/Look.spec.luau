@@ -141,4 +141,21 @@ return function(t: T.Api)
 	t.test("unknown item or swatch gives nil", function()
 		t.eq(Look.item("nope", SWATCH, nil, nil), nil)
 	end)
+
+	t.test("frontColors gives the new door and handle colours", function()
+		local id = "cab_base60_oak"
+		local sw = Catalog.byId[id].swatches[1]
+		local metal = sw.finishes.metal.color
+		local wood = sw.finishes.wood.color
+		t.eq(Look.frontColors(id, sw, nil, "raised_oak"), { door = wood, handle = metal })
+		local shaker = Look.frontColors(id, sw, nil, "shaker_bar")
+		assert(shaker, "shaker")
+		t.eq(shaker.handle, metal, "metal comes from the swatch")
+		local painted = Look.frontColors(id, sw, { paint = "chalk" }, "raised_oak")
+		assert(painted, "painted")
+		t.eq(painted.door, Palette.paints.byId.chalk.color, "paint recolours the door")
+		t.eq(painted.handle, metal, "metal never changes")
+		t.eq(Look.frontColors(id, sw, nil, "nope"), nil)
+		t.eq(Look.frontColors("nope", sw, nil, "raised_oak"), nil)
+	end)
 end

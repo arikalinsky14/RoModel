@@ -6,6 +6,7 @@
 local Types = require("../Types")
 local Catalog = require("../furniture/Catalog")
 local Recipe = require("../furniture/Recipe")
+local Pieces = require("../furniture/Pieces")
 local Ladder = require("./Ladder")
 local Palette = require("./Palette")
 
@@ -153,6 +154,40 @@ function Look.item(itemId: string, swatch: Types.Swatch, damage: { Types.PieceDa
 		})
 	end
 	return { parts = out }
+end
+
+-- Colours a new front would show on this item: clean (no flaw shading), under the item's paint
+-- and finish. Nil when the item takes no fronts or the front is unknown.
+function Look.frontColors(
+	itemId: string,
+	swatch: Types.Swatch,
+	reno: Reno?,
+	frontId: string
+): { door: string, handle: string }?
+	local base = Catalog.byId[itemId]
+	if base == nil or Recipe.applyFront(base, frontId) == nil then
+		return nil
+	end
+	local r: Reno = { paint = if reno then reno.paint else nil, finish = if reno then reno.finish else nil }
+	r.front = frontId
+	local look = Look.item(itemId, swatch, nil, r)
+	if look == nil then
+		return nil
+	end
+	local door: string? = nil
+	local handle: string? = nil
+	for _, part in look.parts do
+		local def = Pieces.byId[part.piece]
+		if def ~= nil and def.kind == "door" and door == nil then
+			door = part.color
+		elseif def ~= nil and def.kind == "handle" and handle == nil then
+			handle = part.color
+		end
+	end
+	if door == nil or handle == nil then
+		return nil
+	end
+	return { door = door :: string, handle = handle :: string }
 end
 
 function Look.surface(surface: SurfaceInput): SurfaceLook
