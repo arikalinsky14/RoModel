@@ -62,4 +62,24 @@ return function(t: T.Api)
 		local b = TodoModel.build(12000, 9000, statuses(false)).header
 		t.ok(a ~= b)
 	end)
+	t.test("fixing one fix drops the header by exactly that row, others unchanged", function()
+		local fixes = statuses(false)
+		local before = TodoModel.build(9900, 9000, fixes)
+		for idx = 1, #fixes do
+			local after = statuses(false)
+			after[idx].done = true
+			local m = TodoModel.build(9900, 9000, after)
+			local gone = before.rows[idx]
+			t.eq(m.header, before.header - gone.points)
+			local byId: { [string]: number } = {}
+			for _, r in m.rows do
+				byId[r.id] = r.points
+			end
+			for _, r in before.rows do
+				if r.id ~= gone.id then
+					t.eq(byId[r.id], r.points)
+				end
+			end
+		end
+	end)
 end

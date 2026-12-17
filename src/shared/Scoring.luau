@@ -20,7 +20,7 @@ local Tuning = table.freeze({
 	OverStep = 0.10,
 	UnderSlope = 0.25,
 	UnderCap = 0.05,
-	FixFactor = 0.9,
+	FixCost = 0.10,
 	PointsPerStar = 200,
 	NearAt = 0.90,
 	OverAt = 1.05,
@@ -109,7 +109,7 @@ local function roundHalfAway(x: number): number
 end
 
 -- Each line is the difference between rounded running totals, so lines always
--- sum to final and final = round(200 * vAdj * M * 0.9^k). Multipliers never
+-- sum to final and each fix costs a flat round(base * M * FixCost), floored at 0. Multipliers never
 -- leave this function.
 function Scoring.buildReceipt(vAdj: number, spent: number, budget: number, unfixed: { string }): Receipt
 	if vAdj ~= vAdj or math.abs(vAdj) == math.huge then
@@ -141,15 +141,19 @@ function Scoring.buildReceipt(vAdj: number, spent: number, budget: number, unfix
 	end
 	running = afterBudget
 
-	for i, fixId in unfixed do
-		local after = roundHalfAway(base * m * Tuning.FixFactor ^ i)
+	-- Each unfixed fix costs the same flat share (10 percent) of the points after the
+	-- budget step, so a row never depends on its position or on which other fixes are done.
+	-- The share is rounded once, so final can differ from the exact formula by a few points.
+	local flat = roundHalfAway(base * m * Tuning.FixCost)
+	for _, fixId in unfixed do
+		local cost = math.min(flat, math.max(0, running))
 		local fixLine: ReceiptLine = {
 			kind = "UnfixedFix",
-			points = after - running,
+			points = -cost,
 			fixId = fixId,
 		}
 		table.insert(lines, fixLine)
-		running = after
+		running -= cost
 	end
 
 	return { lines = lines, final = running }

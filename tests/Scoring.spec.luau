@@ -152,14 +152,44 @@ do
 		three.lines[2].fixId == "a" and three.lines[3].fixId == "b" and three.lines[4].fixId == "c"
 	)
 	check(
-		"three fixes points",
-		three.lines[2].points == -80 and three.lines[3].points == -72 and three.lines[4].points == -65
+		"three fixes points are equal",
+		three.lines[2].points == -80 and three.lines[3].points == -80 and three.lines[4].points == -80
 	)
-	check(
-		"three fixes points",
-		three.lines[2].points == -80 and three.lines[3].points == -72 and three.lines[4].points == -65
-	)
-	check("three fixes final", three.final == roundHalfAway(800 * 0.9 ^ 3))
+	check("three fixes final", three.final == 560)
+
+	for k = 0, 4 do
+		local ids: { string } = {}
+		for i = 1, k do
+			table.insert(ids, "f" .. i)
+		end
+		local krc = Scoring.buildReceipt(4.0, 100, 100, ids)
+		check("k=" .. k .. " final", krc.final == 800 - 80 * k)
+	end
+
+	local over = Scoring.buildReceipt(4.6, 120, 100, { "a", "b", "c", "d" })
+	local overFlat, overSame = nil, true
+	for _, line in over.lines do
+		if line.kind == "UnfixedFix" then
+			overFlat = overFlat or line.points
+			overSame = overSame and line.points == overFlat
+		end
+	end
+	check("over budget with fixes: rows equal", overSame and overFlat == -72)
+	check("over budget with fixes: final", over.final == 721 - 4 * 72)
+
+	local under2 = Scoring.buildReceipt(4.6, 80, 100, { "a", "b" })
+	check("under budget with fixes", under2.final == 966 - 2 * 97 and under2.lines[3].points == -97)
+
+	local many: { string } = {}
+	for i = 1, 12 do
+		table.insert(many, "m" .. i)
+	end
+	local floored = Scoring.buildReceipt(4.0, 100, 100, many)
+	local flooredSum = 0
+	for _, line in floored.lines do
+		flooredSum += line.points
+	end
+	check("12 fixes floor at 0", floored.final == 0 and flooredSum == 0)
 end
 
 do
@@ -188,7 +218,7 @@ do
 					sumOk = false
 				end
 				local m = Scoring.budgetMultiplier(Scoring.overrun(spent, 100))
-				if rc.final ~= roundHalfAway(200 * vAdj * m * 0.9 ^ k) then
+				if math.abs(rc.final - roundHalfAway(200 * vAdj * m * (1 - 0.1 * k))) > k then
 					finalOk = false
 				end
 			end
