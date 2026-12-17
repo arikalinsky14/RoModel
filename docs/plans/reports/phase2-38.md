@@ -64,3 +64,41 @@ look items. Screenshots go in `phase2-38/`. Fix anything that fails as task 39 a
     shaker with knob). Pick one and confirm: the new door matches the chip colour. Note how much
     brighter it looks than the grimy neighbours; clean s1 and s2 and compare.
 23. Repaint a cabinet, then open Reface on it: chips take the new paint colour.
+
+## Results (run on Ari's PC, Studio emulator iphone_7 667x375 touch and hd_1080 mouse)
+
+Code was mirrored from `src` into the open place by script (byte-for-byte match), not by the Rojo
+plugin, which was not connected. Screenshots are in `phase2-38/`.
+
+| Check | Result | Notes |
+|---|---|---|
+| Setup | pass with notes | No script errors. Console shows Studio DataStore warnings (API access off) and 3x `ContentId 203785492` asset type failures (id not in `src`) |
+| 1 wall snap | pass | All 8 walls and both KD faces, tap and hover: flush (back edge on the wall face, 0.29 m from centre), facing out. In corners the side wall can win by a few cm, so the cabinet turns sideways |
+| 2 slide along wall | pass | Drag past K_W and K_S stays flush and slides |
+| 3 doorway | pass | Free crossing both ways |
+| 4 occupied stretch | pass | Red on K_N; free end blue; confirm works. Pulse not captured in stills. At the K_W corner the counter lip overlaps s1 by about 2 cm and stays blue |
+| 5 rotate | FAIL | Rotate and R turn in place; the ghost does not step off the wall, so it can face into the wall, stay blue and be confirmed. Arrow keys nudge; no nudge buttons |
+| 6 first join dark | pass | `phone-hud-dark.jpg`. The budget figures (cream, no panel) are nearly invisible on the light sky |
+| 7 theme switch | pass | `phone-hud-light-settings.jpg` |
+| 8 theme persists | not testable | Studio API access is off |
+| 9 sheet vs drawer | pass | Tap outside closes the sheet |
+| 10 layout 667 | pass | Drawer shows one card; price and swatches need a scroll |
+| 11 timer | pass | Label does not move |
+| 12 layout 1920 | FAIL | Belt overlaps the catalog button (`pc-belt-over-catalog.jpg`) |
+| 13 to-do panel | pass | |
+| 14 door fix | pass, with a defect | Row leaves, header 289 to 228. The door showed +84 but gave +61, and the other rows then moved up (76 to 84, 68 to 76, 61 to 68) |
+| 15 over budget | pass | Red tag -466, gone after undo |
+| 16 all fixes | partly | Panel hides. Rejoin not testable in one Studio session |
+| 17 sticky preview | pass | Tapping bare kitchen floor previews Clean on the floor (the floor fits Clean) |
+| 18 confirm keeps tool | FAIL | Outlines stay armed but the Clean button turns grey and locked for the item just cleaned, and re-tapping it does not put the tool down (`phone-clean-locked-after-confirm.jpg`). A tap on s5 previews; a non-fitting s4 disarms |
+| 19 disarm and long press | FAIL | X and undo disarm; long press keeps the preview. Re-tap fails after confirm (see 18). Opening the catalog does not disarm (only picking an item does). Esc opens the Roblox menu and does not cancel. Redo not exercised with something to redo |
+| 20 name tags | pass | Catalog, Clean, Rotate seen; not every button was captured. No $ chips |
+| 21 room names | FAIL | Outlines fine; names render as unreadable speckle at both sizes (`pc-room-name-zoom.jpg`). Raising them off the floor did not help |
+| 22 reface chips | pass | Three styles with prices; brightness is left to Ari's taste |
+| 23 repaint then reface | pass | On s4 (s3 repaint is locked because its door is broken) |
+
+Likely causes: 5 `PlacementController.rotateBy`/`unsnap` keeps the cell; 12 `ToolBelt.luau` or
+`BeltLayout.luau` PC position; 14 `TodoModel.build` takes positional receipt lines
+(`FixFactor ^ i`); 18 and 19 `ToolBelt.luau` returns on `b.locked` before the re-tap disarm;
+19 Esc is reserved by Roblox (`PlacementController` and the key cap); 21 `RoomMarks.luau` name
+size and pale colour on a pale floor.
