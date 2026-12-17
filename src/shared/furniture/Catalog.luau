@@ -85,6 +85,7 @@ local shakerSwatches = { shaker("White", "#F2F2EE"), shaker("Sage", "#9CAF88"), 
 local items: { CatalogItem } = {
 	{
 		id = "cab_base60_oak",
+		hostsDecor = true,
 		category = "kitchen",
 		name = "Oak base",
 		dated = true,
@@ -98,6 +99,7 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "cab_base90_oak",
+		hostsDecor = true,
 		category = "kitchen",
 		name = "Oak wide",
 		dated = true,
@@ -113,6 +115,7 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "cab_base60_shaker",
+		hostsDecor = true,
 		category = "kitchen",
 		name = "Shaker base",
 		parts = {
@@ -125,6 +128,7 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "cab_base90_shaker",
+		hostsDecor = true,
 		category = "kitchen",
 		name = "Shaker wide",
 		parts = {
@@ -142,6 +146,7 @@ local items: { CatalogItem } = {
 local more: { CatalogItem } = {
 	{
 		id = "cab_sink90_oak",
+		hostsDecor = true,
 		category = "kitchen",
 		name = "Oak sink",
 		dated = true,
@@ -157,6 +162,7 @@ local more: { CatalogItem } = {
 	},
 	{
 		id = "cab_sink90_shaker",
+		hostsDecor = true,
 		category = "kitchen",
 		name = "Shaker sink",
 		parts = {
@@ -198,6 +204,7 @@ local more: { CatalogItem } = {
 	},
 	{
 		id = "cab_base60_slab",
+		hostsDecor = true,
 		category = "kitchen",
 		name = "Slab base",
 		parts = {
@@ -341,6 +348,7 @@ local bathSlab = { slabSwatches[1], slabSwatches[3] }
 local bathItems: { CatalogItem } = {
 	{
 		id = "vanity90_oak",
+		hostsDecor = true,
 		category = "bath",
 		name = "Oak vanity",
 		dated = true,
@@ -356,6 +364,7 @@ local bathItems: { CatalogItem } = {
 	},
 	{
 		id = "vanity90_shaker",
+		hostsDecor = true,
 		category = "bath",
 		name = "Shaker vanity",
 		parts = {
@@ -370,6 +379,7 @@ local bathItems: { CatalogItem } = {
 	},
 	{
 		id = "vanity60_float",
+		hostsDecor = true,
 		category = "bath",
 		name = "Floating vanity",
 		mount = "wall",
@@ -573,6 +583,7 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "armoire_oak",
+		hostsDecor = true,
 		category = "living",
 		name = "TV armoire",
 		dated = true,
@@ -629,6 +640,7 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "coffee_oak",
+		hostsDecor = true,
 		category = "living",
 		name = "Oak table",
 		dated = true,
@@ -640,6 +652,7 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "coffee_rect",
+		hostsDecor = true,
 		category = "living",
 		name = "Coffee table",
 		parts = {
@@ -653,6 +666,7 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "coffee_round",
+		hostsDecor = true,
 		category = "living",
 		name = "Round table",
 		parts = {
@@ -663,6 +677,7 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "side_table",
+		hostsDecor = true,
 		category = "living",
 		name = "Side table",
 		parts = {
@@ -677,6 +692,7 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "console_media",
+		hostsDecor = true,
 		category = "living",
 		name = "Media console",
 		parts = {
@@ -692,6 +708,7 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "bookshelf_open",
+		hostsDecor = true,
 		category = "living",
 		name = "Bookshelf",
 		parts = {
@@ -721,6 +738,7 @@ local diningChairSwatches = {
 local diningItems: { CatalogItem } = {
 	{
 		id = "table_trestle",
+		hostsDecor = true,
 		category = "dining",
 		name = "Oak table",
 		dated = true,
@@ -744,6 +762,7 @@ local diningItems: { CatalogItem } = {
 	},
 	{
 		id = "table_dining6",
+		hostsDecor = true,
 		category = "dining",
 		name = "Dining table",
 		parts = {
@@ -754,6 +773,7 @@ local diningItems: { CatalogItem } = {
 	},
 	{
 		id = "table_pedestal",
+		hostsDecor = true,
 		category = "dining",
 		name = "Round table",
 		parts = {

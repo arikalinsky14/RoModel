@@ -284,4 +284,168 @@ return function(t: T.Api)
 		t.eq((Grid.check(TestZone, fpw, {}, wp("a", "c90", 34, 18, 6, "KD_2"), nil)), "bad_args")
 		t.eq((Grid.check(TestZone, fpw, {}, wp("a", "c90", 34, 22, 6, "KD_2"), nil)), "ok")
 	end)
+
+	-- Phase 4 task 5: mounts, with synthetic items so edge values are exact.
+	local sizes: { [string]: Types.Vec2 } = {
+		host = { x = 0.6, z = 0.6 },
+		strip = { x = 0.6, z = 0.3 }, -- a host whose top is a 0.6 x 0.3 strip
+		deco = { x = 0.3, z = 0.3 },
+		hang = { x = 0.6, z = 0.3 },
+		hangwide = { x = 0.61, z = 0.3 },
+		rugA = { x = 1.2, z = 1.2 },
+		stool = { x = 0.4, z = 0.4 },
+	}
+	local infos: { [string]: Types.MountInfo } = {
+		host = {
+			mount = "floor",
+			mountHeight = 0,
+			height = 0.9,
+			top = { cx = 0, cz = 0, sx = 0.6, sz = 0.6, y = 0.9 },
+		},
+		strip = {
+			mount = "floor",
+			mountHeight = 0,
+			height = 0.9,
+			top = { cx = 0, cz = 0, sx = 0.6, sz = 0.3, y = 0.9 },
+		},
+		deco = { mount = "surface", mountHeight = 0, height = 0.2 },
+		hang = { mount = "wall", mountHeight = 1.0, height = 0.5 },
+		hangwide = { mount = "wall", mountHeight = 1.0, height = 0.5 },
+		rugA = { mount = "rug", mountHeight = 0, height = 0.01 },
+		stool = { mount = "floor", mountHeight = 0, height = 0.4 },
+	}
+	local function fpm(id: string): Types.Vec2?
+		return sizes[id]
+	end
+	local function mountOf(id: string): Types.MountInfo?
+		return infos[id]
+	end
+	local function mp(id: string, item: string, cx: number, cz: number, rot: number): Types.Placement
+		return { id = id, itemId = item, swatch = 1, cellX = cx, cellZ = cz, rot = rot }
+	end
+	local function chk(list: { Types.Placement }, cand: Types.Placement): string
+		return (Grid.check(room, fpm, list, cand, nil, mountOf))
+	end
+	local function onSurface(
+		id: string,
+		item: string,
+		cx: number,
+		cz: number,
+		rot: number,
+		host: string
+	): Types.Placement
+		local p = mp(id, item, cx, cz, rot)
+		p.surface = host
+		return p
+	end
+
+	t.test("floor items ignore rugs and decor, rugs only meet rugs", function()
+		local host = mp("h", "host", 20, 10, 0)
+		t.eq(chk({ host }, mp("r", "rugA", 20, 10, 0)), "ok")
+		t.eq(chk({ mp("r", "rugA", 20, 10, 0) }, host), "ok")
+		t.eq(chk({ mp("r", "rugA", 20, 10, 0) }, mp("r2", "rugA", 21, 10, 0)), "overlap")
+		t.eq(chk({ host, onSurface("d", "deco", 20, 10, 0, "h") }, mp("s", "stool", 20, 10, 0)), "overlap")
+		t.eq(chk({ host }, mp("s", "stool", 20, 10, 0)), "overlap")
+		-- without mountOf everything is a floor item, as before
+		t.eq((Grid.check(room, fpm, { mp("r", "rugA", 20, 10, 0) }, host, nil)), "overlap")
+	end)
+
+	t.test("surface decor: top edges, touching and one cell out", function()
+		local host = mp("h", "host", 20, 10, 0) -- centre (3.0, 1.5), top x 2.7 to 3.3
+		t.eq(chk({ host }, onSurface("d", "deco", 19, 10, 0, "h")), "ok") -- spans 2.7 to 3.0, on the edge
+		t.eq(chk({ host }, onSurface("d", "deco", 21, 10, 0, "h")), "ok")
+		t.eq(chk({ host }, onSurface("d", "deco", 18, 10, 0, "h")), "out_of_bounds") -- 2.55 to 2.85
+		t.eq(chk({ host }, onSurface("d", "deco", 22, 10, 0, "h")), "out_of_bounds")
+		t.eq(chk({ host }, onSurface("d", "deco", 20, 11, 0, "h")), "ok")
+		t.eq(chk({ host }, onSurface("d", "deco", 20, 12, 0, "h")), "out_of_bounds")
+		-- a turned piece reaches further: 0.3 box at 45 degrees spans 0.424
+		t.eq(chk({ host }, onSurface("d", "deco", 19, 10, 3, "h")), "out_of_bounds")
+	end)
+
+	t.test("surface decor follows a turned host top", function()
+		local strip = mp("h", "strip", 20, 10, 6) -- top 0.6 x 0.3 turned: 0.3 wide in x, 0.6 long in z
+		t.eq(chk({ strip }, onSurface("d", "deco", 20, 11, 0, "h")), "ok") -- 1.65 centre, 1.5 to 1.8
+		t.eq(chk({ strip }, onSurface("d", "deco", 20, 12, 0, "h")), "out_of_bounds")
+		t.eq(chk({ strip }, onSurface("d", "deco", 21, 10, 0, "h")), "out_of_bounds")
+		local flat = mp("h", "strip", 20, 10, 0)
+		t.eq(chk({ flat }, onSurface("d", "deco", 21, 10, 0, "h")), "ok")
+		t.eq(chk({ flat }, onSurface("d", "deco", 20, 11, 0, "h")), "out_of_bounds")
+	end)
+
+	t.test("surface decor overlaps only its own surface, touching allowed", function()
+		local host = mp("h", "host", 20, 10, 0)
+		local d1 = onSurface("d1", "deco", 19, 10, 0, "h")
+		t.eq(chk({ host, d1 }, onSurface("d2", "deco", 21, 10, 0, "h")), "ok") -- 0.3 apart, edges touch
+		t.eq(chk({ host, d1 }, onSurface("d2", "deco", 20, 10, 0, "h")), "overlap")
+		local other = mp("h2", "host", 40, 10, 0)
+		local d3 = onSurface("d3", "deco", 39, 10, 0, "h2")
+		t.eq(chk({ host, other, d3 }, onSurface("d2", "deco", 19, 10, 0, "h")), "ok")
+		-- a move of d1 onto itself ignores itself
+		t.eq((Grid.check(room, fpm, { host, d1 }, d1, "d1", mountOf)), "ok")
+	end)
+
+	t.test("surface placement refuses a missing, wrong or self host", function()
+		local host = mp("h", "host", 20, 10, 0)
+		t.eq(chk({ host }, onSurface("d", "deco", 20, 10, 0, "zz")), "bad_args")
+		t.eq(chk({ host }, mp("d", "deco", 20, 10, 0)), "bad_args")
+		t.eq(chk({ host }, onSurface("s", "stool", 20, 10, 0, "h")), "bad_args") -- floor item with a surface
+		t.eq(chk({ mp("s", "stool", 20, 10, 0) }, onSurface("d", "deco", 20, 10, 0, "s")), "bad_args") -- no top
+		t.eq(chk({ mp("r", "rugA", 20, 10, 0) }, onSurface("d", "deco", 20, 10, 0, "r")), "bad_args")
+		t.eq(
+			chk({ host, onSurface("d1", "deco", 20, 10, 0, "h") }, onSurface("d", "deco", 20, 10, 0, "d1")),
+			"bad_args"
+		)
+		local nan: any = 0 / 0
+		t.eq(chk({ host }, onSurface("d", "deco", 20, 10, 0, nan)), "bad_args")
+		t.eq(chk({ host }, onSurface("d", "deco", 20, 10, 0, math.huge :: any)), "bad_args")
+		t.eq(chk({ host }, onSurface("d", "deco", 20, 10, 0, {} :: any)), "bad_args")
+		-- the host id equal to the ignored (moving) id is not a host
+		t.eq((Grid.check(room, fpm, { host }, onSurface("h", "deco", 20, 10, 0, "h"), "h", mountOf)), "bad_args")
+	end)
+
+	t.test("elevation: wall mount height, host top for decor, else 0", function()
+		local host = mp("h", "host", 20, 10, 0)
+		t.near(Grid.elevation(mp("a", "hang", 1, 1, 0), mountOf, {}), 1.0)
+		t.near(Grid.elevation(onSurface("d", "deco", 20, 10, 0, "h"), mountOf, { host }), 0.9)
+		t.near(Grid.elevation(onSurface("d", "deco", 20, 10, 0, "gone"), mountOf, { host }), 0)
+		t.near(Grid.elevation(host, mountOf, { host }), 0)
+		t.near(Grid.elevation(host, nil, { host }), 0)
+	end)
+
+	t.test("wall items: 1 cm overlap rejected, touching allowed, heights separate", function()
+		local function wpm(id: string, item: string, cx: number, rot: number): Types.Placement
+			local p = wp(id, item, cx, 26, rot, "K_N")
+			return p
+		end
+		local function chkz(list: { Types.Placement }, cand: Types.Placement): string
+			return (Grid.check(TestZone, fpm, list, cand, nil, mountOf))
+		end
+		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hang", 24, 0)), "ok") -- 0.6 apart
+		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hangwide", 24, 0)), "overlap") -- 0.61 wide: 1 cm
+		t.eq(chkz({ wpm("a", "hangwide", 20, 0) }, wpm("b", "hang", 24, 0)), "overlap")
+		-- the wall item needs a wall
+		t.eq(chkz({}, mp("b", "hang", 20, 26, 0)), "bad_args")
+		-- vertical ranges: 1.0 to 1.5 against 1.5 to 2.0 touch; 1.49 overlaps
+		infos.hang2 = { mount = "wall", mountHeight = 1.5, height = 0.5 }
+		infos.hang3 = { mount = "wall", mountHeight = 1.49, height = 0.5 }
+		sizes.hang2 = sizes.hang
+		sizes.hang3 = sizes.hang
+		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hang2", 20, 0)), "ok")
+		t.eq(chkz({ wpm("a", "hang", 20, 0) }, wpm("b", "hang3", 20, 0)), "overlap")
+		-- taller than the wall
+		infos.tall = { mount = "wall", mountHeight = 2.0, height = 0.5 }
+		sizes.tall = sizes.hang
+		t.eq(chkz({}, wpm("b", "tall", 20, 0)), "out_of_bounds")
+		infos.tall = { mount = "wall", mountHeight = 1.9, height = 0.5 }
+		t.eq(chkz({}, wpm("b", "tall", 20, 0)), "ok") -- 2.4 exactly
+	end)
+
+	t.test("wall item hangs over a floor item at the same spot", function()
+		local floorOne = wp("f", "host", 20, 26, 0, "K_N")
+		local function chkz(list: { Types.Placement }, cand: Types.Placement): string
+			return (Grid.check(TestZone, fpm, list, cand, nil, mountOf))
+		end
+		t.eq(chkz({ floorOne }, wp("w", "hang", 20, 26, 0, "K_N")), "ok")
+		t.eq(chkz({ wp("w", "hang", 20, 26, 0, "K_N") }, floorOne), "ok")
+	end)
 end

@@ -298,4 +298,49 @@ return function(t: T.Api)
 			end
 		end
 	end)
+
+	-- Phase 4 task 5
+	t.test("wallTarget snaps a wall item to the nearest face from far away", function()
+		local fp = { x = 0.6, z = 0.34 }
+		-- the room centre is well over 0.35 m from every wall; the floor drag would not snap
+		local cx, cz, r, w = PlaceMath.wallTarget(TestZone, { x = 2.7, z = 3.0 }, fp, nil)
+		t.eq(w, "K_N")
+		t.eq(r, 0)
+		local cand: any = { id = "g", itemId = "g", swatch = 1, cellX = cx, cellZ = cz, rot = r, wall = w }
+		t.eq((Grid.check(TestZone, function(_: string)
+			return fp
+		end, {}, cand, nil)), "ok")
+		local _, _, r2, w2 = PlaceMath.wallTarget(TestZone, { x = 0.3, z = 2.0 }, fp, nil)
+		t.eq(w2, "K_W")
+		t.eq(r2, 18)
+	end)
+
+	t.test("surfaceTarget picks the host under the point and keeps decor inside its top", function()
+		local Recipe = require("../../src/shared/furniture/Recipe")
+		local table1: any = { id = "t1", itemId = "table_dining6", swatch = 1, cellX = 20, cellZ = 14, rot = 0 }
+		local chair: any = { id = "c1", itemId = "chair_dining", swatch = 1, cellX = 40, cellZ = 14, rot = 0 }
+		local decor: any = { id = "d", itemId = "plant_pothos", swatch = 1, cellX = 0, cellZ = 0, rot = 0 }
+		local list = { table1, chair }
+		local cx, cz, host =
+			PlaceMath.surfaceTarget(TestZone, Recipe.footprintOf, Recipe.mountInfo, list, decor, { x = 3.1, z = 2.1 })
+		t.eq(host, "t1")
+		decor.cellX, decor.cellZ, decor.surface = cx, cz, host
+		t.eq((Grid.check(TestZone, Recipe.footprintOf, list, decor, nil, Recipe.mountInfo)), "ok")
+		-- a point over the table's end is clamped back onto it
+		local ex, ez, h2 = PlaceMath.surfaceTarget(
+			TestZone,
+			Recipe.footprintOf,
+			Recipe.mountInfo,
+			list,
+			decor,
+			{ x = 3.0 + 1.1, z = 2.1 }
+		)
+		t.eq(h2, "t1")
+		decor.cellX, decor.cellZ = ex, ez
+		t.eq((Grid.check(TestZone, Recipe.footprintOf, list, decor, nil, Recipe.mountInfo)), "ok")
+		-- over a chair (no top) or empty floor: no host
+		local _, _, none =
+			PlaceMath.surfaceTarget(TestZone, Recipe.footprintOf, Recipe.mountInfo, list, decor, { x = 6.0, z = 2.1 })
+		t.eq(none, nil)
+	end)
 end

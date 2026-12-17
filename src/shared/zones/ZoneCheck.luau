@@ -76,7 +76,7 @@ function ZoneCheck.problems(zone: Types.ZoneDef): { string }
 				table.insert(others, o)
 			end
 		end
-		local reason, other = Grid.check(zone, Recipe.footprintOf, others, p, nil)
+		local reason, other = Grid.check(zone, Recipe.footprintOf, others, p, nil, Recipe.mountInfo)
 		if reason ~= "ok" then
 			add(("start item %s fails the grid rules: %s %s"):format(p.id, reason, tostring(other)))
 		end

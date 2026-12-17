@@ -326,6 +326,49 @@ function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 	return deepFreeze(copy)
 end
 
+local mountCache: { [string]: Types.MountInfo } = {}
+
+-- What the placement rules read about an item: its mount, the height of its bottom edge (wall
+-- mounts), its height and, when the catalog flags it hostsDecor, its top rectangle. The top is the
+-- item's highest `top` piece, or the root piece's footprint at full height for items without
+-- one (console, bookshelf). Chairs, appliances and lamps are never hosts: the flag is data.
+function Recipe.mountInfo(itemId: string): Types.MountInfo?
+	local hit = mountCache[itemId]
+	if hit then
+		return hit
+	end
+	local item = Catalog.byId[itemId]
+	local r = Recipe.resolved(itemId)
+	if item == nil or r == nil then
+		return nil
+	end
+	local lift = item.mountHeight or 0
+	local top: Types.TopRect? = nil
+	if item.hostsDecor == true then
+		local best: Types.ResolvedPart? = nil
+		for i, part in r.parts do
+			local def = Pieces.byId[item.parts[i].piece]
+			if def.kind == "top" and (best == nil or part.offset.y + part.size.y > best.offset.y + best.size.y) then
+				best = part
+			end
+		end
+		if best then
+			top = {
+				cx = best.offset.x,
+				cz = best.offset.z,
+				sx = best.size.x,
+				sz = best.size.z,
+				y = lift + best.offset.y + best.size.y,
+			}
+		else
+			top = { cx = 0, cz = 0, sx = r.footprint.x, sz = r.footprint.z, y = lift + r.height }
+		end
+	end
+	local info: Types.MountInfo = { mount = item.mount or "floor", mountHeight = lift, height = r.height, top = top }
+	mountCache[itemId] = deepFreeze(info)
+	return info
+end
+
 function Recipe.footprintOf(itemId: string): Types.Vec2?
 	local r = Recipe.resolved(itemId)
 	if r == nil then

@@ -47,7 +47,12 @@ export type CatalogItem = {
 	topSwatches: { Swatch }?, -- optional alternate top finishes
 	dated: boolean?, -- true for start-house originals: hidden from the drawer, refused by place and replace
 	mountHeight: number?, -- metres, floor to item bottom; wall mounts only
+	hostsDecor: boolean?, -- true when surface decor may sit on the item's top (task 5, see Recipe.mountInfo)
 }
+-- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
+-- the base centre; y is the top's height above the floor (mountHeight included).
+export type TopRect = { cx: number, cz: number, sx: number, sz: number, y: number }
+export type MountInfo = { mount: Mount, mountHeight: number, height: number, top: TopRect? }
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
 export type Condition = "good" | "worn" | "damaged" | "broken"

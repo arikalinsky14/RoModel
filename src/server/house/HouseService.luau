@@ -15,6 +15,7 @@ local RateLimit = require(Shared.net.RateLimit)
 local HouseState = require(Shared.house.HouseState)
 local ArgCheck = require(Shared.house.ArgCheck)
 local RenovateTimer = require(Shared.house.RenovateTimer)
+local Grid = require(Shared.placement.Grid)
 local World = require(Shared.placement.World)
 local Assembler = require(Shared.furniture.Assembler)
 local Recipe = require(Shared.furniture.Recipe)
@@ -72,9 +73,9 @@ local function fail(reason: Types.Reason): Result
 	return { ok = false, reason = reason, id = nil }
 end
 
-local function poseOf(session: Session, p: Placement): CFrame
+local function poseOf(session: Session, p: Placement, placements: { Placement }): CFrame
 	local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
-	return World.placementCFrame(session.origin, p, fp, session.zone)
+	return World.placementCFrame(session.origin, p, fp, session.zone, Grid.elevation(p, Recipe.mountInfo, placements))
 end
 
 -- Compares every field of Types.Reno; add a line here when Reno gains a field.
@@ -103,7 +104,7 @@ local function damageEqual(a: { Types.PieceDamage }?, b: { Types.PieceDamage }?)
 	return true
 end
 
-local function buildModel(session: Session, p: Placement): Model?
+local function buildModel(session: Session, p: Placement, placements: { Placement }): Model?
 	local opts: Assembler.Options = { damage = p.damage, reno = p.reno }
 	local ok, built = pcall(Assembler.build, p.itemId, p.swatch, opts)
 	if not ok then
@@ -119,7 +120,7 @@ local function buildModel(session: Session, p: Placement): Model?
 	model:SetAttribute("PlacementId", p.id)
 	model:SetAttribute("ItemId", p.itemId)
 	model:SetAttribute("Swatch", p.swatch)
-	model:PivotTo(poseOf(session, p))
+	model:PivotTo(poseOf(session, p, placements))
 	model.Parent = session.furniture
 	return model
 end
@@ -131,7 +132,7 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 		seen[p.id] = true
 		local current = session.shown[p.id]
 		if current == nil then
-			local model = buildModel(session, p)
+			local model = buildModel(session, p, snapshot.placements)
 			if model then
 				session.shown[p.id] = { placement = p, model = model }
 			end
@@ -143,7 +144,7 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 		then
 			current.model:Destroy()
 			session.shown[p.id] = nil
-			local model = buildModel(session, p)
+			local model = buildModel(session, p, snapshot.placements)
 			if model then
 				session.shown[p.id] = { placement = p, model = model }
 			end
@@ -152,8 +153,9 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 			or current.placement.cellZ ~= p.cellZ
 			or current.placement.rot ~= p.rot
 			or current.placement.wall ~= p.wall
+			or current.placement.surface ~= p.surface
 		then
-			current.model:PivotTo(poseOf(session, p))
+			current.model:PivotTo(poseOf(session, p, snapshot.placements))
 			current.placement = p
 		end
 	end
@@ -473,19 +475,28 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellX: any,
 		cellZ: any,
 		rot: any,
-		wall: any
+		wall: any,
+		surface: any
 	)
 		return handle(player, function()
-			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall)
+			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface)
 		end, function(state)
-			return state:place(itemId, swatch, cellX, cellZ, rot, wall)
+			return state:place(itemId, swatch, cellX, cellZ, rot, wall, surface)
 		end)
 	end
-	remotes.Move.OnServerInvoke = function(player: Player, id: any, cellX: any, cellZ: any, rot: any, wall: any)
+	remotes.Move.OnServerInvoke = function(
+		player: Player,
+		id: any,
+		cellX: any,
+		cellZ: any,
+		rot: any,
+		wall: any,
+		surface: any
+	)
 		return handle(player, function()
-			return ArgCheck.move(id, cellX, cellZ, rot, wall)
+			return ArgCheck.move(id, cellX, cellZ, rot, wall, surface)
 		end, function(state)
-			return state:move(id, cellX, cellZ, rot, wall)
+			return state:move(id, cellX, cellZ, rot, wall, surface)
 		end)
 	end
 	remotes.Renovate.OnServerInvoke = function(player: Player, targetId: any, tier: any, option: any)
@@ -503,12 +514,13 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellX: any,
 		cellZ: any,
 		rot: any,
-		wall: any
+		wall: any,
+		surface: any
 	)
 		return handle(player, function()
-			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall)
+			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface)
 		end, function(state)
-			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall)
+			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface)
 		end)
 	end
 	remotes.Remove.OnServerInvoke = function(player: Player, id: any)

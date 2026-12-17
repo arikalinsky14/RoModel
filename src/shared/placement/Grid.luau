@@ -215,13 +215,78 @@ local function cornersOf(p: Placement, fp: Vec2, zone: ZoneDef): { Vec2 }
 	return Grid.corners(c, fp, p.rot)
 end
 
+type MountInfo = Types.MountInfo
+export type MountOf = (itemId: string) -> MountInfo?
+
+local function mountKind(mountOf: MountOf?, itemId: string): Types.Mount
+	local info = if mountOf then mountOf(itemId) else nil
+	return if info then info.mount else "floor"
+end
+
+-- The host's top rectangle: its centre in room metres and the item-local rect (turned by the
+-- host's rot). Nil when the item has no top.
+function Grid.topOf(zone: ZoneDef, host: Placement, fp: Vec2, info: MountInfo): (Vec2?, Types.TopRect?)
+	local t = info.top
+	if not t then
+		return nil, nil
+	end
+	local c = Grid.center(host, fp, zone) or Grid.cellCenter(host.cellX, host.cellZ)
+	local o = Grid.rotate({ x = t.cx, z = t.cz }, host.rot)
+	return { x = c.x + o.x, z = c.z + o.z }, t
+end
+
+-- True when every corner lies inside the top (touching the edge counts as inside).
+local function insideTop(corners: { Vec2 }, host: Placement, centre: Vec2, t: Types.TopRect): boolean
+	for _, p in corners do
+		local l = Grid.rotate({ x = p.x - centre.x, z = p.z - centre.z }, -host.rot)
+		if math.abs(l.x) > t.sx / 2 + EPS or math.abs(l.z) > t.sz / 2 + EPS then
+			return false
+		end
+	end
+	return true
+end
+
+-- Height of the placement's bottom above the floor: the mount height of a wall item, the host's
+-- top height for surface decor, else 0.
+function Grid.elevation(p: Placement, mountOf: MountOf?, placements: { Placement }): number
+	if not mountOf then
+		return 0
+	end
+	local info = mountOf(p.itemId)
+	if not info then
+		return 0
+	end
+	if info.mount == "wall" then
+		return info.mountHeight
+	end
+	if info.mount == "surface" and p.surface ~= nil then
+		for _, h in placements do
+			if h.id == p.surface then
+				local hi = mountOf(h.itemId)
+				return if hi and hi.top then hi.top.y else 0
+			end
+		end
+	end
+	return 0
+end
+
+-- Checks a placement against the zone and what is placed. Rules by mount (mountOf nil means every
+-- item is a floor item):
+--   floor: overlaps only other floor items.
+--   rug: floor level, overlaps only other rugs.
+--   wall: needs `wall`, flush as before (so it cannot cross a wall end or a doorway gap, which
+--     are wall ends), fits under the wall height, overlaps only wall items whose height range
+--     also overlaps (a wall cabinet hangs over a base cabinet).
+--   surface: needs `surface`, the id of a placed floor or wall item with a top; every corner
+--     inside that top; overlaps only decor on the same surface.
 -- A move must pass its own placement id as ignoreId, or it overlaps itself.
 function Grid.check(
 	zone: ZoneDef,
 	footprintOf: (itemId: string) -> Vec2?,
 	placements: { Placement },
 	candidate: Placement,
-	ignoreId: string?
+	ignoreId: string?,
+	mountOf: MountOf?
 ): (Reason, string?)
 	if type(candidate.itemId) ~= "string" or not Grid.validArgs(candidate.cellX, candidate.cellZ, candidate.rot) then
 		return "bad_args", nil
@@ -229,6 +294,18 @@ function Grid.check(
 	local fp = footprintOf(candidate.itemId)
 	if not fp then
 		return "unknown_item", nil
+	end
+	local info: MountInfo? = if mountOf then mountOf(candidate.itemId) else nil
+	local mount: Types.Mount = if info then info.mount else "floor"
+	local surfaceId: any = candidate.surface
+	if surfaceId ~= nil and (mount ~= "surface" or type(surfaceId) ~= "string") then
+		return "bad_args", nil
+	end
+	if mount == "surface" and (type(surfaceId) ~= "string" or candidate.wall ~= nil) then
+		return "bad_args", nil
+	end
+	if mount == "wall" and candidate.wall == nil then
+		return "bad_args", nil
 	end
 	local center = Grid.cellCenter(candidate.cellX, candidate.cellZ)
 	if candidate.wall ~= nil then
@@ -248,15 +325,47 @@ function Grid.check(
 		end
 		center = c
 	end
+	if mount == "wall" and info and info.mountHeight + info.height > zone.wallHeight + EPS then
+		return "out_of_bounds", nil
+	end
 	local mine = Grid.corners(center, fp, candidate.rot)
 	if not Grid.inBounds(mine, zone) then
 		return "out_of_bounds", nil
 	end
+	if mount == "surface" then
+		local host: Placement? = nil
+		for _, h in placements do
+			if h.id == surfaceId and h.id ~= ignoreId then
+				host = h
+			end
+		end
+		local hfp = if host then footprintOf(host.itemId) else nil
+		local hinfo: MountInfo? = if host and mountOf then mountOf(host.itemId) else nil
+		if not (host and hfp and hinfo) or hinfo.mount == "surface" or hinfo.mount == "rug" then
+			return "bad_args", nil
+		end
+		local centre, t = Grid.topOf(zone, host, hfp, hinfo)
+		if not (centre and t) then
+			return "bad_args", nil
+		end
+		if not insideTop(mine, host, centre, t) then
+			return "out_of_bounds", host.id
+		end
+	end
 	for _, other in placements do
-		if other.id ~= ignoreId then
+		if other.id ~= ignoreId and mountKind(mountOf, other.itemId) == mount then
 			-- Server state only holds validated items, so an unresolvable one is skipped.
 			local ofp = footprintOf(other.itemId)
-			if ofp and Grid.overlaps(mine, cornersOf(other, ofp, zone)) then
+			local same = true
+			if mount == "surface" then
+				same = other.surface == surfaceId
+			elseif mount == "wall" and info then
+				local oi = mountOf and mountOf(other.itemId)
+				same = oi ~= nil
+					and info.mountHeight < oi.mountHeight + oi.height - EPS
+					and oi.mountHeight < info.mountHeight + info.height - EPS
+			end
+			if same and ofp and Grid.overlaps(mine, cornersOf(other, ofp, zone)) then
 				return "overlap", other.id
 			end
 		end
