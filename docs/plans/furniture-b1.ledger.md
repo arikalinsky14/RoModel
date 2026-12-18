@@ -5,11 +5,11 @@ Checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (tools fr
 
 | Task | Status | Base | Commit |
 |---|---|---|---|
-| 1 bedset | running | 36278a9 | |
-| 2 softseat | running | 36278a9 | |
-| 3 island | running | 36278a9 | |
-| 4 spa | running | 36278a9 | |
-| 5 accent | running | 36278a9 | |
+| 1 bedset | done (controller read render) | 36278a9 | 1a4ec0d |
+| 2 softseat | done (controller read render) | 36278a9 | 1a4ec0d |
+| 3 island | done (controller read render) | 36278a9 | 1a4ec0d |
+| 4 spa | done (controller read render) | 36278a9 | 1a4ec0d |
+| 5 accent | done (controller read render) | 36278a9 | 1a4ec0d |
 | 6 register | todo | | |
 | 7 upload | todo | | |
 | 8 checks, review, renders | todo | | |

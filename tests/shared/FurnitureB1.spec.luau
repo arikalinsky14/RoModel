@@ -59,7 +59,7 @@ return function(t: T.Api)
 
 	t.test("batch 1 mounts and lights", function()
 		t.eq(Catalog.byId.range_hood.mount, "wall")
-		t.eq(Catalog.byId.range_hood.mountHeight, 1.4)
+		t.eq(Catalog.byId.range_hood.mountHeight, 1.65)
 		t.eq(Catalog.byId.gallery_set_five.mount, "wall")
 		t.eq(Catalog.byId.lamp_lantern_floor.light ~= nil, true)
 		t.eq(Catalog.byId.kitchen_island.hostsDecor, true)

@@ -207,7 +207,7 @@ local items: { CatalogItem } = {
 		category = "kitchen",
 		name = "Range hood",
 		mount = "wall",
-		mountHeight = 1.4, -- 1.65 would put the 1.0 m hood above the 2.4 m wall
+		mountHeight = 1.65, -- 0.75 m hood, top meets the 2.4 m ceiling
 		parts = { { piece = "hood_body", at = { x = 0, y = 0, z = 0.0025 } } },
 		swatches = {
 			steelSwatch("Stainless", "#B8BBBE", "Metal"),

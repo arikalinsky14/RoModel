@@ -36,7 +36,7 @@ local list: { PieceDef } = {
 	p("island", "island_pulls", "fixture", v(0.102, 0.14, 0.034), "metal", 120),
 	p("island", "stool_frame", "frame", v(0.472, 0.88, 0.472), "wood", 160),
 	p("island", "stool_seat", "seat", v(0.386, 0.074, 0.386), "fabric", 90),
-	p("island", "hood_body", "body", v(0.76, 1.00, 0.505), "steel", 900),
+	p("island", "hood_body", "body", v(0.76, 0.75, 0.505), "steel", 900),
 
 	-- spa
 	p("spa", "spa_tub_body", "body", v(1.70, 0.60, 0.80), "porcelain", 1900),

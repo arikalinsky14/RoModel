@@ -6077,7 +6077,7 @@
       "category": "kitchen",
       "id": "range_hood",
       "mount": "wall",
-      "mountHeight": 1.4,
+      "mountHeight": 1.65,
       "parts": [
         {
           "at": {
@@ -9387,7 +9387,7 @@
       "kind": "body",
       "size": {
         "x": 0.76,
-        "y": 1,
+        "y": 0.75,
         "z": 0.505
       },
       "slot": "steel",

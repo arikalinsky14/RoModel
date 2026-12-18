@@ -121,7 +121,7 @@ F.piece("stool_seat", "fabric", stool_seat)
 # range hood --------------------------------------------------------------------------------
 HW, HD = 0.76, 0.50
 CAN_H = 0.24
-CH_W, CH_D, TOP = 0.32, 0.26, 1.00
+CH_W, CH_D, TOP = 0.32, 0.26, 0.75
 
 
 def hood_body(bm):
@@ -157,7 +157,7 @@ F.item("kitchen_island", "kitchen", ["island_base", "island_top", "island_pulls"
        expect=(1.30, 0.90, 1.072), note="doors on -z, 0.27 m seating overhang on +z, top at y 0.90; origin top centre footprint")
 F.item("counter_stool", "kitchen", ["stool_frame", "stool_seat"], STOOL_LOOKS, expect=(0.472, 0.88, 0.472),
        note="seat top 0.65, low back at +z")
-F.item("range_hood", "kitchen", ["hood_body"], HOOD_LOOKS, expect=(0.76, 1.0, 0.50), mount="wall",
+F.item("range_hood", "kitchen", ["hood_body"], HOOD_LOOKS, expect=(0.76, 0.75, 0.50), mount="wall",
        note="wall item, back at +z, origin bottom centre; mount so the bottom sits about 1.65 m up")
 
 if __name__ == "__main__":
