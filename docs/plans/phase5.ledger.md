@@ -6,7 +6,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 
 | Task | Status | Base | Commit |
 |---|---|---|---|
-| 0 design doc + roadmap | todo | | |
+| 0 design doc + roadmap | done (Claude Doc Houses section; docs/design/roadmap-phase5.md) | fd1a110 | (this commit) |
 | 1 contracts | done (Opus review, round 2 read by controller) | 525b36f | ce81c75 |
 | 2 CellMap + RoomGraph | done (Opus review x2, round 3 read by controller) | ee1a07a | 42fc901 |
 | 3 House1994 + HouseCheck | done (3a to 3d, Opus review x2, 3d read by controller) | 882f515 | e960c62 |
