@@ -17,25 +17,35 @@ local WAIT_TIMEOUT = 10
 local FLAW_NAME = "Flaw"
 local PREVIEW_HIDDEN = "PreviewHidden"
 
+-- One part that fades with its wall. A run is cut per stretch (decision F13 meets a long wall): u is
+-- the part's position along the run in room-local metres, and the part is cut only when the run is
+-- cut and u lies in front of the focused room. Parts of a wall carry their own fade.
+type Item = {
+	part: BasePart,
+	kind: string, -- "full" (solid, trim, skin), "stub" or "mounted"
+	u: number,
+	alpha: number, -- 0 = full wall shown, 1 = cut down to the stub
+	goal: number,
+	shadow: boolean, -- the part's own CastShadow when the wall stands, restored by stop()
+}
+
 type WallState = {
 	id: string,
 	model: Model, -- the Wall_<id> model; a rebuilt wall is a new model, so the old state is dropped
 	conns: { RBXScriptConnection }, -- flaw hooks of this wall
 	full: BasePart,
 	stub: BasePart,
-	extraFull: { BasePart }, -- Full_2 ... : the other solid pieces of a wall with openings
-	extraStub: { BasePart }, -- Stub_2 ...
-	trim: { BasePart }, -- frames, glass and door slabs; they fade with the wall
-	trimShadow: { [BasePart]: boolean }, -- each trim part's own CastShadow, restored by stop()
+	fullItem: Item, -- the Full part's item; the flaw marks follow its alpha
+	items: { Item }, -- Full, Full_n, Stub, Stub_n, skins and trim
 	midX: number,
 	midZ: number,
 	normalX: number,
 	normalZ: number,
 	interior: boolean,
-	castShadow: boolean,
-	alpha: number, -- 0 = full wall shown, 1 = cut down to the stub
-	goal: number,
-	mounted: { BasePart },
+	alongX: boolean, -- the run goes along room-local x
+	key: string, -- cut state and focused room at the last mounted scan
+	cut: boolean, -- the run as a whole faces the eye (CutawayMath.cutSet)
+	mounted: { Item },
 	marks: { [Instance]: RBXScriptConnection }, -- one per Flaw child of full
 }
 
@@ -62,63 +72,101 @@ local hiddenId: string? = nil
 local infos: { CutawayMath.WallInfo } = {}
 local infosDirty = true
 
+-- The stretches of a wall's axis that the focused room covers; nil cuts the whole run.
+local function focusRanges(w: WallState): { CutawayMath.Range }?
+	return CutawayMath.rangesOf(rooms, focusedId, w.alongX)
+end
+
 -- Children ignore their parent's LocalTransparencyModifier, so each mark gets the wall's alpha.
 local function applyFlaw(w: WallState, child: Instance)
 	if child:IsA("BasePart") and child.Name == FLAW_NAME then
 		child.LocalTransparencyModifier = if child:GetAttribute(PREVIEW_HIDDEN) == true or w.id == hiddenId
 			then 1
-			else w.alpha
+			else w.fullItem.alpha
+	end
+end
+
+local function applyItem(w: WallState, it: Item)
+	local gone = w.id == hiddenId
+	if it.kind == "stub" then
+		it.part.LocalTransparencyModifier = if gone then 1 else 1 - it.alpha
+	else
+		it.part.LocalTransparencyModifier = if gone then 1 else it.alpha
 	end
 end
 
 local function apply(w: WallState)
-	local gone = w.id == hiddenId
-	local alpha = if gone then 1 else w.alpha
-	local stubAlpha = if gone then 1 else 1 - w.alpha
 	for _, child in w.full:GetChildren() do
 		applyFlaw(w, child)
 	end
-	w.full.LocalTransparencyModifier = alpha
-	w.stub.LocalTransparencyModifier = stubAlpha
-	for _, p in w.extraFull do
-		p.LocalTransparencyModifier = alpha
-	end
-	for _, p in w.trim do
-		p.LocalTransparencyModifier = alpha
-	end
-	for _, p in w.extraStub do
-		p.LocalTransparencyModifier = stubAlpha
+	for _, it in w.items do
+		applyItem(w, it)
 	end
 	for i = #w.mounted, 1, -1 do
-		local p = w.mounted[i]
-		if p.Parent == nil then
+		local it = w.mounted[i]
+		if it.part.Parent == nil then
 			table.remove(w.mounted, i)
 		else
-			p.LocalTransparencyModifier = alpha
+			applyItem(w, it)
 		end
 	end
 end
 
+-- Position along the run, room-local metres, of a world position.
+local function alongOf(w: WallState, world: Vector3): number
+	local p = origin:PointToObjectSpace(world)
+	return Units.toMeters(if w.alongX then p.X else p.Z)
+end
+
 local function collectMounted(w: WallState)
-	local list: { BasePart } = {}
+	local list: { Item } = {}
+	local old: { [BasePart]: Item } = {}
+	for _, it in w.mounted do
+		old[it.part] = it
+	end
 	local folder = furnitureFolder
 	if folder then
 		for _, item in folder:GetChildren() do
 			if item:GetAttribute("MountedOn") == w.id then
+				-- the whole item follows the stretch its pivot hangs on
+				local pivot: Vector3? = nil
 				if item:IsA("BasePart") then
-					table.insert(list, item)
+					pivot = item.Position
+				elseif item:IsA("Model") then
+					pivot = item:GetPivot().Position
+				end
+				local u = if pivot then alongOf(w, pivot) else 0
+				local parts: { BasePart } = {}
+				if item:IsA("BasePart") then
+					table.insert(parts, item)
 				end
 				for _, d in item:GetDescendants() do
 					if d:IsA("BasePart") then
-						table.insert(list, d)
+						table.insert(parts, d)
 					end
+				end
+				for _, part in parts do
+					local it = old[part]
+					if it == nil then
+						it = { part = part, kind = "mounted", u = u, alpha = 0, goal = 0, shadow = true }
+						-- joins at the state of its stretch, so it does not pop
+						local g = if w.cut and CutawayMath.inRanges(u, focusRanges(w)) then 1 else 0
+						it.alpha, it.goal = g, g
+					else
+						it.u = u
+					end
+					table.insert(list, it)
 				end
 			end
 		end
 	end
-	for _, p in w.mounted do
-		if not table.find(list, p) and p.Parent ~= nil then
-			p.LocalTransparencyModifier = 0
+	local kept: { [BasePart]: boolean } = {}
+	for _, it in list do
+		kept[it.part] = true
+	end
+	for part in old do
+		if not kept[part] and part.Parent ~= nil then
+			part.LocalTransparencyModifier = 0
 		end
 	end
 	w.mounted = list
@@ -131,18 +179,37 @@ local function stopFade()
 	end
 end
 
+local function stepItem(it: Item, delta: number): boolean
+	if it.alpha == it.goal then
+		return false
+	end
+	if it.goal > it.alpha then
+		it.alpha = math.min(it.goal, it.alpha + delta)
+	else
+		it.alpha = math.max(it.goal, it.alpha - delta)
+	end
+	return true
+end
+
 local function fadeStep(dt: number)
 	local moving = false
 	local delta = dt / FADE_SECONDS
 	for _, w in walls do
-		if w.alpha ~= w.goal then
-			if w.goal > w.alpha then
-				w.alpha = math.min(w.goal, w.alpha + delta)
-			else
-				w.alpha = math.max(w.goal, w.alpha - delta)
+		local changed = false
+		for _, it in w.items do
+			if stepItem(it, delta) then
+				changed = true
+				moving = moving or it.alpha ~= it.goal
 			end
+		end
+		for _, it in w.mounted do
+			if stepItem(it, delta) then
+				changed = true
+				moving = moving or it.alpha ~= it.goal
+			end
+		end
+		if changed then
 			apply(w)
-			moving = moving or w.alpha ~= w.goal
 		end
 	end
 	if not moving then
@@ -182,26 +249,39 @@ local function evaluate(snap: boolean, snapOnly: { [WallState]: boolean }?)
 	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus)
 	local animate = false
 	for _, w in walls do
-		local goal = if set[w.id] then 1 else 0
+		w.cut = set[w.id] == true
+		local ranges = focusRanges(w)
 		local snapThis = snap or (snapOnly ~= nil and snapOnly[w] == true)
-		if goal ~= w.goal or snapThis then
-			w.goal = goal
-			w.full.CastShadow = goal == 0 and w.castShadow
-			for _, p in w.extraFull do
-				p.CastShadow = goal == 0 and w.castShadow
+		local dirty = false
+		local function settle(it: Item)
+			local goal = if w.cut and CutawayMath.inRanges(it.u, ranges) then 1 else 0
+			if goal ~= it.goal or snapThis then
+				it.goal = goal
+				if it.kind == "full" then
+					it.part.CastShadow = goal == 0 and it.shadow
+				end
+				if snapThis then
+					it.alpha = goal
+					dirty = true
+				end
 			end
-			for _, p in w.trim do
-				-- each trim part keeps its own shadow flag (glass never casts)
-				p.CastShadow = goal == 0 and w.trimShadow[p] == true
-			end
-			collectMounted(w)
-			if snapThis then
-				w.alpha = goal
-				apply(w)
+			if it.alpha ~= it.goal then
+				animate = true
 			end
 		end
-		if w.alpha ~= w.goal then
-			animate = true
+		for _, it in w.items do
+			settle(it)
+		end
+		local key = tostring(w.cut) .. tostring(focusedId)
+		if key ~= w.key or snapThis then
+			w.key = key
+			collectMounted(w)
+		end
+		for _, it in w.mounted do
+			settle(it)
+		end
+		if dirty then
+			apply(w)
 		end
 	end
 	if animate then
@@ -287,7 +367,7 @@ end
 function Cutaway.isCut(wallId: string): boolean
 	for _, w in walls do
 		if w.id == wallId then
-			return w.goal == 1
+			return w.fullItem.goal == 1
 		end
 	end
 	return false
@@ -306,7 +386,6 @@ function Cutaway.stop()
 	table.clear(connections)
 	stopFade()
 	for _, w in walls do
-		w.alpha, w.goal = 0, 0
 		for _, conn in w.marks do
 			conn:Disconnect()
 		end
@@ -315,25 +394,20 @@ function Cutaway.stop()
 			conn:Disconnect()
 		end
 		table.clear(w.conns)
+		for _, it in w.items do
+			it.alpha, it.goal = 0, 0
+			if it.kind == "stub" then
+				it.part.LocalTransparencyModifier = 1
+			else
+				it.part.CastShadow = it.shadow
+				it.part.LocalTransparencyModifier = 0
+			end
+		end
 		for _, child in w.full:GetChildren() do
 			applyFlaw(w, child)
 		end
-		w.full.CastShadow = w.castShadow
-		w.full.LocalTransparencyModifier = 0
-		w.stub.LocalTransparencyModifier = 1
-		for _, p in w.extraFull do
-			p.CastShadow = w.castShadow
-			p.LocalTransparencyModifier = 0
-		end
-		for _, p in w.trim do
-			p.CastShadow = w.trimShadow[p] == true
-			p.LocalTransparencyModifier = 0
-		end
-		for _, p in w.extraStub do
-			p.LocalTransparencyModifier = 1
-		end
-		for _, p in w.mounted do
-			p.LocalTransparencyModifier = 0
+		for _, it in w.mounted do
+			it.part.LocalTransparencyModifier = 0
 		end
 	end
 	table.clear(walls)
@@ -382,55 +456,68 @@ local function readWall(child: Model, gen: number): WallState?
 	if type(attrX) == "number" and type(attrZ) == "number" then
 		midX, midZ = attrX, attrZ
 	end
-	local extraFull: { BasePart } = {}
-	local extraStub: { BasePart } = {}
-	local trim: { BasePart } = {}
-	local trimShadow: { [BasePart]: boolean } = {}
+	local alongX = math.abs(lnx) < math.abs(lnz) -- a wall facing z runs along x
+	local items: { Item } = {}
+	local function add(part: BasePart, kind: string)
+		local p = origin:PointToObjectSpace(part.Position)
+		table.insert(items, {
+			part = part,
+			kind = kind,
+			u = Units.toMeters(if alongX then p.X else p.Z),
+			alpha = 0,
+			goal = 0,
+			shadow = part.CastShadow,
+		})
+	end
 	local trimModel = child:FindFirstChild("Trim")
 	if trimModel then
 		for _, piece in trimModel:GetChildren() do
 			if piece:IsA("BasePart") and piece:GetAttribute("Trim") == true then
-				table.insert(trim, piece)
-				trimShadow[piece] = piece.CastShadow
+				add(piece, "full")
 			end
 		end
 	end
 	-- a run has Full, Full_2 ... (one slab per face span) and Stub, Stub_2 ...
 	for _, piece in child:GetChildren() do
-		if piece:IsA("BasePart") and piece ~= full and piece ~= stub then
-			if string.sub(piece.Name, 1, 5) == "Full_" then
-				table.insert(extraFull, piece)
-			elseif string.sub(piece.Name, 1, 5) == "Stub_" then
-				table.insert(extraStub, piece)
+		if piece:IsA("BasePart") then
+			if piece == full or string.sub(piece.Name, 1, 5) == "Full_" then
+				add(piece, "full")
+			elseif piece == stub or string.sub(piece.Name, 1, 5) == "Stub_" then
+				add(piece, "stub")
 			elseif piece:GetAttribute("Skin") == true then
 				-- HouseBuilder's siding skin on an exterior wall: it is cut with the wall piece it covers
 				if string.sub(piece.Name, 1, 8) == "SkinFull" then
-					table.insert(extraFull, piece)
+					add(piece, "full")
 				elseif string.sub(piece.Name, 1, 8) == "SkinStub" then
-					table.insert(extraStub, piece)
+					add(piece, "stub")
 				end
 			end
 		end
 	end
+	local fullItem: Item? = nil
+	for _, it in items do
+		if it.part == full then
+			fullItem = it
+		end
+	end
+	assert(fullItem, "Full has an item")
 	return {
 		id = string.sub(child.Name, 6),
 		model = child,
 		conns = {},
 		full = full,
 		stub = stub,
-		extraFull = extraFull,
-		extraStub = extraStub,
-		trim = trim,
-		trimShadow = trimShadow,
+		fullItem = fullItem,
+		items = items,
 		midX = midX,
 		midZ = midZ,
 		normalX = lnx,
 		normalZ = lnz,
 		interior = child:GetAttribute("Interior") == true,
-		castShadow = full.CastShadow,
-		alpha = 0,
-		goal = 0,
-		mounted = {} :: { BasePart },
+		alongX = alongX,
+		key = "",
+		cut = false,
+		mounted = {} :: { Item },
 		marks = {} :: { [Instance]: RBXScriptConnection },
 	}
 end
@@ -482,10 +569,7 @@ local function reconcileOnce(gen: number)
 			return
 		end
 		if w ~= nil and child.Parent == root then
-			w.stub.LocalTransparencyModifier = 1
-			for _, p in w.extraStub do
-				p.LocalTransparencyModifier = 1
-			end
+			apply(w)
 			hookFlaws(w)
 			table.insert(walls, w)
 			read[w] = true

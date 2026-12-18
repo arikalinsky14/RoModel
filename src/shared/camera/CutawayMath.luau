@@ -19,6 +19,8 @@ export type WallInfo = {
 	borders: { string }?, -- ids of the rooms this wall borders, from CutawayMath.borders at scan
 }
 
+export type Range = { lo: number, hi: number }
+
 export type Focus = { id: string, cx: number, cz: number }
 
 local CutawayMath = {}
@@ -136,6 +138,53 @@ function CutawayMath.cutSet(walls: { WallInfo }, eyeX: number, eyeZ: number, foc
 			end
 		end
 		out[w.id] = cut
+	end
+	return out
+end
+
+-- The stretches along one axis (x when alongX, else z) that the rects of room `id` cover, for
+-- cutting only the part of a long run that lies in front of that room. Nil when id is nil or no
+-- rect carries it, which means "the whole run". A merged or L shaped room gives one range per rect.
+function CutawayMath.rangesOf(rooms: { RoomRect }, id: string?, alongX: boolean): { Range }?
+	if id == nil then
+		return nil
+	end
+	local out: { Range } = {}
+	for _, r in rooms do
+		if r.id == id then
+			local lo = if alongX then r.min.x else r.min.z
+			local size = if alongX then r.size.x else r.size.z
+			table.insert(out, { lo = lo, hi = lo + size })
+		end
+	end
+	if #out == 0 then
+		return nil
+	end
+	return out
+end
+
+-- True when position u along the run lies in one of the ranges (nil ranges: everywhere).
+function CutawayMath.inRanges(u: number, ranges: { Range }?): boolean
+	if ranges == nil then
+		return true
+	end
+	if not finite(u) then
+		return false
+	end
+	for _, r in ranges do
+		if u >= r.lo - 1e-6 and u <= r.hi + 1e-6 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Which spans of a run are cut: each span (a piece of the run between openings or room boundaries,
+-- by its centre) is cut when the run itself is cut and the span lies in front of the focused room.
+function CutawayMath.cutSpans(spans: { Range }, runCut: boolean, ranges: { Range }?): { boolean }
+	local out: { boolean } = {}
+	for i, sp in spans do
+		out[i] = runCut and CutawayMath.inRanges((sp.lo + sp.hi) / 2, ranges)
 	end
 	return out
 end

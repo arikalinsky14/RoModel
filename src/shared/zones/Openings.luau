@@ -66,6 +66,25 @@ function Openings.pieces(length: number, extA: number, extB: number, height: num
 	return out
 end
 
+-- Splits pieces at the given wall-local x positions (room boundaries along an exterior wall), so
+-- the cutaway can drop one stretch of the wall. Cuts at or beside a piece edge change nothing.
+function Openings.split(pieces: { Piece }, cuts: { number }): { Piece }
+	local sorted = table.clone(cuts)
+	table.sort(sorted)
+	local out: { Piece } = {}
+	for _, p in pieces do
+		local x0 = p.x0
+		for _, c in sorted do
+			if c > x0 + EPS and c < p.x1 - EPS then
+				table.insert(out, { x0 = x0, x1 = c, y0 = p.y0, y1 = p.y1 })
+				x0 = c
+			end
+		end
+		table.insert(out, { x0 = x0, x1 = p.x1, y0 = p.y0, y1 = p.y1 })
+	end
+	return out
+end
+
 function Openings.area(p: Piece): number
 	return (p.x1 - p.x0) * (p.y1 - p.y0)
 end

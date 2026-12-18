@@ -706,7 +706,38 @@ end
 
 local PLINTH = FLOOR_T -- exterior walls reach down to the foundation top
 
-local function buildExterior(st: State, root: Model, wall: Types.Wall)
+-- Wall-local positions (metres from the a end) where a room next to this exterior wall starts or
+-- ends, so the wall is cut into one stretch per room and the cutaway can drop only the stretch in
+-- front of the room in view. Taken from the rooms at build time.
+local function roomCuts(graph: RoomGraph.Graph, wall: Types.Wall, tangent: Vector3, length: number): { number }
+	local cuts: { number } = {}
+	local tol = 0.3
+	local horizontal = math.abs(tangent.X) > 0.5
+	for _, room in graph.rooms do
+		for _, r in room.rects do
+			local c0, c1, u0, u1
+			if horizontal then
+				c0, c1, u0, u1 = r.z0 * G, (r.z1 + 1) * G, r.x0 * G, (r.x1 + 1) * G
+			else
+				c0, c1, u0, u1 = r.x0 * G, (r.x1 + 1) * G, r.z0 * G, (r.z1 + 1) * G
+			end
+			local line = if horizontal then wall.a.z else wall.a.x
+			if math.abs(c0 - line) <= tol or math.abs(c1 - line) <= tol then
+				local base = if horizontal then wall.a.x else wall.a.z
+				local sign = if horizontal then tangent.X else tangent.Z
+				for _, u in { u0, u1 } do
+					local along = (u - base) * sign
+					if along > 0.05 and along < length - 0.05 then
+						table.insert(cuts, along)
+					end
+				end
+			end
+		end
+	end
+	return cuts
+end
+
+local function buildExterior(st: State, root: Model, wall: Types.Wall, graph: RoomGraph.Graph)
 	local origin = st.origin
 	local house = st.house
 	local t = house.wallThickness
@@ -729,8 +760,9 @@ local function buildExterior(st: State, root: Model, wall: Types.Wall)
 	wallModel:SetAttribute("Interior", false)
 	local centreU = length / 2 + shift
 	local list = wall.openings
-	local fullPieces = Openings.pieces(length, extA, extB, house.wallHeight, list)
-	local stubPieces = Openings.pieces(length, extA, extB, house.stubHeight, list)
+	local cuts = roomCuts(graph, wall, tangent, length)
+	local fullPieces = Openings.split(Openings.pieces(length, extA, extB, house.wallHeight, list), cuts)
+	local stubPieces = Openings.split(Openings.pieces(length, extA, extB, house.stubHeight, list), cuts)
 	local biggest = 1
 	for i, piece in fullPieces do
 		if Openings.area(piece) > Openings.area(fullPieces[biggest]) then
@@ -1380,7 +1412,7 @@ function HouseBuilder.build(
 	local graph = RoomGraph.build(house, edits)
 	sync(st, model, graph, edits)
 	for _, wall in house.exterior do
-		buildExterior(st, model, wall)
+		buildExterior(st, model, wall, graph)
 	end
 	local roof = buildRoof(st, model)
 	buildGarageRoof(st, roof)

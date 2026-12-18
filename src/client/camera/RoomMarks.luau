@@ -1,6 +1,6 @@
 --!strict
--- Decision F9, trimmed 2026-12-17 (Ari: no room name labels): each room in scope gets a thin
--- accent outline on its floor. Built when the plot is known and again when wall edits change the
+-- Decision F9, trimmed 2026-12-17 (Ari: no room name labels): the scope gets one thin accent
+-- outline on its floor, continuous round all its rooms. Built when the plot is known and again when wall edits change the
 -- rooms, client only. The parts sit on
 -- the floor below every cut wall stub, so they follow the cutaway without any code. Selection
 -- raycasts use an Include list and the parts have CanQuery off, so they never block a tap.
@@ -9,9 +9,11 @@ local TweenService = game:GetService("TweenService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
+local CellOutline = require(ReplicatedStorage.Shared.camera.CellOutline)
 local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Theme = require("../ui/Theme")
 
+local G = Units.GRID
 local FOLDER_NAME = "RoomMarks"
 local LINE_WIDTH = 0.06 -- meters
 local LINE_HEIGHT = 0.005
@@ -79,17 +81,36 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame)
 	RoomMarks.stop()
 	local f = Instance.new("Folder")
 	f.Name = FOLDER_NAME
-	-- the scope's rooms only (the rest of the house is drawn plain); a merged room is several rects
+	-- the scope's rooms only (the rest of the house is drawn plain); a merged room is several rects.
+	-- One outline goes round the whole scope: the walls and doorways between scope rooms count as
+	-- inside, so a pair like living and entry reads as one area.
 	local rects = if zone.scopeRooms ~= nil then Scope.rooms(zone) else zone.rooms
-	for i, room in rects do
-		local tag = ("%s_%d"):format(room.id, i)
-		local x0, z0 = room.min.x + INSET, room.min.z + INSET
-		local w, d = room.size.x - 2 * INSET, room.size.z - 2 * INSET
-		local cx, cz = x0 + w / 2, z0 + d / 2
-		line(f, "Top_" .. tag, origin, cx, z0 + LINE_WIDTH / 2, w, LINE_WIDTH)
-		line(f, "Bottom_" .. tag, origin, cx, z0 + d - LINE_WIDTH / 2, w, LINE_WIDTH)
-		line(f, "Left_" .. tag, origin, x0 + LINE_WIDTH / 2, cz, LINE_WIDTH, d)
-		line(f, "Right_" .. tag, origin, x0 + w - LINE_WIDTH / 2, cz, LINE_WIDTH, d)
+	local cells: CellOutline.Cells = {}
+	for _, room in rects do
+		local x0, z0 = math.floor(room.min.x / G + 0.5), math.floor(room.min.z / G + 0.5)
+		local x1 = math.floor((room.min.x + room.size.x) / G + 0.5) - 1
+		local z1 = math.floor((room.min.z + room.size.z) / G + 0.5) - 1
+		CellOutline.addRect(cells, x0, z0, x1, z1)
+	end
+	local grow = LINE_WIDTH / 2 + INSET
+	for i, s in CellOutline.segments(CellOutline.close(cells, 1)) do
+		-- the loop runs clockwise, so the room is on the right of the travel direction
+		local dx, dz = s.x1 - s.x0, s.z1 - s.z0
+		local len = math.abs(dx) + math.abs(dz)
+		local ux, uz = dx / len, dz / len
+		local cx = (s.x0 + s.x1) / 2 * G - uz * grow
+		local cz = (s.z0 + s.z1) / 2 * G + ux * grow
+		local alongX = dx ~= 0
+		local length = len * G - 2 * INSET + LINE_WIDTH
+		line(
+			f,
+			"Edge_" .. i,
+			origin,
+			cx,
+			cz,
+			if alongX then length else LINE_WIDTH,
+			if alongX then LINE_WIDTH else length
+		)
 	end
 	f.Parent = workspace
 	folder = f

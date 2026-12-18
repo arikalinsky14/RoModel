@@ -16,6 +16,7 @@ local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local WallModel = require(ReplicatedStorage.Shared.ui.WallModel)
 local Icons = require("../Icons")
+local InputActions = require("../../input/InputActions")
 local Metrics = require("./Metrics")
 local Shake = require("../Shake")
 local Theme = require("../Theme")
@@ -57,6 +58,7 @@ local function WallBelt(props: Props)
 	-- name tag over the pressed button: the tool and the screen position of its centre
 	local tag, setTag = useState(nil :: { name: string, x: number, bottom: number }?)
 	local tagToken = useRef(0)
+	local hovering = useRef(false) -- a mouse is over a button: its tag stays until it leaves
 	useEffect(function()
 		return function()
 			tagToken.current += 1
@@ -81,10 +83,26 @@ local function WallBelt(props: Props)
 		local mine = tagToken.current
 		setTag({ name = name, x = x, bottom = bottom })
 		task.delay(TAG_SECONDS, function()
-			if tagToken.current == mine then
+			if tagToken.current == mine and not hovering.current then
 				setTag(nil)
 			end
 		end)
+	end
+	-- mouse hover shows the same tag the press shows and keeps it until the cursor leaves
+	local function hoverTag(tool: string, x: number, bottom: number)
+		if InputActions.preferred() ~= "KeyboardAndMouse" then
+			return
+		end
+		hovering.current = true
+		showTag(tool, x, bottom)
+	end
+	local function hoverLeave()
+		if not hovering.current then
+			return
+		end
+		hovering.current = false
+		tagToken.current += 1
+		setTag(nil)
 	end
 
 	local on = ui.wall ~= nil
@@ -109,6 +127,10 @@ local function WallBelt(props: Props)
 				onPress = function()
 					showTag("wall", edges.bottomLeft.x + size / 2, stackBottom + size + 2)
 				end,
+				onMouseEnter = function()
+					hoverTag("wall", edges.bottomLeft.x + size / 2, stackBottom + size + 2)
+				end,
+				onMouseLeave = hoverLeave,
 				onActivated = function()
 					props.onTool()
 				end,
@@ -143,6 +165,10 @@ local function WallBelt(props: Props)
 				onPress = function()
 					showTag(b.tool, centre, baseline + size + Metrics.LABEL_H + 2)
 				end,
+				onMouseEnter = function()
+					hoverTag(b.tool, centre, baseline + size + Metrics.LABEL_H + 2)
+				end,
+				onMouseLeave = hoverLeave,
 				onActivated = function(button: GuiObject)
 					if b.refused then
 						Shake.play(button)

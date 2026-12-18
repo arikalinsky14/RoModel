@@ -80,6 +80,23 @@ local function withOpenings(base: Types.ZoneDef, wallId: string, list: { Types.O
 end
 
 return function(t: T.Api)
+	t.test("split: a whole wall splits at room boundaries and ignores edge cuts", function()
+		local p = Openings.split(Openings.pieces(10, 0, 0, 2.4, nil), { 6, 3, 0, 10, 12 })
+		t.eq(#p, 3)
+		t.near(p[1].x1, 3)
+		t.near(p[2].x0, 3)
+		t.near(p[2].x1, 6)
+		t.near(p[3].x1, 10)
+		t.near(p[3].y1, 2.4)
+	end)
+
+	t.test("split: a piece beside a window is split only where the cut falls inside it", function()
+		local pieces =
+			Openings.pieces(10, 0, 0, 2.4, { { kind = "window", along = 2, width = 1, sill = 1, height = 1 } })
+		local p = Openings.split(pieces, { 5 })
+		t.eq(#p, #pieces + 1)
+	end)
+
 	t.test("pieces: no openings is one whole wall", function()
 		local p = Openings.pieces(5, 0.1, 0.1, 2.4, nil)
 		t.eq(#p, 1)

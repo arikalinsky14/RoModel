@@ -95,6 +95,7 @@ local function ToolBelt(props: Props)
 	local tagToken = useRef(0)
 	local holdToken = useRef(0)
 	local held = useRef(false)
+	local hovering = useRef(false) -- a mouse is over a button: its tag stays until it leaves
 	local scrollRef = useRef(nil :: ScrollingFrame?)
 	-- width of the safe area, which a notch makes narrower than the camera viewport
 	local areaW, setAreaW = useState(0)
@@ -216,10 +217,26 @@ local function ToolBelt(props: Props)
 		local mine = tagToken.current
 		setTag({ name = name, x = SafeEdges.beltLeft(edges) - Metrics.PAD + x - canvasX + width / 2 })
 		task.delay(TAG_SECONDS, function()
-			if tagToken.current == mine then
+			if tagToken.current == mine and not hovering.current then
 				setTag(nil)
 			end
 		end)
+	end
+	-- mouse hover shows the same tag the press shows and keeps it until the cursor leaves
+	local function hoverTag(tool: string, x: number)
+		if preferred ~= "KeyboardAndMouse" then
+			return
+		end
+		hovering.current = true
+		showTag(tool, x)
+	end
+	local function hoverLeave()
+		if not hovering.current then
+			return
+		end
+		hovering.current = false
+		tagToken.current += 1
+		setTag(nil)
 	end
 
 	-- first button x of each tier inside the row, filled while building; used to scroll to it
@@ -382,6 +399,10 @@ local function ToolBelt(props: Props)
 			onPress = function()
 				showTag("move", moveX)
 			end,
+			onMouseEnter = function()
+				hoverTag("move", moveX)
+			end,
+			onMouseLeave = hoverLeave,
 			onActivated = function()
 				props.onMove()
 			end,
@@ -401,6 +422,10 @@ local function ToolBelt(props: Props)
 				showTag("rotate", rotateX)
 			end,
 			keyCap = if preferred == "KeyboardAndMouse" then "R" else nil,
+			onMouseEnter = function()
+				hoverTag("rotate", rotateX)
+			end,
+			onMouseLeave = hoverLeave,
 			onActivated = function()
 				if not held.current then
 					props.onRotate("tap")
@@ -469,9 +494,13 @@ local function ToolBelt(props: Props)
 			end,
 			onInputChanged = onLockMove,
 			onMouseEnter = function()
+				hoverTag(b.tier, buttonX)
 				onLockEnter(b)
 			end,
-			onMouseLeave = onLockLeave,
+			onMouseLeave = function()
+				hoverLeave()
+				onLockLeave()
+			end,
 		})
 		contentW += width + layout.gap
 	end
@@ -508,9 +537,13 @@ local function ToolBelt(props: Props)
 			end,
 			onInputChanged = onLockMove,
 			onMouseEnter = function()
+				hoverTag("remove", removeX)
 				onLockEnter(rb)
 			end,
-			onMouseLeave = onLockLeave,
+			onMouseLeave = function()
+				hoverLeave()
+				onLockLeave()
+			end,
 		})
 		contentW += width + layout.gap
 	end

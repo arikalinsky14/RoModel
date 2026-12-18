@@ -289,4 +289,39 @@ return function(t: T.Api)
 		-- walking from the old dining room into the kitchen does not change the focused room
 		t.eq(CutawayMath.focusedRoom(rects, 8.8, 6.4, "kitchen"), "kitchen")
 	end)
+	t.test("cutSpans: a long run is cut only in front of the focused room", function()
+		local rooms: { CutawayMath.RoomRect } = {
+			{ id = "living", min = { x = 0, z = 0 }, size = { x = 5, z = 4 } },
+			{ id = "kitchen", min = { x = 5, z = 0 }, size = { x = 4, z = 4 } },
+			{ id = "den", min = { x = 9, z = 0 }, size = { x = 3, z = 4 } },
+		}
+		-- a back wall split at the room boundaries: three spans
+		local spans: { CutawayMath.Range } = { { lo = 0, hi = 5 }, { lo = 5, hi = 9 }, { lo = 9, hi = 12 } }
+		local ranges = CutawayMath.rangesOf(rooms, "kitchen", true)
+		local cut = CutawayMath.cutSpans(spans, true, ranges)
+		t.eq(cut[1], false)
+		t.eq(cut[2], true)
+		t.eq(cut[3], false)
+		-- a run that is not cut stays whole
+		local none = CutawayMath.cutSpans(spans, false, ranges)
+		t.ok(not none[1] and not none[2] and not none[3])
+		-- no focused room: the whole run is cut
+		local all = CutawayMath.cutSpans(spans, true, CutawayMath.rangesOf(rooms, nil, true))
+		t.ok(all[1] and all[2] and all[3])
+		-- along z the kitchen covers 0 to 4
+		t.ok(CutawayMath.inRanges(2, CutawayMath.rangesOf(rooms, "kitchen", false)))
+		t.ok(not CutawayMath.inRanges(6, CutawayMath.rangesOf(rooms, "kitchen", false)))
+	end)
+
+	t.test("rangesOf: an L shaped room gives one range per rect", function()
+		local rooms: { CutawayMath.RoomRect } = {
+			{ id = "l", min = { x = 0, z = 0 }, size = { x = 4, z = 2 } },
+			{ id = "l", min = { x = 6, z = 0 }, size = { x = 2, z = 2 } },
+		}
+		local r = CutawayMath.rangesOf(rooms, "l", true)
+		assert(r, "ranges")
+		t.eq(#r, 2)
+		t.ok(not CutawayMath.inRanges(5, r))
+		t.eq(CutawayMath.rangesOf(rooms, "nope", true), nil)
+	end)
 end

@@ -863,16 +863,36 @@ local function Hud_new(): Hud
 	table.insert(cleanups, function()
 		tagToken += 1
 	end)
+	-- A mouse over the button shows the same tag until the cursor leaves.
+	local tagHover = false
 	onClick(toggle, function()
 		setDrawerOpen(not drawer.Visible)
 		tagToken += 1
 		local mine = tagToken
 		tagLabel.Visible = true
 		task.delay(1, function()
-			if tagToken == mine then
+			if tagToken == mine and not tagHover then
 				tagLabel.Visible = false
 			end
 		end)
+	end)
+	local enterConn = toggle.root.MouseEnter:Connect(function()
+		if InputActions.preferred() == "KeyboardAndMouse" then
+			tagHover = true
+			tagToken += 1
+			tagLabel.Visible = true
+		end
+	end)
+	local leaveConn = toggle.root.MouseLeave:Connect(function()
+		if tagHover then
+			tagHover = false
+			tagToken += 1
+			tagLabel.Visible = false
+		end
+	end)
+	table.insert(cleanups, function()
+		enterConn:Disconnect()
+		leaveConn:Disconnect()
 	end)
 
 	-- Wiring ---------------------------------------------------------------------------
