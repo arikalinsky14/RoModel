@@ -111,7 +111,7 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 			end
 		end
 	end
-	local kind: "item" | "wall" | "floor"
+	local kind: "item" | "wall" | "floor" | "ceiling"
 	local reno: Reno?
 	local ladderTarget: Ladder.Target = {}
 	local hasFronts = false
@@ -326,16 +326,16 @@ local function surfaceById(snapshot: Budget.SnapshotLike, id: string): Types.Sur
 	return nil
 end
 
--- The kind shared by every target ("wall" or "floor"), nil when the list is empty, holds an item or
+-- The kind shared by every target ("wall", "floor" or "ceiling"), nil when the list is empty, holds an item or
 -- an unknown id, or mixes kinds. Multi-select is for surfaces of one kind only.
-function LadderModel.commonKind(targets: { string }, snapshot: Budget.SnapshotLike): ("wall" | "floor")?
-	local kind: ("wall" | "floor")? = nil
+function LadderModel.commonKind(targets: { string }, snapshot: Budget.SnapshotLike): ("wall" | "floor" | "ceiling")?
+	local kind: ("wall" | "floor" | "ceiling")? = nil
 	for _, id in targets do
 		local s = surfaceById(snapshot, id)
 		if s == nil or (kind ~= nil and kind ~= s.kind) then
 			return nil
 		end
-		kind = s.kind :: "wall" | "floor"
+		kind = s.kind :: "wall" | "floor" | "ceiling"
 	end
 	return kind
 end

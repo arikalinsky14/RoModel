@@ -516,6 +516,18 @@ function Icons.floor(color: Color3?): Frame
 	return f
 end
 
+-- Ceiling: a floor diamond seen from below, with a short hanging line (placeholder).
+function Icons.ceiling(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	line(f, 0.1, 0.4, 0.5, 0.2, c)
+	line(f, 0.5, 0.2, 0.9, 0.4, c)
+	line(f, 0.9, 0.4, 0.5, 0.6, c)
+	line(f, 0.5, 0.6, 0.1, 0.4, c)
+	line(f, 0.5, 0.6, 0.5, 0.84, c)
+	return f
+end
+
 -- Piece glyphs for the info card. Frame: a cabinet box. Handle: a knob on a short stem.
 function Icons.frame(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
@@ -697,6 +709,7 @@ local STORY_NAMES = {
 	"light",
 	"decor",
 	"floor",
+	"ceiling",
 	"room",
 	"star",
 	"starFilled",

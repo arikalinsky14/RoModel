@@ -25,7 +25,7 @@ local e = React.createElement
 local GAP = 8
 
 export type Props = {
-	kind: "item" | "wall" | "floor",
+	kind: "item" | "wall" | "floor" | "ceiling",
 	target: string,
 	-- every selected surface (just the target for a single selection); costs are summed over them
 	targets: { string },
@@ -167,11 +167,17 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 	if tier == "refinish" and kind == "wall" then
 		local f = Palette.wallFinishes.byId[id]
 		color = if f ~= nil then f.color else nil
+	elseif tier == "refinish" and kind == "ceiling" then
+		local f = Palette.ceilingFinishes.byId[id]
+		color = if f ~= nil then f.color else nil
 	elseif tier == "refinish" then
 		local f = Palette.floorFinishes.byId[id]
 		color = if f ~= nil then f.color else nil
 	elseif tier == "replace" then
-		local list = if kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
+		local list = if kind == "wall"
+			then Palette.surfaceReplace.wall
+			elseif kind == "ceiling" then Palette.surfaceReplace.ceiling
+			else Palette.surfaceReplace.floor
 		local f = list.byId[id]
 		color = if f ~= nil then f.color else nil
 	end

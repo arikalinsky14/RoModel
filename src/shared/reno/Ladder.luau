@@ -19,7 +19,7 @@ type Reason = Types.Reason
 -- "porcelain" is the slot of toilets and tubs: it is a cover kind of its own, not a piece kind
 export type CoverKind = Types.PieceKind | "surface" | "porcelain"
 export type PartState = { part: number, cond: Condition, paintedOver: boolean, flaw: Flaw? }
--- An item target sets itemId (and damage); a surface target sets kind ("wall" | "floor") and cond.
+-- An item target sets itemId (and damage); a surface target sets kind ("wall" | "floor" | "ceiling") and cond.
 export type Target = {
 	itemId: string?,
 	damage: { PieceDamage }?,
@@ -100,7 +100,7 @@ function Ladder.covers(tier: Tier, pieceKind: CoverKind): boolean
 	return row ~= nil and row[pieceKind] == true
 end
 
-function Ladder.tiers(kind: "item" | "wall" | "floor", hasFronts: boolean): { Tier }
+function Ladder.tiers(kind: "item" | "wall" | "floor" | "ceiling", hasFronts: boolean): { Tier }
 	if kind == "item" then
 		local out: { Tier } = {}
 		for _, tier in { "keep", "clean", "repaint", "refinish" } :: { Tier } do
@@ -112,7 +112,7 @@ function Ladder.tiers(kind: "item" | "wall" | "floor", hasFronts: boolean): { Ti
 		table.insert(out, "replace" :: Tier)
 		table.insert(out, "remove" :: Tier)
 		return out
-	elseif kind == "wall" then
+	elseif kind == "wall" or kind == "ceiling" then
 		return { "keep", "clean", "repaint", "refinish", "replace" }
 	end
 	return { "keep", "clean", "refinish", "replace" }
@@ -231,6 +231,8 @@ local function optionOk(kind: string, tier: string, option: any, upholsteryOk: b
 			return Palette.itemFinishes.byId[id] ~= nil
 		elseif kind == "wall" then
 			return Palette.wallFinishes.byId[id] ~= nil
+		elseif kind == "ceiling" then
+			return Palette.ceilingFinishes.byId[id] ~= nil
 		end
 		return Palette.floorFinishes.byId[id] ~= nil
 	elseif tier == "reface" then
@@ -238,6 +240,8 @@ local function optionOk(kind: string, tier: string, option: any, upholsteryOk: b
 	elseif tier == "replace" then
 		if kind == "wall" then
 			return Palette.surfaceReplace.wall.byId[id] ~= nil
+		elseif kind == "ceiling" then
+			return Palette.surfaceReplace.ceiling.byId[id] ~= nil
 		elseif kind == "floor" then
 			local opt = Palette.surfaceReplace.floor.byId[id]
 			return opt ~= nil and opt.hidden ~= true
@@ -269,7 +273,7 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 		kind = "item"
 		rows = built
 	else
-		if target.kind ~= "wall" and target.kind ~= "floor" then
+		if target.kind ~= "wall" and target.kind ~= "floor" and target.kind ~= "ceiling" then
 			return "bad_args", nil
 		end
 		local startCond = target.cond
@@ -372,7 +376,7 @@ end
 
 -- Option ids for pickers, in display order.
 -- itemId (items only) lets reface list swatch indices for upholstered items without fronts.
-function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: string?): { string }
+function Ladder.options(kind: "item" | "wall" | "floor" | "ceiling", tier: Tier, itemId: string?): { string }
 	local out: { string } = {}
 	local function ids(list: any)
 		for _, entry in list :: { { id: string } } do
@@ -386,6 +390,8 @@ function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: str
 			ids(Palette.itemFinishes.list)
 		elseif kind == "wall" then
 			ids(Palette.wallFinishes.list)
+		elseif kind == "ceiling" then
+			ids(Palette.ceilingFinishes.list)
 		else
 			ids(Palette.floorFinishes.list)
 		end
@@ -400,6 +406,8 @@ function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: str
 		end
 	elseif tier == "replace" and kind == "wall" then
 		ids(Palette.surfaceReplace.wall.list)
+	elseif tier == "replace" and kind == "ceiling" then
+		ids(Palette.surfaceReplace.ceiling.list)
 	elseif tier == "replace" and kind == "floor" then
 		for _, entry in Palette.surfaceReplace.floor.list do
 			if entry.hidden ~= true then

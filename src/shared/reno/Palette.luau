@@ -9,7 +9,8 @@ export type Paint = { id: string, color: string, group: string }
 export type SlotFinish = { color: string, material: string, materialId: string? }
 export type ItemFinish = { id: string, wood: SlotFinish, paint: SlotFinish, stone: SlotFinish }
 -- color is nil when the finish keeps the surface's own colour
-export type SurfaceFinish = { id: string, color: string?, material: string, materialId: string? }
+-- rate (ceiling finishes only): dollars per square metre of the refinish
+export type SurfaceFinish = { id: string, color: string?, material: string, materialId: string?, rate: number? }
 -- wood: a wood floor (can reveal hidden hardwood). match: keeps the patch's own start finish.
 -- hidden: set by the server only (never offered, never accepted from a client).
 type SurfaceFlags = { wood: boolean?, match: boolean?, hidden: boolean? }
@@ -101,9 +102,22 @@ local Palette = {
 		{ id = "dark_stain", color = "#5A4030", material = "WoodPlanks", materialId = "plank_oak" } :: SurfaceFinish,
 		{ id = "clear_coat", color = nil, material = "SmoothPlastic" } :: SurfaceFinish,
 	}),
+	-- Ceiling textures (phase 6 decision 2). Greybox materials until the texture art (task 12) lands.
+	-- Smooth keeps the surface colour (a scraped ceiling is painted drywall); rate is per m2.
+	ceilingFinishes = index({
+		{ id = "smooth", color = nil, material = "SmoothPlastic", rate = 18 } :: SurfaceFinish,
+		{ id = "knockdown", color = nil, material = "Concrete", rate = 14 } :: SurfaceFinish,
+		{ id = "popcorn", color = nil, material = "Pebble", rate = 10 } :: SurfaceFinish,
+	}),
+	-- Dollars per m2 of a ceiling repaint (paints come from Palette.paints).
+	ceilingRepaintRate = 8,
 	surfaceReplace = {
 		wall = index({
 			surfaceOption("drywall", "#F2EFE8", "SmoothPlastic", 30),
+		}),
+		-- new smooth drywall, painted white
+		ceiling = index({
+			surfaceOption("drywall", "#F5F3EE", "SmoothPlastic", 30),
 		}),
 		floor = index({
 			surfaceOption("carpet", "#8C8C88", "Carpet", 30, "carpet_oatmeal"),
