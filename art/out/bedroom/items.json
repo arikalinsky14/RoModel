@@ -1,0 +1,520 @@
+{
+ "family": "bedroom",
+ "pieces": [
+  {
+   "id": "bed_head_queen",
+   "slot": "wood",
+   "tris": 456,
+   "size": {
+    "x": 1.754,
+    "y": 1.317,
+    "z": 0.084
+   }
+  },
+  {
+   "id": "bed_foot_queen",
+   "slot": "wood",
+   "tris": 456,
+   "size": {
+    "x": 1.754,
+    "y": 0.717,
+    "z": 0.084
+   }
+  },
+  {
+   "id": "bed_rails_queen",
+   "slot": "wood",
+   "tris": 88,
+   "size": {
+    "x": 1.71,
+    "y": 0.16,
+    "z": 2.05
+   }
+  },
+  {
+   "id": "bed_bedding_queen",
+   "slot": "fabric",
+   "tris": 1192,
+   "size": {
+    "x": 1.6,
+    "y": 0.388,
+    "z": 2.035
+   }
+  },
+  {
+   "id": "bed_head_twin",
+   "slot": "wood",
+   "tris": 456,
+   "size": {
+    "x": 1.224,
+    "y": 1.317,
+    "z": 0.084
+   }
+  },
+  {
+   "id": "bed_foot_twin",
+   "slot": "wood",
+   "tris": 456,
+   "size": {
+    "x": 1.224,
+    "y": 0.717,
+    "z": 0.084
+   }
+  },
+  {
+   "id": "bed_rails_twin",
+   "slot": "wood",
+   "tris": 88,
+   "size": {
+    "x": 1.18,
+    "y": 0.16,
+    "z": 2.05
+   }
+  },
+  {
+   "id": "bed_bedding_twin",
+   "slot": "fabric",
+   "tris": 928,
+   "size": {
+    "x": 1.07,
+    "y": 0.388,
+    "z": 2.035
+   }
+  },
+  {
+   "id": "bed_pillow",
+   "slot": "linen",
+   "tris": 108,
+   "size": {
+    "x": 0.68,
+    "y": 0.13,
+    "z": 0.4814
+   }
+  },
+  {
+   "id": "dresser_case",
+   "slot": "wood",
+   "tris": 284,
+   "size": {
+    "x": 1.53,
+    "y": 0.85,
+    "z": 0.51
+   }
+  },
+  {
+   "id": "dresser_drawers",
+   "slot": "wood",
+   "tris": 336,
+   "size": {
+    "x": 1.44,
+    "y": 0.689,
+    "z": 0.032
+   }
+  },
+  {
+   "id": "dresser_pulls",
+   "slot": "metal",
+   "tris": 744,
+   "size": {
+    "x": 0.848,
+    "y": 0.501,
+    "z": 0.028
+   }
+  },
+  {
+   "id": "night_case",
+   "slot": "wood",
+   "tris": 592,
+   "size": {
+    "x": 0.52,
+    "y": 0.62,
+    "z": 0.42
+   }
+  },
+  {
+   "id": "night_drawer",
+   "slot": "wood",
+   "tris": 56,
+   "size": {
+    "x": 0.45,
+    "y": 0.145,
+    "z": 0.031
+   }
+  },
+  {
+   "id": "night_pull",
+   "slot": "metal",
+   "tris": 124,
+   "size": {
+    "x": 0.122,
+    "y": 0.032,
+    "z": 0.028
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "bed_queen_oak",
+   "category": "bedroom",
+   "dated": true,
+   "mount": "floor",
+   "kind": null,
+   "note": "queen, head at +z, mattress top 0.60 m",
+   "tris": 2408,
+   "parts": [
+    {
+     "piece": "bed_head_queen",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 1.06
+     }
+    },
+    {
+     "piece": "bed_foot_queen",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -1.06
+     }
+    },
+    {
+     "piece": "bed_rails_queen",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.2,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bed_bedding_queen",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.28,
+      "z": -0.0025
+     }
+    },
+    {
+     "piece": "bed_pillow",
+     "slot": "linen",
+     "at": {
+      "x": -0.37,
+      "y": 0.605,
+      "z": 0.83
+     }
+    },
+    {
+     "piece": "bed_pillow",
+     "slot": "linen",
+     "at": {
+      "x": 0.37,
+      "y": 0.605,
+      "z": 0.83
+     }
+    }
+   ],
+   "size": {
+    "x": 1.754,
+    "y": 1.317,
+    "z": 2.204
+   },
+   "bounds": {
+    "min": [
+     -0.877,
+     0.0,
+     -1.102
+    ],
+    "max": [
+     0.877,
+     1.317,
+     1.102
+    ]
+   },
+   "looks": [
+    {
+     "name": "Floral rose",
+     "colors": {
+      "fabric": "#C99A9A",
+      "wood": "#C98E4B",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Hunter green",
+     "colors": {
+      "fabric": "#2F5A40",
+      "wood": "#C98E4B",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Mauve",
+     "colors": {
+      "fabric": "#B79AA0",
+      "wood": "#C98E4B",
+      "linen": "#EFE8D8"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bed_twin_oak",
+   "category": "bedroom",
+   "dated": true,
+   "mount": "floor",
+   "kind": null,
+   "note": "twin XL length, same rails length and pillow as the queen",
+   "tris": 2036,
+   "parts": [
+    {
+     "piece": "bed_head_twin",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 1.06
+     }
+    },
+    {
+     "piece": "bed_foot_twin",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -1.06
+     }
+    },
+    {
+     "piece": "bed_rails_twin",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.2,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bed_bedding_twin",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.28,
+      "z": -0.0025
+     }
+    },
+    {
+     "piece": "bed_pillow",
+     "slot": "linen",
+     "at": {
+      "x": 0.0,
+      "y": 0.605,
+      "z": 0.83
+     }
+    }
+   ],
+   "size": {
+    "x": 1.224,
+    "y": 1.317,
+    "z": 2.204
+   },
+   "bounds": {
+    "min": [
+     -0.612,
+     0.0,
+     -1.102
+    ],
+    "max": [
+     0.612,
+     1.317,
+     1.102
+    ]
+   },
+   "looks": [
+    {
+     "name": "Floral rose",
+     "colors": {
+      "fabric": "#C99A9A",
+      "wood": "#C98E4B",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Hunter green",
+     "colors": {
+      "fabric": "#2F5A40",
+      "wood": "#C98E4B",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Mauve",
+     "colors": {
+      "fabric": "#B79AA0",
+      "wood": "#C98E4B",
+      "linen": "#EFE8D8"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dresser_6_oak",
+   "category": "bedroom",
+   "dated": true,
+   "mount": "floor",
+   "kind": null,
+   "note": "two columns of three drawers; front at -z",
+   "tris": 1364,
+   "parts": [
+    {
+     "piece": "dresser_case",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.005
+     }
+    },
+    {
+     "piece": "dresser_drawers",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.085,
+      "z": -0.2445
+     }
+    },
+    {
+     "piece": "dresser_pulls",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.194,
+      "z": -0.2745
+     }
+    }
+   ],
+   "size": {
+    "x": 1.53,
+    "y": 0.85,
+    "z": 0.5485
+   },
+   "bounds": {
+    "min": [
+     -0.765,
+     0.0,
+     -0.2885
+    ],
+    "max": [
+     0.765,
+     0.85,
+     0.26
+    ]
+   },
+   "looks": [
+    {
+     "name": "Honey oak",
+     "colors": {
+      "wood": "#C98E4B",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Whitewash",
+     "colors": {
+      "wood": "#EDE6D6",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4528",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "nightstand_oak",
+   "category": "bedroom",
+   "dated": true,
+   "mount": "floor",
+   "kind": null,
+   "note": "one drawer over an open shelf; front at -z",
+   "tris": 772,
+   "parts": [
+    {
+     "piece": "night_case",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "night_drawer",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.4125,
+      "z": -0.1775
+     }
+    },
+    {
+     "piece": "night_pull",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.469,
+      "z": -0.207
+     }
+    }
+   ],
+   "size": {
+    "x": 0.52,
+    "y": 0.62,
+    "z": 0.431
+   },
+   "bounds": {
+    "min": [
+     -0.26,
+     0.0,
+     -0.221
+    ],
+    "max": [
+     0.26,
+     0.62,
+     0.21
+    ]
+   },
+   "looks": [
+    {
+     "name": "Honey oak",
+     "colors": {
+      "wood": "#C98E4B",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Whitewash",
+     "colors": {
+      "wood": "#EDE6D6",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4528",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  }
+ ]
+}

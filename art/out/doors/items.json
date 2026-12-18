@@ -1,0 +1,379 @@
+{
+ "family": "doors",
+ "pieces": [
+  {
+   "id": "door_hinges_brass",
+   "slot": "metal",
+   "tris": 216,
+   "size": {
+    "x": 0.04,
+    "y": 1.53,
+    "z": 0.014
+   }
+  },
+  {
+   "id": "door_knob_brass",
+   "slot": "metal",
+   "tris": 384,
+   "size": {
+    "x": 0.064,
+    "y": 0.064,
+    "z": 0.1847
+   }
+  },
+  {
+   "id": "door_hollow_w075",
+   "slot": "wood",
+   "tris": 44,
+   "size": {
+    "x": 0.65,
+    "y": 1.94,
+    "z": 0.04
+   }
+  },
+  {
+   "id": "door_sixpanel_w075",
+   "slot": "wood",
+   "tris": 660,
+   "size": {
+    "x": 0.65,
+    "y": 1.94,
+    "z": 0.04
+   }
+  },
+  {
+   "id": "door_hollow_w09",
+   "slot": "wood",
+   "tris": 44,
+   "size": {
+    "x": 0.8,
+    "y": 1.94,
+    "z": 0.04
+   }
+  },
+  {
+   "id": "door_sixpanel_w09",
+   "slot": "wood",
+   "tris": 660,
+   "size": {
+    "x": 0.8,
+    "y": 1.94,
+    "z": 0.04
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "door_hollow_075",
+   "category": "door",
+   "dated": true,
+   "mount": "doorway",
+   "kind": "hinged",
+   "note": "hollow core flat slab for a 0.75 m doorway (slab 0.65 m); hinge pin at x -0.325, hinge side -x",
+   "tris": 644,
+   "parts": [
+    {
+     "piece": "door_hollow_w075",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.01,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "door_hinges_brass",
+     "slot": "metal",
+     "at": {
+      "x": -0.305,
+      "y": 0.215,
+      "z": -0.027
+     }
+    },
+    {
+     "piece": "door_knob_brass",
+     "slot": "metal",
+     "at": {
+      "x": 0.26,
+      "y": 0.878,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.65,
+    "y": 1.94,
+    "z": 0.1847
+   },
+   "bounds": {
+    "min": [
+     -0.325,
+     0.01,
+     -0.0923
+    ],
+    "max": [
+     0.325,
+     1.95,
+     0.0923
+    ]
+   },
+   "looks": [
+    {
+     "name": "Honey oak",
+     "colors": {
+      "wood": "#C98E4B",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EDEAE0",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4528",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "door_sixpanel_075",
+   "category": "door",
+   "dated": false,
+   "mount": "doorway",
+   "kind": "hinged",
+   "note": "six panel slab for a 0.75 m doorway (slab 0.65 m); hinge pin at x -0.325, hinge side -x",
+   "tris": 1260,
+   "parts": [
+    {
+     "piece": "door_sixpanel_w075",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.01,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "door_hinges_brass",
+     "slot": "metal",
+     "at": {
+      "x": -0.305,
+      "y": 0.215,
+      "z": -0.027
+     }
+    },
+    {
+     "piece": "door_knob_brass",
+     "slot": "metal",
+     "at": {
+      "x": 0.26,
+      "y": 0.878,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.65,
+    "y": 1.94,
+    "z": 0.1847
+   },
+   "bounds": {
+    "min": [
+     -0.325,
+     0.01,
+     -0.0923
+    ],
+    "max": [
+     0.325,
+     1.95,
+     0.0923
+    ]
+   },
+   "looks": [
+    {
+     "name": "Honey oak",
+     "colors": {
+      "wood": "#C98E4B",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EDEAE0",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4528",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "door_hollow_09",
+   "category": "door",
+   "dated": true,
+   "mount": "doorway",
+   "kind": "hinged",
+   "note": "hollow core flat slab for a 0.90 m doorway (slab 0.80 m); hinge pin at x -0.400, hinge side -x",
+   "tris": 644,
+   "parts": [
+    {
+     "piece": "door_hollow_w09",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.01,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "door_hinges_brass",
+     "slot": "metal",
+     "at": {
+      "x": -0.38,
+      "y": 0.215,
+      "z": -0.027
+     }
+    },
+    {
+     "piece": "door_knob_brass",
+     "slot": "metal",
+     "at": {
+      "x": 0.335,
+      "y": 0.878,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.8,
+    "y": 1.94,
+    "z": 0.1847
+   },
+   "bounds": {
+    "min": [
+     -0.4,
+     0.01,
+     -0.0923
+    ],
+    "max": [
+     0.4,
+     1.95,
+     0.0923
+    ]
+   },
+   "looks": [
+    {
+     "name": "Honey oak",
+     "colors": {
+      "wood": "#C98E4B",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EDEAE0",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4528",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "door_sixpanel_09",
+   "category": "door",
+   "dated": false,
+   "mount": "doorway",
+   "kind": "hinged",
+   "note": "six panel slab for a 0.90 m doorway (slab 0.80 m); hinge pin at x -0.400, hinge side -x",
+   "tris": 1260,
+   "parts": [
+    {
+     "piece": "door_sixpanel_w09",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.01,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "door_hinges_brass",
+     "slot": "metal",
+     "at": {
+      "x": -0.38,
+      "y": 0.215,
+      "z": -0.027
+     }
+    },
+    {
+     "piece": "door_knob_brass",
+     "slot": "metal",
+     "at": {
+      "x": 0.335,
+      "y": 0.878,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.8,
+    "y": 1.94,
+    "z": 0.1847
+   },
+   "bounds": {
+    "min": [
+     -0.4,
+     0.01,
+     -0.0923
+    ],
+    "max": [
+     0.4,
+     1.95,
+     0.0923
+    ]
+   },
+   "looks": [
+    {
+     "name": "Honey oak",
+     "colors": {
+      "wood": "#C98E4B",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EDEAE0",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4528",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -11,6 +11,7 @@ import sys
 
 MESH_CAP = 20000
 ITEM_CAP = 3000  # CLAUDE.md load-speed rule 1: fail above this
+PART_CAP = 6  # load-speed rule 2, enforced for items listed in art/out/<family>/items.json
 
 
 def count_fbx(path):
@@ -49,6 +50,26 @@ def main(root):
             print("%-24s %8d%s" % (item["id"], total, note))
             if total > ITEM_CAP:
                 print("FAIL: %s above %d triangles" % (item["id"], ITEM_CAP))
+                code = 1
+    # phase 5 families write their own items.json (no pieces.json entries): 3,000 triangles and 6 parts per item
+    for ij in sorted(glob.glob(os.path.join(root, "*", "items.json"))):
+        with open(ij) as f:
+            fam = json.load(f)
+        print("\n%-24s %8s  (%s)" % ("catalog item", "tris", fam["family"]))
+        for item in fam["items"]:
+            names = [p["piece"] for p in item["parts"]]
+            missing = [n for n in names if n not in counts]
+            total = sum(counts.get(n, 0) for n in names)
+            print("%-24s %8d  parts %d%s" % (item["id"], total, len(names),
+                                             " (missing %s)" % ",".join(missing) if missing else ""))
+            if total > ITEM_CAP:
+                print("FAIL: %s above %d triangles" % (item["id"], ITEM_CAP))
+                code = 1
+            if len(names) > PART_CAP:
+                print("FAIL: %s has %d parts, cap %d" % (item["id"], len(names), PART_CAP))
+                code = 1
+            if missing:
+                print("FAIL: %s missing meshes" % item["id"])
                 code = 1
     sys.exit(code)
 
