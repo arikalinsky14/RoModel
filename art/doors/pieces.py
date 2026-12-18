@@ -73,8 +73,8 @@ def knob(bm):
         ball(bm, 0, KNOB_Y, zf + s * 0.047, 0.026, u=10, v_=7)
 
 
-F.piece("door_hinges_brass", "metal", hinges)
-F.piece("door_knob_brass", "metal", knob)
+F.piece("door_hinges_brass", "metal", hinges, smooth=50)
+F.piece("door_knob_brass", "metal", knob, smooth=50)
 
 OAK = {"wood": "#C98E4B", "metal": "#C9A13A"}
 WHITE = {"wood": "#EDEAE0", "metal": "#C9A13A"}

@@ -60,7 +60,7 @@ def lantern_stand(bm):
                (0.009, STAND_TOP), (0, STAND_TOP)], seg=24)
 
 
-F.piece("acc_lantern_stand", "metal", lantern_stand)
+F.piece("acc_lantern_stand", "metal", lantern_stand, smooth=50)
 F.piece("acc_lantern_shade", "linen", lantern_shade, smooth=50)
 
 # arched mirror --------------------------------------------------------------------------------

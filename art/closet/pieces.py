@@ -44,7 +44,7 @@ def rod(bm):
 
 
 F.piece("closet_wire_shelf", "paint", wire_shelf)
-F.piece("closet_rod", "steel", rod)
+F.piece("closet_rod", "steel", rod, smooth=50)
 
 WHITE = {"paint": "#F2F0EA", "steel": "#C9CCCE"}
 F.item("closet_shelf_rod", "closet", ["closet_wire_shelf", "closet_rod"], [("White wire", WHITE)],

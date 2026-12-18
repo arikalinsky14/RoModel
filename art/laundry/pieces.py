@@ -86,11 +86,11 @@ def dryer_window(bm):
 F.piece("laundry_cabinet", "paint", cabinet)
 F.piece("washer_lid", "paint", lid)
 F.piece("washer_console", "paint", washer_console)
-F.piece("washer_dials", "metal", washer_dials)
+F.piece("washer_dials", "metal", washer_dials, smooth=50)
 F.piece("dryer_console", "paint", dryer_console)
-F.piece("dryer_dials", "metal", dryer_dials)
-F.piece("dryer_door", "paint", dryer_door)
-F.piece("dryer_window", "glass", dryer_window)
+F.piece("dryer_dials", "metal", dryer_dials, smooth=50)
+F.piece("dryer_door", "paint", dryer_door, smooth=50)
+F.piece("dryer_window", "glass", dryer_window, smooth=50)
 
 ALMOND = {"paint": "#E8DEC8", "metal": "#D9CFB8", "glass": "#2A2F33"}
 WHITE = {"paint": "#EFEEEA", "metal": "#D8D8D4", "glass": "#2A2F33"}

@@ -74,7 +74,7 @@
   {
    "id": "bch_cart_frame",
    "slot": "metal",
-   "tris": 772,
+   "tris": 780,
    "size": {
     "x": 0.72,
     "y": 0.852,
@@ -339,7 +339,7 @@
    "mount": "floor",
    "kind": null,
    "note": "two tiers, wheels at +z back, handle at +z",
-   "tris": 1028,
+   "tris": 1036,
    "parts": [
     {
      "piece": "bch_cart_frame",

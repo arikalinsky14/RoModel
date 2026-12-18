@@ -130,7 +130,7 @@ def cart_frame(bm):
     box(bm, 0, XH - 0.006, PZ, 2 * PX, 0.016, 0.02, bevel=0.003)  # handle bar
     box(bm, 0, LOW_Y - 0.02, PZ, 2 * PX, 0.016, 0.016, bevel=0.002)
     # axle between the wheels
-    tube_x(bm, -PX - 0.01, PX + 0.01, WR, PZ, 0.007, seg=6)
+    tube_x(bm, -PX - 0.01, PX + 0.01, WR, PZ, 0.007, seg=8)
 
 
 def cart_trays(bm):
@@ -146,10 +146,10 @@ def cart_wheels(bm):
         tube_x(bm, sx * (PX + 0.012) - 0.0125, sx * (PX + 0.012) + 0.0125, WR, PZ, WR, seg=14)
 
 
-F.piece("bch_cart_frame", "metal", cart_frame)
+F.piece("bch_cart_frame", "metal", cart_frame, smooth=50)
 F.piece("bch_cart_tray", "wood", cart_trays)
 F.piece("bch_cart_glass", "glass", cart_glass)
-F.piece("bch_cart_wheels", "knob", cart_wheels)
+F.piece("bch_cart_wheels", "knob", cart_wheels, smooth=50)
 
 # items ----------------------------------------------------------------------------------------------
 

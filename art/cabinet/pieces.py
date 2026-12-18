@@ -221,6 +221,10 @@ def check_piece(ob, spec):
     return bad
 
 
+# smooth shading (crease angle in degrees) for the rounded pieces; every other piece stays flat shaded
+SMOOTH = {"knob_brass": 50}
+
+
 def own(spec):
     """Pieces this script builds (family cabinet; older pieces.json files had no family)."""
     return [p for p in spec["pieces"] if p.get("family", "cabinet") == "cabinet"]
@@ -232,6 +236,8 @@ def build_all(prefix=""):
     for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = prefix + p["id"]
+        if p["id"] in SMOOTH:
+            smooth_by_angle(ob, SMOOTH[p["id"]])
         out[p["id"]] = ob
     return spec, out
 
@@ -274,6 +280,8 @@ def main(out_root):
     for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            smooth_by_angle(ob, SMOOTH[p["id"]])
         problems = check_piece(ob, p)
         mats = [m.name.split(".")[0] for m in ob.data.materials]
         if mats != [p["slot"]]:
@@ -281,7 +289,7 @@ def main(out_root):
         if problems:
             failed = True
             print("PIECE FAIL", p["id"], problems)
-        export_one(ob, os.path.join(folder, p["id"] + ".fbx"))
+        export_one(ob, os.path.join(folder, p["id"] + ".fbx"), smooth=p["id"] in SMOOTH)
         mat = ob.data.materials[0]
         bpy.data.objects.remove(ob)
         bpy.data.materials.remove(mat)

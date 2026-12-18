@@ -25,7 +25,7 @@ MAT_Y0, MAT_Y1 = 0.28, 0.60
 
 def post_with_finial(bm, x, z, h):
     box(bm, x, h / 2, z, POST, h, POST, bevel=0.006, seg=1)
-    ball(bm, x, h + 0.035, z, 0.042, u=8, v_=6)
+    ball(bm, x, h + 0.035, z, 0.042, u=12, v_=8)
 
 
 def board(bm, m, head):
@@ -93,12 +93,12 @@ def pillow(bm):
     soft(bm, -0.37, MAT_Y1 + 0.07, 0.80, 0.68, 0.13, 0.46, r=0.05, seg=2, lean=0.06)
 
 
-F.piece("bed_head_queen", "wood", board_q_head)
-F.piece("bed_foot_queen", "wood", board_q_foot)
+F.piece("bed_head_queen", "wood", board_q_head, smooth=50)
+F.piece("bed_foot_queen", "wood", board_q_foot, smooth=50)
 F.piece("bed_rails_queen", "wood", lambda bm: rails(bm, 0.76))
 F.piece("bed_bedding_queen", "fabric", lambda bm: bedding(bm, 0.76), smooth=50)
-F.piece("bed_head_twin", "wood", board_t_head)
-F.piece("bed_foot_twin", "wood", board_t_foot)
+F.piece("bed_head_twin", "wood", board_t_head, smooth=50)
+F.piece("bed_foot_twin", "wood", board_t_foot, smooth=50)
 F.piece("bed_rails_twin", "wood", lambda bm: rails(bm, 0.495))
 F.piece("bed_bedding_twin", "fabric", lambda bm: bedding(bm, 0.495), smooth=50)
 F.piece("bed_pillow", "linen", pillow, smooth=50)  # shared by every bed: queen uses it twice, twin once
@@ -198,10 +198,10 @@ def night_pull(bm):
 
 F.piece("dresser_case", "wood", dresser_case)
 F.piece("dresser_drawers", "wood", dresser_drawers)
-F.piece("dresser_pulls", "metal", dresser_pulls)
+F.piece("dresser_pulls", "metal", dresser_pulls, smooth=50)
 F.piece("night_case", "wood", night_case)
 F.piece("night_drawer", "wood", night_drawer)
-F.piece("night_pull", "metal", night_pull)
+F.piece("night_pull", "metal", night_pull, smooth=50)
 
 OAK = {"wood": "#C98E4B", "metal": "#C9A13A"}
 WHITE_ASH = {"wood": "#EDE6D6", "metal": "#C9A13A"}  # whitewashed repaint look for the swatch list

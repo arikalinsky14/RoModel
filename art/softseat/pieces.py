@@ -167,7 +167,7 @@ def pouf_body(bm):
 
 F.piece("curved_sofa_body", "fabric", sofa_body, smooth=60)
 F.piece("curved_sofa_seat", "fabric", sofa_seat, smooth=60)
-F.piece("curved_sofa_legs", "wood", sofa_legs)
+F.piece("curved_sofa_legs", "wood", sofa_legs, smooth=50)
 F.piece("pouf_round", "fabric", pouf_body, smooth=60)
 
 WALNUT = "#6B4528"

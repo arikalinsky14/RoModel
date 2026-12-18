@@ -103,8 +103,8 @@ def stool_frame(bm):
                 px, pz = leg_pos(sx, sz, R_TOP)
                 post(bm, px, pz, 0.03, sx * 0.135, 0.205, 0.026, SEAT_Y0 - 0.02, 0.88)
     rf = R_BOT - (R_BOT - R_TOP) * 0.25 / SEAT_Y0
-    torus(bm, 0, 0.25, 0, rf, 0.011, nu=20, nv=5)  # foot ring
-    torus(bm, 0, SEAT_Y0 - 0.015, 0, R_TOP - 0.005, 0.014, nu=20, nv=5)  # seat frame ring
+    torus(bm, 0, 0.25, 0, rf, 0.011, nu=20, nv=8)  # foot ring
+    torus(bm, 0, SEAT_Y0 - 0.015, 0, R_TOP - 0.005, 0.014, nu=20, nv=8)  # seat frame ring
     box(bm, 0, 0.80, 0.208, 0.27, 0.09, 0.022, bevel=0.005, seg=1)  # low back rail
     box(bm, 0, 0.70, 0.205, 0.27, 0.03, 0.02, bevel=0.003)  # lower back rail
 
@@ -115,7 +115,7 @@ def stool_seat(bm):
                (r - 0.012, SEAT_Y1 - 0.006), (r - 0.04, SEAT_Y1), (0, SEAT_Y1 + 0.004)], seg=20)
 
 
-F.piece("stool_frame", "wood", stool_frame)
+F.piece("stool_frame", "wood", stool_frame, smooth=50)
 F.piece("stool_seat", "fabric", stool_seat, smooth=50)
 
 # range hood --------------------------------------------------------------------------------

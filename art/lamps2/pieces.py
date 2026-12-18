@@ -81,8 +81,8 @@ def scroll_print(bm):
     box(bm, 0, SH / 2, 0, SW - 0.02, SH - 2 * ROD_R, 0.006, bevel=0.0008)
 
 
-F.piece("l2_scroll_rods", "wood", scroll_rods)
-F.piece("l2_scroll_finials", "metal", scroll_finials)
+F.piece("l2_scroll_rods", "wood", scroll_rods, smooth=50)
+F.piece("l2_scroll_finials", "metal", scroll_finials, smooth=50)
 F.piece("l2_scroll_print", "paint", scroll_print)
 
 # items -------------------------------------------------------------------------------------
