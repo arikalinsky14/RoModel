@@ -18,6 +18,7 @@ local Units = require("../Units")
 local Grid = require("../placement/Grid")
 local Recipe = require("../furniture/Recipe")
 local Openings = require("../zones/Openings")
+local CeilingId = require("../zones/CeilingId")
 local CellMap = require("./CellMap")
 local RoomGraph = require("./RoomGraph")
 
@@ -412,7 +413,7 @@ function HouseGeo.shared(src: Source, edits: Types.WallEdits?): Geo
 end
 
 -- Area (m2) and room of every surface piece of the house with its edits: floor pieces by their
--- cells, wall pieces by their wall cells (doorway cells are openings) times the wall height,
+-- cells (each with a ceiling piece of the same area above it), wall pieces by their wall cells (doorway cells are openings) times the wall height,
 -- exterior walls by length times height. A new table per call, keyed by piece id.
 function HouseGeo.surfaceInfo(src: Source, geo: Geo): { [string]: Types.SurfaceInfo }
 	local graph = geo.graph
@@ -424,6 +425,12 @@ function HouseGeo.surfaceInfo(src: Source, geo: Geo): { [string]: Types.SurfaceI
 				cells += (r.x1 - r.x0 + 1) * (r.z1 - r.z0 + 1)
 			end
 			out[piece.id] = { room = room, area = cells * GRID * GRID }
+			-- the ceiling above it: same patch, same room split, same area (phase 6 decision 1).
+			-- Floor pieces are rooms only, so door thresholds (floor_door_*) never get one.
+			local ceiling = CeilingId.fromFloor(piece.id)
+			if ceiling ~= nil then
+				out[ceiling] = { room = room, area = cells * GRID * GRID }
+			end
 		end
 	end
 	local runs: { [string]: CellMap.EffRun } = {}

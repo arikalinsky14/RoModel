@@ -370,6 +370,8 @@ local COND_RANK: { [string]: number } = { broken = 1, damaged = 2, worn = 3, goo
 -- Bare subfloor left by a removed wall, and the default look of a new wall face.
 local STRIP_LOOK = { color = "#8F8672", material = "Concrete" }
 local NEW_WALL_LOOK = { color = "#D9C9A3", material = "SmoothPlastic" }
+-- The ceiling over a strip: smooth drywall, good (the patch is part of the demolition price).
+local STRIP_CEILING_LOOK = { color = "#F5F3EE", material = "SmoothPlastic" }
 
 -- The surface list for the pieces of newGeo (decision 4 and 7a). Finishes follow the patch (floor)
 -- or the run, side and room (wall face), never the piece id: a piece takes the finish of the old
@@ -414,7 +416,13 @@ local function rebuildSurfaces(
 
 	local out: { Surface } = {}
 	local outStart: { Types.StartSurface } = {}
-	local function emit(id: string, kind: "wall" | "floor", ref: string, fromId: string?, fallback: Types.StartSurface)
+	local function emit(
+		id: string,
+		kind: "wall" | "floor" | "ceiling",
+		ref: string,
+		fromId: string?,
+		fallback: Types.StartSurface
+	)
 		local old = if fromId then byId[fromId] else nil
 		local oldStart = if fromId then startById[fromId] else nil
 		local base = oldStart or fallback
@@ -456,6 +464,24 @@ local function rebuildSurfaces(
 				cond = "damaged",
 				flaw = "crack",
 			})
+			-- the ceiling above follows the floor piece it mirrors (same patch rule)
+			local ceilingId = CeilingId.fromFloor(piece.id) :: string
+			local parsed = CeilingId.parse(ceilingId)
+			emit(
+				ceilingId,
+				"ceiling",
+				if parsed then parsed.patch else ceilingId,
+				if from then CeilingId.fromFloor(from) else nil,
+				{
+					id = ceilingId,
+					kind = "ceiling",
+					ref = if parsed then parsed.patch else ceilingId,
+					color = STRIP_CEILING_LOOK.color,
+					material = STRIP_CEILING_LOOK.material,
+					cond = "good",
+					flaw = nil,
+				}
+			)
 		end
 	end
 	for id, piece in RoomGraph.allFacePieces(newGeo.graph) do
@@ -967,10 +993,6 @@ end
 local function planRenovate(self: Internal, targetId: any, tier: any, option: any): (Result?, Change?)
 	if type(targetId) ~= "string" or type(tier) ~= "string" then
 		return result("bad_args", nil), nil
-	end
-	-- Ceiling pieces have no geometry until phase 6 task 2: a ceiling target is out of scope.
-	if CeilingId.is(targetId) then
-		return result("out_of_scope", nil), nil
 	end
 	local i = indexOf(self, targetId)
 	local si = if i then nil else surfaceIndex(self, targetId)

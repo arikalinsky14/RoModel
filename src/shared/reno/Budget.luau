@@ -133,7 +133,8 @@ end
 
 -- Area times rate: walls use length x wall height at wallRate, floors the room area at floorRate.
 function Budget.surfaceBasis(zone: ZoneDef, surface: Surface): number
-	return surfaceArea(zone, surface) * (if surface.kind == "wall" then Tuning.wallRate else Tuning.floorRate)
+	local rate = if surface.kind == "floor" then Tuning.floorRate else Tuning.wallRate -- a ceiling cleans like a wall
+	return surfaceArea(zone, surface) * rate
 end
 
 local STRIP_PREFIX = "floor_strip_"
@@ -182,7 +183,11 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface, all: { Surface }?):
 	local basis = Budget.surfaceBasis(zone, surface)
 	local total = 0
 	if reno.replaced ~= nil then
-		local list = if surface.kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
+		local replace = Palette.surfaceReplace
+		local list = if surface.kind == "wall"
+			then replace.wall
+			elseif surface.kind == "ceiling" then replace.ceiling
+			else replace.floor
 		local option = list.byId[reno.replaced]
 		if option ~= nil then
 			total += pct(surfaceArea(zone, surface) * option.rate, 100)
@@ -190,6 +195,19 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface, all: { Surface }?):
 	end
 	if reno.cleaned then
 		total += pct(basis, Tuning.cleanPct)
+	end
+	if surface.kind == "ceiling" then
+		-- ceilings are priced per m2 (phase 6 decision 2): repaint at one rate, refinish at the
+		-- texture's rate
+		local area = surfaceArea(zone, surface)
+		if reno.paint ~= nil then
+			total += pct(area * Palette.ceilingRepaintRate, 100)
+		end
+		local finish = if reno.finish ~= nil then Palette.ceilingFinishes.byId[reno.finish] else nil
+		if finish ~= nil and finish.rate ~= nil then
+			total += pct(area * finish.rate, 100)
+		end
+		return total
 	end
 	if reno.paint ~= nil and surface.kind == "wall" then
 		total += pct(basis, Tuning.repaintPct)

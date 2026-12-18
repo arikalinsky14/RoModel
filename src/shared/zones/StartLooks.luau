@@ -36,7 +36,11 @@ function StartLooks.clean(raw: any): { Types.StartSurface }
 			and type(s.color) == "string"
 			and type(s.material) == "string"
 		then
-			if (s.kind == "wall" or s.kind == "floor") and type(s.ref) == "string" and type(s.cond) == "string" then
+			if
+				(s.kind == "wall" or s.kind == "floor" or s.kind == "ceiling")
+				and type(s.ref) == "string"
+				and type(s.cond) == "string"
+			then
 				table.insert(out, s :: Types.StartSurface)
 			end
 		end

@@ -60,6 +60,14 @@ local pools: { [string]: { Entry } } = {
 			max = -300,
 			label = "Hardwood under the vinyl",
 		},
+		{
+			id = "ceiling_stain",
+			target = "ceiling_kitchen",
+			good = false,
+			min = 500,
+			max = 1100,
+			label = "Water stain on the ceiling",
+		},
 	},
 	living = {
 		{
@@ -94,6 +102,14 @@ local pools: { [string]: { Entry } } = {
 			max = -100,
 			label = "Solid oak framing behind the wall",
 		},
+		{
+			id = "ceiling_stain",
+			target = "ceiling_living",
+			good = false,
+			min = 500,
+			max = 1100,
+			label = "Water stain on the ceiling",
+		},
 	},
 	bath = {
 		{ id = "subfloor", target = "floor_bath", good = false, min = 600, max = 1400, label = "Rotten subfloor" },
@@ -120,6 +136,14 @@ local pools: { [string]: { Entry } } = {
 			min = -150,
 			max = -100,
 			label = "Solid subfloor under the tile",
+		},
+		{
+			id = "ceiling_stain",
+			target = "ceiling_bath",
+			good = false,
+			min = 500,
+			max = 1100,
+			label = "Water stain on the ceiling",
 		},
 	},
 }

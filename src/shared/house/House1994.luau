@@ -220,7 +220,7 @@ local wallWear: { [string]: Finish } = {
 }
 
 local surfaces: { Types.StartSurface } = {}
-local function surface(id: string, kind: "wall" | "floor", ref: string, f: Finish)
+local function surface(id: string, kind: "wall" | "floor" | "ceiling", ref: string, f: Finish)
 	table.insert(surfaces, {
 		id = id,
 		kind = kind,
@@ -236,6 +236,22 @@ for _, seed in Shell.seeds do
 	local f = floors[seed.id]
 	assert(f ~= nil, "House1994: no floor finish for seed " .. seed.id)
 	surface("floor_" .. seed.id, "floor", seed.id, f)
+end
+
+-- Ceilings (phase 6 decision 3): one per floor patch, `ceiling_<seedId>`, white aged to ivory
+-- (worn). Textured rooms are popcorn (the Pebble material stands for it), the wet and service
+-- rooms smooth drywall. The bath ceiling carries a water stain.
+local IVORY = "#EDE6D3"
+local smoothCeilings: { [string]: boolean } = { kitchen = true, bath = true, ensuite = true, laundry = true }
+local ceilingFlaw: { [string]: Types.Flaw } = { bath = "stain" }
+for _, seed in Shell.seeds do
+	local smooth = smoothCeilings[seed.id] == true
+	surface(
+		"ceiling_" .. seed.id,
+		"ceiling",
+		seed.id,
+		fin(IVORY, if smooth then "SmoothPlastic" else "Pebble", "worn", ceilingFlaw[seed.id])
+	)
 end
 
 local function wallFinish(id: string, room: string): Finish

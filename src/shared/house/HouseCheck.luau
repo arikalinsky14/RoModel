@@ -10,6 +10,7 @@ local CellMap = require("./CellMap")
 local RoomGraph = require("./RoomGraph")
 local HouseGeo = require("./HouseGeo")
 local Openings = require("../zones/Openings")
+local CeilingId = require("../zones/CeilingId")
 
 local GRID = 0.15
 local EPS = 1e-6
@@ -312,7 +313,7 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 	end
 	-- floors: one surface per floor piece (decision 5a). Doorway thresholds are not player surfaces.
 	-- Walls: one per face piece (decision 7a), so a face that borders several rooms needs one each.
-	local known: { [string]: "floor" | "wall" } = {}
+	local known: { [string]: "floor" | "wall" | "ceiling" } = {}
 	local pieceRoom: { [string]: string } = {}
 	for room, list in graph.floorPieces do
 		for _, piece in list do
@@ -320,6 +321,13 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 			pieceRoom[piece.id] = room
 			if surfaceIds[piece.id] == nil then
 				add("no surface for floor piece " .. piece.id)
+			end
+			-- phase 6: every floor piece has a ceiling above it (never door thresholds)
+			local ceilingId = CeilingId.fromFloor(piece.id) :: string
+			known[ceilingId] = "ceiling"
+			pieceRoom[ceilingId] = room
+			if surfaceIds[ceilingId] == nil then
+				add("no surface for ceiling piece " .. ceilingId)
 			end
 		end
 	end

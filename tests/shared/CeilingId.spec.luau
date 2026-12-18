@@ -3,8 +3,6 @@ local T = require("../T")
 local CeilingId = require("../../src/shared/zones/CeilingId")
 local Palette = require("../../src/shared/reno/Palette")
 local CameraMath = require("../../src/shared/camera/CameraMath")
-local HouseState = require("../../src/shared/house/HouseState")
-local Zones = require("../../src/shared/zones/Zones")
 
 return function(t: T.Api)
 	t.test("format and parse round trip", function()
@@ -61,20 +59,5 @@ return function(t: T.Api)
 		t.eq(CameraMath.EYE_HEIGHT, 1.6)
 		t.eq(CameraMath.EYE_MIN_PITCH, -60)
 		t.eq(CameraMath.EYE_MAX_PITCH, 70)
-	end)
-
-	t.test("server refuses ceiling targets until geometry exists", function()
-		local s = HouseState.new(Zones.get("kitchen"), nil, nil, Zones.house)
-		local before = s:snapshot().spent
-		for _, id in { "ceiling_kitchen", "ceiling_kitchen@dining", "ceiling_nowhere" } do
-			local r = s:renovate(id, "refinish", "knockdown")
-			t.eq(r.ok, false, id)
-			t.eq(r.reason, "out_of_scope", id)
-			local m = s:renovateMany({ id }, "clean", nil)
-			t.eq(m.ok, false, id .. " many")
-			t.eq(m.reason, "out_of_scope", id .. " many")
-		end
-		t.eq(s:snapshot().spent, before)
-		t.eq(s:snapshot().canUndo, false)
 	end)
 end
