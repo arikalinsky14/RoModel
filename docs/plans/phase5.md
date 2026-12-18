@@ -82,6 +82,13 @@ Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with the
    thresholds and take the floor of the patch they were cut from). Room ids: each component
    takes the id of the first room seed (in house data order) it contains; a component with no
    seed takes `room_<min cell index>`. Merging kitchen and dining gives `kitchen`.
+5a. **Scope by origin** (amended after task 2 review). Each room carries `origins`: the seed
+    ids of the start rooms its cells came from (strip cells take the origins of both sides,
+    door cells of their run's two sides). A room is in scope when every origin is in a scope
+    seed list. So a player who splits their kitchen keeps both halves in scope, and a wall
+    over a seed cell renames nothing that matters. Room ids stay as decision 5 (names only).
+    A floor patch spanning more than one current room is one floor surface per piece, id
+    `<patchId>@<roomId>`, so replacing one room's floor never repaints the other half.
 6. **Room seeds.** House data lists rooms as seeds `{ id, name, category, cell }`. Scope and
    fixes refer to seed ids, so they survive merges: a room is in scope when any of its seeds
    is, and a merged room spanning a scoped and an unscoped seed cannot exist because the wall
