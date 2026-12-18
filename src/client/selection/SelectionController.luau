@@ -130,6 +130,11 @@ local function allIds(): { string }
 	return out
 end
 
+-- A ceiling slab CeilingGuard keeps hidden (dollhouse): outlines and taps skip it.
+local function isHiddenCeiling(inst: Instance): boolean
+	return inst:IsA("BasePart") and inst.LocalTransparencyModifier >= 1 and CollectionService:HasTag(inst, "Ceiling")
+end
+
 -- Draws one outline per part of the selection: the item's model, or every slab of each selected
 -- surface. Solid slabs take the places first, stubs fill the rest.
 local function outline()
@@ -164,8 +169,19 @@ local function outline()
 		hl.FillTransparency = 1
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.Adornee = adornee
+		hl.Enabled = not isHiddenCeiling(adornee)
 		hl.Parent = adornee
 		table.insert(highlights, hl)
+	end
+end
+
+-- A ceiling outline shows only while its slab does (eye mode and the walk-through); Main calls this
+-- when CeilingGuard shows or hides ceilings, so a ceiling selected in eye mode keeps its selection
+-- after zooming out but draws nothing in the dollhouse.
+function SelectionController.refreshVisibility()
+	for _, hl in highlights do
+		local a = hl.Adornee
+		hl.Enabled = a == nil or not isHiddenCeiling(a)
 	end
 end
 
@@ -291,7 +307,8 @@ local function pick(x: number, y: number): Pick?
 				local face = WallFace.parse(sid, runIds)
 				local cutFull = string.sub(d.Name, 1, 4) == "Full" and face ~= nil and c.cutaway.isPartCut(d)
 				-- ceilings hidden by CeilingGuard (dollhouse) must not catch taps meant for the rooms
-				local hiddenCeiling = d.LocalTransparencyModifier >= 1 and CollectionService:HasTag(d, "Ceiling")
+				-- and picked once CeilingGuard shows them (eye mode, tour)
+				local hiddenCeiling = isHiddenCeiling(d)
 				if not cutFull and not hiddenCeiling then
 					table.insert(include, d)
 				end

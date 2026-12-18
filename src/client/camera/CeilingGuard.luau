@@ -27,7 +27,9 @@ end
 
 local function apply(inst: Instance)
 	if inst:IsA("BasePart") then
-		inst.LocalTransparencyModifier = if isShown(inst) then 0 else 1
+		-- a stain the renovation preview replaced stays hidden until the preview ends
+		local previewHidden = inst:GetAttribute("PreviewHidden") == true
+		inst.LocalTransparencyModifier = if isShown(inst) and not previewHidden then 0 else 1
 	end
 end
 
@@ -61,6 +63,11 @@ function CeilingGuard.setShown(plot: Instance, on: boolean)
 			apply(inst)
 		end
 	end
+end
+
+-- Puts one ceiling part (a slab or its stain) back to what the guard wants now.
+function CeilingGuard.refresh(part: Instance)
+	apply(part)
 end
 
 function CeilingGuard.isShown(plot: Instance): boolean

@@ -563,6 +563,7 @@ local function Hud_new(): Hud
 		thumb.model = built
 	end
 
+	local CEILING_ROW = 1000
 	local focusCategory: (() -> Types.Category?)? = nil
 	local builtCats: { [string]: boolean } = {}
 	local cardsByCat: { [string]: { Frame } } = {}
@@ -643,6 +644,40 @@ local function Hud_new(): Hud
 				card.Parent = scroll
 				table.insert(made, card)
 			end
+			if cat == "light" then
+				-- the Ceiling row: a divider with the ceiling icon heads the ceiling fixtures, which
+				-- sort after the lamps (their cards use LayoutOrder CEILING_ROW + index)
+				local hasCeiling = false
+				for _, item in Catalog.items do
+					if item.dated ~= true and item.category == "light" and item.mount == "ceiling" then
+						hasCeiling = true
+					end
+				end
+				if hasCeiling then
+					local rowHead = Instance.new("Frame")
+					rowHead.Name = "CeilingRow"
+					rowHead.LayoutOrder = CEILING_ROW
+					rowHead.Size = UDim2.new(1, 0, 0, Theme.minTouch)
+					rowHead.BorderSizePixel = 0
+					corner(rowHead)
+					bind(function()
+						local now = Theme.tokens()
+						rowHead.BackgroundColor3 = now.track
+						rowHead.BackgroundTransparency = now.trackTransparency
+						local old = rowHead:FindFirstChild("Icon")
+						if old then
+							old:Destroy()
+						end
+						local icon = Icons.ceiling(now.ink)
+						icon.AnchorPoint = Vector2.new(0.5, 0.5)
+						icon.Position = UDim2.fromScale(0.5, 0.5)
+						icon.Size = UDim2.fromOffset(28, 28)
+						icon.Parent = rowHead
+					end)
+					rowHead.Parent = scroll
+					table.insert(made, rowHead)
+				end
+			end
 			for index, item in Catalog.items do
 				if item.dated == true or CatalogTabs.tabOf(item.category) ~= cat then
 					continue
@@ -653,7 +688,7 @@ local function Hud_new(): Hud
 				end
 				local card = Instance.new("Frame")
 				card.Name = item.id
-				card.LayoutOrder = index
+				card.LayoutOrder = index + (if item.mount == "ceiling" then CEILING_ROW else 0)
 				card.AutomaticSize = Enum.AutomaticSize.Y
 				card.Size = UDim2.fromScale(1, 0)
 				corner(card)
