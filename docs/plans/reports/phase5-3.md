@@ -48,3 +48,56 @@ Controller change: the main bedroom is no longer entered through the kitchen.
 - Docs: room table and bullets in docs/design/house-1990s.md. Sheet regenerated to /mnt/project-files/phase5/house-layout.png (76 KB, re-read and checked).
 - scripts/house_sheet.py: door swing map and fill colour for the new door ids and hall_main (the sheet legend still folds it into "Baths, hall").
 - Check: SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh: ALL CHECKS PASSED.
+
+## 3b: house content and HouseCheck
+
+### Files
+- src/shared/house/House1994.luau (new): full Types.HouseDef (shell plus 58 start items, 78 start surfaces, 3 scopes), frozen
+- src/shared/house/HouseGeo.luau (new, pure): shows a house to the phase 2 placement math. Room rectangles become RoomRects, exterior walls stay, every exposed stretch of a run face (per side and room, split at doorways and corners) becomes a virtual Wall. `localise` swaps `wall = <runId>` plus `face` for the virtual id before `Grid.check`; `onWall` and `free` build start items. Task 4 replaces it with RoomGraph-native rules.
+- src/shared/house/HouseCheck.luau (new, pure): `HouseCheck.problems(def)`
+- tests/shared/House1994.spec.luau (new, 18 tests)
+- Untouched: Zones registry, TestZone, LivingZone, BathZone, ZoneCheck, ZoneSurprises, HouseState, builders and their specs.
+
+### HouseCheck rules
+Grid size; run ids unique, coordinates whole and on the grid, axis aligned, a <= b; door ids unique, run exists, `at`/`width` fit the run; seed ids unique, not starting `strip_`, `door_`, `room_`, on the grid and on a floor cell; exterior ids unique and distinct from run ids; exactly one seed per start room (a seed whose room is named after another seed, or a room with no seed, fails); item ids unique, wall items resolve to an exposed run face or exterior wall, then `Grid.check` (inside one room, no overlap, openings, heights, surface hosts); surface ids unique, every floor patch (rooms and doorway thresholds), every run face that borders a room and every exterior wall has a surface, no surface for an unknown id or of the wrong kind; scopes: key equals scopeId, seeds non-empty and existing, fix ids unique, every fix targets an existing item or surface. If run, door or seed structure is broken the check stops there (the cell map would fail).
+
+### How the phase 4 items moved
+Conversions (metres): kitchen zone x = 14.25 - xLocal, z = 4.35 + zLocal; living x = 4.5 + xLocal; bath z = 3.15 + zLocal. Ids: kitchen scope `k1`..`k16`, living `l1`..`l7`, bath `b1`..`b7` (same order as phase 4 s1..s16, s1..s7, s1..s7). Damage, parts and required fixes are unchanged. All 30 phase 4 items are placed; none dropped.
+
+Kept on the same wall: k1 to k5, k15, k16 (kitchen north, exterior), k6 sink (south, now on w_entry_kitchen face b), k7 range and k8 fridge (east, w_east_b face a), k9 to k13 table and chairs, b1 tub, b2 vanity, b3 toilet, b5 mirror, b6 light bar, b7 towel bar, l2 recliner (south wall), l4 armoire (east wall north of the cased opening), l5 lamp (north wall), l6 plant (entry north).
+
+Moved (refits, please look):
+- k14 floor lamp (dining): the north wall now has a window (x 4.8 to 6.0) and the 1.8 m sliding door, so the lamp is a free item in the north west corner 0.13 m off the wall (the window keep-clear strip is 0.1 m). No `wall`.
+- l1 sofa and l7 print (living): the living to dining doorway (d_living_dining) sits in the middle of the north wall and splits it into 1.65 m and 1.8 m stretches, so the 2.2 m sofa no longer fits there. Moved to the west wall (w_wing_a face b, z 0.85 to 3.05), print above it. l2 recliner moved east along the south wall (x 9.15) to clear the sofa. l3 coffee table turned 90 degrees (rot 6) in front of the sofa. l5 lamp is at the north wall's east end (x 8.4).
+- b4 linen closet (hall): the hall has doorways on all four sides, so the north wall is gone. It stands on the east wall (w_wing_b face a) north of the d_hall_living doorway.
+- b7 towel bar: still on the bath side of the bath to hall wall, shifted along to fit the shorter wall.
+- Suggestion for a later shell tweak (not done): moving d_living_dining to the east end of its wall would let the sofa go back on the north wall.
+
+### Surfaces
+- Floors: every start patch has `floor_<seedId>`; each doorway threshold has `floor_door_<doorId>` copying a neighbouring room's finish (condition good). Phase 4 finishes and damage carried over for the scope rooms. Rest: bedrooms, closet and main hall oatmeal carpet (good), ensuite mauve tile (good), laundry cream vinyl (good).
+- Walls: `wall_<runId>_<a|b>` for every face that borders a room (36 interior) plus `wall_<exteriorId>` (16). Phase 4 wear moved: K_S to the three faces of the kitchen's south wall, K_N to `wall_ex_n_kitchen`, K_W (stain, required fix) to `wall_w_east_b_a`, KD to `wall_w_dining_kitchen_b`, L_S (crack, required fix) to `wall_ex_s_living`, L_N to `wall_w_ridge_dl_a` and `wall_w_living_kitchen_a`, B_N (water, required fix) to `wall_w_baths_bed3_a`. Dining walls `#CDBF9A`, baths and ensuite dusty rose, everything else builder beige.
+- Faces that span two rooms get one surface: `wall_w_baths_bed3_a` (bath and hall, so the tub surround mildew also covers the hall's north wall), `wall_w_bed2_baths_b` (bath and hall), `wall_w_wing_b_b` (living and dining, so a face crosses the kitchen scope and living scope), `wall_w_entry_laundry_b` (laundry and main hall), `wall_w_hall_south_a`, `wall_w_baths_bed3_a`. Task 4 should decide who owns a shared face (decision 7 says the face belongs to the room it faces).
+- Phase 4 had no surface for the dining side of the kitchen door wall, the entry side of the living to entry wall or the hall side of the bath wall; the house needs them, so they are new (good, beige or dining colour).
+
+### Scopes
+kitchen {kitchen, dining} reference 9000, living {living, entry} 8000, bath {bath, hall} 6500. Fix ids kept; targets re-pointed (`k3` part 2, `k5` part 4, `floor_dining`, `wall_w_east_b_a`; `l1` part 2, `wall_ex_s_living`, `floor_living`, `floor_entry`; `b2` part 6, `wall_w_baths_bed3_a`, `b7` part 1). The spec checks that in each scope the only run with every bordering room in scope is the pair's own: w_dining_kitchen, w_living_entry, w_bath_hall (decision 2 holds).
+
+### Surprises (ZoneSurprises, not changed)
+The phase 4 pools reference ids that changed, but the Zones registry still serves the old zones until task 4, and ZoneSurprises.spec reads targets from them, so re-targeting now would break existing specs. Task 4 should apply this map when it switches the registry:
+- kitchen: wall_K_W to wall_w_east_b_a, wall_K_S to wall_w_entry_kitchen_b, wall_K_N to wall_ex_n_kitchen, floor_kitchen unchanged
+- living: floor_living, floor_entry unchanged, wall_L_S to wall_ex_s_living, wall_L_W to wall_w_wing_a_b
+- bath: floor_bath unchanged, wall_B_N to wall_w_baths_bed3_a, wall_B_S to wall_w_bed2_baths_b
+All new targets exist in House1994.startSurfaces. Item ids changed too (s<n> to k/l/b<n>); any code keyed on them (none in src/ that I found besides fixes) must follow.
+
+### Out-of-scope furnishing (existing catalog items only) and what task 11 still owes
+- Bedroom 2: rug, open bookshelf, arc floor lamp, side table with table lamp (nightstand stand-in). Needs bed, dresser, nightstand.
+- Bedroom 3: rug, open bookshelf, fiddle plant, side table with lamp. Needs bed, dresser, nightstand.
+- Main bedroom: rug, open bookshelf, arc lamp, fiddle plant, side table with lamp. Needs bed, dresser, nightstand.
+- Laundry: oak base cabinet, snake plant, round rug. Needs washer and dryer.
+- Walk-in closet: empty. Needs the wire shelf.
+- Ensuite: almond tub (the garden tub), oak vanity with mirror and light bar, almond toilet, brass towel bar. Complete with existing art.
+- Main hall: side table with lamp, brass print.
+- Entry: phase 4 plant only (entry bench still has no item).
+
+### Tests
+`SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix`: ALL CHECKS PASSED. House1994.spec: clean house has no problems; every phase 4 item present; scope data; each scope edits exactly one run; carried finishes; and each HouseCheck rule trips on a broken copy (overlap, outside rooms, missing wall, wrong face, off the wall stretch, run a after b, off grid, not axis aligned, duplicate run/door/seed/item/surface ids, two seeds in one room, no seed, reserved prefixes, unknown scope seed, fix to nothing, missing floor/face/exterior surface, unknown surface, door off its run).
