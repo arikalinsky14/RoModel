@@ -1,7 +1,7 @@
 --!strict
 -- The bottom catalog dock. Owns the open state, the last tab, the chosen colours, the layout
 -- variant (grid or cards, follows the preferred input) and the dock frame. Views (GridView,
--- later CardsView) draw inside the frame; Hud is the only user.
+-- CardsView) draw inside the frame; Hud is the only user.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
@@ -11,6 +11,7 @@ local StoreModel = require(ReplicatedStorage.Shared.ui.StoreModel)
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
 local Theme = require("../Theme")
+local CardsView = require("./CardsView")
 local GridView = require("./GridView")
 local Parts = require("./Parts")
 
@@ -124,8 +125,8 @@ function CatalogDock.new(props: Props): Dock
 		destroyView()
 		local made = Parts.binder()
 		binder = made
-		-- Task 3: the "cards" variant gets CardsView here. Until then both variants show the grid.
-		view = GridView.new({
+		local make = if variant == "cards" then CardsView.new else GridView.new
+		view = make({
 			parent = frame,
 			bind = made.bind,
 			thumbs = thumbs,
