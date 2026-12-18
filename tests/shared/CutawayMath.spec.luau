@@ -174,6 +174,27 @@ return function(t: T.Api)
 		t.eq(names(CutawayMath.cutSet(far, 10, 2, focus)), "")
 	end)
 
+	t.test("a wall only the focused room looks into stands, whichever side the eye is on", function()
+		local focus: CutawayMath.Focus = { id = "kitchen", cx = 2.7, cz = 2.1 }
+		-- a free standing wall in the camera side half of the room: it was cut to a stub before
+		local stray: { CutawayMath.WallInfo } = {
+			{ id = "S", midX = 2.7, midZ = 3.5, normalX = 0, normalZ = 1, interior = true, rooms = { "kitchen" } },
+			{
+				id = "T",
+				midX = 2.7,
+				midZ = 3.5,
+				normalX = 0,
+				normalZ = 1,
+				interior = true,
+				rooms = { "kitchen", "dining" },
+			},
+		}
+		t.eq(names(CutawayMath.cutSet(stray, 2.7, 20, focus)), "T", "only the shared wall is cut")
+		t.eq(names(CutawayMath.cutSet(stray, 2.7, -20, focus)), "", "nothing in front from behind")
+		-- another room's stray wall is still cut like any wall in front
+		t.eq(names(CutawayMath.cutSet(stray, 2.7, 20, { id = "dining", cx = 2.7, cz = 0 })), "S,T")
+	end)
+
 	t.test("focus with a non-finite eye cuts no wall", function()
 		local z = infos(TestZone)
 		local kitchen = CutawayMath.focusOf(TestZone.rooms, "kitchen")

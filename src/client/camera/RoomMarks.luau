@@ -92,8 +92,22 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame)
 		local z1 = math.floor((room.min.z + room.size.z) / G + 0.5) - 1
 		CellOutline.addRect(cells, x0, z0, x1, z1)
 	end
+	-- rooms outside the scope stay outside: a wall between them and the scope is not filled
+	local blocked: CellOutline.Cells = {}
+	for _, room in zone.rooms do
+		local x0, z0 = math.floor(room.min.x / G + 0.5), math.floor(room.min.z / G + 0.5)
+		local x1 = math.floor((room.min.x + room.size.x) / G + 0.5) - 1
+		local z1 = math.floor((room.min.z + room.size.z) / G + 0.5) - 1
+		for z = z0, z1 do
+			for x = x0, x1 do
+				if not CellOutline.has(cells, x, z) then
+					CellOutline.add(blocked, x, z)
+				end
+			end
+		end
+	end
 	local grow = LINE_WIDTH / 2 + INSET
-	for i, s in CellOutline.segments(CellOutline.close(cells, 1)) do
+	for i, s in CellOutline.segments(CellOutline.close(cells, 1, blocked)) do
 		-- the loop runs clockwise, so the room is on the right of the travel direction
 		local dx, dz = s.x1 - s.x0, s.z1 - s.z0
 		local len = math.abs(dx) + math.abs(dz)

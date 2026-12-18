@@ -276,6 +276,25 @@ return function(t: T.Api)
 		checkInvariants(t, room, after, "edited")
 		t.ok(room:FindFirstChild("Wall_w_dining_kitchen") == nil, "removed run has no wall")
 		t.ok(room:FindFirstChild("Wall_t_wall") ~= nil, "new run has a wall")
+		-- an added run is built like a start run: solid parts at full height, visible, before any cutaway
+		local added = room:FindFirstChild("Wall_t_wall") :: Model
+		local tallest, fullCount, stubCount = 0, 0, 0
+		for _, p in added:GetChildren() do
+			if p:IsA("BasePart") then
+				t.ok(p.Transparency < 1, p.Name .. " is not transparent")
+				t.near(p.LocalTransparencyModifier, 0, EPS, p.Name .. " starts uncut")
+				if string.sub(p.Name, 1, 4) == "Full" then
+					fullCount += 1
+					tallest = math.max(tallest, p.Size.Y)
+				elseif string.sub(p.Name, 1, 4) == "Stub" then
+					stubCount += 1
+				end
+			end
+		end
+		t.ok(fullCount >= 1 and stubCount >= 1, "added run has Full and Stub parts")
+		t.near(tallest, studs(house.wallHeight), EPS, "added run stands at wall height")
+		t.eq(added:GetAttribute("Interior"), true, "added run is an interior wall")
+		t.ok(#string.split(added:GetAttribute("Rooms") :: string, ",") >= 1, "added run names the rooms it faces")
 		local floors = room:FindFirstChild("Floors") :: Folder
 		t.ok(floors:FindFirstChild("Threshold_t_door") ~= nil, "new doorway has a threshold")
 		t.ok(floors:FindFirstChild("Threshold_d_dining_kitchen") == nil, "removed doorway is gone")

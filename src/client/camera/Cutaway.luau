@@ -42,6 +42,7 @@ type WallState = {
 	normalX: number,
 	normalZ: number,
 	interior: boolean,
+	rooms: { string }, -- the rooms its faces look into (the model's Rooms attribute)
 	alongX: boolean, -- the run goes along room-local x
 	key: string, -- cut state and focused room at the last mounted scan
 	cut: boolean, -- the run as a whole faces the eye (CutawayMath.cutSet)
@@ -239,6 +240,7 @@ local function evaluate(snap: boolean, snapOnly: { [WallState]: boolean }?)
 				normalX = w.normalX,
 				normalZ = w.normalZ,
 				interior = w.interior,
+				rooms = w.rooms,
 			})
 		end
 		infosDirty = false
@@ -425,6 +427,15 @@ local function isWallModel(inst: Instance): boolean
 	return inst:IsA("Model") and string.sub(inst.Name, 1, 5) == "Wall_"
 end
 
+local function roomsOf(child: Model): { string }
+	local out: { string } = {}
+	local attr = child:GetAttribute("Rooms")
+	if type(attr) == "string" and attr ~= "" then
+		out = string.split(attr, ",")
+	end
+	return out
+end
+
 -- Reads one Wall_<id> model into a WallState. Yields while Full and Stub replicate. Nil when the
 -- model is not a complete wall (it is warned about) or was removed meanwhile.
 local function readWall(child: Model, gen: number): WallState?
@@ -514,6 +525,7 @@ local function readWall(child: Model, gen: number): WallState?
 		normalX = lnx,
 		normalZ = lnz,
 		interior = child:GetAttribute("Interior") == true,
+		rooms = roomsOf(child),
 		alongX = alongX,
 		key = "",
 		cut = false,

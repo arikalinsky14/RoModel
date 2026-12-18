@@ -59,6 +59,7 @@ export type Outcome = {
 	id: string?, -- the run or doorway the action made or acted on
 	blocking: string?, -- the placement in the way (occupied)
 	removeItems: { string }?, -- door items in doorways the action removed or closed (they go with it)
+	detach: { Types.Placement }?, -- floor items that stood against a removed run, as they stand free now
 	edits: Types.WallEdits?,
 	geo: HouseGeo.Geo?,
 	cost: number?, -- what the action adds to the spend (negative when it refunds)
@@ -465,7 +466,8 @@ local function removeRun(
 	edits: Types.WallEdits,
 	geo: HouseGeo.Geo,
 	runId: string,
-	gone: { string }
+	gone: { string },
+	detach: { string }
 ): Outcome?
 	if isExterior(ctx.house, runId) then
 		return refuse("out_of_scope")
@@ -481,9 +483,15 @@ local function removeRun(
 	for _, d in doors do
 		doorIds[d.id] = true
 	end
+	-- a hung item (wall, upper cabinet, print) blocks; a floor item just becomes free standing
 	for _, p in ctx.placements do
 		if p.wall ~= nil and p.wall == runId then
-			return refuse("occupied", p.id)
+			local info = Recipe.mountInfo(p.itemId)
+			if info ~= nil and info.mount == "floor" then
+				table.insert(detach, p.id)
+			else
+				return refuse("occupied", p.id)
+			end
 		end
 	end
 	local locked = itemsInDoorways(ctx, geo, doorIds, gone)
@@ -588,6 +596,50 @@ local function addRun(
 	return nil, id
 end
 
+-- A floor item whose wall is gone, standing free: the cell nearest its old centre where it fits
+-- (the 3x3 around it, nearest first; only its own cell when decor sits on it). Nil when none fits.
+local function freeCell(
+	ctx: Context,
+	newGeo: HouseGeo.Geo,
+	others: { Types.Placement },
+	p: Types.Placement
+): Types.Placement?
+	local fp = Recipe.footprintOf(p.itemId)
+	if fp == nil then
+		return nil
+	end
+	local old = Grid.center(p, fp, ctx.geo.zone) or Grid.cellCenter(p.cellX, p.cellZ)
+	local hosts = false
+	for _, q in ctx.placements do
+		if q.surface == p.id then
+			hosts = true
+		end
+	end
+	local tries: { { x: number, z: number, dist: number } } = {}
+	for dx = -1, 1 do
+		for dz = -1, 1 do
+			if not hosts or (dx == 0 and dz == 0) then
+				local c = Grid.cellCenter(p.cellX + dx, p.cellZ + dz)
+				table.insert(
+					tries,
+					{ x = p.cellX + dx, z = p.cellZ + dz, dist = (c.x - old.x) ^ 2 + (c.z - old.z) ^ 2 }
+				)
+			end
+		end
+	end
+	table.sort(tries, function(a: { x: number, z: number, dist: number }, b: { x: number, z: number, dist: number })
+		return a.dist < b.dist
+	end)
+	for _, t in tries do
+		local cand = table.clone(p)
+		cand.wall, cand.face, cand.cellX, cand.cellZ = nil, nil, t.x, t.z
+		if Grid.check(newGeo.zone, Recipe.footprintOf, others, cand, p.id, Recipe.mountInfo) == "ok" then
+			return cand
+		end
+	end
+	return nil
+end
+
 -- Checks one action. `kind` and the arguments come from a client: anything of the wrong type
 -- is bad_args.
 function WallEdit.apply(ctx: Context, action: Action): Outcome
@@ -596,11 +648,12 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 	local geo = ctx.geo
 	local id: string? = nil
 	local gone: { string } = {}
+	local detach: { string } = {}
 	if kind == "remove" then
 		if type(action.runId) ~= "string" then
 			return refuse("bad_args")
 		end
-		local bad = removeRun(ctx, edits, geo, action.runId, gone)
+		local bad = removeRun(ctx, edits, geo, action.runId, gone, detach)
 		if bad then
 			return bad
 		end
@@ -617,7 +670,7 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 			if type(action.runId) ~= "string" then
 				return refuse("bad_args")
 			end
-			local bad = removeRun(ctx, edits, geo, action.runId, gone)
+			local bad = removeRun(ctx, edits, geo, action.runId, gone, detach)
 			if bad then
 				return bad
 			end
@@ -719,14 +772,46 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 	end
 
 	local newGeo = HouseGeo.shared(ctx.house, edits)
-	local blocked = WallEdit.firstBlocked(ctx.placements, ctx.geo, newGeo)
+	local placements = ctx.placements
+	local freed: { Types.Placement } = {}
+	if #detach > 0 then
+		-- the floor items stand free from now on: each takes the cell nearest where it stood that
+		-- still fits (a flush item moves by less than half a cell), or the edit is refused
+		local loose: { [string]: boolean } = {}
+		for _, d in detach do
+			loose[d] = true
+		end
+		placements = {}
+		for _, p in ctx.placements do
+			if not loose[p.id] then
+				table.insert(placements, p)
+			end
+		end
+		for _, d in detach do
+			local p: Types.Placement? = nil
+			for _, q in ctx.placements do
+				if q.id == d then
+					p = q
+				end
+			end
+			local fit = if p ~= nil then freeCell(ctx, newGeo, placements, p) else nil
+			if fit == nil then
+				return refuse("occupied", d)
+			end
+			table.insert(placements, fit)
+			table.insert(freed, fit)
+		end
+	end
+	local blocked = WallEdit.firstBlocked(placements, ctx.geo, newGeo)
 	if blocked ~= nil then
 		return refuse("occupied", blocked)
 	end
 	if seals(ctx.house, ctx.geo, newGeo) then
 		return refuse("sealed")
 	end
-	return finish(ctx, edits, newGeo, id, gone)
+	local outcome = finish(ctx, edits, newGeo, id, gone)
+	outcome.detach = freed
+	return outcome
 end
 
 return WallEdit

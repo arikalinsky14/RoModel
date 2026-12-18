@@ -17,6 +17,7 @@ export type WallInfo = {
 	normalZ: number,
 	interior: boolean?,
 	borders: { string }?, -- ids of the rooms this wall borders, from CutawayMath.borders at scan
+	rooms: { string }?, -- ids of the rooms its faces look into (a free standing wall has one)
 }
 
 export type Range = { lo: number, hi: number }
@@ -110,11 +111,26 @@ function CutawayMath.focusOf(rooms: { RoomRect }, id: string?): Focus?
 	return { id = id, cx = sumX / sumA, cz = sumZ / sumA }
 end
 
+-- True when the list holds the room id and nothing else.
+function CutawayMath.onlyRoom(rooms: { string }?, id: string): boolean
+	if rooms == nil or #rooms == 0 then
+		return false
+	end
+	for _, r in rooms do
+		if r ~= id then
+			return false
+		end
+	end
+	return true
+end
+
 -- Returns an entry for every wall id: true when the wall is cut. A wall with non-finite numbers is
 -- never cut; a non-finite eye cuts no exterior wall. Interior walls: always cut without a focus (or
 -- with a non-finite one); with a focus they use the eye test on the normal oriented away from the
 -- focused room's centre (a bordering wall is that room's own wall, any other wall is behind or in
--- front of it by the same rule).
+-- front of it by the same rule). An interior wall that only the focused room looks into (a free
+-- standing wall inside it, or one with a gap at its end) is never cut: it is part of the room being
+-- worked on, not a wall in front of it.
 function CutawayMath.cutSet(walls: { WallInfo }, eyeX: number, eyeZ: number, focus: Focus?): { [string]: boolean }
 	local out: { [string]: boolean } = {}
 	local eyeOk = finite(eyeX) and finite(eyeZ)
@@ -128,6 +144,8 @@ function CutawayMath.cutSet(walls: { WallInfo }, eyeX: number, eyeZ: number, foc
 			local nx, nz = w.normalX, w.normalZ
 			if w.interior and f == nil then
 				cut = true
+			elseif w.interior and f ~= nil and CutawayMath.onlyRoom(w.rooms, f.id) then
+				cut = false
 			elseif eyeOk then
 				if w.interior and f ~= nil then
 					if nx * (w.midX - f.cx) + nz * (w.midZ - f.cz) < 0 then

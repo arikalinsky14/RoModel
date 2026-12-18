@@ -562,6 +562,8 @@ local function buildRun(st: State, root: Model, graph: RoomGraph.Graph, run: Cel
 		roomId = bordering[1]
 	end
 	model:SetAttribute("RoomId", roomId)
+	-- every room the faces look into: Cutaway keeps a wall that only the focused room sees standing
+	model:SetAttribute("Rooms", table.concat(bordering, ","))
 	model.PrimaryPart = fulls[biggest]
 	model.Parent = root
 	for id, list in bySurface do

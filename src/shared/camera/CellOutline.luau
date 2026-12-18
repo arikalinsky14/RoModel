@@ -35,10 +35,10 @@ function CellOutline.addRect(cells: Cells, x0: number, z0: number, x1: number, z
 	end
 end
 
--- Fills the cells that sit between two cells of the set in a row or a column (a wall, a doorway or
--- a gap of up to `gap` cells between two rooms), so the rooms of a scope read as one area.
-function CellOutline.close(cells: Cells, gap: number): Cells
+-- One pass of close: the cells between two cells of the set, never a blocked one.
+local function closeOnce(cells: Cells, gap: number, blocked: Cells?): (Cells, boolean)
 	local out: Cells = table.clone(cells)
+	local grew = false
 	for k in cells do
 		local x, z = parse(k)
 		for _, d in { { 1, 0 }, { 0, 1 } } do
@@ -46,13 +46,42 @@ function CellOutline.close(cells: Cells, gap: number): Cells
 			if not cells[key(x + dx, z + dz)] then
 				for n = 2, gap + 1 do
 					if cells[key(x + dx * n, z + dz * n)] then
+						local free = true
 						for m = 1, n - 1 do
-							out[key(x + dx * m, z + dz * m)] = true
+							if blocked ~= nil and blocked[key(x + dx * m, z + dz * m)] then
+								free = false
+							end
+						end
+						if free then
+							for m = 1, n - 1 do
+								local mk = key(x + dx * m, z + dz * m)
+								if not out[mk] then
+									out[mk] = true
+									grew = true
+								end
+							end
 						end
 						break
 					end
 				end
 			end
+		end
+	end
+	return out, grew
+end
+
+-- Fills the cells that sit between two cells of the set in a row or a column (a wall, a doorway or
+-- a gap of up to `gap` cells between two rooms), so the rooms of a scope read as one area. It
+-- repeats until nothing more fills, so the corner or junction cell of a free standing wall, which
+-- only has a filled wall cell opposite a room cell, is taken in too: every wall with scope rooms on
+-- both faces ends up inside. `blocked` cells (the floor of rooms outside the scope) are never filled.
+function CellOutline.close(cells: Cells, gap: number, blocked: Cells?): Cells
+	local out = cells
+	for _ = 1, 8 do
+		local grew
+		out, grew = closeOnce(out, gap, blocked)
+		if not grew then
+			break
 		end
 	end
 	return out

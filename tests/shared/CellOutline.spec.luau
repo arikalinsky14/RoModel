@@ -61,4 +61,34 @@ return function(t: T.Api)
 		t.eq(#CellOutline.loops(c), 1)
 		t.eq(#CellOutline.segments(c), 6)
 	end)
+
+	t.test("a free standing wall inside a room draws no extra loop", function()
+		-- room 0..9 x 0..5 with a bent wall: row 2 from x 3 to x 6, then column x 6 down to z 4
+		local room = cells({ { 0, 0, 9, 5 } })
+		local raw = table.clone(room)
+		for x = 3, 6 do
+			raw[x .. ",2"] = nil
+		end
+		for z = 3, 4 do
+			raw["6," .. z] = nil
+		end
+		t.eq(#CellOutline.loops(raw), 2, "open the wall is a hole")
+		local closed = CellOutline.close(raw, 1)
+		t.eq(#CellOutline.loops(closed), 1)
+		t.eq(#CellOutline.segments(closed), 4, "just the room")
+		-- a wall with a doorway inside is filled the same way
+		raw["4,2"] = nil
+		t.eq(#CellOutline.loops(CellOutline.close(raw, 1)), 1)
+	end)
+
+	t.test("a wall to a room outside the scope is not filled", function()
+		-- scope room x 0..1, other room x 3..4 (blocked), wall column x 2
+		local scope = cells({ { 0, 0, 1, 3 } })
+		local blocked = cells({ { 3, 0, 4, 3 } })
+		t.eq(#CellOutline.loops(CellOutline.close(scope, 1, blocked)), 1)
+		t.ok(not CellOutline.has(CellOutline.close(scope, 1, blocked), 2, 1))
+		-- with the second room in scope the wall is inside
+		local both = cells({ { 0, 0, 1, 3 }, { 3, 0, 4, 3 } })
+		t.ok(CellOutline.has(CellOutline.close(both, 1, {}), 2, 1))
+	end)
 end

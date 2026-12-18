@@ -1147,11 +1147,19 @@ function HouseState.editWall(self: Internal, action: any, p1: any, p2: any, p3: 
 			end
 		end
 	end
+	-- floor items against a removed run stay where they are and lose their wall reference
+	for _, free in out.detach or {} do
+		local i = indexOf(self, free.id)
+		if i ~= nil and not seen[free.id] then
+			local ch: Change = { kind = "item", id = free.id, before = copy(self.items[i]), after = copy(free) }
+			table.insert(changes, ch)
+		end
+	end
 	local wallChange: Change = { kind = "walls", id = "walls", wallsBefore = before, wallsAfter = after }
 	table.insert(changes, wallChange)
 	for _, ch in changes do
 		if ch.kind == "item" then
-			applyTo(self, "item", ch.id, nil)
+			applyTo(self, "item", ch.id, ch.after)
 		end
 	end
 	record(self, { id = id, undoId = id, changes = changes })

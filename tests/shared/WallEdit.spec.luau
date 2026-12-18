@@ -783,6 +783,29 @@ return function(t: T.Api)
 		t.eq(#Budget.revealed(like :: any, drawn), 1)
 	end)
 
+	t.test("a floor item against a removed run goes free standing; undo restores its wall ref", function()
+		local l = fresh("living")
+		local before = l:get("l4") :: Types.Placement
+		t.eq(before.wall, "w_living_entry")
+		local r = edit(l, "remove", "w_living_entry")
+		t.eq(r.reason, "ok")
+		local now = l:get("l4") :: Types.Placement
+		t.eq(now.wall, nil)
+		t.eq(now.face, nil)
+		t.ok(math.abs(now.cellX - before.cellX) <= 1 and math.abs(now.cellZ - before.cellZ) <= 1, "stays put")
+		t.eq(l:undo().ok, true)
+		local back = l:get("l4") :: Types.Placement
+		t.eq(back.wall, "w_living_entry")
+		t.eq(back.face, before.face)
+		t.eq(back.cellX, before.cellX)
+		t.eq(back.cellZ, before.cellZ)
+		t.eq(edit(l, "remove", "w_living_entry").reason, "ok")
+		t.eq((l:get("l4") :: Types.Placement).wall, nil)
+		t.eq(l:undo().ok, true)
+		t.eq(l:redo().ok, true)
+		t.eq((l:get("l4") :: Types.Placement).wall, nil, "redo detaches again")
+	end)
+
 	t.test("exterior walls follow their room through a merge", function()
 		local k = fresh("kitchen")
 		t.eq(edit(k, "remove", "w_dining_kitchen").reason, "ok")
@@ -790,8 +813,7 @@ return function(t: T.Api)
 		t.ok(table.find(k:zone().scopeRooms :: { string }, info.room) ~= nil, "a live room in scope")
 		t.ok(k:renovate("wall_ex_n_dining", "clean", nil).reason ~= "out_of_scope")
 		local l = fresh("living")
-		t.eq(l:remove("l4").reason, "ok") -- a wall mount on the run
-		t.eq(edit(l, "remove", "w_living_entry").reason, "ok")
+		t.eq(edit(l, "remove", "w_living_entry").reason, "ok") -- l4 is a floor item: it just goes free
 		t.ok(l:renovate("wall_ex_s_entry", "clean", nil).reason ~= "out_of_scope")
 		-- and back again after undo
 		t.eq(k:undo().ok, true)
