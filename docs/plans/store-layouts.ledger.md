@@ -5,7 +5,7 @@ Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh
 
 | Task | Status | Base | Commit |
 |---|---|---|---|
-| 1 StoreModel | todo | | |
+| 1 StoreModel | done (read by controller) | 767e5fc | 4241605 |
 | 2 dock shell + B | todo | | |
 | 3 C + picker | todo | | |
 | 4 icon (main) | todo | | |
