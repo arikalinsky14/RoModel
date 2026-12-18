@@ -8,9 +8,11 @@
 -- metres [x, x + 1) * 0.15 by [z, z + 1) * 0.15. Rooms (inclusive cells):
 --
 --   bed wing (west)   bed_2 x0-28 z0-19 | bath x0-19 z21-34, hall x21-28 z21-34 | bed_3 x0-28 z36-56
---   centre front      living x30-65, entry x67-80, laundry x82-94, all z0-27
+--   centre front      living x30-65, entry x67-80, all z0-27
+--   front east block  hall_main x82-121 z20-27 (private hall off the entry, 1.2 m wide), south of it
+--                     laundry x82-94, closet_main x96-105, ensuite x107-121 (z0-18)
 --   centre back       dining x30-57, kitchen x59-94, both z29-56
---   main wing (east)  closet_main x96-105, ensuite x107-121 (z0-27) | bed_main x96-121 z29-56
+--   main wing (east)  bed_main x96-121 z29-56, entered from hall_main
 --
 -- The two car garage sits in front of the laundry and the main wing (lot.garage); the back deck
 -- is behind the dining room. Walls between rooms are one cell thick (runs).
@@ -57,11 +59,12 @@ local runs: { Types.RunDef } = {
 	run("w_living_kitchen", 58, 28, 65, 28),
 	run("w_entry_kitchen", 66, 28, 80, 28),
 	run("w_laundry_kitchen", 81, 28, 94, 28),
-	-- main wing
-	run("w_east_a", 95, 0, 95, 28),
+	-- main hall (z20-27) along the north edge of the front east block, rooms south of it
+	run("w_hall_south", 82, 19, 121, 19),
+	run("w_east_a", 95, 0, 95, 18),
 	run("w_east_b", 95, 29, 95, 56),
-	run("w_closet_ensuite", 106, 0, 106, 27),
-	run("w_main_suite", 96, 28, 121, 28),
+	run("w_closet_ensuite", 106, 0, 106, 18),
+	run("w_main_suite", 95, 28, 121, 28),
 }
 
 local doors: { Types.DoorDef } = {
@@ -70,13 +73,14 @@ local doors: { Types.DoorDef } = {
 	{ id = "d_bed2_hall", run = "w_bed2_baths", at = 22, width = 5 },
 	{ id = "d_hall_bed3", run = "w_baths_bed3", at = 22, width = 5 },
 	{ id = "d_living_entry", run = "w_living_entry", at = 10, width = 8 }, -- 1.2 m cased opening, as phase 4
-	{ id = "d_entry_laundry", run = "w_entry_laundry", at = 11, width = 5 },
+	{ id = "d_entry_hall_main", run = "w_entry_laundry", at = 21, width = 5 }, -- near the north end
 	{ id = "d_dining_kitchen", run = "w_dining_kitchen", at = 11, width = 6 }, -- 0.9 m, as phase 4
 	{ id = "d_living_dining", run = "w_ridge_dl", at = 11, width = 5 },
-	{ id = "d_laundry_kitchen", run = "w_laundry_kitchen", at = 4, width = 5 },
-	{ id = "d_kitchen_main", run = "w_east_b", at = 11, width = 5 },
-	{ id = "d_main_closet", run = "w_main_suite", at = 2, width = 5 },
-	{ id = "d_main_ensuite", run = "w_main_suite", at = 13, width = 5 },
+	{ id = "d_hall_main_kitchen", run = "w_laundry_kitchen", at = 4, width = 5 },
+	{ id = "d_hall_main_laundry", run = "w_hall_south", at = 4, width = 5 }, -- cells 86-90
+	{ id = "d_hall_main_closet", run = "w_hall_south", at = 16, width = 5 }, -- cells 98-102
+	{ id = "d_hall_main_ensuite", run = "w_hall_south", at = 29, width = 5 }, -- cells 111-115, east end
+	{ id = "d_hall_main_bed_main", run = "w_main_suite", at = 4, width = 5 }, -- cells 99-103
 }
 
 local seeds: { Types.RoomSeed } = {
@@ -87,11 +91,12 @@ local seeds: { Types.RoomSeed } = {
 	{ id = "bath", name = "Bath", category = "bath", cell = c(10, 28) },
 	{ id = "hall", name = "Hall", category = "bath", cell = c(25, 28) },
 	{ id = "bed_main", name = "Main bedroom", cell = c(108, 43) },
-	{ id = "ensuite", name = "Ensuite", category = "bath", cell = c(114, 14) },
-	{ id = "closet_main", name = "Walk-in closet", cell = c(101, 14) },
+	{ id = "ensuite", name = "Ensuite", category = "bath", cell = c(114, 10) },
+	{ id = "closet_main", name = "Walk-in closet", cell = c(101, 10) },
 	{ id = "bed_2", name = "Bedroom 2", cell = c(14, 10) },
 	{ id = "bed_3", name = "Bedroom 3", cell = c(14, 46) },
-	{ id = "laundry", name = "Laundry", cell = c(88, 14) },
+	{ id = "laundry", name = "Laundry", cell = c(88, 10) },
+	{ id = "hall_main", name = "Hall", cell = c(100, 24) },
 }
 
 -- Exterior walls: inner face segments covering each side of the grid from cell boundary c0 to c1.
@@ -142,7 +147,8 @@ side("ex_s_laundry", "laundry", "s", 82, 96, { door(88.5, 82, 0.9, 2.0) }) -- do
 side("ex_s_closet", "closet_main", "s", 96, 107, nil)
 side("ex_s_ensuite", "ensuite", "s", 107, 122, nil)
 -- east side, south to north
-side("ex_e_ensuite", "ensuite", "e", 0, 29, { window(14, 0, 0.6, 1.35, 0.6, true) })
+side("ex_e_ensuite", "ensuite", "e", 0, 20, { window(10, 0, 0.6, 1.35, 0.6, true) })
+side("ex_e_hall_main", "hall_main", "e", 20, 29, nil)
 side("ex_e_bed_main", "bed_main", "e", 29, 57, { window(43, 29, 1.2, 0.9, 1.2) })
 -- north (back) side, east to west
 side("ex_n_bed_main", "bed_main", "n", 96, 122, { window(108, 96, 1.8, 0.9, 1.2) })

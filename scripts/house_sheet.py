@@ -21,7 +21,7 @@ FILL = {
     "living": "#CFE5C2", "entry": "#EBCDB0",
     "bath": "#BFDDEA", "hall": "#D5E6EE", "ensuite": "#BFDDEA",
     "bed_main": "#D9CCE8", "bed_2": "#E6DDF0", "bed_3": "#E6DDF0",
-    "closet_main": "#C8B8DC", "laundry": "#D3D6C8",
+    "closet_main": "#C8B8DC", "laundry": "#D3D6C8", "hall_main": "#D5E6EE",
 }
 WALL = "#2B2B2B"
 BEARING = "#A31F1F"
@@ -134,8 +134,8 @@ def main():
     # door leaves and arcs
     swing_into = {
         "d_bath_hall": "bath", "d_bed2_hall": "bed_2", "d_hall_bed3": "bed_3",
-        "d_main_closet": "closet_main", "d_main_ensuite": "ensuite", "d_kitchen_main": "bed_main",
-        "d_entry_laundry": "laundry", "d_laundry_kitchen": "kitchen", "d_hall_living": "living",
+        "d_hall_main_closet": "closet_main", "d_hall_main_ensuite": "ensuite", "d_hall_main_bed_main": "bed_main",
+        "d_entry_hall_main": "hall_main", "d_hall_main_laundry": "laundry", "d_hall_main_kitchen": "kitchen", "d_hall_living": "living",
     }
     for dr in h["doors"]:
         r = runs[dr["run"]]

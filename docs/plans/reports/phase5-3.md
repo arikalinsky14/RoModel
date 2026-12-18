@@ -34,3 +34,17 @@ Grid 122 x 57 cells (18.3 x 8.55 m), 156.5 m2 gross (1,684 sq ft), room floor 14
 
 ### Tests
 `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix`: ALL CHECKS PASSED (9 new tests). Spec covers: seeds on floor cells and in their own rooms, reserved prefixes, rooms = seeds (no room_<n>), runs a <= b on grid, door gaps and overlap, door graph walk from the entry reaching every room, gross and floor area bands, room minimum sizes and phase 4 rooms staying rectangles, load bearing flags, windows per room, frosted baths, exterior doors.
+
+## 3a round 2: private main hall
+
+Controller change: the main bedroom is no longer entered through the kitchen.
+
+- New seed `hall_main` (name "Hall"), x82-121 z20-27 (6.0 x 1.2 m, 7.2 m2), along the north edge of the front east block, from the entry's east wall to the house's east wall. Wall run w_hall_south (z19) separates it from the rooms south.
+- South of it, west to east: laundry x82-94 (1.95 x 2.85 m, garage door kept on the south wall), closet_main x96-105 (1.5 x 2.85), ensuite x107-121 (2.25 x 2.85, frosted east window, east end of the hall). All z0-18. Closet opens off the hall.
+- Doorways (all 0.75 m): d_entry_hall_main (w_entry_laundry, cells 21-25), d_hall_main_bed_main (w_main_suite, 99-103), d_hall_main_kitchen (w_laundry_kitchen, renamed from d_laundry_kitchen), d_hall_main_laundry, d_hall_main_closet, d_hall_main_ensuite (w_hall_south). Removed d_entry_laundry, d_kitchen_main, d_main_closet, d_main_ensuite. 13 doorways.
+- Runs: w_east_a and w_closet_ensuite shortened to z0-18, w_main_suite starts at x95 (closes the corner), added w_hall_south. 18 runs.
+- Exterior: ex_e_ensuite now z0-20 (window re-centred at 10), new ex_e_hall_main (no openings). Seeds for laundry, closet, ensuite moved to z10.
+- Room total 147.2 m2, walls 9.3 m2, gross unchanged 156.5. Specs unchanged and passing (reachability from the entry, one seed per room, area band).
+- Docs: room table and bullets in docs/design/house-1990s.md. Sheet regenerated to /mnt/project-files/phase5/house-layout.png (76 KB, re-read and checked).
+- scripts/house_sheet.py: door swing map and fill colour for the new door ids and hall_main (the sheet legend still folds it into "Baths, hall").
+- Check: SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh: ALL CHECKS PASSED.
