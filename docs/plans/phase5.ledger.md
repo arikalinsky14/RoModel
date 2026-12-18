@@ -12,7 +12,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 3 House1994 + HouseCheck | done (3a to 3d, Opus review x2, 3d read by controller) | 882f515 | e960c62 |
 | 4 HouseState | done (4a, 4b + round 2; Opus review each) | 12dddfb | c58bb2f |
 | 5 wall edits (server) | done, awaiting review | c58bb2f | see git log |
-| 6 HouseBuilder + engine spec | todo | | |
+| 6 HouseBuilder + engine spec | done (Opus review; round 2 read by controller) | e44d5cf | 7a56bab |
 | 7 rounds and scopes | todo | | |
 | 8 camera, cutaway, selection | todo | | |
 | 9 wall tool UI | todo | | |
@@ -33,7 +33,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 3: HouseCheck asserts one seed per start room, start runs a <= b, seed ids must not start with strip_, door_ or room_.
 - Task 4 (from task 3 reviews): decision 7a face pieces: split wall_w_wing_b_b (living/dining), wall_w_baths_bed3_a (bath/hall; mildew fix and surprise B_N go to @bath), wall_w_bed2_baths_b (bath/hall; B_S to @bath), wall_w_hall_south_a (laundry/closet/ensuite; ensuite stretch rose), wall_w_entry_laundry_b; HouseCheck coverage over face pieces. Drop floor_door_* from startSurfaces and the coverage rule; threshold finish from the larger neighbour. HouseGeo: replace Grid.inBounds rectangle rule with cell containment, honour edits, never persist virtual wall ids (run/side/n), un-hardcode zoneId/stubHeight/wallThickness, add the 0.8 m keep-clear strip at door cells. Collinear runs (kitchen south x3, dining west x2) make false wall ends. Re-target ZoneSurprises with the id map in docs/plans/reports/phase5-3.md (3b).
 - Task 6: lot frontYard 12, depth 34, driveway 6 m.
-- Task 4a done f502beb (Opus APPROVE). NO Studio or engine runs until task 6: RoomBuilder asserts 2 rooms, so plot build fails at runtime.
+- Task 4a done f502beb (Opus APPROVE). (Task 6 replaced RoomBuilder; plot build no longer asserts 2 rooms.)
 - Task 4b gate (before task 5): remotes and HouseState use wall = runId + face (drop HouseState.new swap at ~256, tighten ArgCheck MAX_WALL); out_of_scope refusals on place/move/replace/renovate/surfaces with fail-closed Scope helpers (nil scopeRooms or unknown surface = out of scope), faces per piece room; port HouseState.spec + HouseStateMounts.spec to house views with out_of_scope tests; PlaceMath clamps drags to the whole room (all rects) + merged-room spec; state rebuilds surfaceInfo/rooms/walls from edits as NEW arrays (Grid caches by table identity); Snapshot.walls required; fix "never persisted" comments.
 - Task 5: rebuild surfaceInfo from HouseGeo.build(house, edits) per edit; keep-clear strips vs walls added within 0.8 m of a doorway (clip or refuse).
 - Nits: exterior wall area keeps windows in (decision 7 says minus openings); two localise functions (HouseGeo vs Grid); ZoneSurprises header line length.
@@ -42,3 +42,4 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 5: write its specs on House1994, not the fixture; wall edits share the item undo stack (LIFO keeps item restores valid); refresh HouseService session.zone from the state after setEdits (poseOf, CounterJoin.compute); setEdits must re-check placed items (decision 11) and rebuild self.surfaces.
 - Task 7: clear undo history when a state's scope changes (if a state outlives a round).
 - Task 5 done 5a2aee2. Carry-overs: task 7 (HouseService): Undo/Redo of a "walls" history step draws from the EditWall limiter (rebuilds geo); note in Remotes.luau that clients pass exactly the action's args (select("#") counts trailing nils). Task 9: InfoRows.luau ~42 and LadderModel.luau ~62 compare fix targets by base id (export Budget.baseId). Door item task: itemsInDoorways needs a Scope.hasItem check.
+- Task 6 done 7a56bab. Task 8 must: Cutaway re-scan Wall_ models replaced by HouseBuilder.update (today it scans once); SelectionController ~160 isCut(sub(sid, 6)) receives face piece ids (w_x_a@room), map to run ids; RevealEffect matches only a part named exactly "Full" (runs now have Full_n/Stub_n); hide the Roof (tag Roof) during renovate. Door item task: slab width = doorway minus 2 x CASING (jambs sit inside door cells). Driveway still ends at garage.x + garage.w (garage east edge moved by t).
