@@ -15,7 +15,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 6 HouseBuilder + engine spec | done (Opus review; round 2 read by controller) | e44d5cf | 7a56bab |
 | 7 rounds and scopes | done (src diff 195 lines, read by controller; rest is spec port) | 40a1468 | 70eaef4 |
 | 8 camera, cutaway, selection | done (Sonnet review APPROVE) | 9d83369 | b587a03 |
-| 9 wall tool UI | todo | | |
+| 9 wall tool UI | done (Sonnet review; round 2 read by controller) | a69aa23 | c241823 |
 | 10 bots | todo | | |
 | 11 art: out-of-scope rooms | todo | | |
 | 12 exterior textures | todo | | |
@@ -45,3 +45,4 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 6 done 7a56bab. Task 8 must: Cutaway re-scan Wall_ models replaced by HouseBuilder.update (today it scans once); SelectionController ~160 isCut(sub(sid, 6)) receives face piece ids (w_x_a@room), map to run ids; RevealEffect matches only a part named exactly "Full" (runs now have Full_n/Stub_n); hide the Roof (tag Roof) during renovate. Door item task: slab width = doorway minus 2 x CASING (jambs sit inside door cells). Driveway still ends at garage.x + garage.w (garage east edge moved by t).
 - Task 7 done 70eaef4. Task 8: if the next round draws the same scope, ZoneClient.apply returns false and Cutaway does not restart after the reset (re-scan Wall_ models anyway); port CameraMath/CutawayMath specs off tests/fixtures/TestZone where touched. Grid/PlaceMath specs still use the fixture.
 - Task 8 done b587a03. Folded into task 9: SelectionController Highlight per slab (cap, skip Stub parts, Roblox renders max 31); RoofGuard watch room.ChildAdded always; Cutaway reconcileOnce snaps only newly read walls; cache Cutaway infos list. Task 15 Studio: Highlight on a stub with LocalTransparencyModifier 1 draws no stray outline; selected face outlines while its wall is cut.
+- Task 9 done c241823. Studio (task 15) and phone (task 17): drag feel, door slide, highlight on hidden/moved run, wall button and action row on small screens, HouseGeo rebuild cost while dragging.
