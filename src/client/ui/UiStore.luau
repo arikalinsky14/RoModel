@@ -5,9 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local NoticeModel = require(ReplicatedStorage.Shared.ui.NoticeModel)
 local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
+local WallModel = require(ReplicatedStorage.Shared.ui.WallModel)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-export type Mode = "idle" | "placing" | "selected" | "previewing" | "locked"
+-- "wall" is the wall tool with nothing drawn (tool or a selected wall), "drawing" a ghost run or doorway
+export type Mode = "idle" | "placing" | "selected" | "previewing" | "wall" | "drawing" | "locked"
 export type Preview = { tier: Types.Tier, option: string?, delta: number }
 export type UiState = {
 	snapshot: Types.Snapshot,
@@ -20,6 +22,8 @@ export type UiState = {
 	endsAt: number?,
 	drawerOpen: boolean, -- the Hud's catalog drawer
 	info: InfoRows.Info?,
+	-- the wall tool's belt (mode, and the buttons of a selected wall); nil while the tool is off
+	wall: WallModel.Model?,
 	-- the public round state (phase, brief, house count); nil until the server has answered
 	round: Types.RoundPublic?,
 	-- surprise notices waiting to show; the first one is on screen

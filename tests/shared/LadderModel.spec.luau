@@ -105,6 +105,9 @@ return function(t: T.Api)
 	t.test("tool names", function()
 		t.eq(LadderModel.toolName("refinish"), "Refinish")
 		t.eq(LadderModel.toolName("catalog"), "Catalog")
+		t.eq(LadderModel.toolName("wall"), "Wall")
+		t.eq(LadderModel.toolName("cutDoor"), "Cut door")
+		t.eq(LadderModel.toolName("closeDoor"), "Close door")
 		t.eq(LadderModel.toolName("nope"), nil)
 	end)
 
@@ -207,5 +210,40 @@ return function(t: T.Api)
 		t.eq(LadderModel.optionCost("floor_dining", snap, Kitchen, "replace", "tile"), 1058)
 		t.eq(LadderModel.optionCost("k3", snap, Kitchen, "keep", nil), 0)
 		t.eq(LadderModel.optionCost("nope", snap, Kitchen, "clean", nil), nil)
+	end)
+
+	t.test("a required fix on a base id also fires on its face pieces (@room suffix)", function()
+		local zone = table.clone(Kitchen)
+		zone.fixes = { { id = "stain", target = "wall_w_east_b_a", icon = "stain" } }
+		local snap: Budget.SnapshotLike = {
+			placements = {},
+			surfaces = {
+				{ id = "wall_w_east_b_a@kitchen", kind = "wall", ref = "w_east_b", cond = "worn", reno = {} },
+			},
+		}
+		local m = LadderModel.build("wall_w_east_b_a@kitchen", snap, zone)
+		t.ok(btn(m, "clean").works, "the fix is on the base id, the piece carries a suffix")
+		t.eq(Budget.baseId("wall_w_east_b_a@kitchen"), "wall_w_east_b_a")
+		t.eq(Budget.baseId("floor_dining"), "floor_dining")
+	end)
+
+	t.test("a floor strip prices free in the preview once the room's other floors are replaced", function()
+		local Zones = require("../../src/shared/zones/Zones")
+		local HouseState = require("../../src/shared/house/HouseState")
+		local Ladder = require("../../src/shared/reno/Ladder")
+		local tile = (Ladder.options("floor", "replace"))[1]
+		local zone = Zones.get("kitchen")
+		local s = HouseState.new(zone, zone, nil, Zones.house)
+		s:unlock()
+		t.eq(s:editWall("remove", "w_dining_kitchen").reason, "ok")
+		local live = s:zone()
+		local strip = "floor_strip_w_dining_kitchen"
+		-- other floors of the room still bare: patching the strip costs 4.2 m x $40
+		t.eq(LadderModel.optionCost(strip, s:snapshot(), live, "replace", tile), 168)
+		t.eq(btn(LadderModel.build(strip, s:snapshot(), live), "replace").cost, 168)
+		s:renovate("floor_kitchen", "replace", tile)
+		s:renovate("floor_dining", "replace", tile)
+		t.eq(LadderModel.optionCost(strip, s:snapshot(), live, "replace", tile), 0, "free: the room is fully replaced")
+		t.eq(btn(LadderModel.build(strip, s:snapshot(), live), "replace").cost, 0)
 	end)
 end

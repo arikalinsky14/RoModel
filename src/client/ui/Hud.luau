@@ -29,7 +29,8 @@ local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Shake = require("./Shake")
 local Theme = require("./Theme")
 
-export type Mode = "idle" | "placing" | "selected" | "previewing"
+-- "wall" is the wall tool (tool or a selected wall); "drawing" is a ghost wall or doorway with Confirm
+export type Mode = "idle" | "placing" | "selected" | "previewing" | "wall" | "drawing"
 export type Signal<T...> = {
 	connect: ((T...) -> ()) -> () -> (),
 	fire: (T...) -> (),
@@ -1011,16 +1012,17 @@ local function Hud_new(): Hud
 			stop()
 		end
 		setComparing(false)
-		cluster.Visible = m == "placing" or m == "previewing"
+		local pending = m == "placing" or m == "previewing" or m == "drawing"
+		cluster.Visible = pending
 		-- placing turns the ghost (rotate); previewing compares before and after
 		rotateBtn.root.Visible = m == "placing"
 		compareBtn.root.Visible = m == "previewing"
-		toggle.root.Visible = m ~= "placing" and m ~= "previewing" and not isLocked
-		if m == "placing" or m == "previewing" or isLocked then
+		toggle.root.Visible = not pending and not isLocked
+		if pending or isLocked then
 			setDrawerOpen(false)
 		end
-		-- a pending placement or preview: Confirm breathes
-		glowWanted = m == "placing" or m == "previewing"
+		-- a pending placement, preview or drawn wall: Confirm breathes
+		glowWanted = pending
 		updateGlow()
 	end
 	self.setCanUndo = function(_: Hud, b: boolean)

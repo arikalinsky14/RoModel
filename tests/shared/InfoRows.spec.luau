@@ -66,6 +66,17 @@ return function(t: T.Api)
 		t.ok(m.rows[1].required)
 		t.ok(not m.rows[1].paintedOver)
 	end)
+	t.test("a face piece (@room suffix) of the stained wall is still required", function()
+		local snap = startSnap()
+		for _, sf in snap.surfaces do
+			if sf.id == "wall_w_east_b_a" then
+				sf.id = "wall_w_east_b_a@kitchen"
+			end
+		end
+		local m = InfoRows.build("wall_w_east_b_a@kitchen", snap, Kitchen)
+		t.eq(#m.rows, 1)
+		t.ok(m.rows[1].required)
+	end)
 	t.test("paint over damage keeps the row and sets the painted-over mark", function()
 		local snap = startSnap()
 		withReno(snap, "wall_w_east_b_a", { paint = "white" })

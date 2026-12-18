@@ -47,13 +47,17 @@ end
 function RoofGuard.start(plot: Instance, room: Instance)
 	RoofGuard.stop()
 	plotRef = plot
+	-- the roof model can be replaced (a rebuild): one hook at a time, on the current roof
+	local roofHook: RBXScriptConnection? = nil
 	local function hookRoof(roof: Instance)
-		table.insert(
-			connections,
-			roof.DescendantAdded:Connect(function(d)
-				applyTo(plot, d)
-			end)
-		)
+		if roofHook ~= nil then
+			roofHook:Disconnect()
+		end
+		local hook = roof.DescendantAdded:Connect(function(d)
+			applyTo(plot, d)
+		end)
+		roofHook = hook
+		table.insert(connections, hook)
 	end
 	table.insert(
 		connections,
@@ -61,19 +65,19 @@ function RoofGuard.start(plot: Instance, room: Instance)
 			applyAll(plot, room)
 		end)
 	)
+	-- always watch for a roof arriving, also when one stands now
+	table.insert(
+		connections,
+		room.ChildAdded:Connect(function(child)
+			if child.Name == "Roof" then
+				hookRoof(child)
+				applyAll(plot, room)
+			end
+		end)
+	)
 	local roof = roofOf(room)
 	if roof ~= nil then
 		hookRoof(roof)
-	else
-		table.insert(
-			connections,
-			room.ChildAdded:Connect(function(child)
-				if child.Name == "Roof" then
-					hookRoof(child)
-					applyAll(plot, room)
-				end
-			end)
-		)
 	end
 	applyAll(plot, room)
 end

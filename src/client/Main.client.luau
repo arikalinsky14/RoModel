@@ -30,6 +30,7 @@ local RoundClient = require("./round/RoundClient")
 local ShowcaseTour = require("./round/ShowcaseTour")
 local AvatarHider = require("./round/AvatarHider")
 local SelectionController = require("./selection/SelectionController")
+local WallToolController = require("./wall/WallToolController")
 local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
@@ -44,6 +45,7 @@ local SettingsSheet = require("./ui/react/SettingsSheet")
 local Theme = require("./ui/Theme")
 local SettingsArgs = require(ReplicatedStorage.Shared.ui.SettingsArgs)
 local ToolBelt = require("./ui/react/ToolBelt")
+local WallBelt = require("./ui/react/WallBelt")
 local TopBar = require("./ui/react/TopBar")
 local UiStore = require("./ui/UiStore")
 local ResultsScreen = require("./ui/react/ResultsScreen")
@@ -149,6 +151,7 @@ ZoneClient.onGeometry(function(zone: Types.ZoneDef)
 	DollhouseCamera.setRoom(zone)
 	Cutaway.setZone(zone)
 	RoomMarks.start(zone, origin)
+	WallToolController.setRoom(zone)
 end)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
@@ -180,6 +183,8 @@ local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
+-- the wall tool button, set below once the phase state exists
+local wallToolPress: () -> () = function() end
 local function buildTree(phase: Types.RoundPhase?): any
 	local renovating = phase == "renovate"
 	return React.createElement(React.Fragment, nil, {
@@ -230,6 +235,16 @@ local function buildTree(phase: Types.RoundPhase?): any
 						pendingReplace = id
 						hud:openCatalog()
 					end
+				end,
+			})
+			else nil,
+		WallBelt = if renovating
+			then React.createElement(WallBelt, {
+				onTool = function()
+					wallToolPress()
+				end,
+				onAction = function(tool: string, refused: boolean)
+					WallToolController.action(tool :: any, refused)
 				end,
 			})
 			else nil,
@@ -302,6 +317,14 @@ SelectionController.start({
 		end
 	end,
 })
+WallToolController.start({
+	hud = hud,
+	remotes = remotes,
+	camera = DollhouseCamera,
+	origin = origin,
+	furniture = furniture,
+	selection = SelectionController,
+})
 ArmedOutline.start({ furniture = furniture, roomModel = roomModel })
 RenovateController.start({
 	hud = hud,
@@ -322,6 +345,7 @@ applySnapshot = function(s: Types.Snapshot)
 	-- before selection: a preview whose target vanished clears the selection itself
 	RenovateController.setSnapshot(s)
 	SelectionController.setSnapshot(s)
+	WallToolController.setSnapshot(s)
 	hud:setCanUndo(s.canUndo and not s.locked)
 	hud:setCanRedo(s.canRedo and not s.locked)
 	hud:setLocked(s.locked)
@@ -329,6 +353,7 @@ applySnapshot = function(s: Types.Snapshot)
 		-- locked: placement and preview cancelled, selection cleared (camera, info and report stay)
 		RenovateController.endQuiet()
 		PlacementController.cancel(true)
+		WallToolController.stop()
 		SelectionController.clear()
 		pendingReplace = nil
 		hud:setMode("idle")
@@ -411,7 +436,8 @@ hud:setFocusCategory(function(): Types.Category?
 	return CatalogTabs.roomCategory(ZoneClient.get().rooms, Cutaway.focusedRoomId())
 end)
 hud.onDrawerOpened.connect(function()
-	-- opening the catalog puts the armed tool down
+	-- opening the catalog puts the armed tool and the wall tool down
+	WallToolController.stop()
 	UiStore.set({ drawerOpen = true, armed = Store.CLEAR })
 end)
 hud.onDrawerClosed.connect(function()
@@ -426,6 +452,7 @@ hud.onCatalogPick.connect(function(itemId: string, swatch: number, topSwatch: nu
 	local replaceId = pendingReplace
 	pendingReplace = nil
 	-- a pick while previewing restores the preview first (the mode becomes placing)
+	WallToolController.stop()
 	RenovateController.endQuiet()
 	SelectionController.clear()
 	UiStore.set({ armed = Store.CLEAR })
@@ -478,6 +505,7 @@ local function applyPhase(phase: Types.RoundPhase?)
 	if renovating then
 		reactHandle.root:render(buildTree(phase))
 		hud:setVisible(true)
+		WallToolController.stop()
 		hud:setMode("idle")
 		DollhouseCamera.orbit(false)
 		DollhouseCamera.setControlEnabled(true)
@@ -505,6 +533,7 @@ local function applyPhase(phase: Types.RoundPhase?)
 	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
 	RenovateController.endQuiet()
 	PlacementController.cancel(true)
+	WallToolController.stop()
 	SelectionController.clear()
 	pendingReplace = nil
 	clearInfo()
@@ -687,6 +716,10 @@ local function dispatch(events: { Gestures.Event })
 		if PlacementController.handleGesture(e) then
 			continue
 		end
+		-- the wall tool owns taps and one finger drags while it is on; two finger gestures go on
+		if WallToolController.handleGesture(e) then
+			continue
+		end
 		if SelectionController.handleGesture(e) then
 			continue
 		end
@@ -701,7 +734,9 @@ local function cancelAction()
 	if not inRenovate then
 		return
 	end
-	if PlacementController.isActive() then
+	if WallToolController.isActive() then
+		WallToolController.back()
+	elseif PlacementController.isActive() then
 		PlacementController.cancel()
 	elseif RenovateController.isPreviewing() then
 		RenovateController.cancelPreview()
@@ -715,6 +750,33 @@ InputActions.bindKey("disarm", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, 
 		cancelAction()
 	end
 end)
+
+-- X steps the wall tool back like Backspace does; it does nothing otherwise
+InputActions.bindKey("wall_back", { Enum.KeyCode.X }, function()
+	if inRenovate and WallToolController.isActive() then
+		WallToolController.back()
+	end
+end)
+
+-- The wall tool button (decision 16): idle, placing and an armed tool all end and give way to the
+-- wall tool; pressed while the tool is on it steps back one level.
+wallToolPress = function()
+	if not inRenovate or UiStore.get().snapshot.locked then
+		return
+	end
+	if WallToolController.isActive() then
+		WallToolController.back()
+		return
+	end
+	RenovateController.endQuiet()
+	PlacementController.cancel(true)
+	SelectionController.clear()
+	pendingReplace = nil
+	clearInfo()
+	hud:closeCatalog()
+	UiStore.set({ armed = Store.CLEAR, preview = Store.CLEAR, target = Store.CLEAR })
+	WallToolController.enter()
+end
 
 -- A right press and release that never moves past the tap slop is a cancel; a right drag is
 -- the camera's orbit and never counts.
@@ -835,7 +897,7 @@ end)
 -- hover-only: a touch hold or a tap reaches the same card.
 local hoverClock = 0
 RunService.Heartbeat:Connect(function(dt: number)
-	if not inRenovate or InputActions.preferred() ~= "KeyboardAndMouse" then
+	if not inRenovate or InputActions.preferred() ~= "KeyboardAndMouse" or WallToolController.isActive() then
 		if infoSource == "hover" then
 			clearInfo()
 		end

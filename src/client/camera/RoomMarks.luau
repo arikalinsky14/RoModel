@@ -5,6 +5,7 @@
 -- the floor below every cut wall stub, so they follow the cutaway without any code. Selection
 -- raycasts use an Include list and the parts have CanQuery off, so they never block a tap.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
@@ -21,6 +22,8 @@ local TRANSPARENCY = 0.15
 local RoomMarks = {}
 
 local folder: Folder? = nil
+local pulsing = false
+local PULSE_SECONDS = 0.9
 
 local function flat(part: BasePart)
 	part.Anchored = true
@@ -42,7 +45,30 @@ local function line(parent: Instance, name: string, origin: CFrame, cx: number, 
 	p.Parent = parent
 end
 
+-- Flashes the outlines in the refusal colour and fades them back (a wall edit that would shut a room
+-- in). One flash at a time.
+function RoomMarks.pulse()
+	local f = folder
+	if f == nil or pulsing then
+		return
+	end
+	pulsing = true
+	local info = TweenInfo.new(PULSE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") then
+			local color, transparency = p.Color, p.Transparency
+			p.Color = Theme.world.brick
+			p.Transparency = 0
+			TweenService:Create(p, info, { Color = color, Transparency = transparency }):Play()
+		end
+	end
+	task.delay(PULSE_SECONDS, function()
+		pulsing = false
+	end)
+end
+
 function RoomMarks.stop()
+	pulsing = false
 	if folder then
 		folder:Destroy()
 		folder = nil

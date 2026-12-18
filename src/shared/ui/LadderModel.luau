@@ -63,7 +63,7 @@ local function neededParts(
 	end
 	local required: { number } = {}
 	for _, fix in zone.fixes or {} do
-		if fix.target == targetId and status[fix.id] == false then
+		if Budget.baseId(fix.target) == Budget.baseId(targetId) and status[fix.id] == false then
 			table.insert(required, fix.part or 1)
 		end
 	end
@@ -77,6 +77,18 @@ local function neededParts(
 		end
 	end
 	return out
+end
+
+-- What a surface costs with `reno` on it, counting the other surfaces of the house: a floor strip
+-- is free once every other floor piece of its room is replaced (the free rule of decision 4).
+local function surfaceCostWith(zone: Types.ZoneDef, snapshot: Budget.SnapshotLike, s: Types.Surface, reno: Reno): number
+	local copy = table.clone(s)
+	copy.reno = reno
+	local all: { Types.Surface } = {}
+	for _, o in snapshot.surfaces do
+		table.insert(all, if o.id == s.id then copy else o)
+	end
+	return Budget.surfaceCost(zone, copy, all)
 end
 
 -- Build the belt for a target id (an item id such as "s3", or "wall_K_W" / "floor_dining").
@@ -131,9 +143,7 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 			return Budget.itemCost(placement.itemId, newReno)
 		end
 		local s = surface :: Types.Surface
-		local copy = table.clone(s)
-		copy.reno = newReno or {}
-		return Budget.surfaceCost(zone, copy)
+		return surfaceCostWith(zone, snapshot, s, newReno or {})
 	end
 	local current = costOf(reno)
 	local needed = neededParts(zone, snapshot, targetId, before)
@@ -218,6 +228,9 @@ local TOOL_NAMES: { [string]: string } = {
 	replace = "Replace",
 	remove = "Remove",
 	catalog = "Catalog",
+	wall = "Wall",
+	cutDoor = "Cut door",
+	closeDoor = "Close door",
 }
 
 -- Name shown in the tag over a belt button; nil for an unknown tool.
@@ -284,9 +297,8 @@ function LadderModel.optionCost(
 	end
 	for _, s in snapshot.surfaces do
 		if s.id == targetId then
-			local copy = table.clone(s)
-			copy.reno = Ladder.apply(s.reno, tier, option)
-			return Budget.surfaceCost(zone, copy) - Budget.surfaceCost(zone, s)
+			return surfaceCostWith(zone, snapshot, s, Ladder.apply(s.reno, tier, option))
+				- Budget.surfaceCost(zone, s, snapshot.surfaces)
 		end
 	end
 	return nil

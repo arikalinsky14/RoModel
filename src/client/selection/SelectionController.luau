@@ -36,6 +36,9 @@ export type Context = {
 
 local BLUEPRINT = Theme.world.blueprint
 local RAY_LENGTH = 2000
+-- Roblox draws at most 31 Highlights at once; a selection keeps well under that so the ghost,
+-- the armed outline and a pulse still show. Solid slabs take the places first, stubs fill the rest.
+local MAX_HIGHLIGHTS = 24
 
 local SelectionController = {}
 
@@ -44,6 +47,7 @@ local conns: { () -> () } = {}
 local selectedId: string? = nil
 local highlights: { Highlight } = {} -- one per part of the selection (a wall face has several slabs)
 local selectedIsSurface = false
+local selectedQuiet = false -- the wall tool owns the HUD mode while this selection stands
 local runIds: { [string]: boolean } = WallFace.runSet(Zones.house, nil)
 local snapshot: Types.Snapshot = {
 	placements = {},
@@ -65,10 +69,12 @@ local function deselect(setIdle: boolean)
 	end
 	highlights = {}
 	local had = selectedId ~= nil
+	local quiet = selectedQuiet
 	selectedId = nil
 	selectedIsSurface = false
+	selectedQuiet = false
 	local c = ctx
-	if c and had and setIdle then
+	if c and had and setIdle and not quiet then
 		c.hud:setMode("idle")
 	end
 end
@@ -91,15 +97,22 @@ local function findSurfaceParts(id: string): { BasePart }
 	if not c then
 		return out
 	end
+	local stubs: { BasePart } = {}
 	for _, d in c.roomModel:GetDescendants() do
 		if d:IsA("BasePart") and d:GetAttribute("SurfaceId") == id then
-			table.insert(out, d)
+			if string.sub(d.Name, 1, 4) == "Stub" then
+				table.insert(stubs, d)
+			else
+				table.insert(out, d)
+			end
 		end
 	end
+	table.move(stubs, 1, #stubs, #out + 1, out)
 	return out
 end
 
-function SelectionController.select(id: string?)
+-- quiet: the caller owns the HUD mode (the wall tool), so the selection does not set it.
+function SelectionController.select(id: string?, quiet: boolean?)
 	local c = ctx
 	if not c then
 		return
@@ -125,7 +138,11 @@ function SelectionController.select(id: string?)
 	end
 	deselect(false)
 	selectedIsSurface = isSurface
-	for _, adornee in adornees do
+	selectedQuiet = quiet == true
+	for i, adornee in adornees do
+		if i > MAX_HIGHLIGHTS then
+			break
+		end
 		local hl = Instance.new("Highlight")
 		hl.Name = "SelectionHighlight"
 		hl.OutlineColor = BLUEPRINT
@@ -136,7 +153,9 @@ function SelectionController.select(id: string?)
 		table.insert(highlights, hl)
 	end
 	selectedId = id
-	c.hud:setMode("selected")
+	if quiet ~= true then
+		c.hud:setMode("selected")
+	end
 end
 
 -- Drops the selection without touching the HUD mode (the caller is about to change it).
@@ -292,15 +311,16 @@ function SelectionController.setSnapshot(s: Types.Snapshot)
 			local c = ctx
 			deselect(not (c and c.placement.isActive()))
 		else
-			local stale = #highlights ~= #parts
+			local stale = #highlights ~= math.min(#parts, MAX_HIGHLIGHTS)
 			for _, hl in highlights do
 				if hl.Adornee == nil or hl.Adornee.Parent == nil then
 					stale = true
 				end
 			end
 			if stale then
+				local quiet = selectedQuiet
 				deselect(false)
-				SelectionController.select(sel)
+				SelectionController.select(sel, quiet)
 			end
 		end
 	end

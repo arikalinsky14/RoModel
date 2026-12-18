@@ -55,35 +55,47 @@ local origin: CFrame = CFrame.new()
 -- Decision F13: the room holding the camera focus decides which interior walls stand.
 local rooms: { CutawayMath.RoomRect } = {}
 local focusedId: string? = nil
+-- The wall tool hides the run it is moving (client only): all of its parts stay fully transparent.
+local hiddenId: string? = nil
+-- What CutawayMath.cutSet reads per wall. A wall's face line never changes, so the list is rebuilt
+-- only when `walls` changes (reconcile, stop), not on every camera pose.
+local infos: { CutawayMath.WallInfo } = {}
+local infosDirty = true
 
 -- Children ignore their parent's LocalTransparencyModifier, so each mark gets the wall's alpha.
 local function applyFlaw(w: WallState, child: Instance)
 	if child:IsA("BasePart") and child.Name == FLAW_NAME then
-		child.LocalTransparencyModifier = if child:GetAttribute(PREVIEW_HIDDEN) == true then 1 else w.alpha
+		child.LocalTransparencyModifier = if child:GetAttribute(PREVIEW_HIDDEN) == true or w.id == hiddenId
+			then 1
+			else w.alpha
 	end
 end
 
 local function apply(w: WallState)
+	local gone = w.id == hiddenId
+	local function mod(v: number): number
+		return if gone then 1 else v
+	end
 	for _, child in w.full:GetChildren() do
 		applyFlaw(w, child)
 	end
-	w.full.LocalTransparencyModifier = w.alpha
-	w.stub.LocalTransparencyModifier = 1 - w.alpha
+	w.full.LocalTransparencyModifier = mod(w.alpha)
+	w.stub.LocalTransparencyModifier = mod(1 - w.alpha)
 	for _, p in w.extraFull do
-		p.LocalTransparencyModifier = w.alpha
+		p.LocalTransparencyModifier = mod(w.alpha)
 	end
 	for _, p in w.trim do
-		p.LocalTransparencyModifier = w.alpha
+		p.LocalTransparencyModifier = mod(w.alpha)
 	end
 	for _, p in w.extraStub do
-		p.LocalTransparencyModifier = 1 - w.alpha
+		p.LocalTransparencyModifier = mod(1 - w.alpha)
 	end
 	for i = #w.mounted, 1, -1 do
 		local p = w.mounted[i]
 		if p.Parent == nil then
 			table.remove(w.mounted, i)
 		else
-			p.LocalTransparencyModifier = w.alpha
+			p.LocalTransparencyModifier = mod(w.alpha)
 		end
 	end
 end
@@ -148,19 +160,22 @@ end
 -- Everything below is room-local meters: the eye, wall face midpoints and normals.
 -- Runs on every pose change, which covers yaw changes and every focus move (including those under
 -- 0.25 m); the pose changes whenever the eye can change, so nothing is skipped.
-local function evaluate(snap: boolean)
+local function evaluate(snap: boolean, snapOnly: { [WallState]: boolean }?)
 	local eyeWorld = DollhouseCamera.getPose()
 	local eye = origin:PointToObjectSpace(eyeWorld)
-	local infos: { CutawayMath.WallInfo } = {}
-	for _, w in walls do
-		table.insert(infos, {
-			id = w.id,
-			midX = w.midX,
-			midZ = w.midZ,
-			normalX = w.normalX,
-			normalZ = w.normalZ,
-			interior = w.interior,
-		})
+	if infosDirty then
+		infos = {}
+		for _, w in walls do
+			table.insert(infos, {
+				id = w.id,
+				midX = w.midX,
+				midZ = w.midZ,
+				normalX = w.normalX,
+				normalZ = w.normalZ,
+				interior = w.interior,
+			})
+		end
+		infosDirty = false
 	end
 	local f = DollhouseCamera.getFocus()
 	focusedId = CutawayMath.focusedRoom(rooms, f.x, f.z, focusedId)
@@ -169,7 +184,8 @@ local function evaluate(snap: boolean)
 	local animate = false
 	for _, w in walls do
 		local goal = if set[w.id] then 1 else 0
-		if goal ~= w.goal or snap then
+		local snapThis = snap or (snapOnly ~= nil and snapOnly[w] == true)
+		if goal ~= w.goal or snapThis then
 			w.goal = goal
 			w.full.CastShadow = goal == 0 and w.castShadow
 			for _, p in w.extraFull do
@@ -180,7 +196,7 @@ local function evaluate(snap: boolean)
 				p.CastShadow = goal == 0 and w.trimShadow[p] == true
 			end
 			collectMounted(w)
-			if snap then
+			if snapThis then
 				w.alpha = goal
 				apply(w)
 			end
@@ -280,6 +296,7 @@ end
 
 function Cutaway.stop()
 	generation += 1
+	hiddenId = nil
 	if disconnectPose then
 		disconnectPose()
 		disconnectPose = nil
@@ -321,6 +338,7 @@ function Cutaway.stop()
 		end
 	end
 	table.clear(walls)
+	infos, infosDirty = {}, true
 	rooms = {}
 	focusedId = nil
 	furnitureFolder = nil
@@ -432,6 +450,8 @@ local function reconcileOnce(gen: number)
 		return
 	end
 	local changed = false
+	-- only the walls read now snap to their cut state; the others keep their fade
+	local read: { [WallState]: boolean } = {}
 	for i = #walls, 1, -1 do
 		local w = walls[i]
 		if w.model.Parent ~= root then
@@ -462,11 +482,13 @@ local function reconcileOnce(gen: number)
 			end
 			hookFlaws(w)
 			table.insert(walls, w)
+			read[w] = true
 			changed = true
 		end
 	end
 	if changed then
-		evaluate(true)
+		infosDirty = true
+		evaluate(false, read)
 	end
 end
 
@@ -553,6 +575,18 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 	evaluate(true)
 	disconnectPose = DollhouseCamera.onChanged(onPoseChanged)
 	requestReconcile()
+end
+
+-- Hides the run (the wall tool draws its replacement) or shows it again with nil. Client only. A
+-- run that is rebuilt while hidden stays hidden (apply reads the id).
+function Cutaway.setHidden(runId: string?)
+	local before = hiddenId
+	hiddenId = runId
+	for _, w in walls do
+		if w.id == before or w.id == runId then
+			apply(w)
+		end
+	end
 end
 
 -- Looks for Wall_ models again. Main calls it when a round resets, in case a rebuild did not

@@ -195,10 +195,11 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface, all: { Surface }?):
 end
 
 -- The id of a surface patch or face without its room suffix: text before `@`.
-local function baseId(id: string): string
+function Budget.baseId(id: string): string
 	local at = string.find(id, "@", 1, true)
 	return if at then string.sub(id, 1, at - 1) else id
 end
+local baseId = Budget.baseId
 
 -- The start run a face piece id (`wall_<run>_<a|b>[@room]`) belongs to, nil for other ids.
 local function runOfFace(id: string): string?

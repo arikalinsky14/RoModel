@@ -544,6 +544,41 @@ function Icons.wall(color: Color3?): Frame
 	return f
 end
 
+-- Wall tool: a wall course with a pencil drawing it.
+function Icons.wallTool(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	box(f, 0.12, 0.62, 0.4, 0.22, c)
+	box(f, 0.52, 0.62, 0.36, 0.22, c)
+	line(f, 0.3, 0.52, 0.78, 0.14, c)
+	line(f, 0.36, 0.6, 0.84, 0.22, c)
+	line(f, 0.3, 0.52, 0.22, 0.62, c)
+	return f
+end
+
+-- Cut door: an empty doorway in a wall (frame, no slab).
+function Icons.doorCut(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	line(f, 0.1, 0.84, 0.32, 0.84, c)
+	line(f, 0.68, 0.84, 0.9, 0.84, c)
+	line(f, 0.32, 0.84, 0.32, 0.16, c)
+	line(f, 0.68, 0.84, 0.68, 0.16, c)
+	line(f, 0.32, 0.16, 0.68, 0.16, c)
+	return f
+end
+
+-- Close door: the same doorway with the wall filled in.
+function Icons.doorClose(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	line(f, 0.1, 0.84, 0.9, 0.84, c)
+	box(f, 0.32, 0.16, 0.36, 0.68, c)
+	line(f, 0.32, 0.4, 0.68, 0.4, c)
+	line(f, 0.32, 0.62, 0.68, 0.62, c)
+	return f
+end
+
 -- Star outline (five points), drawn with the shared stroke.
 function Icons.star(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
