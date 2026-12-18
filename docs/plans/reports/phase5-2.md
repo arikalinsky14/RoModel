@@ -34,3 +34,9 @@ Decision 5a and review fixes.
 - CellMap.normalise asserts a <= b for start runs.
 - Specs: invariants check no `floor_unknown`, seeded room id equals first seed, floor pieces cover room cells exactly; new specs for origins (split, merge, strip room), split patch pieces, door across crossing run, grid-edge runs, T junction, wall over seed cell; big grid now has doors and seeds with a 50 ms bound.
 - check.sh (cloud selene config, SKIP_ART=1): ALL CHECKS PASSED.
+
+## Round 3
+- Fixed fail-open scope: a start patch's origin is now the start room id (`sIds`: first seed id, or `room_<n>` for a seedless start room), so `inScope` is false for a room containing a seedless area. `sideOrigins` (strip patches) uses the same ids.
+- Door patch origins are filled in a second pass from the final origins of the non-door patches on both sides of the run (a door next to a strip gets the strip's origins).
+- New specs: seedless start room merged with the kitchen is out of scope; a door in an added wall next to a strip has origins dining and kitchen.
+- check.sh (cloud selene config, SKIP_ART=1): ALL CHECKS PASSED.

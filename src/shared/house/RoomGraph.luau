@@ -206,7 +206,7 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 	-- start layout: components, their origins (first seed of the start room), removed start runs
 	local startMap = CellMap.build(layout, CellMap.noEdits())
 	local sLabel, sCount, sFirst = components(startMap)
-	local sIds, sSeeds = names(layout, startMap, sLabel, sCount, sFirst)
+	local sIds = names(layout, startMap, sLabel, sCount, sFirst)
 	local stripRuns: { CellMap.EffRun } = {}
 	local stripOf: { [number]: number } = {} -- flat index -> index into stripRuns
 	for _, def in layout.runs do
@@ -243,7 +243,7 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 		local function visit(x: number, z: number)
 			if x >= 0 and z >= 0 and x < w and z < h then
 				local l = sLabel[z * w + x + 1]
-				local o = if l > 0 then sSeeds[l][1] else nil
+				local o = if l > 0 then sIds[l] else nil
 				if o ~= nil and not set[o] then
 					set[o] = true
 					table.insert(out, o)
@@ -273,6 +273,7 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 	local stripPatch: { [number]: number } = {}
 	local doorPatch: { [string]: number } = {}
 	local unknownPatch = 0
+	local doorPatches: { [number]: CellMap.EffRun } = {}
 	local function newPatch(id: string, origins: { string }): number
 		table.insert(pIds, id)
 		table.insert(pOrigins, origins)
@@ -286,8 +287,7 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 			if sl > 0 then
 				p = startPatch[sl]
 				if p == nil then
-					local o = sSeeds[sl][1]
-					p = newPatch("floor_" .. sIds[sl], if o ~= nil then { o } else {})
+					p = newPatch("floor_" .. sIds[sl], { sIds[sl] })
 					startPatch[sl] = p
 				end
 			else
@@ -310,13 +310,47 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 			p = doorPatch[did]
 			if p == nil then
 				local run = runById[doorRun[did]]
-				p = newPatch("floor_door_" .. did, if run ~= nil then sideOrigins(run) else {})
+				p = newPatch("floor_door_" .. did, {})
+				if run ~= nil then
+					doorPatches[p] = run
+				end
 				doorPatch[did] = p
 			end
 		end
 		if p ~= nil then
 			pLabel[idx] = p
 		end
+	end
+	-- door patches take the final origins of the patches on both sides of their run
+	for pi, run in doorPatches do
+		local set: { [string]: boolean } = {}
+		local out: { string } = {}
+		local function visit(x: number, z: number)
+			if x >= 0 and z >= 0 and x < w and z < h then
+				local q = pLabel[z * w + x + 1]
+				if q > 0 and q ~= pi and doorPatches[q] == nil then
+					for _, o in pOrigins[q] do
+						if not set[o] then
+							set[o] = true
+							table.insert(out, o)
+						end
+					end
+				end
+			end
+		end
+		for z = run.z0, run.z1 do
+			for x = run.x0, run.x1 do
+				if run.horizontal then
+					visit(x, z - 1)
+					visit(x, z + 1)
+				else
+					visit(x - 1, z)
+					visit(x + 1, z)
+				end
+			end
+		end
+		table.sort(out)
+		pOrigins[pi] = out
 	end
 	local pCells = keysByLabel(pLabel, w, h, #pIds)
 	local pRects = greedyRects(pLabel, w, h, #pIds)

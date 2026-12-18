@@ -8,7 +8,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 |---|---|---|---|
 | 0 design doc + roadmap | todo | | |
 | 1 contracts | done (Opus review, round 2 read by controller) | 525b36f | ce81c75 |
-| 2 CellMap + RoomGraph | todo | | |
+| 2 CellMap + RoomGraph | in progress | ee1a07a | |
 | 3 House1994 + HouseCheck | todo | | |
 | 4 HouseState | todo | | |
 | 5 wall edits (server) | todo | | |

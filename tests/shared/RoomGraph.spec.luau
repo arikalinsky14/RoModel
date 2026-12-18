@@ -454,6 +454,39 @@ return function(t: T.Api)
 		t.eq(sr.origins[2], "kitchen")
 	end)
 
+	t.test("origins: seedless start room merged with the kitchen is out of scope", function()
+		local l: CellMap.Layout = {
+			cells = cell(12, 6),
+			runs = { { id = "m", a = cell(6, 0), b = cell(6, 5) } },
+			doors = {},
+			seeds = { { id = "kitchen", name = "Kitchen", cell = cell(2, 2) } },
+		}
+		local e = edits()
+		e.removed["m"] = true
+		local g = RoomGraph.build(l, e)
+		t.eq(#g.rooms, 1)
+		local r = g.rooms[1]
+		t.ok(not RoomGraph.inScope(r, { "kitchen" }))
+		local g0 = RoomGraph.build(l, edits())
+		for _, room in g0.rooms do
+			t.ok(#room.origins == 1)
+		end
+		t.ok(not RoomGraph.inScope(roomById(g0, RoomGraph.roomAt(g0, 9, 2) :: string) :: Types.RoomInfo, { "kitchen" }))
+	end)
+
+	t.test("origins: a door next to a strip takes the strip origins", function()
+		local e = edits()
+		e.removed["kd"] = true
+		table.insert(e.added, { id = "p1", a = cell(7, 0), b = cell(7, 5) })
+		table.insert(e.added, { id = "p2", a = cell(9, 0), b = cell(9, 5) })
+		table.insert(e.doors, { id = "dp", run = "p1", at = 1, width = 2 })
+		local g = RoomGraph.build(layout, e)
+		local dp = patchById(g, "floor_door_dp") :: RoomGraph.PatchInfo
+		t.eq(#dp.origins, 2)
+		t.eq(dp.origins[1], "dining")
+		t.eq(dp.origins[2], "kitchen")
+	end)
+
 	t.test("split patch gives floor_dining@room_<n> pieces", function()
 		local e = edits()
 		table.insert(e.added, { id = "n1", a = cell(15, 0), b = cell(15, 5) })
