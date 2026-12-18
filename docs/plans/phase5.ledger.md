@@ -10,7 +10,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 1 contracts | done (Opus review, round 2 read by controller) | 525b36f | ce81c75 |
 | 2 CellMap + RoomGraph | done (Opus review x2, round 3 read by controller) | ee1a07a | 42fc901 |
 | 3 House1994 + HouseCheck | done (3a to 3d, Opus review x2, 3d read by controller) | 882f515 | e960c62 |
-| 4 HouseState | todo | | |
+| 4 HouseState | 4a done f502beb; 4b in progress | 12dddfb | |
 | 5 wall edits (server) | todo | | |
 | 6 HouseBuilder + engine spec | todo | | |
 | 7 rounds and scopes | todo | | |
@@ -33,3 +33,8 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 3: HouseCheck asserts one seed per start room, start runs a <= b, seed ids must not start with strip_, door_ or room_.
 - Task 4 (from task 3 reviews): decision 7a face pieces: split wall_w_wing_b_b (living/dining), wall_w_baths_bed3_a (bath/hall; mildew fix and surprise B_N go to @bath), wall_w_bed2_baths_b (bath/hall; B_S to @bath), wall_w_hall_south_a (laundry/closet/ensuite; ensuite stretch rose), wall_w_entry_laundry_b; HouseCheck coverage over face pieces. Drop floor_door_* from startSurfaces and the coverage rule; threshold finish from the larger neighbour. HouseGeo: replace Grid.inBounds rectangle rule with cell containment, honour edits, never persist virtual wall ids (run/side/n), un-hardcode zoneId/stubHeight/wallThickness, add the 0.8 m keep-clear strip at door cells. Collinear runs (kitchen south x3, dining west x2) make false wall ends. Re-target ZoneSurprises with the id map in docs/plans/reports/phase5-3.md (3b).
 - Task 6: lot frontYard 12, depth 34, driveway 6 m.
+- Task 4a done f502beb (Opus APPROVE). NO Studio or engine runs until task 6: RoomBuilder asserts 2 rooms, so plot build fails at runtime.
+- Task 4b gate (before task 5): remotes and HouseState use wall = runId + face (drop HouseState.new swap at ~256, tighten ArgCheck MAX_WALL); out_of_scope refusals on place/move/replace/renovate/surfaces with fail-closed Scope helpers (nil scopeRooms or unknown surface = out of scope), faces per piece room; port HouseState.spec + HouseStateMounts.spec to house views with out_of_scope tests; PlaceMath clamps drags to the whole room (all rects) + merged-room spec; state rebuilds surfaceInfo/rooms/walls from edits as NEW arrays (Grid caches by table identity); Snapshot.walls required; fix "never persisted" comments.
+- Task 5: rebuild surfaceInfo from HouseGeo.build(house, edits) per edit; keep-clear strips vs walls added within 0.8 m of a doorway (clip or refuse).
+- Nits: exterior wall area keeps windows in (decision 7 says minus openings); two localise functions (HouseGeo vs Grid); ZoneSurprises header line length.
+- Tuning note for Ari: surprise refund minimums lowered (living hardwood 650, trim 200, bath tile 150) since rooms got smaller. Task 14: snapshot payload is about 5x larger (whole house).
