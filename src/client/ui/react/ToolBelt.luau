@@ -199,7 +199,7 @@ local function ToolBelt(props: Props)
 	local m = model :: LadderModel.Model
 	local target = ui.target :: string
 	local targets: { string } = ui.targets or { target }
-	local kind: "item" | "wall" | "floor" = "floor"
+	local kind: "item" | "wall" | "floor" | "ceiling" = "floor"
 	for _, p in ui.snapshot.placements do
 		if p.id == target then
 			kind = "item"

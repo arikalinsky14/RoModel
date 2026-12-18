@@ -21,6 +21,7 @@ local Units = require("../Units")
 local HouseGeo = require("./HouseGeo")
 local CellMap = require("./CellMap")
 local Scope = require("../zones/Scope")
+local CeilingId = require("../zones/CeilingId")
 local RoomGraph = require("./RoomGraph")
 local WallEdit = require("./WallEdit")
 local StartExtra = require("./StartExtra")
@@ -966,6 +967,10 @@ end
 local function planRenovate(self: Internal, targetId: any, tier: any, option: any): (Result?, Change?)
 	if type(targetId) ~= "string" or type(tier) ~= "string" then
 		return result("bad_args", nil), nil
+	end
+	-- Ceiling pieces have no geometry until phase 6 task 2: a ceiling target is out of scope.
+	if CeilingId.is(targetId) then
+		return result("out_of_scope", nil), nil
 	end
 	local i = indexOf(self, targetId)
 	local si = if i then nil else surfaceIndex(self, targetId)

@@ -18,7 +18,8 @@ export type Category =
 	| "laundry"
 	| "closet"
 export type DoorKind = "hinged"
-export type Mount = "floor" | "wall" | "surface" | "rug" | "doorway" -- doorway: sits in a door cut (phase 5)
+-- doorway: sits in a door cut (phase 5); ceiling: hangs from the ceiling plane (phase 6)
+export type Mount = "floor" | "wall" | "surface" | "rug" | "doorway" | "ceiling"
 export type PieceKind =
 	"frame"
 	| "door"
@@ -51,6 +52,8 @@ export type RecipePart = { piece: string, to: number?, socket: string?, at: Vec3
 export type Finish = { color: string, material: string, materialId: string? }
 -- finishes is keyed by slot
 export type Swatch = { name: string, finishes: { [string]: Finish } }
+-- Real light a catalog item casts (phase 6 decision 6); color is hex "#RRGGBB".
+export type LightDef = { kind: "point" | "spot", range: number, brightness: number, color: string }
 export type CatalogItem = {
 	id: string,
 	parts: { RecipePart },
@@ -64,6 +67,7 @@ export type CatalogItem = {
 	hostsDecor: boolean?, -- true when surface decor may sit on the item's top (task 5, see Recipe.mountInfo)
 	footprint: Vec2?, -- metres; replaces the root piece's x and z when the root is not the whole item (beds, doors)
 	doorKind: DoorKind?, -- doorway mounts only: how the slab moves ("hinged" now; other kinds may follow)
+	light: LightDef?, -- lamps and ceiling lights: the light the viewed house shows (client only)
 }
 -- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
 -- the base centre; y is the top's height above the floor (mountHeight included).
@@ -143,8 +147,8 @@ export type Clearance = { id: string, poly: { Vec2 } }
 export type SurfaceInfo = { room: string, area: number }
 -- A surface's starting look and state; the snapshot's Surface adds an empty Reno.
 export type StartSurface = {
-	id: string, -- wall_<wallId>, floor_<seedId> (start patch) or floor_strip_<runId> (strip patch)
-	kind: "wall" | "floor",
+	id: string, -- wall_<wallId>, floor_<seedId> (start patch), floor_strip_<runId> (strip patch) or ceiling_<patchId>
+	kind: "wall" | "floor" | "ceiling",
 	ref: string,
 	color: string,
 	material: string,
@@ -196,13 +200,13 @@ export type Reason =
 export type Result = { ok: boolean, reason: Reason, id: string? }
 export type Surface = {
 	id: string,
-	kind: "wall" | "floor",
-	ref: string, -- wall id or room id
+	kind: "wall" | "floor" | "ceiling",
+	ref: string, -- wall id or room id (ceiling: the patch id)
 	cond: Condition,
 	flaw: Flaw?,
 	reno: Reno,
 }
--- icon: "door" | "counter" | "floor" | "stain"; part set for item fixes
+-- icon: "door" | "counter" | "floor" | "ceiling" | "stain"; part set for item fixes
 export type FixDef = { id: string, target: string, part: number?, icon: string }
 export type FixStatus = { id: string, done: boolean }
 -- label and good are added by the server for the owner's own snapshot (the reveal notice).

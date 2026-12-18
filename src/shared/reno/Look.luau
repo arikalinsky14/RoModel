@@ -32,7 +32,7 @@ export type SurfaceLook = {
 -- What Look.surface reads: the snapshot Surface plus its starting colour and material
 -- (from the StartSurface with the same id).
 export type SurfaceInput = {
-	kind: "wall" | "floor",
+	kind: "wall" | "floor" | "ceiling",
 	cond: Types.Condition,
 	flaw: Flaw?,
 	reno: Reno?,
@@ -240,7 +240,10 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 	local color, material = surface.color, surface.material
 	local materialId: string? = nil
 	if reno.replaced ~= nil then
-		local group = if surface.kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
+		local group = if surface.kind == "wall"
+			then Palette.surfaceReplace.wall
+			elseif surface.kind == "ceiling" then Palette.surfaceReplace.ceiling
+			else Palette.surfaceReplace.floor
 		local opt = group.byId[reno.replaced]
 		if opt ~= nil and opt.match ~= true then
 			-- "match" keeps the patch's own start look
@@ -248,7 +251,10 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 		end
 	end
 	if reno.finish ~= nil then
-		local group = if surface.kind == "wall" then Palette.wallFinishes else Palette.floorFinishes
+		local group = if surface.kind == "wall"
+			then Palette.wallFinishes
+			elseif surface.kind == "ceiling" then Palette.ceilingFinishes
+			else Palette.floorFinishes
 		local f = group.byId[reno.finish]
 		if f ~= nil then
 			color = f.color or color

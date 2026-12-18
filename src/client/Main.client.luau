@@ -635,7 +635,7 @@ InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 local gestures = Gestures.new()
 local mouseDown = false
 
-local function kindOf(id: string): ("item" | "wall" | "floor")?
+local function kindOf(id: string): ("item" | "wall" | "floor" | "ceiling")?
 	local snap = UiStore.get().snapshot
 	for _, p in snap.placements do
 		if p.id == id then

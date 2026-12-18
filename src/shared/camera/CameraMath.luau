@@ -28,6 +28,12 @@ CameraMath.MIN_DISTANCE = 3
 CameraMath.MAX_DISTANCE = 32
 -- Without a lot, the focus may leave the house by this much.
 CameraMath.PAN_MARGIN = 1
+-- Eye mode (phase 6 decision 4): zooming in under EYE_ENTER meters inside a scope room drops the
+-- camera to EYE_HEIGHT meters; pitch (degrees, positive looks up) stays within the two limits.
+CameraMath.EYE_ENTER = 4
+CameraMath.EYE_HEIGHT = 1.6
+CameraMath.EYE_MIN_PITCH = -60
+CameraMath.EYE_MAX_PITCH = 70
 -- With a lot, the focus may leave the house by this much (clamped to the lot's edge).
 CameraMath.LOT_MARGIN = 6
 
