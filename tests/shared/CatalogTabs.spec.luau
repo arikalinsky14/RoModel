@@ -17,8 +17,22 @@ return function(t: T.Api)
 	}
 
 	t.test("tabs follow the fixed order and skip empty or dated categories", function()
-		t.eq(CatalogTabs.tabs(items), { "kitchen", "bath", "decor" })
-		t.eq(CatalogTabs.tabs({}), {})
+		t.eq(CatalogTabs.tabs(items), { "kitchen", "bath", "decor", "structure" })
+	end)
+
+	t.test("the structure tab always exists and takes the door items", function()
+		t.eq(CatalogTabs.tabs({}), { "structure" })
+		t.eq(CatalogTabs.tabOf("door"), "structure")
+		t.eq(CatalogTabs.tabOf("kitchen"), "kitchen")
+		t.eq(
+			CatalogTabs.tabs({ { category = "door" :: any }, { category = "decor" :: any } }),
+			{ "decor", "structure" }
+		)
+		t.eq(
+			CatalogTabs.tabs({ { category = "door" :: any, dated = true } }),
+			{ "structure" },
+			"dated doors add nothing"
+		)
 	end)
 
 	t.test("default tab is the room category when it has a tab", function()
@@ -41,5 +55,6 @@ return function(t: T.Api)
 		local tabs = CatalogTabs.tabs(items)
 		t.eq(CatalogTabs.defaultTab(tabs, CatalogTabs.roomCategory(rooms, "hall"), nil), "kitchen")
 		t.eq(CatalogTabs.defaultTab({}, "kitchen", nil), nil)
+		t.eq(CatalogTabs.defaultTab({ "structure" }, nil, nil), "structure")
 	end)
 end

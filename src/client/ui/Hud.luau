@@ -39,6 +39,8 @@ export type Signal<T...> = {
 export type Hud = {
 	gui: ScreenGui,
 	onCatalogPick: Signal<string, number, number?>,
+	-- the Wall card of the structure tab: arm wall drawing
+	onWallPick: Signal<>,
 	-- fire when the catalog drawer goes from closed to open, and from open to closed
 	onDrawerOpened: Signal<>,
 	onDrawerClosed: Signal<>,
@@ -172,6 +174,7 @@ local function Hud_new(): Hud
 	local self: Hud = {
 		gui = gui,
 		onCatalogPick = newSignal(),
+		onWallPick = newSignal(),
 		onDrawerOpened = newSignal(),
 		onDrawerClosed = newSignal(),
 		onConfirm = newSignal(),
@@ -476,7 +479,7 @@ local function Hud_new(): Hud
 	tabRow.Parent = drawer
 	local tabCats = CatalogTabs.tabs(Catalog.items)
 	local tabButtons: { [string]: TextButton } = {}
-	local selectedTab: Types.Category? = nil
+	local selectedTab: string? = nil
 	local function paintTab(cat: string)
 		local btn = tabButtons[cat]
 		local now = Theme.tokens()
@@ -573,8 +576,75 @@ local function Hud_new(): Hud
 		local made: { Frame } = {}
 		cardsByCat[cat] = made
 		do
+			if cat == CatalogTabs.STRUCTURE then
+				-- the Wall card: arms wall drawing, same press and drag as the old wall tool
+				local card = Instance.new("Frame")
+				card.Name = "Wall"
+				card.LayoutOrder = 0
+				card.AutomaticSize = Enum.AutomaticSize.Y
+				card.Size = UDim2.fromScale(1, 0)
+				corner(card)
+				local cardPad = Instance.new("UIPadding")
+				cardPad.PaddingLeft = UDim.new(0, 6)
+				cardPad.PaddingRight = UDim.new(0, 6)
+				cardPad.PaddingTop = UDim.new(0, 6)
+				cardPad.PaddingBottom = UDim.new(0, 6)
+				cardPad.Parent = card
+				local cardList = list(card, false, 4)
+				cardList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+				local pick = Instance.new("TextButton")
+				pick.Name = "Pick"
+				pick.Text = ""
+				pick.AutoButtonColor = false
+				pick.LayoutOrder = 1
+				pick:SetAttribute("Flat", false)
+				pick.Size = UDim2.new(1, 0, 0, pickHeight(false))
+				table.insert(picks, pick)
+				pick.BorderSizePixel = 0
+				corner(pick)
+				pick.Parent = card
+				local nameLabel = Instance.new("TextLabel")
+				nameLabel.Name = "SwatchName"
+				nameLabel.LayoutOrder = 2
+				nameLabel.BackgroundTransparency = 1
+				nameLabel.Size = UDim2.new(1, 0, 0, 18)
+				nameLabel.FontFace = Theme.fontMedium
+				nameLabel.TextSize = 14
+				nameLabel.Text = "Wall"
+				local nameLimit = Instance.new("UITextSizeConstraint")
+				nameLimit.MinTextSize = 10
+				nameLimit.MaxTextSize = 18
+				nameLimit.Parent = nameLabel
+				nameLabel.Parent = card
+				bind(function()
+					local now = Theme.tokens()
+					card.BackgroundColor3 = now.track
+					card.BackgroundTransparency = now.trackTransparency
+					pick.BackgroundColor3 = now.panel
+					pick.BackgroundTransparency = now.panelTransparency
+					nameLabel.TextColor3 = now.ink
+					local old = pick:FindFirstChild("Icon")
+					if old then
+						old:Destroy()
+					end
+					local icon = Icons.wallTool(now.ink)
+					icon.AnchorPoint = Vector2.new(0.5, 0.5)
+					icon.Position = UDim2.fromScale(0.5, 0.5)
+					icon.Size = UDim2.fromScale(0.5, 0.5)
+					icon.Parent = pick
+				end)
+				local pc = pick.Activated:Connect(function()
+					self.onWallPick.fire()
+					setDrawerOpen(false)
+				end)
+				table.insert(cleanups, function()
+					pc:Disconnect()
+				end)
+				card.Parent = scroll
+				table.insert(made, card)
+			end
 			for index, item in Catalog.items do
-				if item.dated == true or item.category ~= cat then
+				if item.dated == true or CatalogTabs.tabOf(item.category) ~= cat then
 					continue
 				end
 				chosen[item.id] = 1
@@ -775,7 +845,7 @@ local function Hud_new(): Hud
 		end
 	end
 
-	local function selectTab(cat: Types.Category)
+	local function selectTab(cat: string)
 		local prev = selectedTab
 		selectedTab = cat
 		buildCategory(cat)

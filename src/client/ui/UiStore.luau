@@ -24,6 +24,9 @@ export type UiState = {
 	info: InfoRows.Info?,
 	-- the wall tool's belt (mode, and the buttons of a selected wall); nil while the tool is off
 	wall: WallModel.Model?,
+	-- the structural actions (remove, cut door, move) of the wall face selected in idle mode, shown in
+	-- the selection belt beside the surface tiers; nil when the selection is not an editable wall
+	wallActions: WallModel.Model?,
 	-- the public round state (phase, brief, house count); nil until the server has answered
 	round: Types.RoundPublic?,
 	-- surprise notices waiting to show; the first one is on screen

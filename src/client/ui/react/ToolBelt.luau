@@ -13,6 +13,7 @@ local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local WallModel = require(ReplicatedStorage.Shared.ui.WallModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -53,12 +54,23 @@ local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	remove = Icons.sledgehammer,
 }
 
+-- Structural actions of a selected wall face, in the same row as its surface tiers.
+local WALL_ICON: { [string]: (Color3?) -> Frame } = {
+	remove = Icons.sledgehammer,
+	cutDoor = Icons.doorCut,
+	closeDoor = Icons.doorClose,
+	move = Icons.move,
+}
+
 export type Props = {
 	onMove: () -> (),
 	onRotate: (kind: string) -> (),
 	onRemove: () -> (),
 	-- items only: opens the catalog in a pick-to-replace state
 	onReplace: (() -> ())?,
+	-- a structural action of the selected wall face (remove, cut door, close door, move); `refused`
+	-- is true for a dimmed button
+	onWallAction: ((tool: WallModel.Tool, refused: boolean) -> ())?,
 }
 
 local function isPress(input: InputObject): boolean
@@ -85,6 +97,7 @@ local function ToolBelt(props: Props)
 			preview = s.preview,
 			drawerOpen = s.drawerOpen,
 			armed = s.armed,
+			wallActions = s.wallActions,
 		}
 	end)
 	local viewport = useViewport()
@@ -503,6 +516,48 @@ local function ToolBelt(props: Props)
 			end,
 		})
 		contentW += width + layout.gap
+	end
+	-- a wall face selected in idle mode: its structural actions follow the surface tiers, one row
+	local wallButtons: { WallModel.Button } = {}
+	if kind == "wall" and ui.mode == "selected" and ui.wallActions ~= nil then
+		wallButtons = (ui.wallActions :: WallModel.Model).buttons
+	end
+	if #wallButtons > 0 then
+		contentW += layout.spacer + layout.gap
+		children.WallGap = e("Frame", {
+			LayoutOrder = nextOrder(),
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(layout.spacer, 1),
+		})
+		for _, wb in wallButtons do
+			local wallX = contentW + Metrics.PAD
+			children["Wall_" .. wb.tool] = e(ToolButton, {
+				order = nextOrder(),
+				size = size,
+				width = width,
+				make = WALL_ICON[wb.tool],
+				bg = theme.panel,
+				fg = if wb.tool == "remove" then theme.over else theme.secondaryIcon,
+				cost = wb.cost,
+				locked = wb.refused,
+				onPress = function()
+					showTag(wb.tool, wallX)
+				end,
+				onMouseEnter = function()
+					hoverTag(wb.tool, wallX)
+				end,
+				onMouseLeave = hoverLeave,
+				onActivated = function(button: GuiObject)
+					if wb.refused then
+						Shake.play(button)
+					end
+					if props.onWallAction ~= nil then
+						props.onWallAction(wb.tool, wb.refused)
+					end
+				end,
+			})
+			contentW += width + layout.gap
+		end
 	end
 	if removeButton ~= nil then
 		local rb = removeButton :: LadderModel.Button

@@ -1,9 +1,8 @@
 --!strict
--- The wall tool's controls (phase 5 task 9). Two pieces, both icon only, name tag over a pressed
--- button like every other tool:
---   the wall tool button, in the bottom-left stack above the catalog button (it drops to the belt
---   line when a placement or a drawn run hides the catalog button); pressed it is the accent;
---   the action row of a selected wall at the belt position: remove, cut door, close door, move.
+-- The action row of a wall or doorway selected while wall drawing is armed (phase 5 task 9, task 16c):
+-- remove, cut door, close door, move, icon only, name tag over a pressed button like every other
+-- tool. The Wall card of the catalog's structure tab arms drawing; a wall face selected in idle mode
+-- shows the same actions in the selection belt (ToolBelt), not here.
 --   It renders WallModel, so a button exists only when WallEdit says the action applies. Costs show
 --   as money above the button. A refused button (an item in the way, a room shut in) is dimmed;
 --   pressing it shakes and the controller pulses the cause.
@@ -11,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
-local HudLayout = require(ReplicatedStorage.Shared.ui.HudLayout)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local WallModel = require(ReplicatedStorage.Shared.ui.WallModel)
@@ -42,8 +40,6 @@ local TOOL_ICON: { [string]: (Color3?) -> Frame } = {
 }
 
 export type Props = {
-	-- the wall tool button: turns the tool on, or steps back one level
-	onTool: () -> (),
 	-- an action of a selected wall; `refused` is true for a dimmed button
 	onAction: (tool: WallModel.Tool, refused: boolean) -> (),
 }
@@ -105,38 +101,7 @@ local function WallBelt(props: Props)
 		setTag(nil)
 	end
 
-	local on = ui.wall ~= nil
-	local stackBottom =
-		BeltLayout.wallToolBottom(SafeEdges.beltBottom(edges), HudLayout.button(small), HudLayout.gap(small), ui.mode)
-	-- the button face lines up with the catalog button above or below it
-	local toolX = edges.bottomLeft.x - (width - size) / 2
-	local children: { [string]: any } = {
-		Tool = e("Frame", {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, toolX, 1, -stackBottom),
-			Size = UDim2.fromOffset(width, size + Metrics.LABEL_H),
-			BackgroundTransparency = 1,
-		}, {
-			Button = e(ToolButton, {
-				order = 1,
-				size = size,
-				width = width,
-				make = Icons.wallTool,
-				bg = if on then theme.accent else theme.panel,
-				fg = if on then theme.accentInk else theme.secondaryIcon,
-				onPress = function()
-					showTag("wall", edges.bottomLeft.x + size / 2, stackBottom + size + 2)
-				end,
-				onMouseEnter = function()
-					hoverTag("wall", edges.bottomLeft.x + size / 2, stackBottom + size + 2)
-				end,
-				onMouseLeave = hoverLeave,
-				onActivated = function()
-					props.onTool()
-				end,
-			}),
-		}),
-	}
+	local children: { [string]: any } = {}
 
 	local wall = ui.wall
 	if wall ~= nil and #wall.buttons > 0 then

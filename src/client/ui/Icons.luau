@@ -556,6 +556,11 @@ function Icons.wallTool(color: Color3?): Frame
 	return f
 end
 
+-- Structure tab of the catalog: the wall course.
+function Icons.structure(color: Color3?): Frame
+	return Icons.wallTool(color)
+end
+
 -- Cut door: an empty doorway in a wall (frame, no slab).
 function Icons.doorCut(color: Color3?): Frame
 	local c = color or Theme.tokens().ink

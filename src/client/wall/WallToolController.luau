@@ -54,6 +54,7 @@ export type Context = {
 		clear: () -> (),
 		idAt: (x: number, y: number) -> string?,
 		wallFaceOf: (id: string) -> WallFace.Parsed?,
+		selected: () -> string?,
 		holdInfoOnly: (x: number, y: number) -> boolean,
 	},
 }
@@ -981,12 +982,46 @@ function WallToolController.back()
 	applyMode(WallMode.back(mode))
 end
 
--- The belt button.
-function WallToolController.press()
-	if mode.mode == "off" then
+-- A structural action (remove, cut door, move) of the wall face selected in idle mode, pressed in
+-- the selection belt. Remove sends at once; move and cut door arm the wall tool on that run and carry
+-- on as if it had been selected there. A refused button pulses its cause.
+function WallToolController.actOnSelection(tool: WallModel.Tool, wasRefused: boolean)
+	local c = ctx
+	if c == nil or pending then
+		return
+	end
+	if mode.mode ~= "off" then
+		WallToolController.action(tool, wasRefused)
+		return
+	end
+	local id = c.selection.selected()
+	local face = if id ~= nil then c.selection.wallFaceOf(id) else nil
+	local wctx = wallContext()
+	if face == nil or face.exterior or wctx == nil or snapshot.locked then
+		return
+	end
+	local run = face.run
+	if wasRefused then
+		local a = WallDraw.actions(wctx, run, nil)
+		local state = if tool == "remove" then a.remove else a.move
+		showRefusal(state.reason, state.blocking)
+		return
+	end
+	if tool == "remove" then
+		send(function()
+			return c.remotes.EditWall:InvokeServer("remove", run)
+		end, function()
+			c.selection.clear()
+			c.hud:setMode("idle")
+		end)
+	elseif tool == "move" or tool == "cutDoor" then
 		enter()
-	else
-		WallToolController.back()
+		if mode.mode ~= "tool" then
+			return
+		end
+		selected = { run = run, doorId = nil }
+		applyMode(WallMode.select(mode))
+		WallToolController.action(tool, false)
 	end
 end
 
@@ -1054,9 +1089,48 @@ function WallToolController.setSnapshot(s: Types.Snapshot)
 	publish()
 end
 
+-- The structural actions of a wall face selected in idle mode go to the store for the selection
+-- belt. The verdicts run WallEdit, so they are worked out once per (target, snapshot).
+local idleModel: WallModel.Model? = nil
+local idleTarget: string? = nil
+local idleSnap: Types.Snapshot? = nil
+local idleMode = ""
+local unsubscribe: (() -> ())? = nil
+
+local function syncIdle()
+	local c = ctx
+	if c == nil then
+		return
+	end
+	local st = UiStore.get()
+	local live = if mode.mode == "off" and st.mode == "selected" and not snapshot.locked then st.target else nil
+	if live == idleTarget and snapshot == idleSnap and st.mode == idleMode then
+		return
+	end
+	idleTarget, idleSnap, idleMode = live, snapshot, st.mode
+	local model: WallModel.Model? = nil
+	local face = if live ~= nil then c.selection.wallFaceOf(live) else nil
+	local wctx = wallContext()
+	if face ~= nil and not face.exterior and wctx ~= nil then
+		local built = WallModel.build("selected", WallDraw.actions(wctx, face.run, nil))
+		if #built.buttons > 0 then
+			model = built
+		end
+	end
+	if WallModel.same(model, idleModel) then
+		return
+	end
+	idleModel = model
+	UiStore.set({ wallActions = if model ~= nil then model else Store.CLEAR })
+end
+
 function WallToolController.start(context: Context)
 	WallToolController.stop()
 	ctx = context
+	if unsubscribe ~= nil then
+		unsubscribe()
+	end
+	unsubscribe = UiStore.subscribe(syncIdle)
 end
 
 return WallToolController

@@ -43,9 +43,8 @@ function BeltLayout.pickerMaxWidth(areaW: number, small: boolean, left: number?,
 	return math.max(MIN_W, areaW - (left or HudLayout.beltLeft(small)) - right)
 end
 
--- Phase 5 wall tool. The wall tool button sits in the bottom-left stack: above the catalog button
--- while that button shows, on the belt baseline when a placement, a preview or a drawn run hides it.
--- It hides while the catalog drawer is open (the drawer starts at the same height) and in a preview.
+-- Phase 5 wall tool. Its action row (the Wall card of the structure tab arms it) hides in a preview
+-- and while the catalog drawer is open over the belt.
 function BeltLayout.catalogShown(mode: string): boolean
 	return mode ~= "placing" and mode ~= "previewing" and mode ~= "drawing"
 end
@@ -55,14 +54,6 @@ function BeltLayout.wallToolVisible(mode: string, drawerOpen: boolean): boolean
 		return false
 	end
 	return not (drawerOpen and BeltLayout.catalogShown(mode))
-end
-
--- Distance from the bottom edge to the bottom of the wall tool button.
-function BeltLayout.wallToolBottom(beltBottom: number, button: number, gap: number, mode: string): number
-	if BeltLayout.catalogShown(mode) then
-		return beltBottom + button + gap
-	end
-	return beltBottom
 end
 
 -- Width of a row of n belt buttons.

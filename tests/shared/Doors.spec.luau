@@ -57,7 +57,8 @@ return function(t: T.Api)
 			t.eq(#item.swatches, 2, "honey oak and white")
 		end
 		local tabs = CatalogTabs.tabs(Catalog.items)
-		t.ok(table.find(tabs, "door") ~= nil, "door tab")
+		t.ok(table.find(tabs, "structure") ~= nil, "doors sit on the structure tab")
+		t.eq(table.find(tabs, "door"), nil, "no tab of their own")
 		for _, category in { "bedroom", "laundry", "closet" } do
 			t.eq(table.find(tabs, category), nil, category .. " has no sold items, so no tab")
 		end

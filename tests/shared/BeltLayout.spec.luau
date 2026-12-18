@@ -51,13 +51,6 @@ return function(t: T.Api)
 		t.eq(BeltLayout.pickerMaxWidth(300, true), 160)
 	end)
 
-	t.test("the wall tool stacks above the catalog button while it shows, else drops to the belt line", function()
-		local btn, gap, bottom = HudLayout.button(true), HudLayout.gap(true), HudLayout.beltBottom(true)
-		t.eq(BeltLayout.wallToolBottom(bottom, btn, gap, "idle"), bottom + btn + gap)
-		t.eq(BeltLayout.wallToolBottom(bottom, btn, gap, "wall"), bottom + btn + gap)
-		t.eq(BeltLayout.wallToolBottom(bottom, btn, gap, "placing"), bottom)
-		t.eq(BeltLayout.wallToolBottom(bottom, btn, gap, "drawing"), bottom)
-	end)
 	t.test("the wall tool shows in every renovate mode but a preview, and hides behind the open drawer", function()
 		for _, m in { "idle", "placing", "selected", "wall", "drawing" } do
 			t.eq(BeltLayout.wallToolVisible(m, false), true, m)

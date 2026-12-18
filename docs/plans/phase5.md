@@ -129,8 +129,12 @@ Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with the
     strip; it is free when the room's whole floor is replaced. Placeholders in the same bands as phase 4; tuned at Gate B.
 11. **Walls and placed items.** Wall mounted items keep `wall = <runId>` plus a face side. A run
     that is removed or split by a doorway re-checks its wall items (refuse the edit when any
-    item would lose its wall). Floor items refer to cells only, so they are unaffected unless a
-    new wall would cover them (refused, decision 9).
+    item would lose its wall). Amended in task 16c: only hung items (mount `wall`, such as upper
+    cabinets, prints, shelves and mirrors) block a removal or move. A floor item (anything not
+    hung and not a doorway door) that stands against the run keeps its place and loses its `wall`
+    and `face` (it becomes free standing, on the nearest cell where it still fits; the edit is
+    refused `occupied` only when no cell fits). Undo restores the wall reference with the item
+    history entry. A new wall that would cover a floor item is still refused (decision 9).
 12. **Plots and streaming.** Every plot holds a whole house and lot. Plot spacing grows to fit
     the lot (about 40 by 30 m; `SLOT_SPACING` from 400 studs to 520). Plots stay `Persistent`
     for the showcase tour, so task 14 measures phone memory and frame time with 12 furnished
@@ -156,16 +160,23 @@ Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with the
     |---|---|---|
     | idle | tap catalog card | placing |
     | idle | tap tool (clean ... remove) | tool armed |
-    | idle | tap wall tool | wall tool |
-    | wall tool | tap a wall face | wall selected (actions: remove, door, close door, move) |
-    | wall tool | press and drag on floor | drawing wall (ghost run snaps to cells) |
-    | drawing wall | release on valid run | idle after Confirm, or wall tool on cancel |
-    | wall selected | move | drawing wall, old run hidden, one undo step |
-    | wall selected | cut door | placing door (ghost doorway slides along the run, snapped to legal spots) |
-    | placing door | Confirm | idle after the edit; cancel returns to wall selected |
-    | any | X, Backspace, still right click, or tap the same tool | previous mode, then idle |
-    | placing, tool armed | tap wall tool | wall tool (the other mode ends) |
+    | idle | open catalog, structure tab, tap the Wall card | wall drawing armed (drawer closes) |
+    | idle | tap a wall face | wall selected: one row of its surface tiers plus remove, cut door, move (costs, dimming and pulses as before) |
+    | wall selected (idle) | remove | idle after the edit |
+    | wall selected (idle) | move or cut door | the wall tool on that run (the rows below) |
+    | wall drawing armed | tap a wall face or doorway | wall tool selected (actions: remove, cut door, close door, move) |
+    | wall drawing armed | press and drag on floor | drawing wall (ghost run snaps to cells) |
+    | drawing wall | release on valid run | idle after Confirm, or wall drawing armed on cancel |
+    | wall tool selected | move | drawing wall, old run hidden, one undo step |
+    | wall tool selected | cut door | placing door (ghost doorway slides along the run, snapped to legal spots) |
+    | placing door | Confirm | idle after the edit; cancel returns to wall tool selected |
+    | any | X, Backspace, still right click | previous mode, then idle |
+    | wall drawing armed | open the catalog | idle (the other mode ends) |
+    | placing, tool armed | tap the Wall card | wall drawing armed (the other mode ends) |
     | any | phase leaves renovate | idle |
+
+    There is no wall tool button: wall drawing is the Wall card of the catalog's structure tab
+    (an icon only tab, which also holds the door items).
 
 17. **Doors.** A doorway has an optional door: a `door` category catalog item with mount
     `doorway`, sized to the doorway width (0.75 m and 0.9 m variants), assembled from pieces

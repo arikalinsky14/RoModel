@@ -183,8 +183,6 @@ local hud = Hud.new()
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
--- the wall tool button, set below once the phase state exists
-local wallToolPress: () -> () = function() end
 local function buildTree(phase: Types.RoundPhase?): any
 	local renovating = phase == "renovate"
 	return React.createElement(React.Fragment, nil, {
@@ -228,6 +226,9 @@ local function buildTree(phase: Types.RoundPhase?): any
 				onRemove = function()
 					hud.onRemove.fire()
 				end,
+				onWallAction = function(tool: string, refused: boolean)
+					WallToolController.actOnSelection(tool :: any, refused)
+				end,
 				onReplace = function()
 					-- items only: pick the new item from the catalog (pick-to-replace state)
 					local id = SelectionController.selected()
@@ -240,9 +241,6 @@ local function buildTree(phase: Types.RoundPhase?): any
 			else nil,
 		WallBelt = if renovating
 			then React.createElement(WallBelt, {
-				onTool = function()
-					wallToolPress()
-				end,
 				onAction = function(tool: string, refused: boolean)
 					WallToolController.action(tool :: any, refused)
 				end,
@@ -759,14 +757,10 @@ InputActions.bindKey("wall_back", { Enum.KeyCode.X }, function()
 	end
 end)
 
--- The wall tool button (decision 16): idle, placing and an armed tool all end and give way to the
--- wall tool; pressed while the tool is on it steps back one level.
-wallToolPress = function()
-	if not inRenovate or UiStore.get().snapshot.locked then
-		return
-	end
-	if WallToolController.isActive() then
-		WallToolController.back()
+-- The Wall card of the structure tab (decision 16): placing and an armed tool end and give way to
+-- wall drawing. The drawer closes with the pick. Arming again while it is on does nothing new.
+local function armWallTool()
+	if not inRenovate or UiStore.get().snapshot.locked or WallToolController.isActive() then
 		return
 	end
 	RenovateController.endQuiet()
@@ -774,10 +768,10 @@ wallToolPress = function()
 	SelectionController.clear()
 	pendingReplace = nil
 	clearInfo()
-	hud:closeCatalog()
 	UiStore.set({ armed = Store.CLEAR, preview = Store.CLEAR, target = Store.CLEAR })
 	WallToolController.enter()
 end
+hud.onWallPick.connect(armWallTool)
 
 -- A right press and release that never moves past the tap slop is a cancel; a right drag is
 -- the camera's orbit and never counts.
