@@ -61,7 +61,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("every catalog item validates", function()
-		t.eq(#Catalog.items, 72)
+		t.eq(#Catalog.items, 78)
 		for _, item in Catalog.items do
 			t.eq(Recipe.validate(item), {}, item.id)
 		end

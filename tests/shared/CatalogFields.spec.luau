@@ -15,7 +15,7 @@ local CATEGORIES = {
 	laundry = true,
 	closet = true,
 }
-local MOUNTS = { floor = true, wall = true, surface = true, rug = true, doorway = true }
+local MOUNTS = { floor = true, wall = true, surface = true, rug = true, doorway = true, ceiling = true }
 -- Start-only categories: the 1994 house ships these items, nothing of them is for sale yet.
 local START_ONLY = { bedroom = true, laundry = true, closet = true }
 

@@ -294,6 +294,33 @@ function PlaceMath.dragTarget(
 	return cx, cz, r, w
 end
 
+-- Where a ceiling item goes for the point p (the ray's hit on the ceiling plane, or its floor
+-- projection): the room under p, the cell nearest p where the footprint grown by `clearance` on
+-- every side stays inside the room (Grid.check's wall distance). Returns cellX and cellZ, or nil
+-- when p is not over a room (the nearest room takes it) or the room is too small.
+function PlaceMath.ceilingTarget(
+	zone: ZoneDef,
+	p: Vec2,
+	footprint: Vec2,
+	rot: number,
+	clearance: number
+): (number?, number?)
+	if p.x ~= p.x or p.z ~= p.z or math.abs(p.x) == math.huge or math.abs(p.z) == math.huge then
+		return nil, nil
+	end
+	local room = PlaceMath.pickRoom(zone, p)
+	if not room then
+		return nil, nil
+	end
+	local grown = { x = footprint.x + clearance * 2, z = footprint.z + clearance * 2 }
+	local cx, cz = freeCell(zone, room, p, grown, rot)
+	local cand = Grid.cellCenter(cx, cz)
+	if not Grid.inBounds(Grid.corners(cand, grown, rot), zone) then
+		return nil, nil
+	end
+	return cx, cz
+end
+
 local WALL_ITEM_REACH = 3
 
 -- Where a wall-mounted item goes for the point p (the ray's hit on the wall, or its floor

@@ -156,6 +156,14 @@ add(HouseGeo.onTop("bm_8", "table_lamp", bmTable, nil))
 add(wall("bm_9", "dresser_6_oak", "w_main_suite", "b", 16.8, nil))
 -- The walk-in closet: a wire shelf with a rod on its south wall.
 add(wall("clo_1", "closet_shelf_rod", "ex_s_closet", nil, 15.15, nil))
+-- Dated brass flush mounts in the hall and bedrooms, the oak and brass fan in the living room
+-- (phase 6 task 3). Ceiling items stand on their cell; Grid keeps them off the walls.
+add(free("cl_hall", "flush_brass", 3.75, 4.2, 0, nil))
+add(free("cl_hall_main", "flush_brass", 15.3, 3.6, 0, nil))
+add(free("cl_bed_2", "flush_brass", 2.175, 1.5, 0, nil))
+add(free("cl_bed_3", "flush_brass", 2.175, 6.975, 0, nil))
+add(free("cl_bed_main", "flush_brass", 16.35, 6.525, 0, nil))
+add(free("cl_living", "fan_oak_brass", 7.2, 2.1, 0, nil))
 -- Hollow core doors in every start doorway except the 1.2 m cased opening between living and entry.
 local WIDE_DOOR_CELLS = 6 -- a doorway this many cells wide (0.9 m) takes the wide door, others the 0.75 m one
 for _, d in Shell.doors do

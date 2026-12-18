@@ -76,6 +76,16 @@ local EPS = 1e-4
 
 local Grid = {}
 
+-- Ceiling items (phase 6): the footprint grown by this much on every side must stay inside the
+-- room (so the fixture keeps this far from every wall); fans need more room for the blades.
+Grid.CEILING_CLEAR = 0.3
+Grid.FAN_CLEAR = 0.45
+
+-- The wall clearance of a ceiling item described by info, metres.
+function Grid.ceilingClearance(info: Types.MountInfo): number
+	return if info.fan == true then Grid.FAN_CLEAR else Grid.CEILING_CLEAR
+end
+
 function Grid.cellCenter(cellX: number, cellZ: number): Vec2
 	return { x = cellX * Units.GRID, z = cellZ * Units.GRID }
 end
@@ -452,7 +462,7 @@ function Grid.elevation(p: Placement, mountOf: MountOf?, placements: { Placement
 	if not info then
 		return 0
 	end
-	if info.mount == "wall" then
+	if info.mount == "wall" or info.mount == "ceiling" then
 		return info.mountHeight
 	end
 	if info.mount == "surface" and p.surface ~= nil then
@@ -608,6 +618,9 @@ function Grid.check(
 	if mount == "wall" and candidate.wall == nil then
 		return "bad_args", nil
 	end
+	if mount == "ceiling" and (candidate.wall ~= nil or candidate.face ~= nil) then
+		return "bad_args", nil -- a ceiling item stands on its cell, never on a wall
+	end
 	local center = Grid.cellCenter(candidate.cellX, candidate.cellZ)
 	if candidate.wall ~= nil then
 		local reason, c, a, b, n = resolveWall(candidate, fp, zone)
@@ -632,6 +645,17 @@ function Grid.check(
 	local mine = Grid.corners(center, fp, candidate.rot)
 	if not Grid.inBounds(mine, zone) then
 		return "out_of_bounds", nil
+	end
+	if mount == "ceiling" and info then
+		-- hangs from the ceiling of the room under it, and keeps its distance from every wall
+		if info.height > zone.wallHeight + EPS then
+			return "out_of_bounds", nil
+		end
+		local clear = Grid.ceilingClearance(info)
+		local grown = { x = fp.x + clear * 2, z = fp.z + clear * 2 }
+		if not Grid.inBounds(Grid.corners(center, grown, candidate.rot), zone) then
+			return "out_of_bounds", nil
+		end
 	end
 	if
 		#Grid.blockingOpenings(

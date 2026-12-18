@@ -355,7 +355,9 @@ function WallEdit.firstBlocked(placements: { Types.Placement }, oldGeo: HouseGeo
 	local found: string? = nil
 	for _, p in placements do
 		local info = Recipe.mountInfo(p.itemId)
-		if info == nil or info.mount ~= "doorway" then
+		-- a ceiling item never blocks a wall edit here: a wall added across its footprint is refused
+		-- `occupied` by addRun, and one that only comes within the 0.3 m clearance leaves it standing
+		if info == nil or (info.mount ~= "doorway" and info.mount ~= "ceiling") then
 			local now = Grid.check(newGeo.zone, Recipe.footprintOf, placements, p, p.id, Recipe.mountInfo)
 			if now ~= "ok" then
 				local was = Grid.check(oldGeo.zone, Recipe.footprintOf, placements, p, p.id, Recipe.mountInfo)

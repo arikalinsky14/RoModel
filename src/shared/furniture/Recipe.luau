@@ -7,6 +7,7 @@ local Pieces = require("./Pieces")
 local Catalog = require("./Catalog")
 local deepFreeze = require("./Freeze")
 local Palette = require("../reno/Palette")
+local Units = require("../Units")
 
 type CatalogItem = Types.CatalogItem
 type Resolved = Types.Resolved
@@ -361,6 +362,9 @@ function Recipe.mountInfo(itemId: string): Types.MountInfo?
 		return nil
 	end
 	local lift = item.mountHeight or 0
+	if item.mount == "ceiling" then
+		lift = Units.WALL_HEIGHT - r.height -- hangs from the ceiling plane
+	end
 	local top: Types.TopRect? = nil
 	if item.hostsDecor == true then
 		local best: Types.ResolvedPart? = nil
@@ -382,7 +386,13 @@ function Recipe.mountInfo(itemId: string): Types.MountInfo?
 			top = { cx = 0, cz = 0, sx = r.footprint.x, sz = r.footprint.z, y = lift + r.height }
 		end
 	end
-	local info: Types.MountInfo = { mount = item.mount or "floor", mountHeight = lift, height = r.height, top = top }
+	local info: Types.MountInfo = {
+		mount = item.mount or "floor",
+		mountHeight = lift,
+		height = r.height,
+		top = top,
+		fan = if item.mount == "ceiling" and item.fan == true then true else nil,
+	}
 	mountCache[itemId] = deepFreeze(info)
 	return info
 end

@@ -68,11 +68,12 @@ export type CatalogItem = {
 	footprint: Vec2?, -- metres; replaces the root piece's x and z when the root is not the whole item (beds, doors)
 	doorKind: DoorKind?, -- doorway mounts only: how the slab moves ("hinged" now; other kinds may follow)
 	light: LightDef?, -- lamps and ceiling lights: the light the viewed house shows (client only)
+	fan: boolean?, -- ceiling mounts only: a ceiling fan, kept 0.45 m from walls instead of 0.3 m
 }
 -- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
 -- the base centre; y is the top's height above the floor (mountHeight included).
 export type TopRect = { cx: number, cz: number, sx: number, sz: number, y: number }
-export type MountInfo = { mount: Mount, mountHeight: number, height: number, top: TopRect? }
+export type MountInfo = { mount: Mount, mountHeight: number, height: number, top: TopRect?, fan: boolean? }
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
 export type Condition = "good" | "worn" | "damaged" | "broken"
