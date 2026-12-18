@@ -8,7 +8,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 |---|---|---|---|
 | 0 design doc + roadmap | todo | | |
 | 1 contracts | done (Opus review, round 2 read by controller) | 525b36f | ce81c75 |
-| 2 CellMap + RoomGraph | in progress | ee1a07a | |
+| 2 CellMap + RoomGraph | done (Opus review x2, round 3 read by controller) | ee1a07a | 42fc901 |
 | 3 House1994 + HouseCheck | todo | | |
 | 4 HouseState | todo | | |
 | 5 wall edits (server) | todo | | |
@@ -29,3 +29,5 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 4: make Snapshot.walls required (optional in task 1 so old builders compile).
 - Task 5 (doors): Category "door" has no CatalogTabs entry; RoomFit treats "door" as a room category (decide fit rule); Grid.check refuses mount "doorway" with bad_args until door placement lands.
 - Task 2: flood fill should loop offsets inline, not Units.neighbours (allocates 5 tables per call).
+- Tasks 4 and 5 (from task 2 reviews): cache the RoomGraph per edit (7 to 10 ms build at 150x100), never per placement; "both sides in scope" is checked per face (refuse when a face has no rooms or any room out of scope); validate edits before storing (CellMap asserts on diagonal runs, cellKey on non-integers); reject duplicate run/door ids; face spans include doorway cells, subtract openings from face area.
+- Task 3: HouseCheck asserts one seed per start room, start runs a <= b, seed ids must not start with strip_, door_ or room_.
