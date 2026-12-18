@@ -2,8 +2,20 @@
 local T = require("../T")
 local HouseState = require("../../src/shared/house/HouseState")
 local Types = require("../../src/shared/Types")
-local TestZone = require("../fixtures/TestZone")
-local Surprises = { { id = "mold", target = "wall_K_W", cost = 1500 } }
+local Zones = require("../../src/shared/zones/Zones")
+-- Phase 5 task 7: ported from the TestZone fixture to the kitchen scope of House1994. Item ids
+-- s1 to s5 became k1 to k5 (the same cabinets, now on the north wall "ex_n_kitchen", cellZ 55),
+-- wall K_N is wall_ex_n_kitchen, K_W is the stained wall_w_east_b_a, and the whole house is in
+-- every snapshot (58 items, 71 surfaces). Free spots are re-derived for the real room.
+local Kitchen = Zones.get("kitchen")
+local NORTH = "ex_n_kitchen"
+local CONTENT: HouseState.Content = {
+	budget = Kitchen.reference,
+	startItems = Kitchen.startItems,
+	startSurfaces = Kitchen.startSurfaces,
+	fixes = Kitchen.fixes,
+}
+local Surprises = { { id = "mold", target = "wall_w_east_b_a", cost = 1500 } }
 
 local room: Types.ZoneDef = {
 	id = "r",
@@ -20,7 +32,7 @@ local room: Types.ZoneDef = {
 local ITEM = "cab_base60_shaker"
 
 local function house()
-	return HouseState.new(TestZone, TestZone, Surprises)
+	return HouseState.new(Kitchen, CONTENT, Surprises, Zones.house)
 end
 
 local function fixDone(snap: Types.Snapshot, id: string): boolean
@@ -97,8 +109,8 @@ return function(t: T.Api)
 
 	t.test("dated items cannot be bought", function()
 		local s = fresh()
-		t.eq(s:place("cab_base60_oak", 1, 21, 26, 0, "K_N").reason, "unknown_item")
-		t.eq(s:replace("s3", "cab_base60_oak", 1, 16, 26, 0, "K_N").reason, "unknown_item")
+		t.eq(s:place("cab_base60_oak", 1, 75, 55, 0, NORTH).reason, "unknown_item")
+		t.eq(s:replace("k3", "cab_base60_oak", 1, 79, 55, 0, NORTH).reason, "unknown_item")
 	end)
 
 	t.test("out of bounds and unknown item", function()
@@ -297,53 +309,53 @@ return function(t: T.Api)
 	end)
 
 	t.test("wall placement stores wall and normalized cell", function()
-		local s = HouseState.new(TestZone)
-		local r = s:place(ITEM, 1, 20, 10, 0, "K_N")
+		local s = HouseState.new(Kitchen, nil, nil, Zones.house)
+		local r = s:place(ITEM, 1, 88, 40, 0, NORTH)
 		t.eq(r.ok, true)
 		local p = s:get("p1") :: Types.Placement
-		t.eq(p.wall, "K_N")
-		t.eq(p.cellZ, 26) -- 3.91 m nearest cell is 3.9
-		t.eq(p.cellX, 20)
+		t.eq(p.wall, NORTH)
+		t.eq(p.cellZ, 55) -- 8.26 m nearest cell is 8.25
+		t.eq(p.cellX, 88)
 		-- the same spot from another starting cell gives an equal placement
-		local s2 = HouseState.new(TestZone)
-		s2:place(ITEM, 1, 20, 3, 0, "K_N")
+		local s2 = HouseState.new(Kitchen, nil, nil, Zones.house)
+		s2:place(ITEM, 1, 88, 35, 0, NORTH)
 		t.eq(s2:get("p1"), p)
 	end)
 	t.test("wall argument must be nil or a string", function()
-		local s = HouseState.new(TestZone)
-		t.eq(s:place(ITEM, 1, 20, 26, 0, 5).reason, "bad_args")
-		t.eq(s:place(ITEM, 1, 20, 26, 0, 0 / 0).reason, "bad_args")
-		t.eq(s:place(ITEM, 1, 20, 26, 0, math.huge).reason, "bad_args")
-		t.eq(s:place(ITEM, 1, 20, 26, 0, {}).reason, "bad_args")
-		t.eq(s:place(ITEM, 1, 20, 26, 12, "K_N").reason, "bad_args")
-		t.eq(s:place(ITEM, 1, 20, 26, 0, "nope").reason, "bad_args")
+		local s = HouseState.new(Kitchen, nil, nil, Zones.house)
+		t.eq(s:place(ITEM, 1, 88, 55, 0, 5).reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 88, 55, 0, 0 / 0).reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 88, 55, 0, math.huge).reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 88, 55, 0, {}).reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 88, 55, 12, NORTH).reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 88, 55, 0, "nope").reason, "bad_args")
 		t.eq(#s:snapshot().placements, 0)
-		s:place(ITEM, 1, 20, 26, 0, "K_N")
-		t.eq(s:move("p1", 20, 26, 0, 7).reason, "bad_args")
-		t.eq(s:move("p1", 20, 26, 0, 0 / 0).reason, "bad_args")
+		s:place(ITEM, 1, 88, 55, 0, NORTH)
+		t.eq(s:move("p1", 88, 55, 0, 7).reason, "bad_args")
+		t.eq(s:move("p1", 88, 55, 0, 0 / 0).reason, "bad_args")
 	end)
 	t.test("move carries wall, snapshot and undo keep it", function()
-		local s = HouseState.new(TestZone)
-		s:place(ITEM, 1, 20, 20, 3, nil)
+		local s = HouseState.new(Kitchen, nil, nil, Zones.house)
+		s:place(ITEM, 1, 80, 45, 3, nil)
 		t.eq((s:get("p1") :: Types.Placement).wall, nil)
-		t.eq(s:move("p1", 30, 10, 0, "K_N").ok, true)
+		t.eq(s:move("p1", 75, 35, 0, NORTH).ok, true)
 		local p = s:get("p1") :: Types.Placement
-		t.eq(p.wall, "K_N")
-		t.eq(p.cellZ, 26)
-		t.eq(s:snapshot().placements[1].wall, "K_N")
+		t.eq(p.wall, NORTH)
+		t.eq(p.cellZ, 55)
+		t.eq(s:snapshot().placements[1].wall, NORTH)
 		s:undo()
 		t.eq((s:get("p1") :: Types.Placement).wall, nil)
 		s:redo()
-		t.eq((s:get("p1") :: Types.Placement).wall, "K_N")
+		t.eq((s:get("p1") :: Types.Placement).wall, NORTH)
 		-- clearing the wall is a change
-		t.eq(s:move("p1", 30, 26, 0, nil).ok, true)
+		t.eq(s:move("p1", 88, 55, 0, nil).ok, true)
 		t.eq((s:get("p1") :: Types.Placement).wall, nil)
 	end)
 
 	t.test("new house seeds start items, surfaces, budget and fixes", function()
 		local snap = house():snapshot()
-		t.eq(#snap.placements, 16)
-		t.eq(#snap.surfaces, 10)
+		t.eq(#snap.placements, 58)
+		t.eq(#snap.surfaces, 71)
 		t.eq(snap.budget, 9000)
 		t.eq(snap.spent, 0)
 		t.eq(#snap.fixes, 4)
@@ -358,7 +370,8 @@ return function(t: T.Api)
 	end)
 
 	t.test("content may differ from the zone", function()
-		local s = HouseState.new(room, { budget = 100, startItems = { TestZone.startItems[1] } }, nil)
+		local s =
+			HouseState.new(room, { budget = 100, startItems = { (Kitchen.startItems :: { Types.Placement })[1] } }, nil)
 		local snap = s:snapshot()
 		t.eq(#snap.placements, 1)
 		t.eq(snap.budget, 100)
@@ -367,18 +380,18 @@ return function(t: T.Api)
 
 	t.test("renovate every tier on an item", function()
 		local s = house()
-		t.eq(s:renovate("s1", "clean", nil).ok, true)
-		t.eq((s:get("s1") :: Types.Placement).reno, { cleaned = true })
-		t.eq(s:renovate("s1", "repaint", "sage").ok, true)
-		t.eq((s:get("s1") :: Types.Placement).reno.paint, "sage")
-		t.eq(s:renovate("s1", "refinish", "walnut").ok, true)
-		local reno = (s:get("s1") :: Types.Placement).reno :: Types.Reno
+		t.eq(s:renovate("k1", "clean", nil).ok, true)
+		t.eq((s:get("k1") :: Types.Placement).reno, { cleaned = true })
+		t.eq(s:renovate("k1", "repaint", "sage").ok, true)
+		t.eq((s:get("k1") :: Types.Placement).reno.paint, "sage")
+		t.eq(s:renovate("k1", "refinish", "walnut").ok, true)
+		local reno = (s:get("k1") :: Types.Placement).reno :: Types.Reno
 		t.eq(reno.finish, "walnut")
 		t.eq(reno.paint, nil)
-		t.eq(s:renovate("s1", "reface", "shaker_bar").ok, true)
-		t.eq(((s:get("s1") :: Types.Placement).reno :: Types.Reno).front, "shaker_bar")
-		t.eq(s:renovate("s1", "keep", nil).ok, true)
-		t.eq(next((s:get("s1") :: Types.Placement).reno or {}), nil)
+		t.eq(s:renovate("k1", "reface", "shaker_bar").ok, true)
+		t.eq(((s:get("k1") :: Types.Placement).reno :: Types.Reno).front, "shaker_bar")
+		t.eq(s:renovate("k1", "keep", nil).ok, true)
+		t.eq(next((s:get("k1") :: Types.Placement).reno or {}), nil)
 		t.eq(s:snapshot().spent, 0)
 		-- keep, reface, refinish, repaint, clean are five undoable entries
 		for _ = 1, 5 do
@@ -389,38 +402,38 @@ return function(t: T.Api)
 
 	t.test("renovate every tier on a surface", function()
 		local s = house()
-		t.eq(s:renovate("wall_K_N", "clean", nil).ok, true)
-		t.eq(s:renovate("wall_K_N", "repaint", "clay").ok, true)
-		t.eq(s:renovate("wall_K_N", "refinish", "linen").ok, true)
+		t.eq(s:renovate("wall_ex_n_kitchen", "clean", nil).ok, true)
+		t.eq(s:renovate("wall_ex_n_kitchen", "repaint", "clay").ok, true)
+		t.eq(s:renovate("wall_ex_n_kitchen", "refinish", "linen").ok, true)
 		t.eq(s:renovate("floor_kitchen", "refinish", "dark_stain").ok, true)
 		t.eq(s:renovate("floor_dining", "replace", "tile").ok, true)
 		local byId: { [string]: Types.Surface } = {}
 		for _, sf in s:snapshot().surfaces do
 			byId[sf.id] = sf
 		end
-		t.eq(byId.wall_K_N.reno.finish, "linen")
-		t.eq(byId.wall_K_N.reno.paint, nil)
+		t.eq(byId.wall_ex_n_kitchen.reno.finish, "linen")
+		t.eq(byId.wall_ex_n_kitchen.reno.paint, nil)
 		t.eq(byId.floor_dining.reno.replaced, "tile")
-		t.eq(s:renovate("wall_K_N", "keep", nil).ok, true)
+		t.eq(s:renovate("wall_ex_n_kitchen", "keep", nil).ok, true)
 		local after: { [string]: Types.Surface } = {}
 		for _, sf in s:snapshot().surfaces do
 			after[sf.id] = sf
 		end
-		t.eq(after.wall_K_N.reno, {})
+		t.eq(after.wall_ex_n_kitchen.reno, {})
 		t.ok(s:snapshot().spent > 0)
 	end)
 
 	t.test("locked tiers are refused with the target id", function()
 		local s = house()
-		local r = s:renovate("s3", "repaint", "sage") -- sagging door
+		local r = s:renovate("k3", "repaint", "sage") -- sagging door
 		t.eq(r.reason, "locked")
-		t.eq(r.id, "s3")
-		t.eq(s:renovate("s3", "refinish", "walnut").reason, "locked")
-		t.eq(s:renovate("s4", "clean", nil).reason, "locked") -- nothing worn
+		t.eq(r.id, "k3")
+		t.eq(s:renovate("k3", "refinish", "walnut").reason, "locked")
+		t.eq(s:renovate("k4", "clean", nil).reason, "locked") -- nothing worn
 		t.eq(s:renovate("floor_kitchen", "repaint", "sage").reason, "locked")
-		t.eq(s:renovate("wall_K_N", "remove", nil).reason, "locked")
-		t.eq(s:renovate("s3", "reface", "shaker_bar").ok, true)
-		t.eq(s:renovate("s3", "repaint", "sage").ok, true) -- unlocked by reface
+		t.eq(s:renovate("wall_ex_n_kitchen", "remove", nil).reason, "locked")
+		t.eq(s:renovate("k3", "reface", "shaker_bar").ok, true)
+		t.eq(s:renovate("k3", "repaint", "sage").ok, true) -- unlocked by reface
 		t.eq(s:snapshot().canUndo, true)
 	end)
 
@@ -428,27 +441,27 @@ return function(t: T.Api)
 		local s = house()
 		local nan, inf = 0 / 0, math.huge
 		local bad: { { any } } = {
-			{ "s1", "paint", "sage" },
-			{ "s1", nil, nil },
-			{ "s1", 5, nil },
-			{ "s1", nan, nil },
-			{ "s1", inf, nil },
-			{ "s1", {}, nil },
-			{ "s1", "repaint", nil },
-			{ "s1", "repaint", "walnut" },
-			{ "s1", "repaint", nan },
-			{ "s1", "repaint", 3 },
-			{ "s1", "clean", "sage" },
-			{ "s1", "keep", "sage" },
-			{ "s1", "replace", nil },
-			{ "s1", "remove", nil },
-			{ "s1", "replace", "drywall" },
+			{ "k1", "paint", "sage" },
+			{ "k1", nil, nil },
+			{ "k1", 5, nil },
+			{ "k1", nan, nil },
+			{ "k1", inf, nil },
+			{ "k1", {}, nil },
+			{ "k1", "repaint", nil },
+			{ "k1", "repaint", "walnut" },
+			{ "k1", "repaint", nan },
+			{ "k1", "repaint", 3 },
+			{ "k1", "clean", "sage" },
+			{ "k1", "keep", "sage" },
+			{ "k1", "replace", nil },
+			{ "k1", "remove", nil },
+			{ "k1", "replace", "drywall" },
 			{ 5, "clean", nil },
 			{ nil, "clean", nil },
 			{ {}, "clean", nil },
 			{ nan, "clean", nil },
-			{ "wall_K_N", "replace", "tile" },
-			{ "wall_K_N", "reface", "raised_oak" },
+			{ "wall_ex_n_kitchen", "replace", "tile" },
+			{ "wall_ex_n_kitchen", "reface", "raised_oak" },
 		}
 		for i, a in bad do
 			local r = s:renovate(a[1], a[2], a[3])
@@ -469,23 +482,23 @@ return function(t: T.Api)
 
 	t.test("renovate that changes nothing adds no history", function()
 		local s = house()
-		t.eq(s:renovate("s1", "keep", nil).ok, true)
+		t.eq(s:renovate("k1", "keep", nil).ok, true)
 		t.eq(s:snapshot().canUndo, false)
-		s:renovate("s1", "repaint", "sage")
-		s:renovate("s1", "repaint", "sage")
+		s:renovate("k1", "repaint", "sage")
+		s:renovate("k1", "repaint", "sage")
 		t.eq(s:undo().ok, true)
 		t.eq(s:undo().reason, "nothing_to_undo")
 	end)
 
 	t.test("renovate undo and redo refund exactly", function()
 		local s = house()
-		s:renovate("s5", "refinish", "walnut")
+		s:renovate("k5", "refinish", "walnut")
 		t.eq(s:snapshot().spent, 358)
 		t.eq(fixDone(s:snapshot(), "top"), true)
-		t.eq(s:undo().id, "s5")
+		t.eq(s:undo().id, "k5")
 		t.eq(s:snapshot().spent, 0)
 		t.eq(fixDone(s:snapshot(), "top"), false)
-		t.eq(s:redo().id, "s5")
+		t.eq(s:redo().id, "k5")
 		t.eq(s:snapshot().spent, 358)
 	end)
 
@@ -493,24 +506,24 @@ return function(t: T.Api)
 		local s = house()
 		local before = s:snapshot().spent
 		t.eq(before, 0)
-		local r = s:replace("s3", "cab_base60_shaker", 1, 16, 26, 0, "K_N")
+		local r = s:replace("k3", "cab_base60_shaker", 1, 79, 55, 0, NORTH)
 		t.eq(r.ok, true)
 		t.eq(r.id, "p1")
 		local p = s:get("p1") :: Types.Placement
-		t.eq(p.replaces, "s3")
+		t.eq(p.replaces, "k3")
 		t.eq(p.start, nil)
 		t.eq(p.damage, nil)
-		t.eq(s:get("s3"), nil)
+		t.eq(s:get("k3"), nil)
 		local snap = s:snapshot()
 		t.eq(snap.spent, 1880) -- new price, no demolition fee for s3
 		t.eq(fixDone(snap, "door"), true)
-		t.eq(#snap.placements, 16)
+		t.eq(#snap.placements, 58)
 		-- undo restores the old item and its spend
 		local u = s:undo()
 		t.eq(u.ok, true)
-		t.eq(u.id, "s3")
+		t.eq(u.id, "k3")
 		t.eq(s:get("p1"), nil)
-		local s3 = s:get("s3") :: Types.Placement
+		local s3 = s:get("k3") :: Types.Placement
 		t.eq(s3.start, true)
 		t.eq(#(s3.damage :: any), 2)
 		t.eq(s:snapshot().spent, 0)
@@ -520,20 +533,20 @@ return function(t: T.Api)
 		t.eq(s:snapshot().spent, 1880)
 		-- ids never reused
 		t.eq(s:undo().ok, true)
-		t.eq(s:place(ITEM, 1, 32, 26, 0, "K_N").id, "p2")
+		t.eq(s:place(ITEM, 1, 63, 55, 0, NORTH).id, "p2")
 	end)
 
 	t.test("replace a bought item inherits replaces", function()
 		local s = house()
-		s:replace("s3", "cab_base60_shaker", 1, 16, 26, 0, "K_N")
-		local r = s:replace("p1", "cab_base60_shaker", 1, 16, 26, 0, "K_N")
+		s:replace("k3", "cab_base60_shaker", 1, 79, 55, 0, NORTH)
+		local r = s:replace("p1", "cab_base60_shaker", 1, 79, 55, 0, NORTH)
 		t.eq(r.id, "p2")
-		t.eq((s:get("p2") :: Types.Placement).replaces, "s3")
+		t.eq((s:get("p2") :: Types.Placement).replaces, "k3")
 		t.eq(s:get("p1"), nil)
 		-- a bought item never replaced a start item
 		local b = house()
-		b:place(ITEM, 1, 32, 26, 0, "K_N")
-		b:replace("p1", "cab_base60_shaker", 1, 32, 26, 0, "K_N")
+		b:place(ITEM, 1, 63, 55, 0, NORTH)
+		b:replace("p1", "cab_base60_shaker", 1, 63, 55, 0, NORTH)
 		t.eq((b:get("p2") :: Types.Placement).replaces, nil)
 		t.eq(b:snapshot().spent, 1880)
 	end)
@@ -542,56 +555,56 @@ return function(t: T.Api)
 		local s = house()
 		local nan, inf = 0 / 0, math.huge
 		local bad: { { any } } = {
-			{ 1, "cab_base60_shaker", 1, 16, 26, 0, "K_N" },
-			{ nil, "cab_base60_shaker", 1, 16, 26, 0, "K_N" },
-			{ "s3", 5, 1, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_shaker", nan, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_shaker", 9, 16, 26, 0, "K_N" },
-			{ "s3", "cab_base60_shaker", 1, nan, 26, 0, "K_N" },
-			{ "s3", "cab_base60_shaker", 1, 16, inf, 0, "K_N" },
-			{ "s3", "cab_base60_shaker", 1, 16.5, 26, 0, "K_N" },
-			{ "s3", "cab_base60_shaker", 1, 16, 26, nan, "K_N" },
-			{ "s3", "cab_base60_shaker", 1, 16, 26, 0, 5 },
-			{ "s3", "cab_base60_shaker", 1, 16, 26, 0, "nope" },
+			{ 1, "cab_base60_shaker", 1, 79, 55, 0, NORTH },
+			{ nil, "cab_base60_shaker", 1, 79, 55, 0, NORTH },
+			{ "k3", 5, 1, 79, 55, 0, NORTH },
+			{ "k3", "cab_base60_shaker", nan, 79, 55, 0, NORTH },
+			{ "k3", "cab_base60_shaker", 9, 79, 55, 0, NORTH },
+			{ "k3", "cab_base60_shaker", 1, nan, 55, 0, NORTH },
+			{ "k3", "cab_base60_shaker", 1, 79, inf, 0, NORTH },
+			{ "k3", "cab_base60_shaker", 1, 79.5, 55, 0, NORTH },
+			{ "k3", "cab_base60_shaker", 1, 79, 55, nan, NORTH },
+			{ "k3", "cab_base60_shaker", 1, 79, 55, 0, 5 },
+			{ "k3", "cab_base60_shaker", 1, 79, 55, 0, "nope" },
 		}
 		for i, a in bad do
 			t.eq(s:replace(a[1], a[2], a[3], a[4], a[5], a[6], a[7]).reason, "bad_args", "case " .. i)
 		end
-		t.eq(s:replace("zz", "cab_base60_shaker", 1, 16, 26, 0, "K_N").reason, "not_found")
-		t.eq(s:replace("s3", "nope", 1, 16, 26, 0, "K_N").reason, "unknown_item")
-		-- overlaps another item (s2 is at cellX 12)
-		t.eq(s:replace("s3", "cab_base60_shaker", 1, 13, 26, 0, "K_N").reason, "overlap")
+		t.eq(s:replace("zz", "cab_base60_shaker", 1, 79, 55, 0, NORTH).reason, "not_found")
+		t.eq(s:replace("k3", "nope", 1, 79, 55, 0, NORTH).reason, "unknown_item")
+		-- overlaps another item (k2 is at cellX 83)
+		t.eq(s:replace("k3", "cab_base60_shaker", 1, 82, 55, 0, NORTH).reason, "overlap")
 		t.eq(s:snapshot().canUndo, false)
-		t.eq(s:get("s3") ~= nil, true)
+		t.eq(s:get("k3") ~= nil, true)
 		t.eq(s:snapshot().spent, 0)
 		-- the old item is ignored for overlap
-		t.eq(s:replace("s3", "cab_base60_shaker", 2, 16, 26, 0, "K_N").ok, true)
+		t.eq(s:replace("k3", "cab_base60_shaker", 2, 79, 55, 0, NORTH).ok, true)
 	end)
 
 	t.test("remove then undo a start item keeps id, damage and reno", function()
 		local s = house()
-		s:renovate("s3", "reface", "shaker_bar")
-		local before = s:get("s3") :: Types.Placement
-		t.eq(s:remove("s3").ok, true)
+		s:renovate("k3", "reface", "shaker_bar")
+		local before = s:get("k3") :: Types.Placement
+		t.eq(s:remove("k3").ok, true)
 		t.ok(s:snapshot().spent > 0) -- demolition fee
 		t.eq(fixDone(s:snapshot(), "door"), true)
-		t.eq(s:undo().id, "s3")
-		t.eq(s:get("s3"), before)
+		t.eq(s:undo().id, "k3")
+		t.eq(s:get("k3"), before)
 		t.eq(
-			s:get("s3").damage,
+			s:get("k3").damage,
 			{ { part = 1, cond = "worn", flaw = "grime" }, { part = 2, cond = "broken", flaw = "sag" } }
 		)
-		t.eq(s:get("s3").reno.front, "shaker_bar")
-		t.eq(s:renovate("s3", "keep", nil).ok, true)
+		t.eq(s:get("k3").reno.front, "shaker_bar")
+		t.eq(s:renovate("k3", "keep", nil).ok, true)
 		t.eq(s:snapshot().spent, 0)
 	end)
 
-	t.test("a surprise appears when K_W is replaced and leaves on undo", function()
+	t.test("a surprise appears when the stained wall is replaced and leaves on undo", function()
 		local s = house()
 		t.eq(#s:snapshot().revealed, 0)
-		t.eq(s:renovate("wall_K_W", "replace", "drywall").ok, true)
+		t.eq(s:renovate("wall_w_east_b_a", "replace", "drywall").ok, true)
 		local snap = s:snapshot()
-		t.eq(snap.revealed, { { id = "mold", target = "wall_K_W", cost = 1500 } })
+		t.eq(snap.revealed, { { id = "mold", target = "wall_w_east_b_a", cost = 1500 } })
 		t.eq(snap.spent, 302 + 1500)
 		t.eq(fixDone(snap, "stain"), true)
 		s:undo()
@@ -600,7 +613,7 @@ return function(t: T.Api)
 		t.eq(snap.spent, 0)
 		t.eq(fixDone(snap, "stain"), false)
 		-- treating the stain does not open the wall
-		s:renovate("wall_K_W", "refinish", "plaster_warm")
+		s:renovate("wall_w_east_b_a", "refinish", "plaster_warm")
 		snap = s:snapshot()
 		t.eq(#snap.revealed, 0)
 		t.eq(fixDone(snap, "stain"), true)
@@ -613,7 +626,7 @@ return function(t: T.Api)
 			t.ok(k ~= "surprises" and k ~= "hidden", k)
 		end
 		t.eq(#snap.revealed, 0)
-		t.eq(s:renovate("wall_K_W", "replace", "drywall").ok, true)
+		t.eq(s:renovate("wall_w_east_b_a", "replace", "drywall").ok, true)
 		local rv = s:snapshot().revealed[1]
 		local keys = 0
 		for _ in rv do
@@ -623,48 +636,48 @@ return function(t: T.Api)
 	end)
 
 	t.test("surprises passed in are copied", function()
-		local list = { { id = "x", target = "wall_K_W", cost = 10 } }
-		local s = HouseState.new(TestZone, TestZone, list)
+		local list = { { id = "x", target = "wall_w_east_b_a", cost = 10 } }
+		local s = HouseState.new(Kitchen, CONTENT, list, Zones.house)
 		list[1].cost = 99999
-		s:renovate("wall_K_W", "replace", "drywall")
+		s:renovate("wall_w_east_b_a", "replace", "drywall")
 		t.eq(s:snapshot().revealed[1].cost, 10)
 	end)
 
 	t.test("lock blocks every mutation and undo and redo", function()
 		local s = house()
-		s:renovate("s1", "clean", nil)
-		s:place(ITEM, 1, 32, 26, 0, "K_N")
+		s:renovate("k1", "clean", nil)
+		s:place(ITEM, 1, 63, 55, 0, NORTH)
 		s:undo()
 		t.eq(s:isLocked(), false)
 		s:lock()
 		t.eq(s:isLocked(), true)
-		t.eq(s:place(ITEM, 1, 60, 26, 0, "K_N").reason, "time_up")
-		t.eq(s:move("p1", 60, 26, 0, "K_N").reason, "time_up")
-		t.eq(s:remove("s1").reason, "time_up")
-		t.eq(s:renovate("s1", "repaint", "sage").reason, "time_up")
+		t.eq(s:place(ITEM, 1, 63, 55, 0, NORTH).reason, "time_up")
+		t.eq(s:move("p1", 63, 55, 0, NORTH).reason, "time_up")
+		t.eq(s:remove("k1").reason, "time_up")
+		t.eq(s:renovate("k1", "repaint", "sage").reason, "time_up")
 		t.eq(s:renovate("zz", "clean", nil).reason, "time_up")
-		t.eq(s:replace("s3", "cab_base60_shaker", 1, 16, 26, 0, "K_N").reason, "time_up")
+		t.eq(s:replace("k3", "cab_base60_shaker", 1, 79, 55, 0, NORTH).reason, "time_up")
 		t.eq(s:undo().reason, "time_up")
 		t.eq(s:redo().reason, "time_up")
 		local snap = s:snapshot()
 		t.eq(snap.locked, true)
-		t.eq(#snap.placements, 16)
-		t.eq(s:get("s1") ~= nil, true)
+		t.eq(#snap.placements, 58)
+		t.eq(s:get("k1") ~= nil, true)
 		t.eq(snap.canUndo, true)
 	end)
 
 	t.test("unlock reopens a locked house", function()
 		local s = house()
 		s:lock()
-		t.eq(s:renovate("s1", "clean", nil).reason, "time_up")
+		t.eq(s:renovate("k1", "clean", nil).reason, "time_up")
 		s:unlock()
 		t.eq(s:isLocked(), false)
-		t.eq(s:renovate("s1", "clean", nil).ok, true)
+		t.eq(s:renovate("k1", "clean", nil).ok, true)
 	end)
 
 	t.test("snapshot copies cannot mutate state", function()
 		local s = house()
-		s:renovate("s3", "reface", "shaker_bar")
+		s:renovate("k3", "reface", "shaker_bar")
 		local snap = s:snapshot()
 		snap.placements[3].damage[1].cond = "good"
 		(snap.placements[3].reno :: Types.Reno).front = "raised_oak"
@@ -672,7 +685,7 @@ return function(t: T.Api)
 		snap.surfaces[1].cond = "good"
 		table.insert(snap.revealed, { id = "x", target = "y", cost = 1 })
 		snap.fixes[1].done = true
-		local g = s:get("s3") :: Types.Placement
+		local g = s:get("k3") :: Types.Placement
 		(g.damage :: any)[2].cond = "good"
 		(g.reno :: Types.Reno).front = nil
 		local again = s:snapshot()
@@ -682,33 +695,33 @@ return function(t: T.Api)
 		t.eq(again.surfaces[1].cond, "worn")
 		t.eq(#again.revealed, 0)
 		t.eq(again.fixes[1].done, true) -- reface fixed the door; the snapshot copy was only written true
-		t.eq(s:get("s3").damage[2].cond, "broken")
+		t.eq(s:get("k3").damage[2].cond, "broken")
 	end)
 
 	t.test("start items are not shared with the zone", function()
 		local s = house()
-		s:renovate("s3", "reface", "shaker_bar")
-		t.eq(TestZone.startItems[3].reno, nil)
-		local g = s:get("s3") :: Types.Placement
-		t.ok(g.damage ~= TestZone.startItems[3].damage)
+		s:renovate("k3", "reface", "shaker_bar")
+		t.eq((Kitchen.startItems :: { Types.Placement })[3].reno, nil)
+		local g = s:get("k3") :: Types.Placement
+		t.ok(g.damage ~= (Kitchen.startItems :: { Types.Placement })[3].damage)
 	end)
 
 	t.test("moving a start item keeps its damage and start flag", function()
 		local s = house()
-		t.eq(s:move("s4", 31, 26, 0, "K_N").ok, true)
-		local p = s:get("s4") :: Types.Placement
+		t.eq(s:move("k4", 63, 55, 0, NORTH).ok, true)
+		local p = s:get("k4") :: Types.Placement
 		t.eq(p.start, true)
-		t.eq(p.cellX, 31)
+		t.eq(p.cellX, 63)
 		t.eq(s:snapshot().spent, 0)
 		s:undo()
-		t.eq((s:get("s4") :: Types.Placement).cellX, 21)
+		t.eq((s:get("k4") :: Types.Placement).cellX, 74)
 	end)
 
 	t.test("history cap holds with mixed entries", function()
 		local s = house()
 		for i = 1, 60 do
-			s:renovate("wall_K_N", "repaint", if i % 2 == 0 then "sage" else "clay")
-			s:renovate("wall_K_N", "keep", nil)
+			s:renovate("wall_ex_n_kitchen", "repaint", if i % 2 == 0 then "sage" else "clay")
+			s:renovate("wall_ex_n_kitchen", "keep", nil)
 		end
 		local n = 0
 		while s:undo().ok do
@@ -735,22 +748,22 @@ return function(t: T.Api)
 				made += 1
 			end
 		end
-		local placed = s:place(ITEM, 1, 40, 5, 0, nil)
+		local placed = s:place(ITEM, 1, 70, 46, 0, nil)
 		count(placed)
 		local lastId = placed.id :: string
 		local replaces = 0
 		for i = 1, 20 do
-			local rep = s:replace(lastId, ITEM, 1 + (i % 2), 40, 5, 0, nil)
+			local rep = s:replace(lastId, ITEM, 1 + (i % 2), 70, 46, 0, nil)
 			if rep.ok then
 				replaces += 1
 				lastId = rep.id :: string
 			end
 			count(rep)
-			count(s:renovate("s1", "clean", nil))
-			count(s:renovate("wall_K_N", "repaint", if i % 2 == 0 then "sage" else "clay"))
-			count(s:renovate("wall_K_N", "keep", nil))
-			count(s:renovate("s3", "reface", "shaker_bar"))
-			count(s:move("s4", 21 + (i % 2), 5, 0, nil))
+			count(s:renovate("k1", "clean", nil))
+			count(s:renovate("wall_ex_n_kitchen", "repaint", if i % 2 == 0 then "sage" else "clay"))
+			count(s:renovate("wall_ex_n_kitchen", "keep", nil))
+			count(s:renovate("k3", "reface", "shaker_bar"))
+			count(s:move("k4", 80 + (i % 2), 44, 0, nil))
 			count(s:renovate("floor_dining", "replace", "tile"))
 			count(s:renovate("floor_dining", "keep", nil))
 		end
@@ -770,7 +783,7 @@ return function(t: T.Api)
 			seen[p.id] = true
 		end
 		t.ok(#snap.placements >= startPlacements)
-		for _, id in { "wall_K_N", "floor_dining", "floor_kitchen" } do
+		for _, id in { "wall_ex_n_kitchen", "floor_dining", "floor_kitchen" } do
 			t.ok(byId()[id] ~= nil, id)
 		end
 		-- redo walks forward again to the state before the undos
