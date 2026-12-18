@@ -34,7 +34,12 @@ local function woodMetal(name: string, w: Types.Finish, metal: string): Swatch
 end
 
 local function loungeSwatch(name: string, fabric: string, legs: Types.Finish, withLinen: boolean): Swatch
-	local finishes: { [string]: Types.Finish } = { fabric = fin(fabric, "Fabric"), wood = legs }
+	-- paint repeats the fabric colour only so the drawer dot shows the fabric (no part uses it).
+	local finishes: { [string]: Types.Finish } = {
+		fabric = fin(fabric, "Fabric"),
+		wood = legs,
+		paint = fin(fabric, "Fabric"),
+	}
 	if withLinen then
 		finishes.linen = fin(LINEN, "Fabric")
 	end
@@ -111,7 +116,6 @@ local items: { CatalogItem } = {
 		id = "daybed",
 		category = "bedroom",
 		name = "Daybed",
-		footprint = { x = 2.14, z = 1.06 },
 		parts = {
 			{ piece = "lg_daybed_frame", at = { x = 0, y = 0, z = 0 } },
 			{ piece = "lg_daybed_mattress", at = { x = 0, y = 0.3, z = -0.03 } },
@@ -174,7 +178,7 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "bench_dining",
-		category = "living",
+		category = "dining",
 		name = "Dining bench",
 		parts = {
 			{ piece = "bch_dining_wood", at = { x = 0, y = 0, z = 0 } },
@@ -232,7 +236,7 @@ local items: { CatalogItem } = {
 		},
 		swatches = {
 			cartSwatch("Brass walnut", fin(BRASS, "Metal"), wood(WALNUT_B)),
-			cartSwatch("Black oak", flat(BLACK), wood(OAK)),
+			cartSwatch("Black oak", fin(BLACK, "Metal"), wood(OAK)),
 			cartSwatch("Brass black", fin(BRASS, "Metal"), flat(BLACK)),
 		},
 	},
@@ -251,7 +255,6 @@ local items: { CatalogItem } = {
 			wardrobeSwatch("White oak", wood(OAK), BLACK),
 			wardrobeSwatch("Matte black", flat(BLACK), BRASS),
 			wardrobeSwatch("Sage", flat("#9CAE95"), BRASS),
-			wardrobeSwatch("Walnut", wood(WALNUT_B), BRASS),
 		},
 	},
 	{
@@ -268,7 +271,6 @@ local items: { CatalogItem } = {
 			woodMetal("White oak", wood(OAK), BLACK),
 			woodMetal("Walnut", wood(WALNUT_B), BRASS),
 			woodMetal("Matte black", flat(BLACK), BRASS),
-			woodMetal("White", flat("#EFEBE3"), BLACK),
 			woodMetal("Sage", flat("#9CAE95"), BRASS),
 		},
 	},
@@ -287,8 +289,7 @@ local items: { CatalogItem } = {
 			standSwatch("White oak", wood(OAK), "#B9714A"),
 			standSwatch("Walnut", wood(WALNUT_B), "#EFEBE3"),
 			standSwatch("Matte black", flat(BLACK), OAK),
-			standSwatch("White", flat("#EFEBE3"), "#9CAE95"),
-			standSwatch("Sage", flat("#9CAE95"), "#EFEBE3"),
+			standSwatch("Sage", flat("#9CAE95"), "#9CAE95"),
 		},
 	},
 }

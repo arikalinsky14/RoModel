@@ -12,3 +12,11 @@ Decisions and deviations
 - Piece kinds: wardrobe doors are `fixture` (not `door`) to avoid fronts logic. Prices set per piece to land tiers: barrel chair 850, daybed 1350, tripod 900, mushroom 350, scroll 420, dining bench 400, bed bench 530, console 1000, bar cart 930, wardrobe 1150, shelf 350, stand 500.
 - Swatches: 3 per item (4 chair/daybed, 5 wardrobe/shelf/stand), names at most two words (spec asserts). Chair has no linen slot entry; daybed does.
 - Glass swatch on the bar cart is a SmoothPlastic #8FA3AD solid (no transparency field, same as b1).
+
+## Round 2
+- Swatches: dropped wardrobe Walnut, wall shelf White, plant stand White; spec back to <= 4. Footprint slack in the spec is now 1e-3.
+- Dining bench category is now dining.
+- Drawer dots (Hud untouched): plant stand pots now distinct per swatch (Sage pot is sage). Barrel chair and daybed swatches carry a `paint` finish equal to the fabric, so the dot shows the fabric. Checked: no part uses the `paint` slot on those items, Recipe.validate only requires used slots and allows extras, Look reads finishes by part slot, so it is inert.
+- lg_barrel_shell is kind frame.
+- Daybed explicit footprint removed (equal to its root frame). The earlier footprint report line should read: explicit footprints on barrel chair, scroll, bed bench, wardrobe, plant stand.
+- Bar cart "Black oak" frame is Metal. hostsDecor on the bar cart noted in docs/plans/furniture-b2.md.

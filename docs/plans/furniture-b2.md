@@ -28,6 +28,7 @@ append line each, like batch 1.
    legs, wood), bed-end bench (1.3 x 0.4 x 0.48 padded top in fabric on wood legs), entry
    console table (1.1 x 0.35 x 0.8, slim top, lower shelf, tapered legs; hostsDecor), bar cart
    (0.8 x 0.45 x 0.85, two tiers with rails, two wheels, metal frame plus glass or wood trays).
+   Note: the bar cart also sets hostsDecor (its glass tier is kind `top`); the Studio check must cover decor on the cart.
 4. **storage** (modern, farmhouse, boho): two-door wardrobe (1.0 x 0.6 x 2.0, plinth, two
    doors with pulls), open wall shelf (wall mount, two 0.9 x 0.22 boards on brackets, wood plus
    metal brackets), three-tier plant stand (stepped stand about 0.6 wide, 0.9 tall, with three

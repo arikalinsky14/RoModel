@@ -17,7 +17,7 @@ end
 
 local list: { PieceDef } = {
 	-- lounge
-	p("lounge", "lg_barrel_shell", "body", v(0.7484, 0.58, 0.725), "fabric", 500),
+	p("lounge", "lg_barrel_shell", "frame", v(0.7484, 0.58, 0.725), "fabric", 500),
 	p("lounge", "lg_barrel_cushion", "cushion", v(0.54, 0.12, 0.54), "fabric", 250),
 	p("lounge", "lg_barrel_legs", "leg", v(0.53, 0.19, 0.53), "wood", 100),
 	p("lounge", "lg_daybed_frame", "frame", v(2.14, 0.8, 1.06), "wood", 600),

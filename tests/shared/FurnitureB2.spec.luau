@@ -54,7 +54,7 @@ return function(t: T.Api)
 			end
 			t.ok(item.dated ~= true, id .. " is sold")
 			t.ok(#item.parts <= MAX_PARTS, id .. " parts")
-			t.ok(#item.swatches >= 2 and #item.swatches <= 5, id .. " swatches")
+			t.ok(#item.swatches >= 2 and #item.swatches <= 4, id .. " swatches")
 			t.eq(Recipe.validate(item), {}, id)
 			for _, sw in item.swatches do
 				t.ok(#string.split(sw.name, " ") <= 2, id .. " swatch name " .. sw.name)
@@ -69,7 +69,7 @@ return function(t: T.Api)
 			-- Every part box sits inside the footprint, which is centred on the origin.
 			for i, part in r.parts do
 				local hx, hz = part.size.x / 2, part.size.z / 2
-				local fx, fz = r.footprint.x / 2 + 0.02, r.footprint.z / 2 + 0.02
+				local fx, fz = r.footprint.x / 2 + 1e-3, r.footprint.z / 2 + 1e-3
 				t.ok(
 					math.abs(part.offset.x) + hx <= fx and math.abs(part.offset.z) + hz <= fz,
 					id .. " part " .. i .. " outside footprint"
