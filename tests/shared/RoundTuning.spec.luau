@@ -59,6 +59,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("slotX spaces plots by SLOT_SPACING", function()
+		t.eq(RoundTuning.SLOT_SPACING, 520) -- phase 5 decision 12: a whole house and lot per plot
 		t.eq(RoundTuning.slotX(0), 0)
 		t.eq(RoundTuning.slotX(3), 3 * RoundTuning.SLOT_SPACING)
 	end)

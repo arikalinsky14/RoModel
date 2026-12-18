@@ -159,8 +159,8 @@ return function(t: T.Api)
 		end)
 
 		t.test(id .. ": a plot fits its slot", function()
-			-- PlotService ground: 3 m margin and 1.5 m spawn offset each side, in studs
-			local widthStuds = Units.toStuds(zone.size.x + 2 * (3 + 1.5))
+			-- the lot (house, yards, street) must fit its slot; the lot is wider than the house
+			local widthStuds = Units.toStuds(Zones.house.lot.width)
 			t.ok(widthStuds < RoundTuning.SLOT_SPACING, id .. " " .. widthStuds)
 		end)
 	end

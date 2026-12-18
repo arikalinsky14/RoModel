@@ -24,6 +24,8 @@ local Recipe = require(Shared.furniture.Recipe)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
 local Zones = require(Shared.zones.Zones)
+local CellMap = require(Shared.house.CellMap)
+local HouseBuilder = require("../plots/HouseBuilder")
 local ZoneSurprises = require("../zones/ZoneSurprises")
 
 local BUCKET_CAPACITY = 20
@@ -50,6 +52,8 @@ type Session = {
 	furniture: Instance,
 	shown: { [string]: Shown },
 	surfaces: { [string]: SurfaceShown },
+	builtEdits: Types.WallEdits, -- the wall edits the plot's shell shows
+	builtKey: string,
 	warnedSurfaces: { [string]: boolean },
 	warned: { [string]: boolean },
 }
@@ -249,9 +253,10 @@ local function collectSurfaces(plot: Model): { [string]: SurfaceShown }
 			local entry: SurfaceShown? = out[id]
 			if entry == nil then
 				local normal: Vector3? = nil
-				local parent = inst.Parent
-				if parent ~= nil then
-					local nx, nz = parent:GetAttribute("NormalX"), parent:GetAttribute("NormalZ")
+				-- run faces carry their own normal, exterior walls take their model's
+				local holder: Instance? = if inst:GetAttribute("NormalX") ~= nil then inst else inst.Parent
+				if holder ~= nil then
+					local nx, nz = holder:GetAttribute("NormalX"), holder:GetAttribute("NormalZ")
 					if type(nx) == "number" and type(nz) == "number" then
 						-- the wall model's normal points away from its room; the painter wants into the room
 						normal = -Vector3.new(nx, 0, nz)
@@ -278,12 +283,48 @@ local function push(player: Player?, snapshot: Types.Snapshot)
 	end
 end
 
+-- Wall edits change the shell: rebuild the runs and floor pieces they touch, then take fresh
+-- surface entries for the recreated parts (reno nil, so syncSurfaces repaints them) and keep
+-- the entries of everything else.
+local function syncShell(session: Session, edits: Types.WallEdits)
+	local key = HouseBuilder.editsKey(edits)
+	if key == session.builtKey then
+		return
+	end
+	local room = session.plot:FindFirstChild("Room")
+	if room == nil or not room:IsA("Model") then
+		return
+	end
+	local looks: { [string]: Types.StartSurface } = {}
+	for _, ss in session.zone.startSurfaces or {} do
+		looks[ss.id] = ss
+	end
+	local ok, touched = pcall(HouseBuilder.update, room, session.builtEdits, edits, looks)
+	if not ok then
+		warn("HouseService: shell update failed: " .. tostring(touched))
+		return
+	end
+	local fresh = collectSurfaces(session.plot)
+	for id, entry in fresh do
+		local old = session.surfaces[id]
+		if old ~= nil and not (touched :: { [string]: boolean })[id] then
+			fresh[id] = old
+		else
+			entry.reno = nil
+		end
+	end
+	session.surfaces = fresh
+	session.builtEdits = edits
+	session.builtKey = key
+end
+
 -- Bring models and surfaces in line with the state, then push the snapshot to the owner.
 local function publish(session: Session)
 	-- wall edits change the geometry: models and counter joins read the state's live zone
 	session.zone = session.state:zone()
 	local snapshot = session.state:snapshot()
 	local syncOk, err = pcall(function()
+		syncShell(session, snapshot.walls)
 		sync(session, snapshot)
 		syncSurfaces(session, snapshot)
 	end)
@@ -411,6 +452,8 @@ function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: 
 		furniture = furniture,
 		shown = {},
 		surfaces = collectSurfaces(plot),
+		builtEdits = CellMap.noEdits(),
+		builtKey = HouseBuilder.editsKey(CellMap.noEdits()),
 		warnedSurfaces = {},
 		warned = {},
 	}
