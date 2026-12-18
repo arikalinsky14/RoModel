@@ -192,8 +192,18 @@ export type ScopeDef = {
 	icon: string,
 	fixes: { FixDef },
 }
--- metres
-export type LotDef = { width: number, depth: number, frontYard: number }
+-- metres, house coordinates (x east from the house origin, z north; z < 0 is the street side)
+export type LotRect = { x: number, z: number, w: number, d: number }
+-- metres. houseX is the house origin's offset from the lot's west edge; garage and deck are
+-- exterior footprints (no interior rooms), phase 5 task 3.
+export type LotDef = {
+	width: number,
+	depth: number,
+	frontYard: number,
+	houseX: number?,
+	garage: LotRect?,
+	deck: LotRect?,
+}
 export type HouseDef = {
 	id: string,
 	cells: Cell, -- grid size in cells
