@@ -17,7 +17,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 8 camera, cutaway, selection | done (Sonnet review APPROVE) | 9d83369 | b587a03 |
 | 9 wall tool UI | done (Sonnet review; round 2 read by controller) | a69aa23 | c241823 |
 | 10 bots | done (Opus review x2, round 3 read by controller) | c014cc7 | 22e671c |
-| 11 art: out-of-scope rooms | todo | | |
+| 11 art: out-of-scope rooms + doors | done (renders checked by controller) | c6f3347 | 98f2d18 |
 | 12 exterior textures | todo | | |
 | 13 engine tests (fresh session) | todo | | |
 | 14 performance pass (needs-ari) | todo | | |
@@ -47,3 +47,4 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 8 done b587a03. Folded into task 9: SelectionController Highlight per slab (cap, skip Stub parts, Roblox renders max 31); RoofGuard watch room.ChildAdded always; Cutaway reconcileOnce snaps only newly read walls; cache Cutaway infos list. Task 15 Studio: Highlight on a stub with LocalTransparencyModifier 1 draws no stray outline; selected face outlines while its wall is cut.
 - Task 9 done c241823. Studio (task 15) and phone (task 17): drag feel, door slide, highlight on hidden/moved run, wall button and action row on small screens, HouseGeo rebuild cost while dragging.
 - Task 10 done 22e671c. HouseGeo.shared: one server LRU (cap 24) of frozen Geos for equal edits; WallEdit.firstBlocked memo weak-keyed with an early return when geos are equal (Luau weak keys are not ephemerons). BotService plans one bot per frame; a single plan can still take ~200 ms (watch for renovate-start hitches in task 14).
+- Task 11 done 98f2d18 (pieces only). Task 11b (luau): register pieces (Pieces.luau), catalog items (dated bed/dresser/nightstand/washer/dryer/shelf start-only; six panel door sold), new material slot linen (Look/Palette), door items with mount doorway (Grid placement, RoomFit rule, CatalogTabs entry, itemsInDoorways Scope check), hollow core doors in every start doorway, bedroom/laundry/closet start items in House1994. Uploads in task 13 (fresh session).
