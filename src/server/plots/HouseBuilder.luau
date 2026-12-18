@@ -100,7 +100,10 @@ type State = {
 
 local HouseBuilder = {}
 
-local states: { [Model]: State } = setmetatable({}, { __mode = "k" }) :: any
+-- Strong keys on purpose: a weak-keyed table lost entries when the engine collected the Lua wrapper
+-- of a Room nobody else held a reference to, and HouseBuilder.update then refused a model it had
+-- built ("model was not built by HouseBuilder.build"). Entries are dropped when the model is destroyed.
+local states: { [Model]: State } = {}
 
 local function studs(m: number): number
 	return Units.toStuds(m)
@@ -1425,6 +1428,9 @@ function HouseBuilder.build(
 		extInst = {},
 	}
 	states[model] = st
+	model.Destroying:Once(function()
+		states[model] = nil
+	end)
 	local t = house.wallThickness
 	local w, d = house.cells.x * G, house.cells.z * G
 	local foundation =

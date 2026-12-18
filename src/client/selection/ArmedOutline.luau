@@ -5,13 +5,17 @@
 -- client-only and capped, so a busy house stays cheap on a phone.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Theme = require("../ui/Theme")
 local UiStore = require("../ui/UiStore")
 
 export type Context = {
 	furniture: Folder,
 	roomModel: Instance,
+	-- the live zone view; targets outside its scope rooms are never outlined (nil: no filtering)
+	zone: (() -> Types.ZoneDef)?,
 }
 
 local MAX_OUTLINES = 24
@@ -57,7 +61,20 @@ local function rebuild()
 	if tier == nil or (state.mode ~= "selected" and state.mode ~= "previewing") then
 		return
 	end
+	local zone = if c.zone then c.zone() else nil
+	local scoped = zone ~= nil and zone.scopeRooms ~= nil
+	local itemById: { [string]: Types.Placement } = {}
+	for _, p in state.snapshot.placements do
+		itemById[p.id] = p
+	end
 	for _, id in LadderModel.fitting(state.snapshot, tier) do
+		if scoped and zone ~= nil then
+			local item = itemById[id]
+			local inScope = if item ~= nil then Scope.hasItem(zone, item) else Scope.hasSurface(zone, id)
+			if not inScope then
+				continue
+			end
+		end
 		if #highlights >= MAX_OUTLINES then
 			break
 		end

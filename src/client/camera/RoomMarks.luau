@@ -16,8 +16,11 @@ local Theme = require("../ui/Theme")
 local G = Units.GRID
 local FOLDER_NAME = "RoomMarks"
 local LINE_WIDTH = 0.06 -- meters
-local LINE_HEIGHT = 0.005
-local LIFT = 0.003
+-- The floor top sits exactly at the plot origin (HouseBuilder invariant). A sliver a hundredth of a
+-- stud above it z-fights away at dollhouse distance, so the line is a clear 0.12 stud slab that starts
+-- 0.06 stud above the floor top. Both are in studs; they are not scaled.
+local LINE_HEIGHT_STUDS = 0.12
+local LIFT_STUDS = 0.06
 local INSET = 0.03
 local TRANSPARENCY = 0.15
 
@@ -38,8 +41,8 @@ end
 local function line(parent: Instance, name: string, origin: CFrame, cx: number, cz: number, sx: number, sz: number)
 	local p = Instance.new("Part")
 	p.Name = name
-	p.Size = Vector3.new(Units.toStuds(sx), Units.toStuds(LINE_HEIGHT), Units.toStuds(sz))
-	p.CFrame = origin * CFrame.new(Units.toStuds(cx), Units.toStuds(LIFT + LINE_HEIGHT / 2), Units.toStuds(cz))
+	p.Size = Vector3.new(Units.toStuds(sx), LINE_HEIGHT_STUDS, Units.toStuds(sz))
+	p.CFrame = origin * CFrame.new(Units.toStuds(cx), LIFT_STUDS + LINE_HEIGHT_STUDS / 2, Units.toStuds(cz))
 	p.Color = Theme.world.outline
 	p.Material = Enum.Material.SmoothPlastic
 	p.Transparency = TRANSPARENCY

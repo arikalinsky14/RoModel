@@ -751,7 +751,9 @@ local function Hud_new(): Hud
 					disc.Position = UDim2.fromScale(0.5, 0.5)
 					disc.Size = UDim2.fromScale(0.6, 0.6)
 					disc.BorderSizePixel = 0
-					disc.BackgroundColor3 = Color3.fromHex(swatch.finishes.paint.color)
+					local fin = swatch.finishes
+					local shown = fin.paint or fin.wood or fin.metal or fin.stone or fin.steel
+					disc.BackgroundColor3 = Color3.fromHex(if shown then shown.color else "#B0B0B0")
 					local round = Instance.new("UICorner")
 					round.CornerRadius = UDim.new(0.5, 0)
 					round.Parent = disc
@@ -848,7 +850,10 @@ local function Hud_new(): Hud
 	local function selectTab(cat: string)
 		local prev = selectedTab
 		selectedTab = cat
-		buildCategory(cat)
+		local built, buildErr = pcall(buildCategory, cat)
+		if not built then
+			warn("Hud: catalog tab " .. cat .. " failed to build: " .. tostring(buildErr))
+		end
 		for c, cards in cardsByCat do
 			for _, card in cards do
 				card.Visible = c == cat

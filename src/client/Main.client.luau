@@ -345,7 +345,7 @@ WallToolController.start({
 	furniture = furniture,
 	selection = SelectionController,
 })
-ArmedOutline.start({ furniture = furniture, roomModel = roomModel })
+ArmedOutline.start({ furniture = furniture, roomModel = roomModel, zone = ZoneClient.get })
 RenovateController.start({
 	hud = hud,
 	remotes = remotes,

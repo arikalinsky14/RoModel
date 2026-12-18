@@ -318,7 +318,7 @@ local function syncShell(session: Session, edits: Types.WallEdits, geo: HouseGeo
 	local ok, touched =
 		pcall(HouseBuilder.update, room, session.builtEdits, edits, looks, if geo then geo.graph else nil)
 	if not ok then
-		warn("HouseService: shell update failed: " .. tostring(touched))
+		warn("HouseService: shell update failed (slot " .. tostring(session.slot) .. "): " .. tostring(touched))
 		return
 	end
 	local fresh = collectSurfaces(session.plot)
