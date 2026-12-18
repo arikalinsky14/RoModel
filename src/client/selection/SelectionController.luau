@@ -1,6 +1,7 @@
 --!strict
 -- Tap a placed item to select it, then move or remove it. The client input router offers every
 -- gesture here after the placement controller. The server re-checks Remove.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
@@ -289,7 +290,9 @@ local function pick(x: number, y: number): Pick?
 				-- the cutaway is per run: a face piece (w_x_a@room) maps to its run id
 				local face = WallFace.parse(sid, runIds)
 				local cutFull = string.sub(d.Name, 1, 4) == "Full" and face ~= nil and c.cutaway.isPartCut(d)
-				if not cutFull then
+				-- ceilings hidden by CeilingGuard (dollhouse) must not catch taps meant for the rooms
+				local hiddenCeiling = d.LocalTransparencyModifier >= 1 and CollectionService:HasTag(d, "Ceiling")
+				if not cutFull and not hiddenCeiling then
 					table.insert(include, d)
 				end
 			end

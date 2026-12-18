@@ -3,11 +3,15 @@
 -- material go on the parts themselves; a stain or a painted-over patch is one thin plain Part
 -- named "Flaw", kept out of selection rays. Uses Roblox globals.
 
+local CollectionService = game:GetService("CollectionService")
+
 local Look = require("./Look")
+local MaterialAssets = require("./MaterialAssets")
 local Materials = require("./Materials")
 
 local STAIN_COLOR = "#2E2620"
 local FLAW_NAME = "Flaw"
+local CEILING_STAIN = "ceiling_stain"
 
 local SurfacePainter = {}
 
@@ -49,6 +53,15 @@ local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
 		axis, thick = "Y", size.Y
 	end
 	if axis == "Y" then
+		-- a ceiling slab: the water stain is a decal on its underside (named Flaw, so a repaint clears it)
+		local asset = (MaterialAssets :: { [string]: number })[CEILING_STAIN]
+		if wantsStain and asset ~= nil and CollectionService:HasTag(part, "Ceiling") then
+			local decal = Instance.new("Decal")
+			decal.Name = FLAW_NAME
+			decal.Face = Enum.NormalId.Bottom
+			decal.Texture = "rbxassetid://" .. tostring(asset)
+			decal.Parent = part
+		end
 		return
 	end
 	local normalLocal = if axis == "Z" then Vector3.zAxis else Vector3.xAxis

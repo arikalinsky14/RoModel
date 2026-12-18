@@ -1,0 +1,70 @@
+--!strict
+-- Keeps ceilings out of the dollhouse view (phase 6 task 4). HouseBuilder tags every ceiling slab
+-- "Ceiling". A ceiling is hidden on this client (LocalTransparencyModifier 1) unless a plot it
+-- sits in was shown with setShown: the eye mode and the walk-through (task 6) show their house's
+-- ceilings and hide them again on leaving. Every plot is hidden by default, so the roofs-down
+-- showcase never covers a house with ceiling slabs either. Hidden slabs also stay out of
+-- SelectionController's tap rays (it skips them while hidden).
+local CollectionService = game:GetService("CollectionService")
+
+local TAG = "Ceiling"
+
+local CeilingGuard = {}
+
+local shown: { [Instance]: boolean } = {}
+local connections: { RBXScriptConnection } = {}
+
+local function isShown(part: Instance): boolean
+	local cur: Instance? = part.Parent
+	while cur ~= nil do
+		if shown[cur] then
+			return true
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function apply(inst: Instance)
+	if inst:IsA("BasePart") then
+		inst.LocalTransparencyModifier = if isShown(inst) then 0 else 1
+	end
+end
+
+local function applyAll()
+	for _, inst in CollectionService:GetTagged(TAG) do
+		apply(inst)
+	end
+end
+
+-- Hides every ceiling now and every one that arrives later. Safe to call twice.
+function CeilingGuard.start()
+	CeilingGuard.stop()
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(TAG):Connect(apply))
+	applyAll()
+end
+
+-- Disconnects and forgets which plots were shown (ceilings keep their last local state).
+function CeilingGuard.stop()
+	for _, c in connections do
+		c:Disconnect()
+	end
+	table.clear(connections)
+	table.clear(shown)
+end
+
+-- Shows or hides the ceilings under `plot` (the plot Model; any ancestor of the slabs works).
+function CeilingGuard.setShown(plot: Instance, on: boolean)
+	shown[plot] = if on then true else nil
+	for _, inst in CollectionService:GetTagged(TAG) do
+		if inst:IsDescendantOf(plot) then
+			apply(inst)
+		end
+	end
+end
+
+function CeilingGuard.isShown(plot: Instance): boolean
+	return shown[plot] == true
+end
+
+return CeilingGuard
