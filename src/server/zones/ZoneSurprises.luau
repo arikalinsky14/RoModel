@@ -137,14 +137,6 @@ local pools: { [string]: { Entry } } = {
 			max = -100,
 			label = "Solid subfloor under the tile",
 		},
-		{
-			id = "ceiling_stain",
-			target = "ceiling_bath",
-			good = false,
-			min = 500,
-			max = 1100,
-			label = "Water stain on the ceiling",
-		},
 	},
 }
 

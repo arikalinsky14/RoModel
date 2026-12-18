@@ -111,6 +111,29 @@ return function(t: T.Api)
 		t.eq(surfaceOf(s:snapshot().surfaces, id), nil)
 	end)
 
+	t.test("a split mirrors the floor pieces, keeps the earlier reno, and undo removes both", function()
+		local s = opened("kitchen")
+		t.eq(s:renovate("ceiling_kitchen", "repaint", "chalk").ok, true)
+		t.eq(s:editWall("add", 66, 29, 66, 56).ok, true)
+		local snap = s:snapshot()
+		local found = 0
+		for _, c in snap.surfaces do
+			if c.kind == "ceiling" and string.find(c.id, "ceiling_kitchen@", 1, true) then
+				found += 1
+				local f = surfaceOf(snap.surfaces, "floor_" .. string.sub(c.id, #"ceiling_" + 1))
+				assert(f, "floor for " .. c.id)
+				t.eq(c.area, f.area, c.id)
+				t.ok(c.reno ~= nil and c.reno.paint ~= nil, "reno kept on " .. c.id)
+			end
+		end
+		t.ok(found >= 2, "split ceiling pieces")
+		t.ok(surfaceOf(snap.surfaces, "ceiling_kitchen@kitchen") ~= nil)
+		s:undo()
+		for _, c in s:snapshot().surfaces do
+			t.ok(not string.find(c.id, "ceiling_kitchen@", 1, true), c.id)
+		end
+	end)
+
 	t.test("start data: texture per room, ivory, worn, one stain in the bath", function()
 		local looks: { [string]: Types.StartSurface } = {}
 		for _, s in House.startSurfaces do
@@ -179,7 +202,7 @@ return function(t: T.Api)
 
 	t.test("the water stain surprise is drawn per round, the same for every player", function()
 		local seen: { [string]: boolean } = {}
-		for _, scope in { "kitchen", "living", "bath" } do
+		for _, scope in { "kitchen", "living" } do
 			local zone = Zones.get(scope)
 			local entry = ZoneSurprises.entry(scope, "ceiling_stain")
 			assert(entry, scope)
@@ -196,7 +219,8 @@ return function(t: T.Api)
 				end
 			end
 		end
-		t.ok(seen.kitchen and seen.living and seen.bath, "drawn in every pool")
+		t.ok(seen.kitchen and seen.living, "drawn in the kitchen and living pools")
+		t.eq(ZoneSurprises.entry("bath", "ceiling_stain"), nil)
 	end)
 
 	t.test("snapshot growth from ceilings stays small", function()

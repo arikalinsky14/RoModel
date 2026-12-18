@@ -20,3 +20,11 @@ Status: done. `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/ch
 - Ceiling condition is worn for all start ceilings including the stained one.
 - Clean on a ceiling already refinished returns "locked" (Ladder behaviour), unchanged.
 - HouseBuilder does not build ceilings yet (task 4); surfaces of kind ceiling exist in state and snapshot. I did not check that the server builder ignores unknown kinds, run the engine specs to confirm.
+
+## Round 2
+- Must-fix: new spec "a split mirrors the floor pieces..." in `tests/shared/CeilingPieces.spec.luau`: kitchen scope, repaint ceiling_kitchen, then `editWall("add", 66, 29, 66, 56)`. Asserts the `ceiling_kitchen@...` pieces mirror their floor pieces (same area), include `ceiling_kitchen@kitchen`, keep the earlier repaint, and are all gone after undo.
+- `Budget.surfaceBasis` comment now says ceilings use wallRate (clean only).
+- `ZoneSurprises`: ceiling_stain removed from the bath pool (ceiling_bath already carries a stain flaw). The surprise spec now checks kitchen and living draw it and bath has no entry.
+- `HouseState`: dead `if parsed` branches replaced by a single `patch` local.
+- `HouseGeo` surfaceInfo comment wrapped. Ledger follow-up added.
+- Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix` passes.

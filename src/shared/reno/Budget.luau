@@ -131,7 +131,8 @@ local function surfaceArea(zone: ZoneDef, surface: Surface): number
 	return 0
 end
 
--- Area times rate: walls use length x wall height at wallRate, floors the room area at floorRate.
+-- Area times rate: walls use length x wall height at wallRate, floors the room area at floorRate,
+-- ceilings the piece area at wallRate (used for clean only; other tiers have per m2 ceiling rates).
 function Budget.surfaceBasis(zone: ZoneDef, surface: Surface): number
 	local rate = if surface.kind == "floor" then Tuning.floorRate else Tuning.wallRate -- a ceiling cleans like a wall
 	return surfaceArea(zone, surface) * rate

@@ -466,22 +466,16 @@ local function rebuildSurfaces(
 			})
 			-- the ceiling above follows the floor piece it mirrors (same patch rule)
 			local ceilingId = CeilingId.fromFloor(piece.id) :: string
-			local parsed = CeilingId.parse(ceilingId)
-			emit(
-				ceilingId,
-				"ceiling",
-				if parsed then parsed.patch else ceilingId,
-				if from then CeilingId.fromFloor(from) else nil,
-				{
-					id = ceilingId,
-					kind = "ceiling",
-					ref = if parsed then parsed.patch else ceilingId,
-					color = STRIP_CEILING_LOOK.color,
-					material = STRIP_CEILING_LOOK.material,
-					cond = "good",
-					flaw = nil,
-				}
-			)
+			local patch = (CeilingId.parse(ceilingId) :: CeilingId.Parsed).patch
+			emit(ceilingId, "ceiling", patch, if from then CeilingId.fromFloor(from) else nil, {
+				id = ceilingId,
+				kind = "ceiling",
+				ref = patch,
+				color = STRIP_CEILING_LOOK.color,
+				material = STRIP_CEILING_LOOK.material,
+				cond = "good",
+				flaw = nil,
+			})
 		end
 	end
 	for id, piece in RoomGraph.allFacePieces(newGeo.graph) do

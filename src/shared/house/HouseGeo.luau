@@ -413,8 +413,9 @@ function HouseGeo.shared(src: Source, edits: Types.WallEdits?): Geo
 end
 
 -- Area (m2) and room of every surface piece of the house with its edits: floor pieces by their
--- cells (each with a ceiling piece of the same area above it), wall pieces by their wall cells (doorway cells are openings) times the wall height,
--- exterior walls by length times height. A new table per call, keyed by piece id.
+-- cells (each with a ceiling piece of the same area above it), wall pieces by their wall cells
+-- (doorway cells are openings) times the wall height, exterior walls by length times height.
+-- A new table per call, keyed by piece id.
 function HouseGeo.surfaceInfo(src: Source, geo: Geo): { [string]: Types.SurfaceInfo }
 	local graph = geo.graph
 	local out: { [string]: Types.SurfaceInfo } = {}

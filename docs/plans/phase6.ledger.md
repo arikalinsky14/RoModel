@@ -25,3 +25,4 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 
 ## Follow-ups
 - Task 1: SurfaceInfo has no kind field (nothing to change). Task 2: remove the HouseState planRenovate ceiling guard; Budget.surfaceCost and StartLooks need ceilings; no ceiling surface over door thresholds (floor_door_*): the header covers them; ceiling textures greybox until task 12.
+- Task 10: BotPlanner already treats ceilings as targets via Scope.hasSurface and BotVoter counts ceiling renos; tune there. ceiling_stain cost 500 to 1100 vs a cheap ceiling replace: tune at Gate B. Stain on ceiling_bath is a flaw, not a FixDef (taste item for Ari). The bath pool no longer draws ceiling_stain (task 2 round 2).
