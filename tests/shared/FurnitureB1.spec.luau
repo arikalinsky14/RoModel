@@ -1,5 +1,7 @@
 --!strict
 local T = require("../T")
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 local Catalog = require("../../src/shared/furniture/Catalog")
 local Pieces = require("../../src/shared/furniture/Pieces")
 local Recipe = require("../../src/shared/furniture/Recipe")
@@ -39,17 +41,27 @@ local TIER: { [string]: number } = {
 	nightstand_modern = 1,
 }
 
+local dumped: { [string]: boolean } = {}
+local decoded = serde.decode("json", fs.readFile("art/out/pieces.json"))
+for _, p in decoded.pieces do
+	dumped[p.id] = true
+end
+
 return function(t: T.Api)
 	t.test("furniture batch 1 items resolve, stay in the part cap and use real pieces", function()
 		for _, id in ITEMS do
 			local item = Catalog.byId[id]
 			t.ok(item ~= nil, id)
+			if item == nil then
+				continue
+			end
 			t.ok(item.dated ~= true, id .. " is sold")
 			t.ok(#item.parts <= MAX_PARTS, id .. " parts")
 			t.ok(#item.swatches >= 2 and #item.swatches <= 4, id .. " swatches")
 			t.eq(Recipe.validate(item), {}, id)
 			for _, part in item.parts do
 				t.ok(Pieces.byId[part.piece] ~= nil, id .. " piece " .. part.piece)
+				t.ok(dumped[part.piece] == true, id .. " not in pieces.json: " .. part.piece)
 			end
 			local r = Recipe.resolve(item)
 			local tier = if r.price < 800 then 1 elseif r.price <= 2000 then 2 else 3

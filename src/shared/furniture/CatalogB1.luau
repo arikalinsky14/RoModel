@@ -19,8 +19,10 @@ local BLACK = "#2B2B2B"
 local PULL_DARK = "#202020"
 local BRASS = "#C9A13A"
 
+local MATTE_BLACKS: { [string]: boolean } = { [BLACK] = true, ["#26262A"] = true, ["#1F1F20"] = true }
+
 local function woodFin(color: string): Types.Finish
-	return fin(color, if color == BLACK then "SmoothPlastic" else "Wood")
+	return fin(color, if MATTE_BLACKS[color] then "SmoothPlastic" else "Wood")
 end
 
 local function woodMetal(name: string, wood: string, metal: string): Swatch
@@ -108,11 +110,11 @@ local items: { CatalogItem } = {
 		name = "Platform bed",
 		footprint = { x = 1.78, z = 2.17 },
 		parts = {
-			{ piece = "bs_bed_frame", at = { x = 0, y = 0, z = 0.01 } },
-			{ piece = "bs_bed_headboard", at = { x = 0, y = 0, z = 1.0845 } },
-			{ piece = "bed_bedding_queen", at = { x = 0, y = 0.28, z = -0.0025 } },
-			{ piece = "bed_pillow", at = { x = -0.37, y = 0.605, z = 0.83 } },
-			{ piece = "bed_pillow", at = { x = 0.37, y = 0.605, z = 0.83 } },
+			{ piece = "bs_bed_frame", at = { x = 0, y = 0, z = -0.035 } },
+			{ piece = "bs_bed_headboard", at = { x = 0, y = 0, z = 1.0395 } },
+			{ piece = "bed_bedding_queen", at = { x = 0, y = 0.28, z = -0.0475 } },
+			{ piece = "bed_pillow", at = { x = -0.37, y = 0.605, z = 0.785 } },
+			{ piece = "bed_pillow", at = { x = 0.37, y = 0.605, z = 0.785 } },
 		},
 		swatches = {
 			bedSwatch("White oak", OAK, "#D9CDB4"),
@@ -221,13 +223,13 @@ local items: { CatalogItem } = {
 		name = "Soaking tub",
 		footprint = { x = 1.874, z = 0.8 },
 		parts = {
-			{ piece = "spa_tub_body", at = { x = 0, y = 0, z = 0 } },
-			{ piece = "spa_tub_filler", at = { x = 0.8692, y = 0, z = 0 } },
+			{ piece = "spa_tub_body", at = { x = -0.0868, y = 0, z = 0 } },
+			{ piece = "spa_tub_filler", at = { x = 0.7824, y = 0, z = 0 } },
 		},
 		swatches = {
-			tubSwatch("White and brass", "#F4F2EC", BRASS),
-			tubSwatch("White and black", "#F4F2EC", "#1F1F21"),
-			tubSwatch("Black and brass", "#2B2B2E", BRASS),
+			tubSwatch("Brass trim", "#F4F2EC", BRASS),
+			tubSwatch("Black trim", "#F4F2EC", "#1F1F21"),
+			tubSwatch("Black brass", "#2B2B2E", BRASS),
 		},
 	},
 	{
@@ -249,6 +251,7 @@ local items: { CatalogItem } = {
 		id = "lamp_lantern_floor",
 		category = "light",
 		name = "Lantern lamp",
+		footprint = { x = 0.467, z = 0.46 },
 		parts = {
 			{ piece = "acc_lantern_stand", at = { x = 0, y = 0, z = 0 } },
 			{ piece = "acc_lantern_shade", at = { x = 0, y = 0.93, z = 0 } },
@@ -302,9 +305,9 @@ local items: { CatalogItem } = {
 			{ piece = "acc_credenza_legs", at = { x = 0, y = 0, z = 0 } },
 		},
 		swatches = {
-			woodMetal("Walnut and brass", "#6B4A33", "#B08D3A"),
-			woodMetal("White oak and black", OAK, "#1F1F20"),
-			woodMetal("Walnut and black", "#6B4A33", "#1F1F20"),
+			woodMetal("Walnut brass", "#6B4A33", "#B08D3A"),
+			woodMetal("Oak black", OAK, "#1F1F20"),
+			woodMetal("Walnut black", "#6B4A33", "#1F1F20"),
 		},
 	},
 }
