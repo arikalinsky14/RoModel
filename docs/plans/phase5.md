@@ -90,9 +90,12 @@ Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with the
     A floor patch spanning more than one current room is one floor surface per piece, id
     `<patchId>@<roomId>`, so replacing one room's floor never repaints the other half.
 6. **Room seeds.** House data lists rooms as seeds `{ id, name, category, cell }`. Scope and
-   fixes refer to seed ids, so they survive merges: a room is in scope when any of its seeds
-   is, and a merged room spanning a scoped and an unscoped seed cannot exist because the wall
-   between them is not editable (decision 2).
+   fixes refer to seed ids, so they survive merges. Exactly one seed per start room (HouseCheck
+   in task 3 asserts it). Scope follows decision 5a (every origin in scope); a merged room
+   spanning a scoped and an unscoped start room cannot exist because the wall between them is
+   not editable (decision 2). Finishes are never persisted by floor piece id (room ids change
+   as walls move); they key on patch plus room membership. Run and door ids must be unique
+   across start data and edits (server rejects duplicates, task 5).
 7. **Wall faces.** A wall run has two faces, one per side. Surfaces are per face:
    `wall_<runId>_<side>` where side is `a` (the -x or -z side) or `b`. Paint and wallpaper act
    on one face; the "apply to room" toggle paints every face that borders the room. Costs use
