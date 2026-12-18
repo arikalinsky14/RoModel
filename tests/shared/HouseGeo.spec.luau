@@ -140,6 +140,62 @@ return function(t: T.Api)
 		t.eq(hits(2.6, 3.0 + 1.0), hits(2.6, 4.0), "same spot")
 	end)
 
+	t.test("a removed load bearing run leaves post cells that block items, a wall back over one frees it", function()
+		local function supportsOf(e: Types.WallEdits): { HouseGeo.Support }
+			return HouseGeo.supports(House, e, HouseGeo.build(House, e).graph.map)
+		end
+		t.eq(#supportsOf(CellMap.noEdits()), 0, "nothing removed, no supports")
+		local removed = edits({ "w_dining_kitchen" })
+		local sup = supportsOf(removed)
+		t.eq(#sup, 2, "28 cells: two end posts, no column")
+		t.eq(sup[1].x, 58)
+		t.eq(sup[1].z, 29)
+		t.eq(sup[2].z, 56)
+		local geo = HouseGeo.build(House, removed)
+		local function blocked(g: HouseGeo.Geo, cx: number, cz: number): boolean
+			local fp = { x = 0.1, z = 0.1 }
+			local hits = Grid.blockingOpenings(
+				g.zone,
+				{ id = "x", itemId = "x", swatch = 1, cellX = 0, cellZ = 0, rot = 0 },
+				"floor",
+				{ x = cx, z = cz },
+				fp,
+				box(cx, cz, fp.x, fp.z),
+				0.5,
+				0
+			)
+			return #hits > 0
+		end
+		t.ok(blocked(geo, 58.5 * GRID, 29.5 * GRID), "post cell")
+		t.ok(blocked(geo, 58.5 * GRID, 56.5 * GRID), "far post cell")
+		t.ok(not blocked(geo, 58.5 * GRID, 40.5 * GRID), "mid span stays free")
+		-- a wall added over the first post cell takes that post away
+		local walled = edits({ "w_dining_kitchen" })
+		table.insert(walled.added, { id = "t_wall", a = { x = 58, z = 29 }, b = { x = 58, z = 40 } })
+		local sup2 = supportsOf(walled)
+		t.eq(#sup2, 1, "one post left")
+		t.eq(sup2[1].z, 56)
+		t.ok(not blocked(HouseGeo.build(House, walled), 58.5 * GRID, 29.5 * GRID), "walled cell is not a post")
+		-- a run longer than 4.2 m gets a mid column
+		local long = table.clone(House)
+		local runs = table.clone(House.runs)
+		for i, r in runs do
+			if r.id == "w_ridge_dl" then
+				local c = table.clone(r)
+				c.b = { x = 60, z = r.b.z }
+				runs[i] = c
+			end
+		end
+		long.runs = runs
+		local e2 = edits({ "w_ridge_dl" })
+		local sup3 = HouseGeo.supports(long, e2, HouseGeo.build(long, e2).graph.map)
+		local roles: { string } = {}
+		for _, sp in sup3 do
+			table.insert(roles, sp.role)
+		end
+		t.ok(table.find(roles, "column") ~= nil, "mid column on a long opening")
+	end)
+
 	t.test("Grid.inBounds takes a footprint that spans the rects of one merged room", function()
 		local geo = HouseGeo.build(House, edits({ "w_ridge_dl" }))
 		local z = geo.zone

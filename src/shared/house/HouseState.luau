@@ -104,6 +104,7 @@ export type State = {
 	undo: (self: State) -> Result,
 	redo: (self: State) -> Result,
 	zone: (self: State) -> ZoneDef,
+	geometry: (self: State) -> HouseGeo.Geo?,
 	lock: (self: State) -> (),
 	unlock: (self: State) -> (),
 	isLocked: (self: State) -> boolean,
@@ -1187,6 +1188,15 @@ end
 -- clearances, surface info, start surfaces). Read only; the tables are replaced on every edit.
 function HouseState.zone(self: Internal): ZoneDef
 	return self.room
+end
+
+-- The geometry of (house, edits) the state already holds, so a caller (the shell builder) need not
+-- rebuild the room graph. Nil for a state made without a house.
+function HouseState.geometry(self: Internal): HouseGeo.Geo?
+	if self.house == nil then
+		return nil
+	end
+	return geoOf(self)
 end
 
 function HouseState.lock(self: Internal)

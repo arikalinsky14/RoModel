@@ -17,6 +17,7 @@ local Units = require(Shared.Units) :: any
 local EPS = 1e-3
 local GRID = Units.GRID
 local PART_BUDGET = 600
+local OVERHANG = 0.5 -- the roof eave past the exterior walls, as HouseBuilder builds it
 local SHRINK = 0.02 -- metres, so touching faces do not count
 local Y_LO, Y_HI = 0.05, 2.3 -- the room volume, metres above the floor
 
@@ -53,6 +54,43 @@ local function floorsOf(room: Model): { BasePart }
 			end
 		end
 	end
+	return out
+end
+
+-- A comparable description of every part (flaw marks excluded): path under the model, pose, size,
+-- surface id and colour. Sorted, so two builds of the same house list identically.
+local function describe(model: Instance): { string }
+	local out: { string } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Flaw" then
+			local names: { string } = {}
+			local cur: Instance? = d
+			while cur ~= nil and cur ~= model do
+				table.insert(names, 1, cur.Name)
+				cur = cur.Parent
+			end
+			local c = { d.CFrame:GetComponents() }
+			local nums: { string } = {}
+			for _, v in c do
+				table.insert(nums, ("%.2f"):format(v + 0)) -- + 0 folds -0
+			end
+			table.insert(
+				out,
+				("%s|%s|%.2f,%.2f,%.2f|%s|%d,%d,%d"):format(
+					table.concat(names, "/"),
+					table.concat(nums, ","),
+					d.Size.X,
+					d.Size.Y,
+					d.Size.Z,
+					tostring(d:GetAttribute("SurfaceId")),
+					math.floor(d.Color.R * 255 + 0.5),
+					math.floor(d.Color.G * 255 + 0.5),
+					math.floor(d.Color.B * 255 + 0.5)
+				)
+			)
+		end
+	end
+	table.sort(out)
 	return out
 end
 
@@ -147,6 +185,33 @@ return function(t: T.Api)
 			{ 0.5, 0.5 },
 			{ w - 0.5, d - 0.5 },
 		}
+		-- Each roof triangle: right angle P and the plan directions of its two legs (u, v), each as
+		-- long as half the roof depth. Sampled at the centroid (1/3, 1/3) and at (2/3, 2/3) of the legs,
+		-- which a wedge built mirrored would cover instead of the right place; neither is on a hip line.
+		local t0 = house.wallThickness
+		local ex0, ex1 = -t0 - OVERHANG, w + t0 + OVERHANG
+		local ez0, ez1 = -t0 - OVERHANG, d + t0 + OVERHANG
+		local half = (ez1 - ez0) / 2
+		local zc = (ez0 + ez1) / 2
+		local xa, xb = ex0 + half, ex1 - half
+		local tris = {
+			{ xa, ez0, -1, 0, 0, 1 },
+			{ xb, ez0, 1, 0, 0, 1 },
+			{ xa, ez1, -1, 0, 0, -1 },
+			{ xb, ez1, 1, 0, 0, -1 },
+			{ ex0, zc, 0, 1, 1, 0 },
+			{ ex0, zc, 0, -1, 1, 0 },
+			{ ex1, zc, 0, 1, -1, 0 },
+			{ ex1, zc, 0, -1, -1, 0 },
+		}
+		for _, tri in tris do
+			for _, f in { 1 / 3, 2 / 3 } do
+				table.insert(samples, {
+					tri[1] + f * half * (tri[3] + tri[5]),
+					tri[2] + f * half * (tri[4] + tri[6]),
+				})
+			end
+		end
 		for _, s in samples do
 			local expected = HouseBuilder.roofSurfaceY(house, s[1], s[2])
 			t.ok(expected ~= nil, "inside the eaves")
@@ -207,12 +272,59 @@ return function(t: T.Api)
 			end
 		end
 		t.ok(strip, "the removed wall left a floor strip")
+		-- an incremental update lists exactly the parts a fresh build of the same edits does
+		local fresh = Instance.new("Model")
+		HouseBuilder.build(fresh, house, after, surfaceMap(), origin)
+		local a, b = describe(room), describe(fresh)
+		t.eq(#a, #b, "part count matches a fresh build")
+		local diff: { string } = {}
+		for i = 1, math.min(#a, #b) do
+			if a[i] ~= b[i] then
+				table.insert(diff, a[i] .. " vs " .. b[i])
+				if #diff >= 3 then
+					break
+				end
+			end
+		end
+		t.eq(#diff, 0, "parts match a fresh build: " .. table.concat(diff, " ; "))
+		fresh:Destroy()
 		t.ok(room:FindFirstChild("Wall_w_wing_a") == keepWall, "an untouched run keeps its model")
 		local stillThere = false
 		for _, p in floorsOf(room) do
 			stillThere = stillThere or p == keepFloor
 		end
 		t.ok(stillThere, "an untouched floor keeps its part")
+	end)
+
+	t.test("update: a wall added back over the removed strip leaves no beam or post inside it", function()
+		local walled = edited()
+		table.insert(walled.added, { id = "t_cover", a = { x = 58, z = 29 }, b = { x = 58, z = 40 } })
+		HouseBuilder.update(room, edited(), walled, surfaceMap())
+		local graph = RoomGraph.build(house, walled)
+		local beam = room:FindFirstChild("Beam_w_dining_kitchen")
+		t.ok(beam ~= nil, "beam of the still open part")
+		local covered = 0
+		if beam ~= nil then
+			for _, p in beam:GetChildren() do
+				if p:IsA("BasePart") then
+					-- every cell the part spans, from its centre outwards along the run (vertical run)
+					local zc0 = Units.toMeters(p.Position.Z - origin.Z) - Units.toMeters(p.Size.Z) / 2
+					local n = math.floor(Units.toMeters(p.Size.Z) / GRID + 0.5)
+					local cx = math.floor(Units.toMeters(p.Position.X - origin.X) / GRID)
+					for i = 0, n - 1 do
+						local kind = CellMap.kindAt(graph.map, cx, math.floor(zc0 / GRID + i + 0.5))
+						if kind == "wall" or kind == "door" then
+							covered += 1
+						end
+					end
+				end
+			end
+		end
+		t.eq(covered, 0, "beam parts over wall cells")
+		if beam ~= nil then
+			t.ok(beam:FindFirstChild("Post_1") ~= nil and beam:FindFirstChild("Post_2") == nil, "one post left")
+		end
+		HouseBuilder.update(room, walled, edited(), surfaceMap())
 	end)
 
 	t.test("update: back to the start house restores the part count", function()

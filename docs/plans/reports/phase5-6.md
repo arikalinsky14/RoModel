@@ -66,3 +66,38 @@ tested; rotated exterior wall and roof parts not tested there).
   cutting is task 8.
 - After an edit, HouseService repaints every surface it recreated (reno nil), others keep state.
 - Ledger row 6 and the "NO Studio runs until task 6" note are not edited here (outside the brief list).
+
+## Round 2
+
+Must-fix: `buildBeam` now takes the cell map and builds the beam only over stretches of cells that
+are neither wall nor door (one `Beam`, `Beam_2` ... per stretch). Posts and the column come from the
+new `HouseGeo.supports(src, edits, map)` and are skipped on wall or door cells. The beam signature
+holds the free-cell mask and the support list, so a wall added or moved over the strip rebuilds the
+beam.
+
+Should-fix:
+1. Roof `yE` is now `wallHeight - ROOF_RISE * OVERHANG + ROOF_THICK * sqrt(1 + ROOF_RISE^2)`: the
+   underside meets the wall top at the outer wall face, no slot round the house. Garage roof starts
+   at `wallHeight`.
+2. Engine roof samples add, for all 8 roof triangles, points at (1/3, 1/3) and (2/3, 2/3) of the
+   legs (centroid, and a point a mirrored wedge would cover); none on a hip line.
+3. Engine spec compares `update()` with a fresh `build()` of the same edits (sorted path, CFrame, size,
+   SurfaceId, colour, 2 decimals) and has a new case for a wall added over the strip.
+4. `HouseBuilder.update(model, oldEdits, newEdits, surfaces, graph?)`; `HouseState.geometry()` exposes the
+   state's geo (named `geometry` because `geo` is a field of the state) and `HouseService.syncShell`
+   passes `geo.graph`, so the room graph is built once per edit.
+5. `HouseGeo.clearances` adds one keep-clear cell per post or column (`support/<run>/<x>,<z>`), so
+   server placement refuses them; Lune spec in `tests/shared/HouseGeo.spec.luau` (posts block, mid
+   span free, wall over a post frees it, column on a long run).
+
+Nits: `_oldEdits` kept and documented; `editsSig` state field removed; `buildRun` doc and return
+type fixed; bordering room ids are in the run signature; `thresholdPiece` stores nil not "";
+fence boards start at `LAWN_TOP`; garage east edge (wall and roof) aligns to `w + t` when it meets
+the house east face; stale comment in `HouseService.beginRound` fixed; `roofTri` comment says verified.
+
+Also touched outside the first brief: `src/shared/house/HouseGeo.luau`, `HouseState.luau`,
+`src/server/house/HouseService.luau`, `tests/shared/HouseGeo.spec.luau`.
+
+Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix`: ALL CHECKS PASSED.
+Engine specs still not run (task 13). The driveway still ends at `garage.x + garage.w` (the garage
+east edge now sits `t` further out); not changed.

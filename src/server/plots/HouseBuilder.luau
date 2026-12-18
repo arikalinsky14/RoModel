@@ -29,6 +29,7 @@ local Units = require(Shared.Units)
 local Openings = require(Shared.zones.Openings)
 local CellMap = require(Shared.house.CellMap)
 local RoomGraph = require(Shared.house.RoomGraph)
+local HouseGeo = require(Shared.house.HouseGeo)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
 
@@ -63,7 +64,6 @@ local LAWN_TOP = -0.1
 local DOORWAY_HEIGHT = 2.0 -- interior doorways; the lintel fills the rest
 local CASING = 0.05 -- jamb and head bar width inside the opening, metres
 local BEAM_DEPTH = 0.3
-local COLUMN_SPAN_CELLS = 28 -- openings longer than 4.2 m get a mid column (decision 1)
 local OVERHANG = 0.5 -- roof eave past the exterior walls
 local ROOF_THICK = 0.1
 local ROOF_RISE = 0.4 -- rise over half depth
@@ -79,13 +79,12 @@ type State = {
 	house: Types.HouseDef,
 	origin: CFrame,
 	surfaces: Surfaces,
-	editsSig: string,
 	floors: Folder,
 	floorSig: { [string]: string },
 	floorParts: { [string]: { BasePart } },
 	thresholdSig: { [string]: string },
 	thresholdParts: { [string]: { BasePart } },
-	thresholdPiece: { [string]: string },
+	thresholdPiece: { [string]: string? },
 	runSig: { [string]: string },
 	runInst: { [string]: Instance },
 	runPieces: { [string]: { string } },
@@ -320,8 +319,10 @@ local function planOf(
 		end
 	end
 	local slabs: { Slab } = {}
+	-- the model's RoomId attribute comes from the bordering rooms, so they are part of the signature
 	local sig: { string } = {
 		("%s:%d,%d,%d,%d"):format(run.id, run.x0, run.z0, run.x1, run.z1),
+		"rooms:" .. table.concat(RoomGraph.roomsBorderingRun(graph, run.id), ","),
 	}
 	local function group(side: string, want: string, kinds: { string })
 		local pa = pieceAt[side]
@@ -371,9 +372,9 @@ local function nameAfter(base: string, n: number): string
 	return if n == 1 then base else base .. "_" .. n
 end
 
--- Builds Wall_<runId> (or Run_<runId> when nothing could be a stub) under `root`. Returns the
--- instance and the surface ids of its parts.
-local function buildRun(st: State, root: Model, graph: RoomGraph.Graph, run: CellMap.EffRun, plan: Plan): Instance?
+-- Builds Wall_<runId> (or Run_<runId> when nothing could be a stub) under `root` and returns the
+-- model. Its surface ids are in the plan (`plan.pieces`), not returned here.
+local function buildRun(st: State, root: Model, graph: RoomGraph.Graph, run: CellMap.EffRun, plan: Plan): Instance
 	local origin = st.origin
 	local house = st.house
 	local h = house.wallHeight
@@ -547,8 +548,43 @@ end
 
 -- A removed load bearing run leaves a header beam, an end post at each end and, for an opening
 -- longer than 4.2 m, a column at mid span. Plain Parts inside the run's cells, tagged Structure.
-local function buildBeam(st: State, root: Model, def: Types.RunDef): Instance
+-- Cells a wall or doorway covers again (added over the strip) get no beam, post or column; the
+-- posts and column come from HouseGeo.supports, the same list that keeps items out of them.
+local function freeCells(def: Types.RunDef, map: CellMap.Map): (CellMap.EffRun, { boolean })
 	local run = CellMap.normalise(def, true)
+	local free: { boolean } = {}
+	for i = 0, CellMap.runLength(run) - 1 do
+		local x = if run.horizontal then run.x0 + i else run.x0
+		local z = if run.horizontal then run.z0 else run.z0 + i
+		local kind = CellMap.kindAt(map, x, z)
+		free[i + 1] = kind ~= "wall" and kind ~= "door"
+	end
+	return run, free
+end
+
+local function beamSigOf(def: Types.RunDef, map: CellMap.Map, supports: { HouseGeo.Support }): string
+	local _, free = freeCells(def, map)
+	local mask: { string } = {}
+	for _, f in free do
+		table.insert(mask, if f then "1" else "0")
+	end
+	local sup: { string } = {}
+	for _, sp in supports do
+		if sp.run == def.id then
+			table.insert(sup, ("%s%d,%d"):format(sp.role, sp.x, sp.z))
+		end
+	end
+	return ("%d,%d,%d,%d|%s|%s"):format(def.a.x, def.a.z, def.b.x, def.b.z, table.concat(mask), table.concat(sup, ";"))
+end
+
+local function buildBeam(
+	st: State,
+	root: Model,
+	def: Types.RunDef,
+	map: CellMap.Map,
+	supports: { HouseGeo.Support }
+): Instance
+	local run, free = freeCells(def, map)
 	local origin = st.origin
 	local h = st.house.wallHeight
 	local model = Instance.new("Model")
@@ -590,12 +626,33 @@ local function buildBeam(st: State, root: Model, def: Types.RunDef): Instance
 		p:SetAttribute("Structure", true)
 		return p
 	end
-	part("Beam", 0, len - 1, h - BEAM_DEPTH, h, OAK)
-	part("Post_1", 0, 0, 0, h - BEAM_DEPTH, WHITE)
-	part("Post_2", len - 1, len - 1, 0, h - BEAM_DEPTH, WHITE)
-	if len > COLUMN_SPAN_CELLS then
-		local mid = len // 2
-		part("Column", mid, mid, 0, h - BEAM_DEPTH, WHITE)
+	-- the beam spans each stretch of cells no wall covers
+	local n = 0
+	local i = 0
+	while i < len do
+		if free[i + 1] then
+			local j = i
+			while j + 1 < len and free[j + 2] do
+				j += 1
+			end
+			n += 1
+			part(nameAfter("Beam", n), i, j, h - BEAM_DEPTH, h, OAK)
+			i = j + 1
+		else
+			i += 1
+		end
+	end
+	local posts = 0
+	for _, sp in supports do
+		if sp.run == def.id then
+			local at = if run.horizontal then sp.x - run.x0 else sp.z - run.z0
+			if sp.role == "column" then
+				part("Column", at, at, 0, h - BEAM_DEPTH, WHITE)
+			else
+				posts += 1
+				part("Post_" .. posts, at, at, 0, h - BEAM_DEPTH, WHITE)
+			end
+		end
 	end
 	model:SetAttribute("Structure", true)
 	model.Parent = root
@@ -750,8 +807,10 @@ local function roofShape(house: Types.HouseDef): RoofShape
 	local ez0, ez1 = -t - OVERHANG, d + t + OVERHANG
 	local half = (ez1 - ez0) / 2
 	assert(ex1 - ex0 > 2 * half, "HouseBuilder: hip roof needs a house longer than it is deep")
-	-- the plate underside at the eave clears the wall tops
-	local yE = house.wallHeight + ROOF_THICK * 1.2
+	-- The plate underside meets the wall tops at the outer wall face (OVERHANG in from the eave),
+	-- so no slot shows round the house. The plate's vertical thickness is ROOF_THICK over the
+	-- cosine of the slope; the slope is ROOF_RISE rise per metre in.
+	local yE = house.wallHeight - ROOF_RISE * OVERHANG + ROOF_THICK * math.sqrt(1 + ROOF_RISE * ROOF_RISE)
 	return { ex0 = ex0, ex1 = ex1, ez0 = ez0, ez1 = ez1, yE = yE, rise = ROOF_RISE * half, half = half }
 end
 
@@ -793,7 +852,8 @@ end
 
 -- A right triangle plate in a roof plane: the right angle at P, legs along u (uLen) and v (vLen),
 -- both metres and perpendicular. Built from a thin WedgePart: its profile is the right triangle
--- with the right angle at the bottom back (assumed; the engine spec raycasts the roof to check).
+-- with the right angle at the bottom back (verified analytically against the WedgePart's
+-- orientation; the engine spec raycasts the roof as a second check).
 local function roofTri(
 	parent: Instance,
 	origin: CFrame,
@@ -855,6 +915,15 @@ local function buildRoof(st: State, root: Model): Model
 end
 
 -- Lot ---------------------------------------------------------------------------------------------
+
+-- The garage's east edge: flush with the house's outer east face when it lines up with the house.
+local function garageEastX(house: Types.HouseDef, garage: Types.LotRect): number
+	local east = garage.x + garage.w
+	if math.abs(east - house.cells.x * G) < 1e-6 then
+		return east + house.wallThickness
+	end
+	return east
+end
 
 local function buildLot(st: State, root: Model)
 	local house = st.house
@@ -948,7 +1017,7 @@ local function buildLot(st: State, root: Model)
 		-- closed shell: side walls, a front wall with the door panel, floor and roof
 		local gm = Instance.new("Model")
 		gm.Name = "Garage"
-		local gx0, gx1 = garage.x, garage.x + garage.w
+		local gx0, gx1 = garage.x, garageEastX(house, garage)
 		local gz0, gz1 = garage.z, -t
 		local function gp(
 			name: string,
@@ -977,13 +1046,13 @@ local function buildLot(st: State, root: Model)
 	end
 	-- fence around the side and back yard
 	local fenceT = 0.05
-	lb("FenceW", x0 - fenceT, x0, 0, FENCE_HEIGHT, 0, zBack, FENCE_COLOR, Enum.Material.WoodPlanks)
-	lb("FenceE", x1, x1 + fenceT, 0, FENCE_HEIGHT, 0, zBack, FENCE_COLOR, Enum.Material.WoodPlanks)
+	lb("FenceW", x0 - fenceT, x0, LAWN_TOP, FENCE_HEIGHT, 0, zBack, FENCE_COLOR, Enum.Material.WoodPlanks)
+	lb("FenceE", x1, x1 + fenceT, LAWN_TOP, FENCE_HEIGHT, 0, zBack, FENCE_COLOR, Enum.Material.WoodPlanks)
 	lb(
 		"FenceN",
 		x0 - fenceT,
 		x1 + fenceT,
-		0,
+		LAWN_TOP,
 		FENCE_HEIGHT,
 		zBack,
 		zBack + fenceT,
@@ -1062,9 +1131,9 @@ local function buildGarageRoof(st: State, roof: Model)
 		st.origin,
 		"GarageRoof",
 		garage.x - OVERHANG / 2,
-		garage.x + garage.w + OVERHANG / 2,
-		t + 0.05,
-		t + 0.2,
+		garageEastX(st.house, garage) + OVERHANG / 2,
+		t,
+		t + 0.15,
 		garage.z - OVERHANG,
 		-st.house.wallThickness,
 		ROOF_COLOR,
@@ -1082,7 +1151,6 @@ end
 local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types.WallEdits): { [string]: boolean }
 	local touched: { [string]: boolean } = {}
 	local house = st.house
-	st.editsSig = editsSig(edits)
 
 	-- floors and thresholds
 	local wanted: { [string]: { Types.CellRect } } = {}
@@ -1128,7 +1196,7 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 			destroyAll(st.thresholdParts[doorId])
 			buildThreshold(st, doorId, r, pieceId)
 			st.thresholdSig[doorId] = sig
-			st.thresholdPiece[doorId] = pieceId or ""
+			st.thresholdPiece[doorId] = pieceId
 			if pieceId ~= nil then
 				touched[pieceId] = true
 			end
@@ -1179,6 +1247,7 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 			beams[def.id] = def
 		end
 	end
+	local supports = HouseGeo.supports(house, edits, graph.map)
 	for id in st.beamSig do
 		if beams[id] == nil then
 			destroyAll({ st.beamInst[id] })
@@ -1187,10 +1256,10 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 		end
 	end
 	for id, def in beams do
-		local sig = ("%d,%d,%d,%d"):format(def.a.x, def.a.z, def.b.x, def.b.z)
+		local sig = beamSigOf(def, graph.map, supports)
 		if st.beamSig[id] ~= sig then
 			destroyAll({ st.beamInst[id] })
-			st.beamInst[id] = buildBeam(st, root, def)
+			st.beamInst[id] = buildBeam(st, root, def, graph.map, supports)
 			st.beamSig[id] = sig
 		end
 	end
@@ -1215,7 +1284,6 @@ function HouseBuilder.build(
 		house = house,
 		origin = at,
 		surfaces = surfacesOf(surfaces),
-		editsSig = "",
 		floors = floors,
 		floorSig = {},
 		floorParts = {},
@@ -1248,19 +1316,22 @@ end
 -- Rebuilds what changed between two edit sets. Returns the surface ids whose parts were recreated
 -- (the caller repaints those from the state's surfaces). surfaces, when given, replaces the start
 -- looks, so floor pieces and faces whose look changed are recreated too.
+-- oldEdits is kept for the caller's symmetry and not read: the state remembers what it built.
+-- graph, when given, must be RoomGraph.build(house, newEdits) (HouseGeo.build(...).graph), so the
+-- caller that already has the geometry does not build the room graph twice.
 function HouseBuilder.update(
 	model: Model,
 	_oldEdits: Types.WallEdits,
 	newEdits: Types.WallEdits,
-	surfaces: Surfaces?
+	surfaces: Surfaces?,
+	graph: RoomGraph.Graph?
 ): { [string]: boolean }
 	local st = states[model]
 	assert(st ~= nil, "HouseBuilder.update: model was not built by HouseBuilder.build")
 	if surfaces ~= nil then
 		st.surfaces = surfaces
 	end
-	local graph = RoomGraph.build(st.house, newEdits)
-	return sync(st, model, graph, newEdits)
+	return sync(st, model, graph or RoomGraph.build(st.house, newEdits), newEdits)
 end
 
 -- Number of BasePart descendants of a built model (the part budget).

@@ -10,7 +10,8 @@
 -- stretch's id changes when the edits move its room or cells. So placements never store one: they
 -- keep `wall = <runId>` plus `face` (saved and sent over the remotes that way), and Grid resolves
 -- the virtual wall holding the along cell only inside a check. Doorways add a keep-clear
--- strip on both sides, like exterior doors (`Clearance`).
+-- strip on both sides, like exterior doors (`Clearance`); so do the posts and column left by a
+-- removed load bearing run.
 
 local Types = require("../Types")
 local Units = require("../Units")
@@ -50,6 +51,43 @@ export type Geo = {
 
 local HouseGeo = {}
 
+-- Openings longer than this many cells get a mid column under their beam (decision 1).
+HouseGeo.COLUMN_SPAN_CELLS = 28
+
+-- A post or column left standing where a load bearing run was removed.
+export type Support = { run: string, role: "post" | "column", x: number, z: number }
+
+-- The end posts and mid column of every removed load bearing start run, minus the cells a wall or
+-- doorway now covers (a wall added back over the strip). HouseBuilder builds exactly these and
+-- `clearances` keeps items out of them, so the two never disagree.
+function HouseGeo.supports(src: Source, edits: Types.WallEdits, map: CellMap.Map): { Support }
+	local out: { Support } = {}
+	for _, def in src.runs do
+		if def.loadBearing == true and edits.removed[def.id] == true then
+			local run = CellMap.normalise(def, true)
+			local len = CellMap.runLength(run)
+			local at: { [number]: string } = { [0] = "post", [len - 1] = "post" }
+			if len > HouseGeo.COLUMN_SPAN_CELLS then
+				at[len // 2] = "column"
+			end
+			local order: { number } = {}
+			for i in at do
+				table.insert(order, i)
+			end
+			table.sort(order)
+			for _, i in order do
+				local x = if run.horizontal then run.x0 + i else run.x0
+				local z = if run.horizontal then run.z0 else run.z0 + i
+				local kind = CellMap.kindAt(map, x, z)
+				if kind ~= "wall" and kind ~= "door" then
+					table.insert(out, { run = run.id, role = at[i] :: any, x = x, z = z })
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- Keep-clear strips in front of every doorway cell group, on both sides of its run.
 local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map): { Types.Clearance }
 	local runOfDoor: { [string]: string } = {}
@@ -83,6 +121,13 @@ local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map)
 	end
 	table.sort(order)
 	local out: { Types.Clearance } = {}
+	for _, sp in HouseGeo.supports(src, edits, map) do
+		local x0, z0, x1, z1 = sp.x * GRID, sp.z * GRID, (sp.x + 1) * GRID, (sp.z + 1) * GRID
+		table.insert(out, {
+			id = ("support/%s/%d,%d"):format(sp.run, sp.x, sp.z),
+			poly = { { x = x0, z = z0 }, { x = x1, z = z0 }, { x = x1, z = z1 }, { x = x0, z = z1 } },
+		})
+	end
 	local depth = Openings.DOOR_DEPTH
 	for _, id in order do
 		local run = runById[runOfDoor[id]]

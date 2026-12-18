@@ -13,6 +13,7 @@ local Types = require(Shared.Types)
 local Remotes = require(Shared.Remotes)
 local RateLimit = require(Shared.net.RateLimit)
 local HouseState = require(Shared.house.HouseState)
+local HouseGeo = require(Shared.house.HouseGeo)
 local ArgCheck = require(Shared.house.ArgCheck)
 local RenovateTimer = require(Shared.house.RenovateTimer)
 local Grid = require(Shared.placement.Grid)
@@ -286,7 +287,7 @@ end
 -- Wall edits change the shell: rebuild the runs and floor pieces they touch, then take fresh
 -- surface entries for the recreated parts (reno nil, so syncSurfaces repaints them) and keep
 -- the entries of everything else.
-local function syncShell(session: Session, edits: Types.WallEdits)
+local function syncShell(session: Session, edits: Types.WallEdits, geo: HouseGeo.Geo?)
 	local key = HouseBuilder.editsKey(edits)
 	if key == session.builtKey then
 		return
@@ -299,7 +300,8 @@ local function syncShell(session: Session, edits: Types.WallEdits)
 	for _, ss in session.zone.startSurfaces or {} do
 		looks[ss.id] = ss
 	end
-	local ok, touched = pcall(HouseBuilder.update, room, session.builtEdits, edits, looks)
+	local ok, touched =
+		pcall(HouseBuilder.update, room, session.builtEdits, edits, looks, if geo then geo.graph else nil)
 	if not ok then
 		warn("HouseService: shell update failed: " .. tostring(touched))
 		return
@@ -324,7 +326,7 @@ local function publish(session: Session)
 	session.zone = session.state:zone()
 	local snapshot = session.state:snapshot()
 	local syncOk, err = pcall(function()
-		syncShell(session, snapshot.walls)
+		syncShell(session, snapshot.walls, session.state:geometry())
 		sync(session, snapshot)
 		syncSurfaces(session, snapshot)
 	end)
@@ -496,7 +498,7 @@ function HouseService.beginRound(
 	end
 	session.zoneId = zoneId
 	session.zone = Zones.get(zoneId)
-	session.surfaces = collectSurfaces(session.plot) -- the shell may have been rebuilt
+	session.surfaces = collectSurfaces(session.plot) -- the shell as last built; publish below syncs it to the new state
 	table.clear(session.warnedSurfaces)
 	session.state = newState(zoneId, budget, surprises)
 	session.timer = nil
