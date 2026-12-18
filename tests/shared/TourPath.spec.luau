@@ -1,0 +1,314 @@
+--!strict
+local T = require("../T")
+local Types = require("../../src/shared/Types")
+local Units = require("../../src/shared/Units")
+local House = require("../../src/shared/house/House1994")
+local HouseGeo = require("../../src/shared/house/HouseGeo")
+local RoomGraph = require("../../src/shared/house/RoomGraph")
+local CellMap = require("../../src/shared/house/CellMap")
+local TourPath = require("../../src/shared/round/TourPath")
+
+local GRID = Units.GRID
+local SCOPES: { Types.ScopeId } = { "kitchen", "living", "bath" }
+
+local function geoWith(edits: Types.WallEdits?): HouseGeo.Geo
+	return HouseGeo.build(House, edits)
+end
+
+local function scopeOf(geo: HouseGeo.Geo, id: Types.ScopeId): { string }
+	return HouseGeo.scopeRooms(geo, House.scopes[id].seeds)
+end
+
+local function build(
+	geo: HouseGeo.Geo,
+	rooms: { string },
+	seed: number | string,
+	opts: TourPath.Options?
+): TourPath.Path
+	local path = TourPath.build(geo, rooms, seed, opts)
+	assert(path ~= nil, "path expected")
+	return path
+end
+
+local function kindAt(geo: HouseGeo.Geo, x: number, z: number): number
+	local map = geo.graph.map
+	local cx, cz = math.floor(x / GRID), math.floor(z / GRID)
+	if cx < 0 or cz < 0 or cx >= map.w or cz >= map.h then
+		return 0
+	end
+	return map.kinds[cz * map.w + cx + 1]
+end
+
+-- distance from a point to the nearest wall or outside cell, metres (cell edge based)
+local function wallDist(geo: HouseGeo.Geo, x: number, z: number): number
+	local best = math.huge
+	local map = geo.graph.map
+	local cx, cz = math.floor(x / GRID), math.floor(z / GRID)
+	for dz = -8, 8 do
+		for dx = -8, 8 do
+			local k = kindAt(geo, (cx + dx + 0.5) * GRID, (cz + dz + 0.5) * GRID)
+			if k ~= CellMap.FLOOR and k ~= CellMap.DOOR then
+				-- distance to that cell's box
+				local x0, z0 = (cx + dx) * GRID, (cz + dz) * GRID
+				local qx = math.max(x0 - x, 0, x - (x0 + GRID))
+				local qz = math.max(z0 - z, 0, z - (z0 + GRID))
+				best = math.min(best, math.sqrt(qx * qx + qz * qz))
+			end
+		end
+	end
+	local _ = map
+	return best
+end
+
+local function roomOfPoint(geo: HouseGeo.Geo, x: number, z: number): string?
+	return RoomGraph.roomAt(geo.graph, math.floor(x / GRID), math.floor(z / GRID))
+end
+
+local function checkInside(t: T.Api, geo: HouseGeo.Geo, path: TourPath.Path, label: string)
+	for i, s in path.samples do
+		local k = kindAt(geo, s.x, s.z)
+		if k ~= CellMap.FLOOR and k ~= CellMap.DOOR then
+			error(string.format("%s: sample %d (%.2f, %.2f) is not floor", label, i, s.x, s.z), 2)
+		end
+	end
+	t.ok(#path.samples > 0, label .. " has samples")
+end
+
+local function visitedRooms(geo: HouseGeo.Geo, path: TourPath.Path): { [string]: boolean }
+	local seen: { [string]: boolean } = {}
+	for _, s in path.samples do
+		local r = roomOfPoint(geo, s.x, s.z)
+		if r ~= nil then
+			seen[r] = true
+		end
+	end
+	return seen
+end
+
+local function removed(ids: { string }): Types.WallEdits
+	local e = CellMap.noEdits()
+	for _, id in ids do
+		e.removed[id] = true
+	end
+	return e
+end
+
+return function(t: T.Api)
+	t.test("every scope: inside floor cells and every scope room is visited", function()
+		local geo = geoWith()
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			local path = build(geo, rooms, 11)
+			checkInside(t, geo, path, id)
+			local seen = visitedRooms(geo, path)
+			for _, r in rooms do
+				t.ok(seen[r] == true, id .. " visits " .. r)
+			end
+			t.eq(#path.skipped, 0, id .. " skips nothing")
+			t.eq(#path.rooms, #rooms, id .. " room count")
+		end
+	end)
+
+	t.test("keeps 0.35 m from walls away from doorways and tight corners", function()
+		local geo = geoWith()
+		for _, id in SCOPES do
+			local path = build(geo, scopeOf(geo, id), 5)
+			local near = 0
+			for _, s in path.samples do
+				if wallDist(geo, s.x, s.z) < 0.35 - 0.02 then
+					-- allowed only inside a doorway (its cells or right beside them)
+					local nearDoor = false
+					for _, dw in geo.zone.doorways :: { [string]: Types.Doorway } do
+						if math.abs(dw.center.x - s.x) < 1.0 and math.abs(dw.center.z - s.z) < 1.0 then
+							nearDoor = true
+						end
+					end
+					if not nearDoor then
+						near += 1
+					end
+				end
+			end
+			t.eq(near, 0, id .. " samples closer than 0.35 m to a wall")
+		end
+	end)
+
+	t.test("passes doorways through their centre", function()
+		local geo = geoWith()
+		for _, id in SCOPES do
+			local path = build(geo, scopeOf(geo, id), 3)
+			t.ok(#path.doors > 0, id .. " uses a doorway")
+			for _, doorId in path.doors do
+				local dw = (geo.zone.doorways :: { [string]: Types.Doorway })[doorId]
+				local best = math.huge
+				for _, s in path.samples do
+					best = math.min(best, math.sqrt((s.x - dw.center.x) ^ 2 + (s.z - dw.center.z) ^ 2))
+				end
+				t.ok(best < 0.06, doorId .. " centre missed by " .. best)
+			end
+		end
+	end)
+
+	t.test("starts outside the scope, in the doorway entry", function()
+		local geo = geoWith()
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			local path = build(geo, rooms, 9)
+			local first = path.samples[1]
+			local room = roomOfPoint(geo, first.x, first.z)
+			t.ok(room ~= nil and not table.find(rooms, room), id .. " starts outside, in " .. tostring(room))
+		end
+	end)
+
+	t.test("deterministic per seed, seeds can differ", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "bath")
+		local a, b = build(geo, rooms, "r12:3"), build(geo, rooms, "r12:3")
+		t.eq(a.waypoints, b.waypoints)
+		t.eq(a.samples, b.samples)
+		t.eq(a.length, b.length)
+		for seed = 1, 12 do
+			t.eq(build(geo, rooms, seed).samples, build(geo, rooms, seed).samples, "seed " .. seed)
+		end
+	end)
+
+	t.test("time scaling fits any duration", function()
+		local geo = geoWith()
+		local path = build(geo, scopeOf(geo, "kitchen"), 2)
+		for _, d in { 5, 13, 40 } do
+			local s0 = TourPath.at(path, 0, d)
+			local s1 = TourPath.at(path, d, d)
+			local over = TourPath.at(path, d * 3, d)
+			t.near(s0.s, 0, 1e-9)
+			t.near(s1.s, path.length, 1e-6)
+			t.near(over.s, path.length, 1e-6)
+			t.near(TourPath.at(path, -4, d).s, 0, 1e-9)
+			local prev = -1
+			for k = 0, 40 do
+				local s = TourPath.at(path, d * k / 40, d)
+				t.ok(s.s >= prev - 1e-9, "monotonic")
+				prev = s.s
+				t.near(s.dx * s.dx + s.dz * s.dz, 1, 1e-6, "unit look")
+			end
+		end
+		t.ok(TourPath.cruiseSpeed(path, 10) > TourPath.cruiseSpeed(path, 20))
+	end)
+
+	t.test("ends facing the focus", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "kitchen")
+		local room
+		for _, r in geo.graph.rooms do
+			if r.id == "kitchen" then
+				room = r
+			end
+		end
+		local rect = room.rects[1]
+		local focus = { x = (rect.x0 + rect.x1 + 1) / 2 * GRID, z = (rect.z0 + rect.z1 + 1) / 2 * GRID }
+		local path = build(geo, rooms, 4, { focus = focus })
+		local last = path.samples[#path.samples]
+		local dx, dz = focus.x - last.x, focus.z - last.z
+		local len = math.sqrt(dx * dx + dz * dz)
+		t.ok(len > 0.5, "stands off the focus")
+		t.ok((dx * last.dx + dz * last.dz) / len > 0.99, "faces the focus")
+		t.eq(roomOfPoint(geo, last.x, last.z), "kitchen", "ends in the focus room")
+		checkInside(t, geo, path, "focus")
+	end)
+
+	t.test("works on an edited house: wall removed", function()
+		local geo0 = geoWith()
+		for _, id in SCOPES do
+			local e = removed({ "w_bath_hall" })
+			local geo = geoWith(e)
+			local rooms = scopeOf(geo, id)
+			local path = build(geo, rooms, 6)
+			checkInside(t, geo, path, id .. " removed")
+			local seen = visitedRooms(geo, path)
+			for _, r in rooms do
+				t.ok(seen[r] == true, id .. " visits " .. r)
+			end
+		end
+		local _ = geo0
+		-- the bath scope merges: fewer rooms than before
+		t.ok(#scopeOf(geoWith(removed({ "w_bath_hall" })), "bath") <= #scopeOf(geo0, "bath"))
+	end)
+
+	t.test("works on an edited house: wall added", function()
+		local e = CellMap.noEdits()
+		table.insert(e.added, { id = "n1", a = { x = 70, z = 40 }, b = { x = 70, z = 50 } })
+		local geo = geoWith(e)
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			local path = build(geo, rooms, 8)
+			checkInside(t, geo, path, id .. " added")
+			local seen = visitedRooms(geo, path)
+			for _, r in rooms do
+				t.ok(seen[r] == true or table.find(path.skipped, r) ~= nil, id .. " accounts for " .. r)
+			end
+		end
+	end)
+
+	t.test("item footprints are avoided when the room allows", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "living")
+		local plain = build(geo, rooms, 1)
+		-- block a box on the plain path, at the sample farthest from every waypoint
+		local mid = plain.samples[1]
+		local farthest = -1
+		for _, s in plain.samples do
+			local near = math.huge
+			for _, w in plain.waypoints do
+				near = math.min(near, math.sqrt((s.x - w.x) ^ 2 + (s.z - w.z) ^ 2))
+			end
+			if near > farthest then
+				farthest, mid = near, s
+			end
+		end
+		local box = { x0 = mid.x - 0.3, z0 = mid.z - 0.3, x1 = mid.x + 0.3, z1 = mid.z + 0.3 }
+		local path = build(geo, rooms, 1, { obstacles = { box } })
+		checkInside(t, geo, path, "obstacle")
+		local inside = 0
+		for _, s in path.samples do
+			if s.x > box.x0 and s.x < box.x1 and s.z > box.z0 and s.z < box.z1 then
+				inside += 1
+			end
+		end
+		t.eq(inside, 0, "samples inside the footprint")
+	end)
+
+	t.test("degenerate: one room scope, empty scope, unknown room", function()
+		local geo = geoWith()
+		local one = build(geo, { "bath" }, 3)
+		checkInside(t, geo, one, "one room")
+		t.eq(one.rooms, { "bath" })
+		t.eq(TourPath.build(geo, {}, 1), nil)
+		t.eq(TourPath.build(geo, { "nowhere" }, 1), nil)
+		local dup = build(geo, { "bath", "bath" }, 3)
+		t.eq(dup.rooms, { "bath" })
+		-- a zero length path still plays
+		local s = TourPath.at(one, 1, 0)
+		t.ok(s ~= nil)
+	end)
+
+	t.test("degenerate: every room of the house, tiny rooms", function()
+		local geo = geoWith()
+		local all: { string } = {}
+		local tiny = 0
+		for _, r in geo.graph.rooms do
+			table.insert(all, r.id)
+			if #r.cells < 400 then
+				tiny += 1
+			end
+		end
+		local path = build(geo, all, 21)
+		checkInside(t, geo, path, "whole house")
+		t.eq(#path.rooms + #path.skipped, #all)
+		for _, r in geo.graph.rooms do
+			if #r.cells < 400 then
+				local one = build(geo, { r.id }, 2)
+				checkInside(t, geo, one, "tiny " .. r.id)
+				t.ok(#one.rooms == 1 or #one.skipped == 1)
+			end
+		end
+		t.ok(tiny >= 0)
+	end)
+end
