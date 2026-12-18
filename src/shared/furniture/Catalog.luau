@@ -918,6 +918,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "shade_floor_drum", to = 1, socket = "ShadeSocket" },
 		},
 		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
+		light = { kind = "point", range = 14, brightness = 0.7, color = "#FFE2A8" },
 	},
 	{
 		id = "floor_lamp_arc",
@@ -933,6 +934,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "shade_arc_dome", to = 2, socket = "ShadeSocket" },
 		},
 		swatches = { lamp("Black", "#1C1C1E", "#2A2B2E"), lamp("Brass", "#C2A25B", "#E8E4DA") },
+		light = { kind = "point", range = 16, brightness = 0.8, color = "#FFE2A8" },
 	},
 	{
 		id = "table_lamp",
@@ -948,6 +950,7 @@ local decorItems: { CatalogItem } = {
 			ceramic("Sage", "#8E9F7E"),
 			ceramic("Terracotta", "#C0734F"),
 		},
+		light = { kind = "point", range = 10, brightness = 0.5, color = "#FFE2A8" },
 	},
 	{
 		id = "wall_sconce",

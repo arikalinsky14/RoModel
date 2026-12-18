@@ -25,6 +25,7 @@ local CeilingGuard = require("./camera/CeilingGuard")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
 local ArmedOutline = require("./selection/ArmedOutline")
+local LightController = require("./lighting/LightController")
 local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
@@ -145,6 +146,7 @@ end)
 Cutaway.start(roomModel, origin, ZoneClient.get())
 RoomMarks.start(ZoneClient.get(), origin)
 RoofGuard.start(plot, roomModel)
+LightController.setViewed(plot) -- the own house is on view until a tour takes over
 CeilingGuard.start()
 -- Wall edits change the rooms: every module that reads them takes the rebuilt live zone. (The wall
 -- models themselves are picked up by Cutaway's own ChildAdded watch.)
@@ -553,6 +555,7 @@ local function applyPhase(phase: Types.RoundPhase?)
 		-- results and lobby: the dollhouse camera goes back to the player's own house, orbiting
 		DollhouseCamera.start(ZoneClient.get(), origin)
 		Cutaway.start(roomModel, origin, ZoneClient.get())
+		LightController.setViewed(plot)
 	end
 	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
 	RenovateController.endQuiet()
@@ -574,6 +577,7 @@ ShowcaseTour.setHome(function()
 	DollhouseCamera.setControlEnabled(false)
 	DollhouseCamera.orbit(true)
 	Cutaway.start(roomModel, origin, ZoneClient.get())
+	LightController.setViewed(plot)
 end)
 RoundClient.onChanged(function(s: Types.RoundPublic)
 	if s.phase == "showcase" and s.show then

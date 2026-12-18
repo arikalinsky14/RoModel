@@ -1,0 +1,199 @@
+--!strict
+-- Real light for the house on view (phase 6 decision 6). setViewed(root) names the plot (own
+-- house in renovate, toured house in showcase) or the before-view clone; its light items get a
+-- PointLight or SpotLight from their Catalog `light` row, at most CAP at a time, nearest to where
+-- the camera looks first. Shadows stay off. setViewed(nil) or a new root removes every light.
+-- Light items are found by the ItemId attribute HouseService puts on each placed model.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
+local LightPick = require(ReplicatedStorage.Shared.lighting.LightPick)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local LightController = {}
+
+local SCAN_SECONDS = 0.25
+local EYE_BRIGHTNESS = 1.5 -- eye mode multiplies brightness (task 6 sets it through setEye)
+local FLOOR_Y = 1 -- studs: the focus ray meets this plane when the camera looks down
+local LIGHT_NAME = "RoLight"
+local ATTACH_NAME = "RoLightAt"
+
+type Lit = { model: Model, attachment: Attachment, light: Light, def: Types.LightDef }
+
+local root: Instance? = nil
+local eye = false
+local lit: { [string]: Lit } = {} -- by the model's Instance full name key (see keyOf)
+local conn: RBXScriptConnection? = nil
+local sinceScan = 0
+
+local function color(hex: string): Color3
+	local r, g, b = string.match(hex, "^#(%x%x)(%x%x)(%x%x)$")
+	if r == nil then
+		return Color3.new(1, 1, 1)
+	end
+	return Color3.fromRGB(tonumber(r, 16) :: number, tonumber(g, 16) :: number, tonumber(b, 16) :: number)
+end
+
+local function brightnessOf(def: Types.LightDef): number
+	return def.brightness * (if eye then EYE_BRIGHTNESS else 1)
+end
+
+local function keyOf(model: Model): string
+	return model:GetFullName()
+end
+
+-- Where the light sits: the top of the item (shade, bulb), or its bottom for a ceiling fixture.
+local function lightPosition(model: Model, mount: string?): Vector3
+	local cf, size = model:GetBoundingBox()
+	local y = if mount == "ceiling" then -size.Y / 2 + 0.1 else size.Y / 2 - 0.2
+	local world: Vector3 = cf:PointToWorldSpace(Vector3.new(0, y, 0))
+	return world
+end
+
+local function anyPart(model: Model): BasePart?
+	if model.PrimaryPart then
+		return model.PrimaryPart
+	end
+	return model:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function remove(key: string)
+	local l = lit[key]
+	lit[key] = nil
+	if l then
+		l.light:Destroy()
+		l.attachment:Destroy()
+	end
+end
+
+local function clearAll()
+	for key in lit do
+		remove(key)
+	end
+end
+
+local function add(key: string, model: Model, def: Types.LightDef, mount: string?)
+	local part = anyPart(model)
+	if part == nil then
+		return
+	end
+	local attachment = Instance.new("Attachment")
+	attachment.Name = ATTACH_NAME
+	attachment.WorldPosition = lightPosition(model, mount)
+	attachment.Parent = part
+	local light: Light
+	if def.kind == "spot" then
+		local s = Instance.new("SpotLight")
+		s.Face = Enum.NormalId.Bottom
+		s.Angle = 100
+		light = s
+	else
+		light = Instance.new("PointLight")
+	end
+	light.Name = LIGHT_NAME
+	light.Color = color(def.color)
+	light.Range = def.range
+	light.Brightness = brightnessOf(def)
+	light.Shadows = false
+	light.Parent = attachment
+	lit[key] = { model = model, attachment = attachment, light = light, def = def }
+end
+
+local function scan()
+	local r = root
+	if r == nil or r.Parent == nil then
+		clearAll()
+		return
+	end
+	local candidates: { LightPick.Candidate } = {}
+	local found: { [string]: { model: Model, def: Types.LightDef, mount: string? } } = {}
+	for _, inst in r:GetDescendants() do
+		if inst:IsA("Model") then
+			local itemId = inst:GetAttribute("ItemId")
+			local item = if type(itemId) == "string" then Catalog.byId[itemId] else nil
+			if item ~= nil and item.light ~= nil then
+				local key = keyOf(inst)
+				local pos = lightPosition(inst, item.mount)
+				found[key] = { model = inst, def = item.light, mount = item.mount }
+				table.insert(candidates, { id = key, x = pos.X, y = pos.Y, z = pos.Z })
+			end
+		end
+	end
+	local cam = workspace.CurrentCamera
+	local focus: LightPick.Focus = { x = 0, y = 0, z = 0 }
+	if cam then
+		local p, look = cam.CFrame.Position, cam.CFrame.LookVector
+		focus = LightPick.focusPoint(p.X, p.Y, p.Z, look.X, look.Y, look.Z, FLOOR_Y)
+	end
+	local want: { [string]: boolean } = {}
+	for _, key in LightPick.pick(candidates, focus, LightPick.CAP) do
+		want[key] = true
+	end
+	for key, l in lit do
+		if not want[key] or found[key] == nil or found[key].model ~= l.model then
+			remove(key)
+		end
+	end
+	for key in want do
+		local f = found[key]
+		if lit[key] == nil and f ~= nil then
+			add(key, f.model, f.def, f.mount)
+		end
+	end
+end
+
+local function stopLoop()
+	if conn then
+		conn:Disconnect()
+		conn = nil
+	end
+end
+
+-- The house on view: a plot model, the before-view clone, or nil for none.
+function LightController.setViewed(viewed: Instance?)
+	if viewed == root then
+		return
+	end
+	clearAll()
+	stopLoop()
+	root = viewed
+	if viewed == nil then
+		return
+	end
+	sinceScan = 0
+	scan()
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		sinceScan += dt
+		if sinceScan >= SCAN_SECONDS then
+			sinceScan = 0
+			scan()
+		end
+	end)
+end
+
+-- Eye mode raises brightness (task 6).
+function LightController.setEye(on: boolean)
+	if eye == on then
+		return
+	end
+	eye = on
+	for _, l in lit do
+		l.light.Brightness = brightnessOf(l.def)
+	end
+end
+
+function LightController.viewed(): Instance?
+	return root
+end
+
+-- Lights currently on (for tests and debugging).
+function LightController.count(): number
+	local n = 0
+	for _ in lit do
+		n += 1
+	end
+	return n
+end
+
+return LightController

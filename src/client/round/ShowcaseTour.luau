@@ -15,6 +15,7 @@ local ZoneClient = require("./ZoneClient")
 local RoofGuard = require("../camera/RoofGuard")
 local Cutaway = require("../camera/Cutaway")
 local BeforeView = require("./BeforeView")
+local LightController = require("../lighting/LightController")
 local TourCamera = require("./TourCamera")
 
 local ShowcaseTour = {}
@@ -69,6 +70,7 @@ local function clearTour()
 	Cutaway.stop() -- first: it owns the real room's transparency while it runs
 	RoofGuard.setToured(nil)
 	BeforeView.destroy()
+	LightController.setViewed(nil)
 	TourCamera.stop()
 	tourSlot, beforeOn, tourZone = nil, false, nil
 end
@@ -118,6 +120,7 @@ local function reconcile()
 		-- the tour looks from above: this plot's roof stays off while it orbits
 		RoofGuard.setToured(plot)
 		tourZone = zoneOf(plot)
+		LightController.setViewed(plot)
 		TourCamera.start(tourZone, origin)
 		beforeOn = false
 		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone)
@@ -126,11 +129,14 @@ local function reconcile()
 		Cutaway.stop()
 		beforeOn = true
 		-- the before house is the start house, whatever the plot's edits
-		cutawayOn(BeforeView.show(plot, origin), origin, Zones.get(ZoneClient.id()))
+		local clone = BeforeView.show(plot, origin)
+		LightController.setViewed(clone)
+		cutawayOn(clone, origin, Zones.get(ZoneClient.id()))
 	elseif not wantBefore and beforeOn then
 		Cutaway.stop()
 		BeforeView.hide()
 		beforeOn = false
+		LightController.setViewed(plot)
 		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone or ZoneClient.get())
 	end
 end
