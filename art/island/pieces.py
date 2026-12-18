@@ -116,7 +116,7 @@ def stool_seat(bm):
 
 
 F.piece("stool_frame", "wood", stool_frame)
-F.piece("stool_seat", "fabric", stool_seat)
+F.piece("stool_seat", "fabric", stool_seat, smooth=50)
 
 # range hood --------------------------------------------------------------------------------
 HW, HD = 0.76, 0.50

@@ -42,20 +42,59 @@ def round_poly(pts, rad, n=2):
     return out
 
 
-def sweep(bm, prof, half, ends=((0.0, 1.0), (0.035, 0.9), (0.065, 0.6)), steps=24):
+def round_end(gain, s_end, k=5):
+    """End stations (angle gain, scale) following a quarter ellipse, so the end reads as one rounded curve."""
+    top = math.radians(90 * 0.94)
+    out = []
+    for i in range(k):
+        t = top * i / (k - 1)
+        out.append((gain * math.sin(t) / math.sin(top), 1 - (1 - s_end) * (1 - math.cos(t)) / (1 - math.cos(top))))
+    return tuple(out)
+
+
+def stations(half, ends, steps):
+    st = [(-half - g, s) for g, s in reversed(ends)]
+    st += [(-half + 2 * half * i / steps, 1.0) for i in range(1, steps)]
+    st += [(half + g, s) for g, s in ends]
+    return st
+
+
+def extent(prof, half, ends, steps):
+    cd = sum(p[0] for p in prof) / len(prof)
+    xs, zs = [], []
+    for th, s in stations(half, ends, steps):
+        for d, y in prof:
+            r = R_MID + cd + (d - cd) * s
+            xs.append(r * math.sin(th))
+            zs.append(r * math.cos(th))
+    return max(xs) - min(xs), max(zs) - min(zs)
+
+
+def fit_ends(prof, half, steps, want):
+    """Rounded end stations whose swept footprint equals the old (x, z) footprint `want`, to within a mm."""
+    best = None
+    for g0, g1, gs, s0, s1, ss in ((0.03, 0.12, 0.001, 0.06, 0.90, 0.02), (None, None, 0.0001, None, None, 0.002)):
+        if g0 is None:
+            g0, g1, s0, s1 = best[1] - 0.001, best[1] + 0.001, best[2] - 0.02, best[2] + 0.02
+        gi = g0
+        while gi <= g1 + 1e-9:
+            si = s0
+            while si <= s1 + 1e-9:
+                ex, ez = extent(prof, half, round_end(gi, si), steps)
+                err = max(abs(ex - want[0]), abs(ez - want[1]))
+                if best is None or err < best[0]:
+                    best = (err, gi, si)
+                si += ss
+            gi += gs
+    return round_end(best[1], best[2])
+
+
+def sweep(bm, prof, half, ends, steps=24):
     """Sweep a (d, y) profile along the arc from -half to +half, with rounded-off ends (angle gain, scale)."""
     cy = sum(p[1] for p in prof) / len(prof)
     cd = sum(p[0] for p in prof) / len(prof)
     rings = []
-    stations = []
-    for g, s in reversed(ends):
-        stations.append((-half - g, s))
-    for i in range(1, steps):
-        stations.append((-half + 2 * half * i / steps, 1.0))
-    for g, s in ends:
-        stations.append((half + g, s))
-    # first end station holds the smallest scale; stations list goes -x end to +x end
-    for th, s in stations:
+    for th, s in stations(half, ends, steps):
         ring = []
         for d, y in prof:
             dd, yy = cd + (d - cd) * s, cy + (y - cy) * s
@@ -74,12 +113,12 @@ def sweep(bm, prof, half, ends=((0.0, 1.0), (0.035, 0.9), (0.065, 0.6)), steps=2
 def sofa_body(bm):
     prof = round_poly([(-0.40, 0.15), (0.40, 0.15), (0.40, 0.80), (0.13, 0.80), (0.13, 0.30), (-0.40, 0.30)],
                       0.06, 2)
-    sweep(bm, prof, HALF)
+    sweep(bm, prof, HALF, fit_ends(prof, HALF, 24, (2.3864, 0.9983)))
 
 
 def sofa_seat(bm):
     prof = round_poly([(-0.395, 0.295), (0.15, 0.295), (0.15, 0.47), (-0.395, 0.47)], 0.055, 2)
-    sweep(bm, prof, SEAT_HALF, ends=((0.0, 1.0), (0.03, 0.92), (0.055, 0.7)), steps=20)
+    sweep(bm, prof, SEAT_HALF, ends=fit_ends(prof, SEAT_HALF, 20, (1.9730, 0.7101)), steps=20)
 
 
 def leg(bm, x, z, h=0.17):
@@ -106,7 +145,7 @@ def pouf_body(bm):
         a = math.radians(90 * k / 3)
         prof.append((R - b + b * math.cos(a), H - b + b * math.sin(a)))
     prof += [(0.0, H)]
-    seg = 20
+    seg = 32
     rings = []
     for d, y in prof:
         if d == 0.0:
@@ -126,10 +165,10 @@ def pouf_body(bm):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
 
 
-F.piece("curved_sofa_body", "fabric", sofa_body)
-F.piece("curved_sofa_seat", "fabric", sofa_seat)
+F.piece("curved_sofa_body", "fabric", sofa_body, smooth=60)
+F.piece("curved_sofa_seat", "fabric", sofa_seat, smooth=60)
 F.piece("curved_sofa_legs", "wood", sofa_legs)
-F.piece("pouf_round", "fabric", pouf_body)
+F.piece("pouf_round", "fabric", pouf_body, smooth=60)
 
 WALNUT = "#6B4528"
 LOOKS = [

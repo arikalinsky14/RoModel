@@ -61,7 +61,7 @@ def lantern_stand(bm):
 
 
 F.piece("acc_lantern_stand", "metal", lantern_stand)
-F.piece("acc_lantern_shade", "linen", lantern_shade)
+F.piece("acc_lantern_shade", "linen", lantern_shade, smooth=50)
 
 # arched mirror --------------------------------------------------------------------------------
 
@@ -77,14 +77,21 @@ def arc_pts(r, n):
 
 
 def mirror_frame(bm):
-    n = 14
-    outer, inner = arc_pts(MR, n), arc_pts(MR - BAR, n)
-    for i in range(n):
-        pts = []
-        for z in (-MD / 2, MD / 2):
-            for p in (outer[i], outer[i + 1], inner[i + 1], inner[i]):
-                pts.append((p[0], p[1], z))
-        hull(bm, pts)
+    n = 16  # one continuous swept arch (shared vertices) so the curve smooths
+    rings = []
+    for i in range(n + 1):
+        th = math.pi * i / n
+        c, s_ = math.cos(th), math.sin(th)
+        ring = []
+        for r, z in ((MR, -MD / 2), (MR, MD / 2), (MR - BAR, MD / 2), (MR - BAR, -MD / 2)):
+            ring.append(bm.verts.new(to_bl(r * c, ARCH_Y + r * s_, z)))
+        rings.append(ring)
+    for a_, b_ in zip(rings, rings[1:]):
+        for k in range(4):
+            bm.faces.new((a_[k], a_[(k + 1) % 4], b_[(k + 1) % 4], b_[k]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     for sx in (-1, 1):
         box(bm, sx * (MR - BAR / 2), ARCH_Y / 2, 0, BAR, ARCH_Y, MD, bevel=0.003)
     box(bm, 0, 0.03, 0, MW - 2 * BAR + 0.004, 0.06, MD, bevel=0.003)
@@ -98,7 +105,7 @@ def mirror_glass(bm):
     prism(bm, pts, -0.006, 0.002)
 
 
-F.piece("acc_mirror_frame", "wood", mirror_frame)
+F.piece("acc_mirror_frame", "wood", mirror_frame, smooth=50)
 F.piece("acc_mirror_glass", "glass", mirror_glass)
 
 # gallery frame set (wall mount, origin bottom centre, wall at +z) -------------------------------

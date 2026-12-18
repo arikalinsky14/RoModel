@@ -126,8 +126,8 @@ def shower_frame(bm):
     ball(bm, RX, 1.1, RZ - 0.09, 0.016, u=8, v_=5)
 
 
-F.piece("spa_tub_body", "porcelain", tub_body)
-F.piece("spa_tub_filler", "metal", tub_filler)
+F.piece("spa_tub_body", "porcelain", tub_body, smooth=65)
+F.piece("spa_tub_filler", "metal", tub_filler, smooth=50)
 F.piece("spa_shower_tray", "stone", shower_tray)
 F.piece("spa_shower_glass", "glass", shower_glass)
 F.piece("spa_shower_frame", "metal", shower_frame)

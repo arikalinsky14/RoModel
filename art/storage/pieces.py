@@ -131,7 +131,7 @@ def pot_profile(r_top, r_bot, h):
             (r_top + 0.006, h), (r_top - 0.008, h), (r_top - 0.008, h - 0.014), (0, h - 0.014)]
 
 
-def lathe_at(bm, prof, cx, cz, y0, seg=12):
+def lathe_at(bm, prof, cx, cz, y0, seg=16):
     rows = []
     for r, y in prof:
         if r <= 1e-6:
@@ -160,7 +160,7 @@ SOIL_Y = POT_H - 0.014  # soil surface above the pot base
 
 def plant_soil(bm):
     for z, top in TIERS:
-        lathe_at(bm, [(0, 0), (0.055, 0), (0.057, 0.012), (0.05, 0.02), (0, 0.022)], 0, z, top + SOIL_Y - 0.012)
+        lathe_at(bm, [(0, 0), (0.055, 0), (0.057, 0.012), (0.05, 0.02), (0, 0.022)], 0, z, top + SOIL_Y - 0.012, seg=12)
 
 
 def stem(bm, a, b, w=0.008):
@@ -224,7 +224,7 @@ def foliage(bm):
     leaf(bm, (0, y0 + 0.1, z), (0, 1.0, 0.0), 0.12, 0.05)
 
 
-F.piece("sto_stand_pots", "paint", plant_pots)
+F.piece("sto_stand_pots", "paint", plant_pots, smooth=50)
 F.piece("sto_stand_soil", "knob", plant_soil)
 F.piece("sto_stand_leaves", "leaf", foliage)
 

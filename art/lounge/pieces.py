@@ -68,8 +68,8 @@ def barrel_legs(bm):
             post(bm, sx * 0.25, sz * 0.25, 0.03, sx * 0.20, sz * 0.20, 0.045, 0.0, 0.19)
 
 
-F.piece("lg_barrel_shell", "fabric", shell)
-F.piece("lg_barrel_cushion", "fabric", cushion)
+F.piece("lg_barrel_shell", "fabric", shell, smooth=60)
+F.piece("lg_barrel_cushion", "fabric", cushion, smooth=50)
 F.piece("lg_barrel_legs", "wood", barrel_legs)
 
 # daybed ------------------------------------------------------------------------------------
@@ -96,8 +96,8 @@ def daybed_pillows(bm):
 
 
 F.piece("lg_daybed_frame", "wood", daybed_frame)
-F.piece("lg_daybed_mattress", "fabric", daybed_mattress)
-F.piece("lg_daybed_pillows", "linen", daybed_pillows)
+F.piece("lg_daybed_mattress", "fabric", daybed_mattress, smooth=50)
+F.piece("lg_daybed_pillows", "linen", daybed_pillows, smooth=60)
 
 WALNUT = "#5E3F2C"
 OAK = "#D8C3A0"

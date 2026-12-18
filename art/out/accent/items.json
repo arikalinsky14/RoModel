@@ -24,7 +24,7 @@
   {
    "id": "acc_mirror_frame",
    "slot": "wood",
-   "tris": 312,
+   "tris": 276,
    "size": {
     "x": 0.7,
     "y": 1.8,
@@ -159,7 +159,7 @@
    "mount": "floor",
    "kind": null,
    "note": "front -z, back stand leg at +z",
-   "tris": 376,
+   "tris": 340,
    "parts": [
     {
      "piece": "acc_mirror_frame",

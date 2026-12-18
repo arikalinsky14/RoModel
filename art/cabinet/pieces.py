@@ -236,7 +236,15 @@ def build_all(prefix=""):
     return spec, out
 
 
-def export_one(ob, path):
+def smooth_by_angle(ob, deg):
+    """Smooth shading with edges sharper than deg degrees kept hard (split normals; same triangles)."""
+    me = ob.data
+    for p in me.polygons:
+        p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(deg))
+
+
+def export_one(ob, path, smooth=False):
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
@@ -251,7 +259,7 @@ def export_one(ob, path):
         global_scale=0.01 / STUD,
         bake_space_transform=True,
         object_types={"MESH"},
-        mesh_smooth_type="FACE",
+        mesh_smooth_type="EDGE" if smooth else "FACE",
         add_leaf_bones=False,
         use_mesh_modifiers=True,
     )

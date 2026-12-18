@@ -44,8 +44,8 @@ def tripod_shade(bm):
 
 
 F.piece("l2_tripod_legs", "wood", tripod_legs)
-F.piece("l2_tripod_hub", "metal", tripod_hub)
-F.piece("l2_tripod_shade", "linen", tripod_shade)
+F.piece("l2_tripod_hub", "metal", tripod_hub, smooth=50)
+F.piece("l2_tripod_shade", "linen", tripod_shade, smooth=40)
 
 # mushroom table lamp (0.30 tall, one colour) ----------------------------------------------------
 
@@ -58,7 +58,7 @@ def mushroom_body(bm):
     lathe(bm, prof, seg=24)
 
 
-F.piece("l2_mushroom_body", "paint", mushroom_body)
+F.piece("l2_mushroom_body", "paint", mushroom_body, smooth=50)
 
 # tall wall scroll (wall mount, origin bottom centre, wall at +z) --------------------------------
 SW, SH = 0.45, 1.30

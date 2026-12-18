@@ -83,8 +83,8 @@ def bedding(bm, m):
     cd = (z1 - z0) / nz
     for i in range(nx):
         for j in range(nz):
-            box(bm, -m + 0.01 + cw * (i + 0.5), MAT_Y1 + 0.006, z0 + cd * (j + 0.5), cw - 0.012, 0.024, cd - 0.012,
-                bevel=0.008, seg=1)
+            box(bm, -m + 0.01 + cw * (i + 0.5), MAT_Y1 + 0.0015, z0 + cd * (j + 0.5), cw - 0.012, 0.007, cd - 0.012,
+                bevel=0.003, seg=1)
     # roll that tucks the spread under the pillows
     tube_x(bm, -m + 0.01, m - 0.01, MAT_Y1 + 0.03, 0.47, 0.038, seg=8)
 
@@ -96,12 +96,12 @@ def pillow(bm):
 F.piece("bed_head_queen", "wood", board_q_head)
 F.piece("bed_foot_queen", "wood", board_q_foot)
 F.piece("bed_rails_queen", "wood", lambda bm: rails(bm, 0.76))
-F.piece("bed_bedding_queen", "fabric", lambda bm: bedding(bm, 0.76))
+F.piece("bed_bedding_queen", "fabric", lambda bm: bedding(bm, 0.76), smooth=50)
 F.piece("bed_head_twin", "wood", board_t_head)
 F.piece("bed_foot_twin", "wood", board_t_foot)
 F.piece("bed_rails_twin", "wood", lambda bm: rails(bm, 0.495))
-F.piece("bed_bedding_twin", "fabric", lambda bm: bedding(bm, 0.495))
-F.piece("bed_pillow", "linen", pillow)  # shared by every bed: queen uses it twice, twin once
+F.piece("bed_bedding_twin", "fabric", lambda bm: bedding(bm, 0.495), smooth=50)
+F.piece("bed_pillow", "linen", pillow, smooth=50)  # shared by every bed: queen uses it twice, twin once
 
 BED_LOOKS = [
     ("Floral rose", {"fabric": "#C99A9A", "wood": "#C98E4B", "linen": "#EFE8D8"}),
