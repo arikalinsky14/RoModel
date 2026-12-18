@@ -129,9 +129,19 @@ function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
 
 	local walls: { Types.Wall } = {}
 	local exterior: { [string]: Types.Wall } = {}
+	-- An exterior wall belongs to the room beside its midpoint now: wall edits merge and split
+	-- rooms, so the start room's id may be gone (Grid wants the wall's room to be the item's room).
 	for _, w in src.exterior do
-		table.insert(walls, w)
-		exterior[w.id] = w
+		local mx, mz = (w.a.x + w.b.x) / 2 - w.normal.x * GRID / 2, (w.a.z + w.b.z) / 2 - w.normal.z * GRID / 2
+		local cx, cz = Units.cellAt(mx, mz)
+		local room = RoomGraph.roomAt(graph, cx, cz)
+		local wall = w
+		if room ~= nil and room ~= w.room then
+			wall = table.clone(w)
+			wall.room = room
+		end
+		table.insert(walls, wall)
+		exterior[w.id] = wall
 	end
 
 	local segs: { [string]: { Seg } } = {}

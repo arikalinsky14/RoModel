@@ -19,6 +19,8 @@ local Units = require("../Units")
 local HouseGeo = require("./HouseGeo")
 local CellMap = require("./CellMap")
 local Scope = require("../zones/Scope")
+local RoomGraph = require("./RoomGraph")
+local WallEdit = require("./WallEdit")
 
 type Placement = Types.Placement
 type Surface = Types.Surface
@@ -37,12 +39,24 @@ export type Content = {
 	fixes: { Types.FixDef }?,
 }
 
--- before = nil means the change created the target; after = nil means it removed it.
+-- Everything a wall edit changes: the edits, the surface list (piece ids change with the walls)
+-- and the start look of each piece. geo is shared, never mutated.
+type WallState = {
+	edits: Types.WallEdits,
+	surfaces: { Surface },
+	startSurfaces: { Types.StartSurface },
+	geo: HouseGeo.Geo,
+}
+
+-- before = nil means the change created the target; after = nil means it removed it. A "walls"
+-- change carries whole before and after states instead (wall edits share the item history).
 type Change = {
-	kind: "item" | "surface",
+	kind: "item" | "surface" | "walls",
 	id: string,
 	before: Placement | Surface | nil,
 	after: Placement | Surface | nil,
+	wallsBefore: WallState?,
+	wallsAfter: WallState?,
 }
 -- id is returned by redo, undoId by undo (a replace restores the old item).
 type Entry = { id: string, undoId: string, changes: { Change } }
@@ -86,8 +100,10 @@ export type State = {
 		surface: any,
 		topSwatch: any
 	) -> Result,
+	editWall: (self: State, action: any, p1: any, p2: any, p3: any, p4: any, p5: any) -> Result,
 	undo: (self: State) -> Result,
 	redo: (self: State) -> Result,
+	zone: (self: State) -> ZoneDef,
 	lock: (self: State) -> (),
 	unlock: (self: State) -> (),
 	isLocked: (self: State) -> boolean,
@@ -99,6 +115,7 @@ type Internal = {
 	room: ZoneDef, -- the zone plus its content, for Budget
 	house: Types.HouseDef?, -- the house the zone views, for rebuilding the geometry on edits
 	edits: Types.WallEdits,
+	geo: HouseGeo.Geo?, -- geometry of (house, edits), built on first use
 	items: { Placement },
 	surfaces: { Surface },
 	surprises: { Budget.Surprise },
@@ -218,27 +235,7 @@ local function copyWalls(walls: { Types.Wall }): { Types.Wall }
 	return out
 end
 
-local function copyEdits(e: Types.WallEdits): Types.WallEdits
-	local out = CellMap.noEdits()
-	for id, v in e.removed do
-		out.removed[id] = v
-	end
-	for _, r in e.added do
-		table.insert(out.added, {
-			id = r.id,
-			a = { x = r.a.x, z = r.a.z },
-			b = { x = r.b.x, z = r.b.z },
-			loadBearing = r.loadBearing,
-		})
-	end
-	for _, d in e.doors do
-		table.insert(out.doors, { id = d.id, run = d.run, at = d.at, width = d.width })
-	end
-	for id, v in e.closed do
-		out.closed[id] = v
-	end
-	return out
-end
+local copyEdits = WallEdit.copyEdits
 
 -- surprises and content come from server code, not remotes. `house` (the house `zone` is a scope
 -- view of) lets `setEdits` rebuild the geometry; a state without one cannot take wall edits.
@@ -305,23 +302,243 @@ function HouseState.new(
 	return (setmetatable(self, HouseState) :: any) :: State
 end
 
--- Replaces the player's wall edits and rebuilds rooms, walls, keep-clear strips, surface info and
--- scope rooms from (house, edits) into NEW arrays (Grid caches per walls array). Internal hook for
--- the wall edit task; the edits must already be valid and nothing here re-checks placed items.
-function HouseState.setEdits(state: State, edits: Types.WallEdits)
-	local self = (state :: any) :: Internal
+local function geoOf(self: Internal): HouseGeo.Geo
 	local house = self.house
-	assert(house ~= nil, "HouseState.setEdits: the state was made without a house")
+	assert(house ~= nil, "HouseState: the state was made without a house")
+	local cached = self.geo
+	if cached ~= nil then
+		return cached
+	end
+	local geo = HouseGeo.build(house, self.edits)
+	self.geo = geo
+	return geo
+end
+
+-- Swaps rooms, walls, keep-clear strips, surface info and scope rooms for the geometry of the
+-- current edits, as NEW arrays (Grid caches per walls array).
+local function installGeo(self: Internal, geo: HouseGeo.Geo)
+	local house = self.house :: Types.HouseDef
 	local scope = house.scopes[self.room.zoneId]
-	assert(scope ~= nil, "HouseState.setEdits: the house has no scope " .. tostring(self.room.zoneId))
-	local geo = HouseGeo.build(house, edits)
-	self.edits = copyEdits(edits)
+	assert(scope ~= nil, "HouseState: the house has no scope " .. tostring(self.room.zoneId))
 	local room = self.room
 	room.rooms = geo.zone.rooms
 	room.walls = geo.zone.walls
 	room.clearances = geo.zone.clearances
 	room.surfaceInfo = HouseGeo.surfaceInfo(house, geo)
 	room.scopeRooms = HouseGeo.scopeRooms(geo, scope.seeds)
+	self.geo = geo
+end
+
+local function cellsOfRects(rects: { Types.CellRect }): number
+	local n = 0
+	for _, r in rects do
+		n += (r.x1 - r.x0 + 1) * (r.z1 - r.z0 + 1)
+	end
+	return n
+end
+
+local function spanOverlap(a: { RoomGraph.Span }, b: { RoomGraph.Span }): number
+	local n = 0
+	for _, x in a do
+		for _, y in b do
+			local lo, hi = math.max(x.from, y.from), math.min(x.to, y.to)
+			if hi >= lo then
+				n += hi - lo + 1
+			end
+		end
+	end
+	return n
+end
+
+-- Bare subfloor left by a removed wall, and the default look of a new wall face.
+local STRIP_LOOK = { color = "#8F8672", material = "Concrete" }
+local NEW_WALL_LOOK = { color = "#D9C9A3", material = "SmoothPlastic" }
+
+-- The surface list for the pieces of newGeo (decision 4 and 7a). Finishes follow the patch (floor)
+-- or the run, side and room (wall face), never the piece id: a piece takes the finish of the old
+-- piece of the same patch in the same room, else the biggest old piece of that patch (a split
+-- gives both halves the old finish, a merge keeps each patch's own). A strip patch is new bare
+-- subfloor (damaged, crack). Returns the surfaces and their start looks, sorted by id.
+local function rebuildSurfaces(
+	self: Internal,
+	oldGeo: HouseGeo.Geo,
+	newGeo: HouseGeo.Geo
+): ({ Surface }, { Types.StartSurface })
+	local house = self.house :: Types.HouseDef
+	local byId: { [string]: Surface } = {}
+	for _, s in self.surfaces do
+		byId[s.id] = s
+	end
+	local startById: { [string]: Types.StartSurface } = {}
+	for _, s in self.room.startSurfaces or {} do
+		startById[s.id] = s
+	end
+	type OldFloor = { id: string, room: string, area: number }
+	local oldFloor: { [string]: { OldFloor } } = {}
+	for roomId, list in oldGeo.graph.floorPieces do
+		for _, piece in list do
+			local bucket = oldFloor[piece.patch]
+			if bucket == nil then
+				bucket = {}
+				oldFloor[piece.patch] = bucket
+			end
+			table.insert(bucket, { id = piece.id, room = roomId, area = cellsOfRects(piece.rects) })
+		end
+	end
+	local oldFaces: { [string]: { RoomGraph.FacePiece } } = {}
+	for _, piece in RoomGraph.allFacePieces(oldGeo.graph) do
+		local bucket = oldFaces[piece.face]
+		if bucket == nil then
+			bucket = {}
+			oldFaces[piece.face] = bucket
+		end
+		table.insert(bucket, piece)
+	end
+
+	local out: { Surface } = {}
+	local outStart: { Types.StartSurface } = {}
+	local function emit(id: string, kind: "wall" | "floor", ref: string, fromId: string?, fallback: Types.StartSurface)
+		local old = if fromId then byId[fromId] else nil
+		local oldStart = if fromId then startById[fromId] else nil
+		local base = oldStart or fallback
+		table.insert(out, {
+			id = id,
+			kind = kind,
+			ref = ref,
+			cond = if old then old.cond else base.cond,
+			flaw = if old then old.flaw else base.flaw,
+			reno = if old then copyReno(old.reno) or {} else {},
+		})
+		table.insert(outStart, {
+			id = id,
+			kind = kind,
+			ref = ref,
+			color = base.color,
+			material = base.material,
+			cond = base.cond,
+			flaw = base.flaw,
+		})
+	end
+
+	for roomId, list in newGeo.graph.floorPieces do
+		for _, piece in list do
+			local from: string? = nil
+			local best = -1
+			for _, c in oldFloor[piece.patch] or {} do
+				local score = if c.room == roomId then math.huge else c.area
+				if score > best then
+					best, from = score, c.id
+				end
+			end
+			emit(piece.id, "floor", roomId, from, {
+				id = piece.id,
+				kind = "floor",
+				ref = roomId,
+				color = STRIP_LOOK.color,
+				material = STRIP_LOOK.material,
+				cond = "damaged",
+				flaw = "crack",
+			})
+		end
+	end
+	for id, piece in RoomGraph.allFacePieces(newGeo.graph) do
+		local from: string? = nil
+		local best = -1
+		for _, c in oldFaces[piece.face] or {} do
+			local score = if c.room == piece.room then math.huge else spanOverlap(c.spans, piece.spans)
+			if score > best then
+				best, from = score, c.id
+			end
+		end
+		emit(id, "wall", string.sub(id, 6), from, {
+			id = id,
+			kind = "wall",
+			ref = string.sub(id, 6),
+			color = NEW_WALL_LOOK.color,
+			material = NEW_WALL_LOOK.material,
+			cond = "good",
+			flaw = nil,
+		})
+	end
+	for _, w in house.exterior do
+		local id = "wall_" .. w.id
+		local old = byId[id]
+		local start = startById[id]
+		if old ~= nil and start ~= nil then
+			table.insert(out, copySurface(old))
+			table.insert(outStart, table.clone(start))
+		end
+	end
+	local order: { [string]: number } = {}
+	local ids: { string } = {}
+	for _, s in out do
+		table.insert(ids, s.id)
+	end
+	table.sort(ids)
+	for i, id in ids do
+		order[id] = i
+	end
+	table.sort(out, function(a: Surface, b: Surface)
+		return order[a.id] < order[b.id]
+	end)
+	table.sort(outStart, function(a: Types.StartSurface, b: Types.StartSurface)
+		return order[a.id] < order[b.id]
+	end)
+	return out, outStart
+end
+
+-- Makes (edits, geo) the state: surfaces and their start looks follow the walls.
+local function applyEdits(self: Internal, edits: Types.WallEdits, geo: HouseGeo.Geo)
+	local oldGeo = geoOf(self)
+	local surfaces, starts = rebuildSurfaces(self, oldGeo, geo)
+	self.edits = copyEdits(edits)
+	self.surfaces = surfaces
+	self.room.startSurfaces = starts
+	installGeo(self, geo)
+end
+
+local function wallStateOf(self: Internal): WallState
+	local surfaces: { Surface } = {}
+	for _, s in self.surfaces do
+		table.insert(surfaces, copySurface(s))
+	end
+	local starts: { Types.StartSurface } = {}
+	for _, s in self.room.startSurfaces or {} do
+		table.insert(starts, table.clone(s))
+	end
+	return { edits = copyEdits(self.edits), surfaces = surfaces, startSurfaces = starts, geo = geoOf(self) }
+end
+
+local function restoreWalls(self: Internal, ws: WallState)
+	local surfaces: { Surface } = {}
+	for _, s in ws.surfaces do
+		table.insert(surfaces, copySurface(s))
+	end
+	local starts: { Types.StartSurface } = {}
+	for _, s in ws.startSurfaces do
+		table.insert(starts, table.clone(s))
+	end
+	self.edits = copyEdits(ws.edits)
+	self.surfaces = surfaces
+	self.room.startSurfaces = starts
+	installGeo(self, ws.geo)
+end
+
+-- Replaces the player's wall edits and rebuilds rooms, walls, keep-clear strips, surface info,
+-- scope rooms and the surface list from (house, edits). Records no history. Refuses with
+-- "occupied" (and leaves the state alone) when a placed item would no longer stand legally
+-- (decision 11). The edits must otherwise already be valid: use editWall for player actions.
+function HouseState.setEdits(state: State, edits: Types.WallEdits): Result
+	local self = (state :: any) :: Internal
+	local house = self.house
+	assert(house ~= nil, "HouseState.setEdits: the state was made without a house")
+	local geo = HouseGeo.build(house, edits)
+	local blocked = WallEdit.firstBlocked(self.items, geoOf(self), geo)
+	if blocked ~= nil then
+		return result("occupied", blocked)
+	end
+	applyEdits(self, edits, geo)
+	return result("ok", nil)
 end
 
 local function indexOf(self: Internal, id: string): number?
@@ -351,7 +568,7 @@ local function record(self: Internal, entry: Entry)
 end
 
 -- Make the world match `after` for one change (nil removes an item).
-local function applyTo(self: Internal, kind: "item" | "surface", id: string, value: Placement | Surface | nil)
+local function applyTo(self: Internal, kind: "item" | "surface" | "walls", id: string, value: Placement | Surface | nil)
 	if kind == "surface" then
 		local i = surfaceIndex(self, id)
 		if i and value ~= nil then
@@ -467,9 +684,21 @@ local function carry(self: Internal, oldHost: Placement, newHost: Placement, dro
 	return changes, nil
 end
 
+-- One change forward (after) or back (before).
+local function applyChange(self: Internal, ch: Change, forward: boolean)
+	if ch.kind == "walls" then
+		local ws = if forward then ch.wallsAfter else ch.wallsBefore
+		if ws ~= nil then
+			restoreWalls(self, ws)
+		end
+		return
+	end
+	applyTo(self, ch.kind, ch.id, if forward then ch.after else ch.before)
+end
+
 local function applyChanges(self: Internal, changes: { Change })
 	for _, ch in changes do
-		applyTo(self, ch.kind, ch.id, ch.after)
+		applyChange(self, ch, true)
 	end
 end
 
@@ -826,6 +1055,68 @@ function HouseState.replace(
 	return result("ok", id)
 end
 
+-- A player's wall edit (WallEdit has the rules): one history entry on the same stack as items, so
+-- undo and redo restore the edits, the surfaces and the money exactly. Arguments by action:
+--   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
+-- The result id is the run or doorway made or acted on, or the placement in the way (occupied).
+function HouseState.editWall(self: Internal, action: any, p1: any, p2: any, p3: any, p4: any, p5: any): Result
+	local lock = lockedResult(self)
+	if lock then
+		return lock
+	end
+	local house = self.house
+	local scope = if house then house.scopes[self.room.zoneId] else nil
+	if house == nil or scope == nil then
+		return result("bad_args", nil)
+	end
+	local act: WallEdit.Action = {}
+	local extras: { any }
+	if action == "remove" then
+		act.kind, act.runId = action, p1
+		extras = { p2, p3, p4, p5 }
+	elseif action == "add" then
+		act.kind, act.ax, act.az, act.bx, act.bz = action, p1, p2, p3, p4
+		extras = { p5 }
+	elseif action == "door" then
+		act.kind, act.runId, act.at = action, p1, p2
+		extras = { p3, p4, p5 }
+	elseif action == "close" then
+		act.kind, act.doorId = action, p1
+		extras = { p2, p3, p4, p5 }
+	elseif action == "move" then
+		act.kind, act.runId, act.ax, act.az, act.bx, act.bz = action, p1, p2, p3, p4, p5
+		extras = {}
+	else
+		return result("bad_args", nil)
+	end
+	for i = 1, 5 do
+		if extras[i] ~= nil then
+			return result("bad_args", nil)
+		end
+	end
+	local geo = geoOf(self)
+	local out = WallEdit.apply({
+		house = house,
+		edits = self.edits,
+		geo = geo,
+		seeds = scope.seeds,
+		placements = self.items,
+	}, act)
+	if not out.ok then
+		return result(out.reason, out.blocking)
+	end
+	local before = wallStateOf(self)
+	applyEdits(self, out.edits :: Types.WallEdits, out.geo :: HouseGeo.Geo)
+	local after = wallStateOf(self)
+	local id = out.id or "walls"
+	record(self, {
+		id = id,
+		undoId = id,
+		changes = { { kind = "walls", id = "walls", wallsBefore = before, wallsAfter = after } },
+	})
+	return result("ok", out.id)
+end
+
 function HouseState.undo(self: Internal): Result
 	local lock = lockedResult(self)
 	if lock then
@@ -837,7 +1128,7 @@ function HouseState.undo(self: Internal): Result
 	end
 	for i = #entry.changes, 1, -1 do
 		local ch = entry.changes[i]
-		applyTo(self, ch.kind, ch.id, ch.before)
+		applyChange(self, ch, false)
 	end
 	table.insert(self.redoStack, entry)
 	return result("ok", entry.undoId)
@@ -852,11 +1143,15 @@ function HouseState.redo(self: Internal): Result
 	if not entry then
 		return result("nothing_to_redo", nil)
 	end
-	for _, ch in entry.changes do
-		applyTo(self, ch.kind, ch.id, ch.after)
-	end
+	applyChanges(self, entry.changes)
 	table.insert(self.undoStack, entry)
 	return result("ok", entry.id)
+end
+
+-- The live zone: the scope view with the geometry of the current wall edits (rooms, walls,
+-- clearances, surface info, start surfaces). Read only; the tables are replaced on every edit.
+function HouseState.zone(self: Internal): ZoneDef
+	return self.room
 end
 
 function HouseState.lock(self: Internal)
@@ -888,7 +1183,12 @@ function HouseState.snapshot(self: Internal): Snapshot
 		surfaces = surfaces,
 		canUndo = #self.undoStack > 0,
 		canRedo = #self.redoStack > 0,
-		spent = Budget.spent(self.room, like, self.surprises),
+		spent = Budget.spent(
+			self.room,
+			like,
+			self.surprises,
+			if self.house then Budget.wallCost(self.house.runs, self.edits) else 0
+		),
 		budget = self.room.budget or 0,
 		fixes = Budget.fixStatus(self.room, like),
 		revealed = Budget.revealed(like, self.surprises),

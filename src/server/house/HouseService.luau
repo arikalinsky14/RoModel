@@ -276,6 +276,8 @@ end
 
 -- Bring models and surfaces in line with the state, then push the snapshot to the owner.
 local function publish(session: Session)
+	-- wall edits change the geometry: models and counter joins read the state's live zone
+	session.zone = session.state:zone()
 	local snapshot = session.state:snapshot()
 	local syncOk, err = pcall(function()
 		sync(session, snapshot)
@@ -625,12 +627,27 @@ function HouseService.start(remotes: Remotes.Remotes)
 		end)
 	end
 
-	-- Phase 5 stub: wall edits arrive in task 5. Refuses everything until then.
-	remotes.EditWall.OnServerInvoke = function(player: Player)
+	-- Wall edits (phase 5): the rules are WallEdit's, the state keeps the history.
+	remotes.EditWall.OnServerInvoke = function(
+		player: Player,
+		action: any,
+		p1: any,
+		p2: any,
+		p3: any,
+		p4: any,
+		p5: any,
+		...: any
+	)
+		local extra = 0
+		for _, v in { ... } do
+			if v ~= nil then
+				extra += 1
+			end
+		end
 		return handle(player, function()
-			return false
-		end, function(): Result
-			return fail("bad_args")
+			return ArgCheck.editWall(action, p1, p2, p3, p4, p5, extra)
+		end, function(state)
+			return state:editWall(action, p1, p2, p3, p4, p5)
 		end)
 	end
 

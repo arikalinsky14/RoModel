@@ -11,7 +11,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 2 CellMap + RoomGraph | done (Opus review x2, round 3 read by controller) | ee1a07a | 42fc901 |
 | 3 House1994 + HouseCheck | done (3a to 3d, Opus review x2, 3d read by controller) | 882f515 | e960c62 |
 | 4 HouseState | done (4a, 4b + round 2; Opus review each) | 12dddfb | c58bb2f |
-| 5 wall edits (server) | todo | | |
+| 5 wall edits (server) | done, awaiting review | c58bb2f | see git log |
 | 6 HouseBuilder + engine spec | todo | | |
 | 7 rounds and scopes | todo | | |
 | 8 camera, cutaway, selection | todo | | |

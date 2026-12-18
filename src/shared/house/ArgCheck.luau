@@ -7,6 +7,7 @@ local Grid = require("../placement/Grid")
 
 local MAX_STRING = 64
 local MAX_WALL = 32
+local MAX_CELL = 1023 -- the house grid is far smaller; this only bounds what a client may send
 
 local TIERS: { [string]: boolean } = {
 	keep = true,
@@ -112,6 +113,35 @@ function ArgCheck.replace(
 	topSwatch: any
 ): boolean
 	return ArgCheck.id(oldId) and ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
+end
+
+-- A grid cell index or offset: an integer from 0 to MAX_CELL.
+local function cellIndex(v: any): boolean
+	return Grid.isInt(v) and v >= 0 and v <= MAX_CELL
+end
+
+-- A wall id (run or doorway): a non-empty string of at most 32 characters.
+local function wallId(v: any): boolean
+	return type(v) == "string" and ArgCheck.wall(v)
+end
+
+-- EditWall(action, ...): the action name, then exactly its arguments (extra arguments are refused).
+--   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
+-- `extra` is the count of arguments past the fifth the remote received that are not nil.
+function ArgCheck.editWall(action: any, p1: any, p2: any, p3: any, p4: any, p5: any, extra: number?): boolean
+	if extra ~= nil and extra > 0 then
+		return false
+	end
+	if action == "remove" or action == "close" then
+		return wallId(p1) and p2 == nil and p3 == nil and p4 == nil and p5 == nil
+	elseif action == "add" then
+		return cellIndex(p1) and cellIndex(p2) and cellIndex(p3) and cellIndex(p4) and p5 == nil
+	elseif action == "door" then
+		return wallId(p1) and cellIndex(p2) and p3 == nil and p4 == nil and p5 == nil
+	elseif action == "move" then
+		return wallId(p1) and cellIndex(p2) and cellIndex(p3) and cellIndex(p4) and cellIndex(p5)
+	end
+	return false
 end
 
 return ArgCheck
