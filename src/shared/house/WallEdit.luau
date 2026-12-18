@@ -332,9 +332,12 @@ local blockedMemo: { [HouseGeo.Geo]: { [HouseGeo.Geo]: { n: number, by: { [strin
 local MEMO_CAP = 48
 
 function WallEdit.firstBlocked(placements: { Types.Placement }, oldGeo: HouseGeo.Geo, newGeo: HouseGeo.Geo): string?
+	if oldGeo == newGeo then
+		return nil -- nothing changed, and a self keyed memo cell would pin the geometry
+	end
 	local row = blockedMemo[oldGeo]
 	if row == nil then
-		row = {}
+		row = setmetatable({}, { __mode = "k" }) :: any
 		blockedMemo[oldGeo] = row
 	end
 	local cell = row[newGeo]

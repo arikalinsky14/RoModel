@@ -59,7 +59,7 @@ worst after; 11 voters x 12 living houses 10.8 ms before, 3380 ms after). Fixed:
 - Cause of the planner cost: every rollback replayed the wall edit, and each replay ran
   `WallEdit.firstBlocked` (a `Grid.check` of every placement against old and new geometry, 6 to 8
   ms) plus a new `HouseGeo.build`. `HouseGeo.shared(src, edits)` (new, in `HouseGeo.luau`) returns
-  the same read only Geo for equal edits (24 per house, weak keyed), used by `HouseState`,
+  the same read only Geo for equal edits (24 in total per server, LRU), used by `HouseState`,
   `WallEdit.apply` and `BotVoter`. `firstBlocked` memoizes by (old geo, new geo, placements).
   Replayed wall edits now cost about 1 ms.
 - `attempt` returns the refusal reason and id; `probe` is gone, `openRun` reads the reason from
@@ -90,3 +90,17 @@ Tests: timing spec (50 kitchen plans under 6 s, about 3x the old 2 s total; runs
 doorway rate over 300 seeds (doors > 0 and 40 to 120 for kitchen and living), a test that a bought
 item stands on the dining side of the merged kitchen (27 items over 38 open kitchens), and the
 misleading bath test renamed.
+
+## Round 3
+
+- `WallEdit.firstBlocked`: returns nil at once when oldGeo == newGeo (a weak-keyed row that holds
+  its own key never frees it, since Luau weak keys are not ephemerons, so moving a run onto its own
+  cells pinned a 1.8 MB Geo). Each inner memo row is now weak keyed too.
+- `HouseGeo.shared`: the cache is per server (one shared house source), not per house; cap 24 in
+  total with LRU eviction instead of clear-all (report wording above corrected). Cached Geos are
+  frozen (geo, zone, zone walls and rooms, segs, exterior); the whole suite passes, so nothing writes
+  into them.
+- `editsKey` only counts removed and closed ids whose value is truthy.
+- Test: moving `w_add_1` onto its own cells returns the same frozen Geo and `firstBlocked` is nil.
+  Lune's `collectgarbage` rejects "collect", so no collectability spec; the early return is the
+  covered behavior.

@@ -814,4 +814,20 @@ return function(t: T.Api)
 		t.eq(win.reason, "overlap")
 		t.eq(s:place(ITEM, 1, 4, 3, 0).ok, true)
 	end)
+
+	t.test("moving a run onto its own cells is a no-op for firstBlocked and the geo is frozen", function()
+		local WallEdit = require("../../src/shared/house/WallEdit")
+		do
+			local zone = Zones.get("kitchen")
+			local s = HouseState.new(zone, zone, nil, Zones.house)
+			s:unlock()
+			t.eq(s:editWall("add", 33, 40, 33, 31).reason, "ok")
+			local g1 = s:geometry()
+			t.eq(s:editWall("move", "w_add_1", 33, 40, 33, 31).reason, "ok")
+			local g2 = s:geometry()
+			t.eq(rawequal(g1, g2), true)
+			t.eq(WallEdit.firstBlocked({}, g1, g2), nil)
+			t.eq(table.isfrozen(g1), true)
+		end
+	end)
 end

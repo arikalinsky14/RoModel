@@ -282,11 +282,15 @@ end
 -- A key for the edits (order independent), so equal edits share one built geometry.
 local function editsKey(e: Types.WallEdits): string
 	local parts: { string } = {}
-	for id in e.removed do
-		table.insert(parts, "r" .. id)
+	for id, v in e.removed do
+		if v then
+			table.insert(parts, "r" .. id)
+		end
 	end
-	for id in e.closed do
-		table.insert(parts, "c" .. id)
+	for id, v in e.closed do
+		if v then
+			table.insert(parts, "c" .. id)
+		end
 	end
 	for _, r in e.added do
 		table.insert(parts, ("a%s:%d,%d,%d,%d:%s"):format(r.id, r.a.x, r.a.z, r.b.x, r.b.z, tostring(r.loadBearing)))
@@ -298,8 +302,20 @@ local function editsKey(e: Types.WallEdits): string
 	return table.concat(parts, "|")
 end
 
+-- One LRU for the whole server (the shared house is one source), SHARED_CAP geometries in total.
 local SHARED_CAP = 24
-local sharedBy: { [any]: { n: number, byKey: { [string]: Geo } } } = setmetatable({}, { __mode = "k" }) :: any
+local sharedCache: { [string]: Geo? } = {}
+local sharedOrder: { string } = {} -- least recently used first
+local sharedSrc: any = nil
+
+local function freezeGeo(geo: Geo)
+	table.freeze(geo.zone.walls)
+	table.freeze(geo.zone.rooms)
+	table.freeze(geo.zone)
+	table.freeze(geo.segs)
+	table.freeze(geo.exterior)
+	table.freeze(geo)
+end
 
 -- Same as `build`, but equal (house, edits) return the same Geo (read only: never edit it). Replays
 -- of the same wall edit (bot planning, voters reading snapshots, undo) skip the build, and the
@@ -308,23 +324,29 @@ function HouseGeo.shared(src: Source, edits: Types.WallEdits?): Geo
 	if edits == nil then
 		return HouseGeo.build(src, nil)
 	end
-	local key = editsKey(edits)
-	local slot = sharedBy[src]
-	if slot == nil then
-		slot = { n = 0, byKey = {} }
-		sharedBy[src] = slot
+	if sharedSrc ~= src then
+		sharedSrc = src
+		sharedCache = {}
+		sharedOrder = {}
 	end
-	local hit = slot.byKey[key]
+	local key = editsKey(edits)
+	local hit = sharedCache[key]
 	if hit ~= nil then
+		local at = table.find(sharedOrder, key)
+		if at then
+			table.remove(sharedOrder, at)
+		end
+		table.insert(sharedOrder, key)
 		return hit
 	end
-	if slot.n >= SHARED_CAP then
-		slot.byKey = {}
-		slot.n = 0
+	if #sharedOrder >= SHARED_CAP then
+		local old = table.remove(sharedOrder, 1) :: string
+		sharedCache[old] = nil
 	end
 	local geo = HouseGeo.build(src, edits)
-	slot.byKey[key] = geo
-	slot.n += 1
+	freezeGeo(geo)
+	sharedCache[key] = geo
+	table.insert(sharedOrder, key)
 	return geo
 end
 
