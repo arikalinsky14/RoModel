@@ -10,7 +10,12 @@ Checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (tools fr
 | 3 island | done (controller read render) | 36278a9 | 1a4ec0d |
 | 4 spa | done (controller read render) | 36278a9 | 1a4ec0d |
 | 5 accent | done (controller read render) | 36278a9 | 1a4ec0d |
-| 6 register | todo | | |
-| 7 upload | todo | | |
-| 8 checks, review, renders | todo | | |
+| 6 register | done (Opus review CHANGES, round 2 read by controller) | 1a4ec0d | 07ddc85 |
+| 7 upload | done (28 pieces under the group) | 07ddc85 | UPL |
+| 8 checks, review, renders | done (renders in /mnt/project-files/furniture-b1/) | | |
 | 9 Studio check | todo | | |
+
+## Follow-ups
+- Glass has no transparency (Finish has no transparency field); shower glass and mirrors draw as solid tints, same as existing bath glass. Fix belongs with a Finish change.
+- Review nits left: island stone material picked by colour, pulls 1 to 2 cm past footprints, lantern and arch mirror prices high versus existing lamps and mirrors (tune at Gate B).
+- Task 9 Studio check: needs the coordinator to clear one Sonnet Studio session on the PC.
