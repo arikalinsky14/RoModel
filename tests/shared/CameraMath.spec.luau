@@ -263,4 +263,110 @@ return function(t: T.Api)
 		t.eq(CameraMath.rayToFloor({ x = 0, y = 4, z = 0 }, { x = 1, y = 0, z = 0 }), nil)
 		t.eq(CameraMath.rayToFloor({ x = 0, y = 4, z = 0 }, { x = 0, y = 1, z = 0 }), nil)
 	end)
+
+	local kRoom = roomOf(kitchen, (kitchen.scopeRooms :: { string })[1])
+	local function centre(r: Types.RoomRect): Types.Vec2
+		return { x = r.min.x + r.size.x / 2, z = r.min.z + r.size.z / 2 }
+	end
+	local function near(r: Types.RoomRect, distance: number): CameraMath.State
+		return { yaw = 120, pitch = 40, distance = distance, focus = centre(r) }
+	end
+
+	t.test("eye: enters only under EYE_ENTER with the focus in the room", function()
+		t.ok(CameraMath.enterEye(near(kRoom, CameraMath.EYE_ENTER - 0.01), kRoom) ~= nil, "just under")
+		t.eq(CameraMath.enterEye(near(kRoom, CameraMath.EYE_ENTER), kRoom), nil, "at the threshold")
+		t.eq(CameraMath.enterEye(near(kRoom, 10), kRoom), nil, "far")
+		local out = near(kRoom, 3)
+		out.focus = { x = kRoom.min.x - 2, z = kRoom.min.z - 2 }
+		t.eq(CameraMath.enterEye(out, kRoom), nil, "focus outside the room")
+		local nan = near(kRoom, 3)
+		nan.yaw = 0 / 0
+		t.eq(CameraMath.enterEye(nan, kRoom), nil, "nan state")
+	end)
+
+	t.test("eye: scope room lookup follows the scope", function()
+		local c = centre(kRoom)
+		local found = CameraMath.scopeRoomAt(kitchen, c.x, c.z)
+		assert(found, "room expected")
+		t.eq(found.id, kRoom.id)
+		t.eq(CameraMath.scopeRoomAt(kitchen, -50, -50), nil)
+		t.eq(CameraMath.scopeRoomAt(kitchen, 0 / 0, 1), nil)
+		-- a room outside the scope is not available
+		local outsideId: string? = nil
+		for _, r in kitchen.rooms do
+			if not table.find(kitchen.scopeRooms :: { string }, r.id) then
+				outsideId = r.id
+			end
+		end
+		if outsideId ~= nil then
+			local oc = centre(roomOf(kitchen, outsideId))
+			t.eq(CameraMath.scopeRoomAt(kitchen, oc.x, oc.z), nil, "out of scope")
+		end
+	end)
+
+	t.test("eye: pitch clamps and yaw wraps", function()
+		local e = CameraMath.enterEye(near(kRoom, 3), kRoom) :: CameraMath.Eye
+		t.eq(e.pitch, 0)
+		t.eq(e.yaw, 120)
+		t.eq(CameraMath.eyeLook(e, 0, 500).pitch, CameraMath.EYE_MAX_PITCH)
+		t.eq(CameraMath.eyeLook(e, 0, -500).pitch, CameraMath.EYE_MIN_PITCH)
+		t.eq(CameraMath.eyeLook(e, 300, 0).yaw, 60)
+		t.eq(CameraMath.eyeLook(e, 0 / 0, 5), e)
+	end)
+
+	t.test("eye: position stays inside the room", function()
+		local e = CameraMath.enterEye(near(kRoom, 3), kRoom) :: CameraMath.Eye
+		for _, d in { { 100, 0 }, { -100, 0 }, { 0, 100 }, { 0, -100 }, { 50, -50 } } do
+			local m = CameraMath.eyeMove(e, d[1], d[2])
+			t.ok(m.pos.x >= kRoom.min.x and m.pos.x <= kRoom.min.x + kRoom.size.x, "x inside")
+			t.ok(m.pos.z >= kRoom.min.z and m.pos.z <= kRoom.min.z + kRoom.size.z, "z inside")
+		end
+		-- a focus right at the wall is pulled in by the margin
+		local edge = near(kRoom, 3)
+		edge.focus = { x = kRoom.min.x, z = kRoom.min.z }
+		local at = CameraMath.enterEye(edge, kRoom) :: CameraMath.Eye
+		t.near(at.pos.x, kRoom.min.x + CameraMath.EYE_MARGIN)
+		t.near(at.pos.z, kRoom.min.z + CameraMath.EYE_MARGIN)
+		-- forward at yaw 0 walks along +z
+		local f = CameraMath.eyeMove(CameraMath.eyeLook(e, -e.yaw, 0), 0, 0.5)
+		t.near(f.pos.z - e.pos.z, 0.5)
+	end)
+
+	t.test("eye: pose is at eye height and looks along yaw and pitch", function()
+		local e = CameraMath.enterEye(near(kRoom, 3), kRoom) :: CameraMath.Eye
+		local level = CameraMath.eyeLook(e, -e.yaw, 0)
+		local eye, look = CameraMath.eyePose(level)
+		t.near(eye.y, CameraMath.EYE_HEIGHT)
+		t.near(look.z - eye.z, 1)
+		t.near(look.y, eye.y)
+		local _, up = CameraMath.eyePose(CameraMath.eyeLook(level, 0, 45))
+		t.near(up.y - eye.y, math.sin(math.rad(45)))
+	end)
+
+	t.test("eye: leaves past EYE_ENTER and returns to the dollhouse at the last yaw", function()
+		local e = CameraMath.enterEye(near(kRoom, 3.5), kRoom) :: CameraMath.Eye
+		t.eq(CameraMath.eyeLeaves(e), false)
+		local turned = CameraMath.eyeLook(e, 30, 20)
+		t.eq(CameraMath.eyeLeaves(CameraMath.eyeZoom(turned, 1 / 0.9)), false, "3.9 stays")
+		local out = CameraMath.eyeZoom(turned, 1.2)
+		t.eq(CameraMath.eyeLeaves(out), true, "4.2 leaves")
+		local back = CameraMath.leaveEye(out)
+		t.eq(back.yaw, 150)
+		t.eq(back.pitch, 40, "dollhouse pitch kept")
+		t.near(back.distance, out.zoom)
+		t.near(back.focus.x, out.pos.x)
+		-- zooming in stops at MIN_DISTANCE
+		t.eq(CameraMath.eyeZoom(e, 0.01).zoom, CameraMath.MIN_DISTANCE)
+		t.eq(CameraMath.eyeZoom(e, -1), e)
+	end)
+
+	t.test("eye: easing and settling", function()
+		local a = CameraMath.enterEye(near(kRoom, 3), kRoom) :: CameraMath.Eye
+		local b = CameraMath.eyeLook(a, 90, 30)
+		t.eq(CameraMath.eyeSettled(a, a), true)
+		t.eq(CameraMath.eyeSettled(a, b), false)
+		local mid = CameraMath.easeEye(a, b, 0.5)
+		t.near(mid.pitch, 15)
+		t.eq(CameraMath.eyeSettled(CameraMath.easeEye(a, b, 1), b), true)
+	end)
 end

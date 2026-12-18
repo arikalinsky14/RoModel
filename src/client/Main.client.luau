@@ -148,6 +148,12 @@ RoomMarks.start(ZoneClient.get(), origin)
 RoofGuard.start(plot, roomModel)
 LightController.setViewed(plot) -- the own house is on view until a tour takes over
 CeilingGuard.start()
+-- Eye mode (phase 6 decision 4): ceilings of the own house show, the cutaway rests, the roof stays
+-- hidden. Leaving (zoom out, new zone, idle spin) puts all three back.
+DollhouseCamera.onEyeChanged(function(on: boolean)
+	CeilingGuard.setShown(plot, on)
+	Cutaway.setSuspended(on)
+end)
 -- Wall edits change the rooms: every module that reads them takes the rebuilt live zone. (The wall
 -- models themselves are picked up by Cutaway's own ChildAdded watch.)
 ZoneClient.onGeometry(function(zone: Types.ZoneDef)
@@ -185,6 +191,16 @@ do
 	player:GetAttributeChangedSignal("Theme"):Connect(applyTheme)
 end
 local hud = Hud.new()
+-- the zoom control pulses the first time eye mode is within reach (no text, hard rule 3)
+do
+	local disconnectHint: (() -> ())? = nil
+	disconnectHint = DollhouseCamera.onEyeHint(function()
+		hud:pulse("zoom")
+		if disconnectHint then
+			disconnectHint()
+		end
+	end)
+end
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil

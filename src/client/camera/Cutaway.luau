@@ -52,6 +52,9 @@ type WallState = {
 
 local Cutaway = {}
 
+-- Eye mode stands inside the room: no wall is cut while suspended (Cutaway.setSuspended).
+local suspended = false
+
 local walls: { WallState } = {}
 local furnitureFolder: Instance? = nil
 local disconnectPose: (() -> ())? = nil
@@ -248,7 +251,9 @@ local function evaluate(snap: boolean, snapOnly: { [WallState]: boolean }?)
 	local f = DollhouseCamera.getFocus()
 	focusedId = CutawayMath.focusedRoom(rooms, f.x, f.z, focusedId)
 	local focus = CutawayMath.focusOf(rooms, focusedId)
-	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus)
+	local set: { [string]: boolean } = if suspended
+		then {}
+		else CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus)
 	local animate = false
 	for _, w in walls do
 		w.cut = set[w.id] == true
@@ -386,6 +391,18 @@ function Cutaway.isPartCut(part: BasePart): boolean
 		end
 	end
 	return false
+end
+
+-- Turns the cutaway off (every wall stands full) or back on. Eye mode uses it; walls fade in at
+-- once instead of snapping so entering reads smoothly. The flag survives stop() and start().
+function Cutaway.setSuspended(on: boolean)
+	if suspended == on then
+		return
+	end
+	suspended = on
+	if disconnectPose ~= nil then
+		evaluate(false)
+	end
 end
 
 function Cutaway.stop()

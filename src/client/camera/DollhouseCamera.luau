@@ -20,6 +20,9 @@ local EASE_TAU = 0.04 -- seconds; about 95 percent of the way in 0.12 s
 local KEY_SPEED = 0.9 -- pan speed in meters per second for each meter of camera distance
 local KEY_TURN_SPEED = 90 -- degrees per second while Q or E is held
 local ORBIT_DEG_PER_SEC = 6 -- idle spin in lobby and brief
+local EYE_DEG_PER_PIXEL = 0.25
+local EYE_SPEED = 2 -- meters per second walking with the keys in eye mode
+local EYE_HINT_DISTANCE = 6 -- zooming in under this inside a scope room hints at eye mode, once
 local POSE_EPS = 0.001 -- studs; a camera CFrame further from the pose than this gets reapplied
 
 local DollhouseCamera = {}
@@ -29,6 +32,14 @@ local panBounds: CameraMath.Bounds? = nil -- the house plus the lot margin: wher
 local origin: CFrame = CFrame.new()
 local target: CameraMath.State? = nil
 local current: CameraMath.State? = nil
+-- Eye mode (phase 6 decision 4): while eyeTarget is set the camera stands inside a scope room at
+-- eye height and eyeCurrent is the eased pose. target and current keep the dollhouse state it
+-- left, which is not used until leaving.
+local eyeTarget: CameraMath.Eye? = nil
+local eyeCurrent: CameraMath.Eye? = nil
+local eyeListeners: { [number]: (on: boolean) -> () } = {}
+local hintListeners: { [number]: () -> () } = {}
+local hinted = false
 local listeners: { [number]: () -> () } = {}
 local nextListenerId = 0
 local connections: { RBXScriptConnection } = {}
@@ -68,17 +79,35 @@ local function poseCFrame(s: CameraMath.State): CFrame
 	return CFrame.lookAt(toWorld(eye), toWorld(look))
 end
 
+local function eyeCFrame(e: CameraMath.Eye): CFrame
+	local eye, look = CameraMath.eyePose(e)
+	return CFrame.lookAt(toWorld(eye), toWorld(look))
+end
+
 local function applyPose()
-	local cam, s = camera(), current
-	if not cam or not s then
+	local cam = camera()
+	if not cam then
 		return
 	end
-	cam.CFrame = poseCFrame(s)
+	local e, s = eyeCurrent, current
+	if e then
+		cam.CFrame = eyeCFrame(e)
+	elseif s then
+		cam.CFrame = poseCFrame(s)
+	end
 end
 
 -- True when something else (a character spawn, a respawn) moved the camera off our pose.
-local function poseDrifted(cam: Camera, s: CameraMath.State): boolean
-	local want = poseCFrame(s)
+local function poseDrifted(cam: Camera): boolean
+	local e, s = eyeCurrent, current
+	local want: CFrame
+	if e then
+		want = eyeCFrame(e)
+	elseif s then
+		want = poseCFrame(s)
+	else
+		return false
+	end
 	local have = cam.CFrame
 	return (have.Position - want.Position).Magnitude > POSE_EPS or have.LookVector:Dot(want.LookVector) < 0.99999
 end
@@ -98,7 +127,59 @@ local function setTarget(s: CameraMath.State)
 	target = s
 end
 
+local function fireEye(on: boolean)
+	for _, fn in eyeListeners do
+		local ok, err = pcall(fn, on)
+		if not ok then
+			warn("DollhouseCamera eye listener failed: " .. tostring(err))
+		end
+	end
+end
+
+local function leaveEye()
+	local e = eyeTarget
+	if not e then
+		return
+	end
+	local back = CameraMath.leaveEye(e)
+	eyeTarget, eyeCurrent = nil, nil
+	target, current = back, back
+	applyPose()
+	fireEye(false)
+	fire()
+end
+
+-- Drops into eye mode when the dollhouse zoom is under EYE_ENTER and the focus is in a scope room.
+local function tryEnterEye()
+	local t, z = target, room
+	if eyeTarget or not t or not z then
+		return
+	end
+	local rect = CameraMath.scopeRoomAt(z, t.focus.x, t.focus.z)
+	local e = if rect then CameraMath.enterEye(t, rect) else nil
+	if e then
+		eyeTarget, eyeCurrent = e, e
+		applyPose()
+		fireEye(true)
+		fire()
+	end
+end
+
+local function setEye(e: CameraMath.Eye)
+	if CameraMath.eyeLeaves(e) then
+		eyeTarget = e
+		leaveEye()
+	else
+		eyeTarget = e
+	end
+end
+
 local function pan(dRight: number, dForward: number)
+	local e = eyeTarget
+	if e then
+		setEye(CameraMath.eyeMove(e, dRight, dForward))
+		return
+	end
 	local t, b = target, panBounds
 	if t and b then
 		setTarget(CameraMath.pan(t, b, dRight, dForward))
@@ -107,6 +188,9 @@ end
 
 local function panPixels(dx: number, dy: number)
 	local t, cam = target, camera()
+	if eyeTarget then
+		return
+	end
 	if not t or not cam then
 		return
 	end
@@ -114,7 +198,21 @@ local function panPixels(dx: number, dy: number)
 	pan(right, fwd)
 end
 
+-- Eye look. grab is true for touch (the view follows the finger like grabbing the scene), false
+-- for the mouse (right drag turns the head the way the mouse moves).
+local function lookPixels(dx: number, dy: number, grab: boolean)
+	local e = eyeTarget
+	if e then
+		local sign = if grab then 1 else -1
+		setEye(CameraMath.eyeLook(e, sign * dx * EYE_DEG_PER_PIXEL, sign * dy * EYE_DEG_PER_PIXEL))
+	end
+end
+
 local function orbitPixels(dx: number, dy: number)
+	if eyeTarget then
+		lookPixels(dx, dy, false)
+		return
+	end
 	local t = target
 	if t then
 		-- dragging right swings the view right, so the camera yaw decreases
@@ -123,9 +221,27 @@ local function orbitPixels(dx: number, dy: number)
 end
 
 local function zoomFactor(factor: number)
+	local e = eyeTarget
+	if e then
+		setEye(CameraMath.eyeZoom(e, factor))
+		return
+	end
 	local t = target
 	if t then
-		setTarget(CameraMath.zoom(t, factor))
+		local zoomed = CameraMath.zoom(t, factor)
+		setTarget(zoomed)
+		if factor < 1 and room ~= nil and CameraMath.scopeRoomAt(room, zoomed.focus.x, zoomed.focus.z) ~= nil then
+			if zoomed.distance < CameraMath.EYE_ENTER then
+				-- the dollhouse pose is where the zoom ends, so leaving returns to a sensible view
+				current = zoomed
+				tryEnterEye()
+			elseif not hinted and zoomed.distance < EYE_HINT_DISTANCE then
+				hinted = true
+				for _, fn in hintListeners do
+					fn()
+				end
+			end
+		end
 	end
 end
 
@@ -138,7 +254,60 @@ local function step(dt: number)
 	if cam and cam.CameraType ~= Enum.CameraType.Scriptable then
 		cam.CameraType = Enum.CameraType.Scriptable -- respawn can reset it
 	end
-	local reapply = cam ~= nil and poseDrifted(cam, c)
+	local reapply = cam ~= nil and poseDrifted(cam)
+	if eyeTarget then
+		-- eye mode: WASD walks inside the room, Q and E turn, the pose eases like the dollhouse
+		if controlEnabled and UserInputService:GetFocusedTextBox() == nil then
+			local f, r = 0, 0
+			if keysDown[Enum.KeyCode.W] then
+				f += 1
+			end
+			if keysDown[Enum.KeyCode.S] then
+				f -= 1
+			end
+			if keysDown[Enum.KeyCode.D] then
+				r += 1
+			end
+			if keysDown[Enum.KeyCode.A] then
+				r -= 1
+			end
+			if keysEnabled() then
+				if keysDown[Enum.KeyCode.Up] then
+					f += 1
+				end
+				if keysDown[Enum.KeyCode.Down] then
+					f -= 1
+				end
+				if keysDown[Enum.KeyCode.Right] then
+					r += 1
+				end
+				if keysDown[Enum.KeyCode.Left] then
+					r -= 1
+				end
+			end
+			if f ~= 0 or r ~= 0 then
+				local len = math.sqrt(f * f + r * r)
+				pan(r * EYE_SPEED * dt / len, f * EYE_SPEED * dt / len)
+			end
+		end
+		local et, ec = eyeTarget, eyeCurrent
+		if et and ec then
+			if CameraMath.eyeSettled(ec, et) then
+				if ec ~= et then
+					eyeCurrent = et
+					applyPose()
+					fire()
+				elseif reapply then
+					applyPose()
+				end
+			else
+				eyeCurrent = CameraMath.easeEye(ec, et, 1 - math.exp(-dt / EASE_TAU))
+				applyPose()
+				fire()
+			end
+		end
+		return
+	end
 	if orbiting then
 		setTarget(CameraMath.orbit(t, ORBIT_DEG_PER_SEC * dt, 0))
 		t = target :: CameraMath.State
@@ -262,7 +431,12 @@ function DollhouseCamera.stop()
 	lastMouse = nil
 	table.clear(keysDown)
 	orbiting = false
+	local wasEye = eyeTarget ~= nil
+	eyeTarget, eyeCurrent = nil, nil
 	room, panBounds, target, current = nil, nil, nil, nil
+	if wasEye then
+		fireEye(false)
+	end
 end
 
 -- origin_ is the world CFrame of room-local (0, 0) on the floor surface (the PlotOrigin attribute).
@@ -309,6 +483,21 @@ end
 function DollhouseCamera.setRoom(zone: Types.ZoneDef)
 	if room ~= nil then
 		room = zone
+		local e = eyeTarget
+		if e then
+			-- walls were edited: the eye stays in its room when it still exists, else back out
+			local rect: Types.RoomRect? = nil
+			for _, rr in zone.rooms do
+				if rr.id == e.roomId then
+					rect = rr
+				end
+			end
+			if rect and CameraMath.scopeRoomAt(zone, e.pos.x, e.pos.z) ~= nil then
+				eyeTarget = CameraMath.eyeInRoom(e, rect)
+			else
+				leaveEye()
+			end
+		end
 	end
 end
 
@@ -317,6 +506,9 @@ end
 function DollhouseCamera.reframe()
 	local z = room
 	if z then
+		if eyeTarget then
+			leaveEye()
+		end
 		setTarget(CameraMath.default(z))
 	end
 end
@@ -328,7 +520,11 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 	end
 	if e.type == "dragStart" or e.type == "drag" then
 		dragPanning = true
-		panPixels(e.dx, e.dy)
+		if eyeTarget then
+			lookPixels(e.dx, e.dy, true) -- one finger looks around
+		else
+			panPixels(e.dx, e.dy)
+		end
 		return true
 	elseif e.type == "dragEnd" then
 		local was = dragPanning
@@ -339,6 +535,9 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 			zoomFactor(1 / e.scale) -- fingers apart: scale above 1, distance shrinks
 		end
 		return true
+	elseif eyeTarget then
+		-- two finger twist, slide and tilt have no job in eye mode (pinch leaves, one finger looks)
+		return e.type == "twist" or e.type == "slide" or e.type == "tilt"
 	elseif e.type == "twist" then
 		-- fingers turning clockwise on screen turn the room clockwise, as if grabbing it, which
 		-- raises yaw (dragging right lowers yaw, see orbitPixels)
@@ -368,6 +567,9 @@ end
 -- brief. stop() clears it, so a restarted camera starts without a spin.
 function DollhouseCamera.orbit(on: boolean)
 	orbiting = on
+	if on and eyeTarget then
+		leaveEye()
+	end
 end
 
 -- Player input (drag, pinch, wheel, keys) moves the camera only while enabled. The pose, the
@@ -387,6 +589,33 @@ function DollhouseCamera.setKeysEnabled(fn: () -> boolean)
 	keysEnabled = fn
 end
 
+-- True while the camera is in eye mode.
+function DollhouseCamera.isEye(): boolean
+	return eyeTarget ~= nil
+end
+
+-- fn(true) on entering eye mode, fn(false) on leaving it (zooming out, stop, reframe, idle spin).
+-- Returns a function that disconnects the listener. Survives stop() like onChanged.
+function DollhouseCamera.onEyeChanged(fn: (on: boolean) -> ()): () -> ()
+	nextListenerId += 1
+	local id = nextListenerId
+	eyeListeners[id] = fn
+	return function()
+		eyeListeners[id] = nil
+	end
+end
+
+-- fn() once, the first time the player zooms in toward a scope room so eye mode is close (Main
+-- pulses the zoom control). Not fired again after that.
+function DollhouseCamera.onEyeHint(fn: () -> ()): () -> ()
+	nextListenerId += 1
+	local id = nextListenerId
+	hintListeners[id] = fn
+	return function()
+		hintListeners[id] = nil
+	end
+end
+
 -- Returns a function that disconnects the listener. Fires after every pose change.
 function DollhouseCamera.onChanged(fn: () -> ()): () -> ()
 	nextListenerId += 1
@@ -399,6 +628,11 @@ end
 
 -- Eye and look-at point in world space (the current, eased pose).
 function DollhouseCamera.getPose(): (Vector3, Vector3)
+	local e = eyeCurrent
+	if e then
+		local eyeP, lookP = CameraMath.eyePose(e)
+		return toWorld(eyeP), toWorld(lookP)
+	end
 	local s = current
 	if not s then
 		return Vector3.zero, Vector3.zero
@@ -409,6 +643,10 @@ end
 
 -- Camera focus in room-local meters (the current, eased pose).
 function DollhouseCamera.getFocus(): Types.Vec2
+	local e = eyeCurrent
+	if e then
+		return { x = e.pos.x, z = e.pos.z }
+	end
 	local s = current
 	if not s then
 		return { x = 0, z = 0 }
@@ -419,7 +657,7 @@ end
 -- Eases to a view that fits the named room, keeping yaw and pitch. Unknown ids do nothing.
 function DollhouseCamera.focusRoom(roomId: string)
 	local z, t = room, target
-	if not z or not t then
+	if not z or not t or eyeTarget then
 		return
 	end
 	for _, rect in z.rooms do
@@ -440,6 +678,7 @@ function DollhouseCamera.screenToRoom(x: number, y: number): Types.Vec2?
 	local ray = cam:ScreenPointToRay(x, y)
 	local o = origin:PointToObjectSpace(ray.Origin)
 	local d = origin:VectorToObjectSpace(ray.Direction)
+	-- Camera:ScreenPointToRay serves both modes: in eye mode rays below the horizon hit the floor
 	return CameraMath.rayToFloor(
 		{ x = Units.toMeters(o.X), y = Units.toMeters(o.Y), z = Units.toMeters(o.Z) },
 		{ x = d.X, y = d.Y, z = d.Z }
