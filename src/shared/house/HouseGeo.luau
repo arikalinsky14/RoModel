@@ -194,7 +194,14 @@ local function doorwaysOf(
 				table.insert(rooms, room)
 			end
 		end
-		out[id] = { id = id, center = center, horizontal = run.horizontal, width = (b - a + 1) * GRID, rooms = rooms }
+		out[id] = {
+			id = id,
+			center = center,
+			horizontal = run.horizontal,
+			width = (b - a + 1) * GRID,
+			rooms = rooms,
+			run = run.id,
+		}
 	end
 	return out
 end

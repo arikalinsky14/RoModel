@@ -374,6 +374,39 @@ function WallEdit.firstBlocked(placements: { Types.Placement }, oldGeo: HouseGeo
 	return found
 end
 
+-- What taking these door items out changes in the spend, as Budget.spent would see it: a bought
+-- door refunds its price and tiers, a start door costs its demolition fee, and a bought door that
+-- replaced a start door brings that start door's fee back.
+local function removedItemsCost(ctx: Context, ids: { string }): number
+	if #ids == 0 then
+		return 0
+	end
+	local gone: { [string]: boolean } = {}
+	for _, id in ids do
+		gone[id] = true
+	end
+	local startItem: { [string]: Types.Placement } = {}
+	for _, s in ctx.house.startItems do
+		startItem[s.id] = s
+	end
+	local total = 0
+	for _, p in ctx.placements do
+		if gone[p.id] then
+			if p.start == true then
+				total += Budget.demolition(p.itemId)
+			else
+				total -= Budget.itemPrice(p.itemId)
+			end
+			total -= Budget.itemCost(p.itemId, p.reno)
+			local was = if p.replaces ~= nil then startItem[p.replaces] else nil
+			if was ~= nil then
+				total += Budget.demolition(was.itemId)
+			end
+		end
+	end
+	return total
+end
+
 local function finish(
 	ctx: Context,
 	edits: Types.WallEdits,
@@ -387,7 +420,9 @@ local function finish(
 		id = id,
 		edits = edits,
 		geo = geo,
-		cost = Budget.wallCost(ctx.house.runs, edits) - Budget.wallCost(ctx.house.runs, ctx.edits),
+		cost = Budget.wallCost(ctx.house.runs, edits)
+			- Budget.wallCost(ctx.house.runs, ctx.edits)
+			+ removedItemsCost(ctx, removeItems),
 		removeItems = removeItems,
 	}
 end

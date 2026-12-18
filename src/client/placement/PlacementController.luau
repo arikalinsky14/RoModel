@@ -820,11 +820,14 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 			return
 		end
 	elseif info ~= nil and info.mount == "doorway" then
-		local dx, dz, dr, dw = PlaceMath.doorwayTarget(c.room, Grid.cellCenter(cx, cz), fp, 0)
+		-- the nearest free doorway in scope, however far; with none free there is nothing to
+		-- place (a door never starts on the floor)
+		local dx, dz, dr, dw =
+			PlaceMath.freeDoorwayTarget(c.room, snapshot.placements, Grid.cellCenter(cx, cz), fp, 0, nil)
 		if dx and dz and dr and dw then
 			startSession(id, sw, dx, dz, dr, nil, dw, nil, nil, ts)
-			return
 		end
+		return
 	elseif info ~= nil and info.mount == "surface" then
 		local decor: Placement = { id = "ghost", itemId = id, swatch = sw, cellX = 0, cellZ = 0, rot = 0 }
 		for _, h in snapshot.placements do

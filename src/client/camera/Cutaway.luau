@@ -402,6 +402,13 @@ local function readWall(child: Model, gen: number): WallState?
 				table.insert(extraFull, piece)
 			elseif string.sub(piece.Name, 1, 5) == "Stub_" then
 				table.insert(extraStub, piece)
+			elseif piece:GetAttribute("Skin") == true then
+				-- HouseBuilder's siding skin on an exterior wall: it is cut with the wall piece it covers
+				if string.sub(piece.Name, 1, 8) == "SkinFull" then
+					table.insert(extraFull, piece)
+				elseif string.sub(piece.Name, 1, 8) == "SkinStub" then
+					table.insert(extraStub, piece)
+				end
 			end
 		end
 	end

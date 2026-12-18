@@ -227,22 +227,39 @@ return function(t: T.Api)
 		return state, done
 	end
 
+	local function countDone(state: HouseState.State): number
+		local n = 0
+		for _, f in state:snapshot().fixes do
+			if f.done then
+				n += 1
+			end
+		end
+		return n
+	end
+
 	t.test("50 seeds per scope give plans HouseState accepts in order, inside the budget", function()
 		for _, scope in { "kitchen", "living", "bath" } do
-			local over = 0
 			for seed = 1, SEEDS do
 				local zone, plan = planFor(scope :: Types.ZoneId, seed)
-				local state, done = replay(zone, plan)
-				t.eq(done, #plan, scope .. " seed " .. seed .. " accepted")
-				-- required fixes may still take a plan past the cap (as before phase 5); wall edits may not
-				local walls = false
+				local state = HouseState.new(zone, zone, nil, Zones.house)
+				local done = 0
+				local cap = zone.reference * 1.12 + 1
+				local fixed = countDone(state)
 				for _, a in plan do
-					walls = walls or a.op == "editWall"
+					local before = state:snapshot().spent
+					done += BotPlanner.run(state, { a }, 0, 1e9)
+					local snap = state:snapshot()
+					local nowFixed = countDone(state)
+					-- the only way past the cap is a required fix: a bot never buys past it
+					if snap.spent > cap and snap.spent > before then
+						t.ok(
+							nowFixed > fixed,
+							scope .. " seed " .. seed .. " crossed the cap on " .. a.op .. " without a fix"
+						)
+					end
+					fixed = nowFixed
 				end
-				-- (a few more seeds reach a required fix after the cap since doors joined the start items)
-				if walls and state:snapshot().spent > zone.reference * 1.16 + 1 then
-					over += 1
-				end
+				t.eq(done, #plan, scope .. " seed " .. seed .. " accepted")
 				-- wall edits come before every item action
 				local sawItem = false
 				for _, a in plan do
@@ -253,7 +270,6 @@ return function(t: T.Api)
 					end
 				end
 			end
-			t.eq(over, 0, scope .. " wall plans over the cap")
 		end
 	end)
 

@@ -1258,6 +1258,7 @@ local phase5Items: { CatalogItem } = {
 		name = "Hollow door",
 		dated = true,
 		mount = "doorway",
+		doorKind = "hinged",
 		footprint = { x = 0.65, z = 0.1847 },
 		parts = {
 			{ piece = "door_hollow_w075", at = { x = 0, y = 0.01, z = 0 } },
@@ -1271,6 +1272,7 @@ local phase5Items: { CatalogItem } = {
 		category = "door",
 		name = "Six panel",
 		mount = "doorway",
+		doorKind = "hinged",
 		footprint = { x = 0.65, z = 0.1847 },
 		parts = {
 			{ piece = "door_sixpanel_w075", at = { x = 0, y = 0.01, z = 0 } },
@@ -1285,6 +1287,7 @@ local phase5Items: { CatalogItem } = {
 		name = "Hollow door",
 		dated = true,
 		mount = "doorway",
+		doorKind = "hinged",
 		footprint = { x = 0.8, z = 0.1847 },
 		parts = {
 			{ piece = "door_hollow_w09", at = { x = 0, y = 0.01, z = 0 } },
@@ -1298,6 +1301,7 @@ local phase5Items: { CatalogItem } = {
 		category = "door",
 		name = "Six panel",
 		mount = "doorway",
+		doorKind = "hinged",
 		footprint = { x = 0.8, z = 0.1847 },
 		parts = {
 			{ piece = "door_sixpanel_w09", at = { x = 0, y = 0.01, z = 0 } },

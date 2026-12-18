@@ -157,11 +157,17 @@ add(wall("bm_9", "dresser_6_oak", "w_main_suite", "b", 16.8, nil))
 -- The walk-in closet: a wire shelf with a rod on its south wall.
 add(wall("clo_1", "closet_shelf_rod", "ex_s_closet", nil, 15.15, nil))
 -- Hollow core doors in every start doorway except the 1.2 m cased opening between living and entry.
+local WIDE_DOOR_CELLS = 6 -- a doorway this many cells wide (0.9 m) takes the wide door, others the 0.75 m one
 for _, d in Shell.doors do
 	if d.id ~= "d_living_entry" then
 		table.insert(
 			items,
-			HouseGeo.onDoor(geo, "dr_" .. d.id, if d.width == 6 then "door_hollow_09" else "door_hollow_075", d.id)
+			HouseGeo.onDoor(
+				geo,
+				"dr_" .. d.id,
+				if d.width == WIDE_DOOR_CELLS then "door_hollow_09" else "door_hollow_075",
+				d.id
+			)
 		)
 	end
 end

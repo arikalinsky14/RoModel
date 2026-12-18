@@ -17,6 +17,7 @@ export type Category =
 	| "bedroom"
 	| "laundry"
 	| "closet"
+export type DoorKind = "hinged"
 export type Mount = "floor" | "wall" | "surface" | "rug" | "doorway" -- doorway: sits in a door cut (phase 5)
 export type PieceKind =
 	"frame"
@@ -62,6 +63,7 @@ export type CatalogItem = {
 	mountHeight: number?, -- metres, floor to item bottom; wall mounts only
 	hostsDecor: boolean?, -- true when surface decor may sit on the item's top (task 5, see Recipe.mountInfo)
 	footprint: Vec2?, -- metres; replaces the root piece's x and z when the root is not the whole item (beds, doors)
+	doorKind: DoorKind?, -- doorway mounts only: how the slab moves ("hinged" now; other kinds may follow)
 }
 -- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
 -- the base centre; y is the top's height above the floor (mountHeight included).
@@ -125,7 +127,15 @@ export type Wall = {
 -- An open doorway (start or cut): where a door item stands. center is the middle of the doorway on
 -- the run's mid plane, room metres; horizontal runs lie along x. width is the opening in metres
 -- (casing included); rooms are the rooms on its two sides (nil sides left out).
-export type Doorway = { id: string, center: Vec2, horizontal: boolean, width: number, rooms: { string } }
+-- `run` is the id of the wall run the doorway is cut in (the Wall_<run> model the client cuts away).
+export type Doorway = {
+	id: string,
+	center: Vec2,
+	horizontal: boolean,
+	width: number,
+	rooms: { string },
+	run: string,
+}
 -- A floor region that stays free in front of an interior doorway (HouseGeo), room metres.
 export type Clearance = { id: string, poly: { Vec2 } }
 -- What a scope view knows about one surface: the room it belongs to (one per face piece or floor

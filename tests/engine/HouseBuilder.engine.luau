@@ -113,7 +113,9 @@ local function checkInvariants(t: T.Api, room: Model, edits: any, label: string)
 			for _, hit in workspace:GetPartBoundsInBox(box, size, params) do
 				local structure = hit:GetAttribute("Structure") == true
 					or (hit.Parent ~= nil and hit.Parent:GetAttribute("Structure") == true)
-				if not structure and hit.Name ~= "Flaw" then
+				-- frames stand FRAME_PROUD (3 cm) proud of the wall on both faces by design
+				local frame = hit:GetAttribute("Trim") == true
+				if not structure and not frame and hit.Name ~= "Flaw" then
 					table.insert(bad, r.id .. ": " .. hit:GetFullName())
 				end
 			end
@@ -133,6 +135,36 @@ local function checkInvariants(t: T.Api, room: Model, edits: any, label: string)
 	for _, wall in house.exterior do
 		local m = room:FindFirstChild("Wall_" .. wall.id)
 		t.ok(m ~= nil and m:FindFirstChild("Full") ~= nil and m:FindFirstChild("Stub") ~= nil, label .. " " .. wall.id)
+	end
+	-- every exterior wall wears a siding skin, split like the wall, that lies wholly outside the house
+	-- footprint (so never in a room), is not tappable and is not a paintable surface
+	local fw, fd = house.cells.x * GRID, house.cells.z * GRID
+	for _, wall in house.exterior do
+		local m = room:FindFirstChild("Wall_" .. wall.id)
+		local skins = 0
+		if m ~= nil then
+			for _, p in m:GetChildren() do
+				if p:IsA("BasePart") and p:GetAttribute("Skin") == true then
+					skins += 1
+					t.ok(string.sub(p.Name, 1, 8) == "SkinFull" or string.sub(p.Name, 1, 8) == "SkinStub", p.Name)
+					t.eq(p:GetAttribute("SurfaceId"), nil, label .. " " .. p:GetFullName() .. " is not a surface")
+					t.eq(p.CanQuery, false, label .. " " .. p.Name .. " CanQuery")
+					local cf = origin:ToObjectSpace(p.CFrame)
+					local half = { 0, 0 }
+					for axis, v in { cf.XVector, cf.YVector, cf.ZVector } do
+						local size = if axis == 1 then p.Size.X elseif axis == 2 then p.Size.Y else p.Size.Z
+						half[1] += math.abs(v.X) * size / 2
+						half[2] += math.abs(v.Z) * size / 2
+					end
+					local cx, cz = Units.toMeters(cf.X), Units.toMeters(cf.Z)
+					local hx, hz = Units.toMeters(half[1]), Units.toMeters(half[2])
+					local outside = cx + hx <= EPS or cx - hx >= fw - EPS or cz + hz <= EPS or cz - hz >= fd - EPS
+					t.ok(outside, label .. " " .. wall.id .. "/" .. p.Name .. " skin inside the footprint")
+				end
+			end
+			t.ok(m:FindFirstChild("SkinFull") ~= nil, label .. " " .. wall.id .. " SkinFull")
+			t.ok(m:FindFirstChild("SkinStub") ~= nil, label .. " " .. wall.id .. " SkinStub")
+		end
 	end
 	local roof = room:FindFirstChild("Roof")
 	t.ok(roof ~= nil, label .. " roof exists")

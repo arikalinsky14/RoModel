@@ -5,6 +5,7 @@ local Zones = require("../../src/shared/zones/Zones")
 local Scope = require("../../src/shared/zones/Scope")
 local CellMap = require("../../src/shared/house/CellMap")
 local Types = require("../../src/shared/Types")
+local Recipe = require("../../src/shared/furniture/Recipe")
 
 local house = Zones.house
 
@@ -113,7 +114,8 @@ return function(t: T.Api)
 		for _, p in house.startItems do
 			local before = Scope.itemRoom(Zones.get("kitchen"), p)
 			-- a door item goes with its doorway when the wall does, so only furniture is followed
-			if before == "dining" and string.sub(p.id, 1, 3) ~= "dr_" then
+			local info = Recipe.mountInfo(p.itemId)
+			if before == "dining" and info ~= nil and info.mount ~= "doorway" then
 				t.eq(Scope.itemRoom(view, p), "kitchen", p.id)
 				t.ok(Scope.hasItem(view, p), p.id)
 			end

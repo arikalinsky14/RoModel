@@ -136,6 +136,18 @@ local function usesGreybox(p: Placement): boolean
 	return false
 end
 
+-- The wall run a door item stands in, so the client's cutaway hides it with the wall (nil for
+-- everything else: wall items are not tagged yet).
+local function mountedOn(session: Session, p: Placement): string?
+	local info = Recipe.mountInfo(p.itemId)
+	if info == nil or info.mount ~= "doorway" or p.wall == nil then
+		return nil
+	end
+	local doorways = session.zone.doorways
+	local doorway = if doorways ~= nil then doorways[p.wall] else nil
+	return if doorway ~= nil then doorway.run else nil
+end
+
 local function buildModel(
 	session: Session,
 	p: Placement,
@@ -157,6 +169,7 @@ local function buildModel(
 	model:SetAttribute("PlacementId", p.id)
 	model:SetAttribute("ItemId", p.itemId)
 	model:SetAttribute("Swatch", p.swatch)
+	model:SetAttribute("MountedOn", mountedOn(session, p))
 	model:PivotTo(poseOf(session, p, placements))
 	model.Parent = session.furniture
 	return model
@@ -199,6 +212,7 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 			or current.placement.face ~= p.face
 			or current.placement.surface ~= p.surface
 		then
+			current.model:SetAttribute("MountedOn", mountedOn(session, p))
 			current.model:PivotTo(poseOf(session, p, snapshot.placements))
 			current.placement = p
 		end

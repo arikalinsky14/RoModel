@@ -27,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local Units = require(Shared.Units)
 local Openings = require(Shared.zones.Openings)
+local Grid = require(Shared.placement.Grid)
 local CellMap = require(Shared.house.CellMap)
 local RoomGraph = require(Shared.house.RoomGraph)
 local HouseGeo = require(Shared.house.HouseGeo)
@@ -52,6 +53,7 @@ local DECK_COLOR = Color3.fromRGB(140, 104, 72)
 local SIDING = Color3.fromRGB(205, 196, 176)
 local ROOF_COLOR = Color3.fromRGB(86, 78, 74)
 
+local SKIN = 0.02 -- the siding skin on the outside face of a house wall, metres
 local FRAME = 0.06 -- exterior frame bar width, metres
 local FRAME_PROUD = 0.03
 local GLASS_THICK = 0.03
@@ -63,7 +65,7 @@ local FLOOR_T = 0.05 -- floor slab thickness, metres; the top is at the origin
 local FOUND_DEPTH = 0.3
 local LAWN_TOP = -0.1
 local DOORWAY_HEIGHT = 2.0 -- interior doorways; the lintel fills the rest
-local CASING = 0.05 -- jamb and head bar width inside the opening, metres
+local CASING = Grid.DOOR_CASING -- jamb and head bar width inside the opening, metres
 local BEAM_DEPTH = 0.3
 local OVERHANG = 0.5 -- roof eave past the exterior walls
 local ROOF_THICK = 0.1
@@ -748,9 +750,39 @@ local function buildExterior(st: State, root: Model, wall: Types.Wall)
 			"siding_vinyl"
 		) :: Part
 	end
+	-- the outer skin: a thin siding slab on the outside face of every piece, split around openings
+	-- like the wall. The wall slab keeps the interior paint on its inside; the skin shows siding
+	-- from outside. Skins carry no SurfaceId (SurfacePainter and RevealEffect skip them), no query
+	-- (taps hit the wall) and the Skin attribute, which Cutaway cuts together with the wall.
+	local outward = if basis.ZVector:Dot(Vector3.new(wall.normal.x, 0, wall.normal.z)) >= 0 then 1 else -1
+	local skinOffset = outward * studs(t / 2 + SKIN / 2)
+	local function skin(name: string, piece: Openings.Piece)
+		local y0 = if piece.y0 <= 1e-6 then -PLINTH else piece.y0
+		local sk = texture(
+			makePart(
+				name,
+				Vector3.new(studs(piece.x1 - piece.x0), studs(piece.y1 - y0), studs(SKIN)),
+				origin
+					* basis
+					* CFrame.new(studs((piece.x0 + piece.x1) / 2 - centreU), studs((y0 + piece.y1) / 2), skinOffset),
+				SIDING,
+				Enum.Material.SmoothPlastic
+			),
+			"siding_vinyl"
+		) :: Part
+		sk.CanQuery = false
+		sk:SetAttribute("Skin", true)
+		sk.Parent = wallModel
+	end
 	local full: Part? = nil
 	local n = 1
 	local surfaceParts: { BasePart } = {}
+	for i, piece in fullPieces do
+		skin(if i == biggest then "SkinFull" else "SkinFull_" .. i, piece)
+	end
+	for i, piece in stubPieces do
+		skin(if i == 1 then "SkinStub" else "SkinStub_" .. i, piece)
+	end
 	for i, piece in fullPieces do
 		local name = "Full"
 		if i ~= biggest then

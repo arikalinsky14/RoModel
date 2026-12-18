@@ -606,7 +606,8 @@ local function applyTo(self: Internal, kind: "item" | "surface" | "walls", id: s
 	end
 end
 
--- A wall-flush placement stores the perpendicular cell nearest the derived centre.
+-- A wall-flush placement stores the perpendicular cell nearest the derived centre (for a door item
+-- the derived centre is its doorway centre).
 local function normalized(self: Internal, c: Placement): Placement
 	if c.wall == nil then
 		return c

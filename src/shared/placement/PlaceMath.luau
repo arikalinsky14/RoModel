@@ -5,6 +5,7 @@ local Types = require("../Types")
 local Units = require("../Units")
 local Grid = require("./Grid")
 local Recipe = require("../furniture/Recipe")
+local Scope = require("../zones/Scope")
 
 type Vec2 = Types.Vec2
 type ZoneDef = Types.ZoneDef
@@ -330,6 +331,48 @@ function PlaceMath.doorwayTarget(
 			local dist = math.sqrt((d.center.x - p.x) ^ 2 + (d.center.z - p.z) ^ 2)
 			if dist < bestD or (dist == bestD and best ~= nil and d.id < best.id) then
 				best, bestD = d, dist
+			end
+		end
+	end
+	if best == nil then
+		return nil, nil, nil, nil
+	end
+	local base = if best.horizontal then 0 else 6
+	local r = if rot == base or rot == base + 12 then rot else base
+	local cx, cz = Grid.snap(best.center)
+	return cx, cz, r, best.id
+end
+
+-- Where a door picked from the drawer starts: the doorway nearest to p that is in scope (it
+-- borders a scope room), holds no door yet and takes the slab's width, however far away it is.
+-- Same return as doorwayTarget; nil when no doorway is free. `ignoreId` is a door being moved.
+function PlaceMath.freeDoorwayTarget(
+	zone: ZoneDef,
+	placements: { Types.Placement },
+	p: Vec2,
+	footprint: Vec2,
+	rot: number,
+	ignoreId: string?
+): (number?, number?, number?, string?)
+	local taken: { [string]: boolean } = {}
+	for _, o in placements do
+		if o.wall ~= nil and o.id ~= ignoreId then
+			taken[o.wall] = true
+		end
+	end
+	local best: Types.Doorway? = nil
+	local bestD = math.huge
+	for _, d in zone.doorways or {} do
+		if math.abs(d.width - 2 * Grid.DOOR_CASING - footprint.x) < 1e-4 and not taken[d.id] then
+			local inScope = false
+			for _, roomId in d.rooms do
+				inScope = inScope or Scope.hasRoom(zone, roomId)
+			end
+			if inScope then
+				local dist = math.sqrt((d.center.x - p.x) ^ 2 + (d.center.z - p.z) ^ 2)
+				if dist < bestD or (dist == bestD and best ~= nil and d.id < best.id) then
+					best, bestD = d, dist
+				end
 			end
 		end
 	end

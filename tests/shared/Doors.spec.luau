@@ -14,6 +14,9 @@ local CatalogTabs = require("../../src/shared/ui/CatalogTabs")
 local HouseState = require("../../src/shared/house/HouseState")
 local HouseGeo = require("../../src/shared/house/HouseGeo")
 local House = require("../../src/shared/house/House1994")
+local Budget = require("../../src/shared/reno/Budget")
+local WallEdit = require("../../src/shared/house/WallEdit")
+local WallDraw = require("../../src/shared/house/WallDraw")
 
 local function fresh(scope: Types.ZoneId): HouseState.State
 	local zone = Zones.get(scope)
@@ -247,7 +250,9 @@ return function(t: T.Api)
 		t.eq(s:editWall("close", "d_dining_kitchen").reason, "ok")
 		t.eq(s:get(out.id :: string), nil, "the door item is gone")
 		local snap = s:snapshot()
-		t.ok(snap.spent < bought + 380, "refunded")
+		local price = Recipe.resolved("door_sixpanel_09").price
+		local fee = Budget.demolition("door_hollow_09")
+		t.eq(snap.spent, bought + 380 - price + fee, "refund the door, the start door comes back as a removal fee")
 		for _, p in snap.placements do
 			t.ok(p.wall ~= "d_dining_kitchen", "nothing stands in the closed doorway")
 		end
@@ -260,6 +265,22 @@ return function(t: T.Api)
 			s:place("door_sixpanel_09", 1, start.cellX, start.cellZ, start.rot, "d_dining_kitchen", nil, nil, nil).reason,
 			"bad_args"
 		)
+	end)
+
+	t.test("the wall tool cost includes the door that goes with the doorway", function()
+		local s = fresh("kitchen")
+		local snap = s:snapshot()
+		local ctx = WallDraw.context(Zones.house, "kitchen", snap.walls, snap.placements) :: WallEdit.Context
+		local fee = Budget.demolition("door_hollow_09")
+		t.ok(fee > 0)
+		local close = WallEdit.apply(ctx, { kind = "close", doorId = "d_dining_kitchen" } :: any)
+		t.eq(close.cost, 380 + fee, "doorway close plus the start door removal fee")
+		local label = WallDraw.actions(ctx, "w_dining_kitchen", "d_dining_kitchen")
+		t.eq((label.close :: any).cost, 380 + fee, "the button label matches")
+		-- what the server charges
+		local before = snap.spent
+		t.eq(s:editWall("close", "d_dining_kitchen").reason, "ok")
+		t.eq(s:snapshot().spent, before + 380 + fee)
 	end)
 
 	t.test("a wall edit that would take a door out of scope is refused", function()
@@ -283,5 +304,34 @@ return function(t: T.Api)
 		t.eq(keep, 18, "a legal swing is kept")
 		local none = PlaceMath.doorwayTarget(zone, { x = 40, z = 40 }, fp, 0)
 		t.eq(none, nil)
+	end)
+
+	t.test("a door from the drawer snaps to the nearest free in-scope doorway of its width", function()
+		local zone = Zones.get("bath")
+		local fp = Recipe.footprintOf("door_sixpanel_075") :: Types.Vec2
+		local far = { x = 0.5, z = 0.5 }
+		-- with no doors placed the nearest free 0.75 doorway of the bath scope wins, however far
+		local _, _, _, id = PlaceMath.freeDoorwayTarget(zone, {}, far, fp, 0, nil)
+		t.ok(id ~= nil)
+		local doorway = (zone.doorways :: any)[id :: string] :: Types.Doorway
+		t.eq(doorway.width - 2 * Grid.DOOR_CASING, fp.x)
+		local inScope = false
+		for _, r in doorway.rooms do
+			inScope = inScope or Scope.hasRoom(zone, r)
+		end
+		t.ok(inScope, "in scope")
+		-- once a door stands there it is taken, and the next one is another doorway
+		local taken = door("door_hollow_075", id :: string, "d1")
+		local _, _, _, next = PlaceMath.freeDoorwayTarget(zone, { taken }, far, fp, 0, nil)
+		t.ok(next ~= id)
+		local _, _, _, again = PlaceMath.freeDoorwayTarget(zone, { taken }, far, fp, 0, "d1")
+		t.eq(again, id, "a door being moved does not block its own doorway")
+		-- every doorway of that width taken: nothing, no floor fallback
+		local all: { Types.Placement } = {}
+		for _, d in zone.doorways :: any do
+			table.insert(all, door("door_hollow_075", (d :: Types.Doorway).id, "x_" .. (d :: Types.Doorway).id))
+		end
+		local nx = PlaceMath.freeDoorwayTarget(zone, all, far, fp, 0, nil)
+		t.eq(nx, nil)
 	end)
 end
