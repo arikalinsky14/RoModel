@@ -196,6 +196,7 @@ export type Reason =
 	| "out_of_scope"
 	| "occupied"
 	| "sealed"
+	| "forbidden"
 -- id is the placement acted on
 export type Result = { ok: boolean, reason: Reason, id: string? }
 export type Surface = {

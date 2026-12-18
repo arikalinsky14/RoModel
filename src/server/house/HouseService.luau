@@ -548,6 +548,23 @@ function HouseService.unlock(slot: number, endsAt: number)
 	publish(session)
 end
 
+-- Debug: the renovate end moved. Houses still open get a new timer and RenovateEndsAt; one whose
+-- time already ran out opens again until the new end.
+function HouseService.moveDeadline(endsAt: number)
+	for slot, session in sessions do
+		if session.timeUp then
+			HouseService.unlock(slot, endsAt)
+		elseif session.unlocked then
+			session.timer = RenovateTimer.new(endsAt - workspace:GetServerTimeNow(), function()
+				return workspace:GetServerTimeNow()
+			end)
+			if session.player ~= nil then
+				session.player:SetAttribute("RenovateEndsAt", endsAt)
+			end
+		end
+	end
+end
+
 function HouseService.unlockAll(endsAt: number)
 	for slot in sessions do
 		HouseService.unlock(slot, endsAt)

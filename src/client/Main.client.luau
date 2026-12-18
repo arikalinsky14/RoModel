@@ -194,6 +194,13 @@ local function buildTree(phase: Types.RoundPhase?): any
 			onOpen = function()
 				hud:closeCatalog()
 			end,
+			onDebug = function(action: string, arg: any)
+				task.spawn(function()
+					pcall(function()
+						remotes.Debug:InvokeServer(action, arg)
+					end)
+				end)
+			end,
 			onPick = function(mode: Theme.Mode)
 				local now = os.clock()
 				local kept: { number } = {}

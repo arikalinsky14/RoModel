@@ -24,6 +24,8 @@ export type Machine = {
 	round: (self: Machine) -> number,
 	beginShowcase: (self: Machine, slots: { number }, shuffle: (n: number) -> number) -> { ShowSlot },
 	currentShow: (self: Machine, at: number) -> ShowSlot?,
+	skip: (self: Machine) -> boolean,
+	addTime: (self: Machine, seconds: number) -> boolean,
 }
 
 type Impl = Machine & {
@@ -111,6 +113,25 @@ function RoundMachine.tick(self: Impl, humans: number): RoundPhase?
 		self._endsAt = t + L.results
 	end
 	return nextPhase
+end
+
+-- Debug: end the current phase now; the next tick advances. False while a lobby waits for a human
+-- (endsAt 0), where there is nothing to cut short.
+function RoundMachine.skip(self: Impl): boolean
+	if self._endsAt == 0 then
+		return false
+	end
+	self._endsAt = math.min(self._endsAt, self._now())
+	return true
+end
+
+-- Debug: push the current phase end back. False while a lobby waits for a human.
+function RoundMachine.addTime(self: Impl, seconds: number): boolean
+	if self._endsAt == 0 or seconds ~= seconds or seconds == math.huge or seconds <= 0 then
+		return false
+	end
+	self._endsAt += seconds
+	return true
 end
 
 function RoundMachine.beginShowcase(self: Impl, slots: { number }, shuffle: (n: number) -> number): { ShowSlot }
