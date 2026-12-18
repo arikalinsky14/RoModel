@@ -106,8 +106,8 @@ local Palette = {
 	-- Smooth keeps the surface colour (a scraped ceiling is painted drywall); rate is per m2.
 	ceilingFinishes = index({
 		{ id = "smooth", color = nil, material = "SmoothPlastic", rate = 18 } :: SurfaceFinish,
-		{ id = "knockdown", color = nil, material = "Concrete", rate = 14 } :: SurfaceFinish,
-		{ id = "popcorn", color = nil, material = "Pebble", rate = 10 } :: SurfaceFinish,
+		{ id = "knockdown", color = nil, material = "Concrete", materialId = "knockdown_ceiling", rate = 14 } :: SurfaceFinish,
+		{ id = "popcorn", color = nil, material = "Pebble", materialId = "popcorn_ceiling", rate = 10 } :: SurfaceFinish,
 	}),
 	-- Dollars per m2 of a ceiling repaint (paints come from Palette.paints).
 	ceilingRepaintRate = 8,

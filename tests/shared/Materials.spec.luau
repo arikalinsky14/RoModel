@@ -28,7 +28,7 @@ local BASES = {
 
 return function(t: T.Api)
 	t.test("every material has a unique id, a known base and a positive tile size", function()
-		t.eq(#Materials.list, 23)
+		t.eq(#Materials.list, 25)
 		local seen: { [string]: boolean } = {}
 		for _, m in Materials.list do
 			t.ok(not seen[m.id], "duplicate " .. m.id)
@@ -38,7 +38,8 @@ return function(t: T.Api)
 			t.eq(m.variant, "RM_" .. m.id)
 		end
 		for id in MaterialAssets do
-			t.ok(Materials.byId[id] ~= nil, "asset for unknown material " .. id)
+			-- ceiling_stain is a Decal overlay, not a surface material
+			t.ok(id == "ceiling_stain" or Materials.byId[id] ~= nil, "asset for unknown material " .. id)
 		end
 		for id in MaterialNormalAssets do
 			t.ok(Materials.byId[id] ~= nil, "normal map for unknown material " .. id)

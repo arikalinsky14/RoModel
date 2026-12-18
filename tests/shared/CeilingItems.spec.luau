@@ -108,12 +108,12 @@ return function(t: T.Api)
 	end)
 
 	t.test("real items: the drum light needs 0.52 m, the oak fan 1.0 m from the wall", function()
-		-- drum 0.44: 4.5 + 0.22 + 0.3 = 5.02, so cell 34 (5.1) and not cell 33 (4.95)
+		-- drum 0.40: 4.5 + 0.2 + 0.3 = 5.0, so cell 34 (5.1) and not cell 33 (4.95)
 		t.eq(check({}, cand(DRUM, 34, CZ)), "ok")
 		t.eq(check({}, cand(DRUM, 33, CZ)), "out_of_bounds")
-		-- fan 1.1: 4.5 + 0.55 + 0.45 = 5.5, so cell 37 (5.55) and not cell 36 (5.4)
-		t.eq(check({}, cand("fan_oak_brass", 37, CZ)), "ok")
-		t.eq(check({}, cand("fan_oak_brass", 36, CZ)), "out_of_bounds")
+		-- fan 1.32: 4.5 + 0.66 + 0.45 = 5.61, so cell 38 (5.7) and not cell 37 (5.55)
+		t.eq(check({}, cand("fan_oak_brass", 38, CZ)), "ok")
+		t.eq(check({}, cand("fan_oak_brass", 37, CZ)), "out_of_bounds")
 	end)
 
 	t.test("the clearance counts across rotation", function()
@@ -266,16 +266,14 @@ return function(t: T.Api)
 	-- Wall edits. A vertical run at cell column X spans x = X * 0.15 to (X + 1) * 0.15.
 	t.test("adding a wall across a ceiling item is occupied, near it is fine", function()
 		local s = fresh()
-		-- pendant 0.34 m at cell 44 (x 6.6): spans x 6.43 to 6.77, z 6.28 to 6.62
+		-- pendant 0.26 m at cell 44 (x 6.6): spans x 6.47 to 6.73, z 6.32 to 6.58
 		local placed = s:place(PENDANT, 1, 44, CZ, 0, nil)
 		t.eq(placed.reason, "ok")
 		-- the run at column 44 (x 6.6 to 6.75) cuts through it
 		local across = s:editWall("add", 44, 31, 44, 43)
 		t.eq(across.reason, "occupied")
 		t.eq(across.id, placed.id)
-		-- column 45 (x 6.75 to 6.9) reaches the footprint edge at 6.77
-		t.eq(s:editWall("add", 45, 31, 45, 43).reason, "occupied")
-		-- column 46 (x 6.9 to 7.05) is 0.13 m from the footprint, inside the 0.3 m clearance: allowed
+		-- column 46 (x 6.9 to 7.05) is 0.17 m from the footprint, inside the 0.3 m clearance: allowed
 		local near = s:editWall("add", 46, 31, 46, 43)
 		t.eq(near.reason, "ok")
 		-- the item stands where it was

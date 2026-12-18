@@ -131,6 +131,26 @@
     "assetId": 133818059049946,
     "sha256": "60edee70a25a4c075ea54e6f2bcbfb91ec11118e0e00bf0ad459a77638d8eaa8"
   },
+  "can_trim_lens": {
+    "assetId": 98040084593112,
+    "sha256": "1d8da3175bb3c267d8d030efdd9b2c7d56a70c5283314a748e1ba3352fa9f93c"
+  },
+  "can_trim_ring": {
+    "assetId": 129843777457241,
+    "sha256": "7e747db89ba05ccf61bfcf14c8b48ae0f8214fdf67b0c7ef19d2f0ddea5ca36d"
+  },
+  "chandelier_candles": {
+    "assetId": 95740459462829,
+    "sha256": "1b7c7ae75a0405c09e586bd78f125b543817afb7bd69e087b0efb3b1d82eeb8c"
+  },
+  "chandelier_frame_brass": {
+    "assetId": 129841030826303,
+    "sha256": "6e6f73b1db93eb0308474c3e5c99cbb08f7d8b61ff91c0d339e008e8344769dd"
+  },
+  "chandelier_tulips": {
+    "assetId": 137299403675065,
+    "sha256": "5baf82cad0a7da61e3ee4caa19ff9e29d0aed54da1e4c513f926ffe27d167983"
+  },
   "closet_rod": {
     "assetId": 117436244949477,
     "sha256": "cebbb30d3ee93110acfaab8313cdc3790b86d0f3a4d3c7b9df47f2469afa0627"
@@ -271,6 +291,14 @@
     "assetId": 132852120000807,
     "sha256": "02fbf509eb93957742deab182fd002d800590e53cccd24dc985df65387f752c1"
   },
+  "drum_shade_fabric": {
+    "assetId": 124571184661300,
+    "sha256": "9d9c16dfb215585b573be8e3beaf8e8fb9059b88f7933dfe9c8ef3cc2f5eaabb"
+  },
+  "drum_trim": {
+    "assetId": 115782059829688,
+    "sha256": "d1092ac5dc062b82e546d2b855408da21c8d5cf7be5e86ca083bf4a6cb3c0869"
+  },
   "dryer_console": {
     "assetId": 97066515678033,
     "sha256": "284632b18ace9df11c2fd86a28c6d516ba56377762b5d6cb648721c2f25799e6"
@@ -286,6 +314,26 @@
   "dryer_window": {
     "assetId": 140703949773069,
     "sha256": "544f7878bf26ba7cae93ac5e14bf4eb7f5fee7d4288f8c3d321b1123dcb5264c"
+  },
+  "fan_blades_oak": {
+    "assetId": 84736075995441,
+    "sha256": "a75498ea154157cc33c5e521a2d50593ea4cb11333dbd58fcf2392ac11e3ed30"
+  },
+  "fan_light_frost": {
+    "assetId": 114388244483661,
+    "sha256": "daf0305d9b006e8046fb483468d8ae8bcfa2679cfe0a64d66870ad0e7c0c2db0"
+  },
+  "fan_motor_brass": {
+    "assetId": 136479903473519,
+    "sha256": "8ef34f1f496864e013968cfebc6f95c81eee18dc5ba98213b262c343c6a1b417"
+  },
+  "flush_bowl_frost": {
+    "assetId": 100807916409798,
+    "sha256": "d873e98e2072c4f8db613239cdac78254a8e22cb8ca2e358c8d3308a68c39ba0"
+  },
+  "flush_canopy_brass": {
+    "assetId": 136164403054296,
+    "sha256": "944abc15eca2c35dd9c5f276537a682f95f12f996dfcfcc25bc464b16bad95f7"
   },
   "frame_armoire": {
     "assetId": 126301782786551,
@@ -462,6 +510,11 @@
       "decalId": 98274031701977,
       "sha256": "f4d2b6950643eeeb3aa6199c48bd699961a622b07f34bbca536986d15d7baf3c"
     },
+    "ceiling_stain": {
+      "assetId": 132494525401268,
+      "decalId": 133442516258973,
+      "sha256": "10e3aa7f2fed75b347097cf4d5ea40050e8411f0cd9b9ee4bbe1d6e2a84edaac"
+    },
     "concrete_drive": {
       "assetId": 131783107091591,
       "decalId": 103140640022252,
@@ -486,6 +539,16 @@
       "assetId": 72522010391431,
       "decalId": 108074550365282,
       "sha256": "1f703761314884c19ccb472767d927e81e9e49f2ffd1aabf72d35bc9ae6d23c4"
+    },
+    "knockdown_ceiling": {
+      "assetId": 135886609115804,
+      "decalId": 104212230403554,
+      "sha256": "a419031bdd70d7cc44c6dff00ea616a80542ed50dbd4f7f49495e12c25dad8ba"
+    },
+    "knockdown_ceiling_n": {
+      "assetId": 129132187280200,
+      "decalId": 131196695264618,
+      "sha256": "7280721981b0db744d82f46984f7b417bc19e59c5f90d7e16409da2f5cb58602"
     },
     "laminate_wood": {
       "assetId": 98188520676075,
@@ -516,6 +579,16 @@
       "assetId": 139948554577105,
       "decalId": 112963955919394,
       "sha256": "c38a24b2647938973b0662bcbe25824157d984f26752e0b8d57adc5fc643e5ac"
+    },
+    "popcorn_ceiling": {
+      "assetId": 132683371899818,
+      "decalId": 95844521571975,
+      "sha256": "8c58e516e1b40f18fa933e6e8729b40a1f5e327f7e55470442e39f702c5454f1"
+    },
+    "popcorn_ceiling_n": {
+      "assetId": 113183529833021,
+      "decalId": 131102412431255,
+      "sha256": "00854707974a4cfff40828cb67fd4751f9fda90c8d0d09de406e8bfaaedc32df"
     },
     "porcelain": {
       "assetId": 122189907487802,
@@ -615,6 +688,14 @@
   "pad_dchair": {
     "assetId": 101379148096902,
     "sha256": "d9e5da6464ed4ea9e5cadd289490b06083b5c4c3d24fc801a3f0ac6625080be4"
+  },
+  "pendant_globe_glass": {
+    "assetId": 109859453054528,
+    "sha256": "6d1f0fe2dff2378f3d1901e0940b968c5c1c5ff538574c7030053b2d33e5a7dd"
+  },
+  "pendant_rod": {
+    "assetId": 119021471331096,
+    "sha256": "5bb02f2ac1884b476cb44b86954908e7682733e786697352e563467afa10eb13"
   },
   "posts_dchair": {
     "assetId": 132271553393826,

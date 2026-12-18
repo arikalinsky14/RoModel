@@ -56,6 +56,9 @@ local list: { Material } = {
 	mat("asphalt_street", "Asphalt", 12), -- 3.36 m
 	mat("fence_cedar", "WoodPlanks", 8), -- 16 vertical boards, 2.24 m
 	mat("deck_boards", "WoodPlanks", 8), -- 16 boards along x, 2.24 m
+	-- Phase 6 task 11b: ceiling textures (bake_ceiling.py).
+	mat("popcorn_ceiling", "SmoothPlastic", 4),
+	mat("knockdown_ceiling", "SmoothPlastic", 6),
 }
 
 local byId: { [string]: Material } = {}

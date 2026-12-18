@@ -3487,9 +3487,18 @@
     },
     {
       "category": "light",
+      "footprint": {
+        "x": 1.18,
+        "z": 0.36
+      },
       "id": "floor_lamp_arc",
       "parts": [
         {
+          "at": {
+            "x": -0.4175,
+            "y": 0,
+            "z": 0
+          },
           "piece": "base_arc"
         },
         {
@@ -3718,6 +3727,311 @@
             "stone": {
               "color": "#B5A642",
               "material": "Marble"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "dated": true,
+      "footprint": {
+        "x": 0.33,
+        "z": 0.33
+      },
+      "id": "flush_brass",
+      "mount": "ceiling",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "flush_canopy_brass"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.016,
+            "z": 0
+          },
+          "piece": "flush_bowl_frost"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#F2EAD3",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "dated": true,
+      "footprint": {
+        "x": 1.32,
+        "z": 1.32
+      },
+      "id": "fan_oak_brass",
+      "mount": "ceiling",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.112,
+            "z": 0.0145
+          },
+          "piece": "fan_motor_brass"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.1075,
+            "z": 0.0345
+          },
+          "piece": "fan_blades_oak"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "fan_light_frost"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#F2EAD3",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B5A642",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Oak and brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "footprint": {
+        "x": 0.4,
+        "z": 0.4
+      },
+      "id": "flush_drum",
+      "mount": "ceiling",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "drum_shade_fabric"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "drum_trim"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "linen": {
+              "color": "#EDE8DC",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#E8E4DA",
+              "material": "Metal"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "linen": {
+              "color": "#2A2B2E",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            }
+          },
+          "name": "Black"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "footprint": {
+        "x": 0.26,
+        "z": 0.26
+      },
+      "id": "pendant_glass",
+      "mount": "ceiling",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.245,
+            "z": 0
+          },
+          "piece": "pendant_rod"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "pendant_globe_glass"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#E9EEF0",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1C1C1E",
+              "material": "Metal"
+            }
+          },
+          "name": "Black"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#E9EEF0",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            }
+          },
+          "name": "Brass"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "footprint": {
+        "x": 0.18,
+        "z": 0.18
+      },
+      "id": "can_trim",
+      "mount": "ceiling",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "can_trim_ring"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.01,
+            "z": 0
+          },
+          "piece": "can_trim_lens"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#FFF3D6",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#E8E4DA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "light",
+      "dated": true,
+      "footprint": {
+        "x": 0.7,
+        "z": 0.7
+      },
+      "id": "chandelier_brass",
+      "mount": "ceiling",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0.0284
+          },
+          "piece": "chandelier_frame_brass"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.212,
+            "z": 0.0284
+          },
+          "piece": "chandelier_candles"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.236,
+            "z": 0.0284
+          },
+          "piece": "chandelier_tulips"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#F6EEDC",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C2A25B",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFE8D8",
+              "material": "SmoothPlastic"
             }
           },
           "name": "Brass"
@@ -7895,6 +8209,174 @@
         "z": 0.04
       },
       "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "flush_canopy_brass",
+      "kind": "fixture",
+      "size": {
+        "x": 0.33,
+        "y": 0.15,
+        "z": 0.33
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "flush_bowl_frost",
+      "kind": "fixture",
+      "size": {
+        "x": 0.28,
+        "y": 0.094,
+        "z": 0.28
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "fan_motor_brass",
+      "kind": "fixture",
+      "size": {
+        "x": 0.4953,
+        "y": 0.3,
+        "z": 0.4711
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "fan_blades_oak",
+      "kind": "fixture",
+      "size": {
+        "x": 1.3153,
+        "y": 0.0421,
+        "z": 1.251
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "fan_light_frost",
+      "kind": "fixture",
+      "size": {
+        "x": 0.21,
+        "y": 0.112,
+        "z": 0.21
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "drum_shade_fabric",
+      "kind": "body",
+      "size": {
+        "x": 0.392,
+        "y": 0.126,
+        "z": 0.392
+      },
+      "slot": "linen",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "drum_trim",
+      "kind": "fixture",
+      "size": {
+        "x": 0.4,
+        "y": 0.14,
+        "z": 0.4
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "pendant_rod",
+      "kind": "fixture",
+      "size": {
+        "x": 0.11,
+        "y": 0.62,
+        "z": 0.11
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "pendant_globe_glass",
+      "kind": "fixture",
+      "size": {
+        "x": 0.26,
+        "y": 0.245,
+        "z": 0.26
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "can_trim_ring",
+      "kind": "body",
+      "size": {
+        "x": 0.18,
+        "y": 0.02,
+        "z": 0.18
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "can_trim_lens",
+      "kind": "fixture",
+      "size": {
+        "x": 0.112,
+        "y": 0.006,
+        "z": 0.112
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "chandelier_frame_brass",
+      "kind": "fixture",
+      "size": {
+        "x": 0.6249,
+        "y": 0.52,
+        "z": 0.5943
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "chandelier_candles",
+      "kind": "body",
+      "size": {
+        "x": 0.5929,
+        "y": 0.08,
+        "z": 0.5653
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "ceiling",
+      "id": "chandelier_tulips",
+      "kind": "fixture",
+      "size": {
+        "x": 0.6569,
+        "y": 0.122,
+        "z": 0.6248
+      },
+      "slot": "glass",
       "sockets": {}
     }
   ]

@@ -820,6 +820,22 @@ local function lamp(name: string, metal: string, stone: string): Swatch
 	}
 end
 
+-- Ceiling fixtures: the glass slot is frosted (light, lit), never dark window glass.
+local function ceilingLamp(name: string, colors: { [string]: string }): Swatch
+	local materials: { [string]: string } = {
+		metal = "Metal",
+		wood = "Wood",
+		linen = "Fabric",
+		paint = "SmoothPlastic",
+		glass = "SmoothPlastic",
+	}
+	local finishes: { [string]: Types.Finish } = {}
+	for slot, color in colors do
+		finishes[slot] = { color = color, material = materials[slot] }
+	end
+	return { name = name, finishes = finishes }
+end
+
 local function ceramic(name: string, color: string): Swatch
 	return {
 		name = name,
@@ -958,9 +974,8 @@ local decorItems: { CatalogItem } = {
 		},
 		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
 	},
-	-- Phase 6 task 3: ceiling fixtures. GREYBOX: every recipe below reuses phase 4 lamp pieces until
-	-- art task 11 delivers the real meshes (then swap the parts, keep ids, mount, fan, footprint and
-	-- light). Footprints are the fixture's own plan size; Grid keeps 0.3 m (fans 0.45 m) from walls.
+	-- Phase 6 task 3 and 11b: ceiling fixtures with the real ceiling-family pieces. Part offsets come
+	-- from art/out/ceiling/items.json (item origin at the base, so the top meets the ceiling). Footprints are the fixture's own plan size; Grid keeps 0.3 m (fans 0.45 m) from walls.
 	-- light.range is in studs (PointLight.Range), brightness is PointLight.Brightness.
 	{
 		id = "flush_brass",
@@ -968,8 +983,12 @@ local decorItems: { CatalogItem } = {
 		name = "Flush mount",
 		dated = true,
 		mount = "ceiling",
-		parts = { { piece = "shade_table" } },
-		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
+		footprint = { x = 0.33, z = 0.33 },
+		parts = {
+			{ piece = "flush_canopy_brass", at = { x = 0.0, y = 0.0, z = 0.0 } },
+			{ piece = "flush_bowl_frost", at = { x = 0.0, y = 0.016, z = 0.0 } },
+		},
+		swatches = { ceilingLamp("Brass", { metal = "#B5A642", glass = "#F2EAD3" }) },
 		light = { kind = "point", range = 16, brightness = 0.8, color = "#FFE2A8" },
 	},
 	{
@@ -978,14 +997,14 @@ local decorItems: { CatalogItem } = {
 		name = "Ceiling fan",
 		dated = true,
 		mount = "ceiling",
+		footprint = { x = 1.32, z = 1.32 },
 		fan = true,
-		footprint = { x = 1.1, z = 1.1 },
 		parts = {
-			{ piece = "shade_floor_drum" },
-			{ piece = "bar_hollywood", at = { x = 0, y = 0.28, z = 0 } },
-			{ piece = "bar_bulbs", at = { x = 0, y = 0.38, z = 0 } },
+			{ piece = "fan_motor_brass", at = { x = 0.0, y = 0.112, z = 0.0145 } },
+			{ piece = "fan_blades_oak", at = { x = 0.0, y = 0.1075, z = 0.0345 } },
+			{ piece = "fan_light_frost", at = { x = 0.0, y = 0.0, z = 0.0 } },
 		},
-		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
+		swatches = { ceilingLamp("Oak and brass", { metal = "#B5A642", wood = "#C98E4B", glass = "#F2EAD3" }) },
 		light = { kind = "point", range = 14, brightness = 0.6, color = "#FFE2A8" },
 	},
 	{
@@ -993,8 +1012,15 @@ local decorItems: { CatalogItem } = {
 		category = "light",
 		name = "Drum light",
 		mount = "ceiling",
-		parts = { { piece = "shade_floor_drum" } },
-		swatches = { lamp("White", "#E8E4DA", "#E8E4DA"), lamp("Black", "#1C1C1E", "#2A2B2E") },
+		footprint = { x = 0.4, z = 0.4 },
+		parts = {
+			{ piece = "drum_shade_fabric", at = { x = 0.0, y = 0.0, z = 0.0 } },
+			{ piece = "drum_trim", at = { x = 0.0, y = 0.0, z = 0.0 } },
+		},
+		swatches = {
+			ceilingLamp("White", { linen = "#EDE8DC", metal = "#E8E4DA" }),
+			ceilingLamp("Black", { linen = "#2A2B2E", metal = "#1C1C1E" }),
+		},
 		light = { kind = "point", range = 18, brightness = 1, color = "#FFF3D6" },
 	},
 	{
@@ -1002,11 +1028,15 @@ local decorItems: { CatalogItem } = {
 		category = "light",
 		name = "Pendant",
 		mount = "ceiling",
+		footprint = { x = 0.26, z = 0.26 },
 		parts = {
-			{ piece = "shade_table" },
-			{ piece = "sconce_bracket", at = { x = 0, y = 0.24, z = 0 } },
+			{ piece = "pendant_rod", at = { x = 0.0, y = 0.245, z = 0.0 } },
+			{ piece = "pendant_globe_glass", at = { x = 0.0, y = 0.0, z = 0.0 } },
 		},
-		swatches = { lamp("Black", "#1C1C1E", "#2A2B2E"), lamp("Brass", "#C2A25B", "#E8E4DA") },
+		swatches = {
+			ceilingLamp("Black", { metal = "#1C1C1E", glass = "#E9EEF0" }),
+			ceilingLamp("Brass", { metal = "#C2A25B", glass = "#E9EEF0" }),
+		},
 		light = { kind = "point", range = 18, brightness = 1, color = "#FFF3D6" },
 	},
 	{
@@ -1014,8 +1044,12 @@ local decorItems: { CatalogItem } = {
 		category = "light",
 		name = "Can light",
 		mount = "ceiling",
-		parts = { { piece = "sconce_shade" } },
-		swatches = { lamp("White", "#E8E4DA", "#E8E4DA") },
+		footprint = { x = 0.18, z = 0.18 },
+		parts = {
+			{ piece = "can_trim_ring", at = { x = 0.0, y = 0.0, z = 0.0 } },
+			{ piece = "can_trim_lens", at = { x = 0.0, y = 0.01, z = 0.0 } },
+		},
+		swatches = { ceilingLamp("White", { paint = "#E8E4DA", glass = "#FFF3D6" }) },
 		light = { kind = "spot", range = 14, brightness = 1.2, color = "#FFF3D6" },
 	},
 	{
@@ -1026,11 +1060,11 @@ local decorItems: { CatalogItem } = {
 		mount = "ceiling",
 		footprint = { x = 0.7, z = 0.7 },
 		parts = {
-			{ piece = "bar_hollywood" },
-			{ piece = "bar_bulbs", to = 1, socket = "BulbSocket" },
-			{ piece = "shade_floor_drum", at = { x = 0, y = 0.1, z = 0 } },
+			{ piece = "chandelier_frame_brass", at = { x = 0.0, y = 0.0, z = 0.0284 } },
+			{ piece = "chandelier_candles", at = { x = 0.0, y = 0.212, z = 0.0284 } },
+			{ piece = "chandelier_tulips", at = { x = 0.0, y = 0.236, z = 0.0284 } },
 		},
-		swatches = { lamp("Brass", "#C2A25B", "#E8E4DA") },
+		swatches = { ceilingLamp("Brass", { metal = "#C2A25B", paint = "#EFE8D8", glass = "#F6EEDC" }) },
 		light = { kind = "point", range = 22, brightness = 1.2, color = "#FFE2A8" },
 	},
 	{
