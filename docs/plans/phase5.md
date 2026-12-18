@@ -161,6 +161,8 @@ Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with the
     | wall tool | press and drag on floor | drawing wall (ghost run snaps to cells) |
     | drawing wall | release on valid run | idle after Confirm, or wall tool on cancel |
     | wall selected | move | drawing wall, old run hidden, one undo step |
+    | wall selected | cut door | placing door (ghost doorway slides along the run, snapped to legal spots) |
+    | placing door | Confirm | idle after the edit; cancel returns to wall selected |
     | any | X, Backspace, still right click, or tap the same tool | previous mode, then idle |
     | placing, tool armed | tap wall tool | wall tool (the other mode ends) |
     | any | phase leaves renovate | idle |
