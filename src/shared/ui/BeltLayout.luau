@@ -32,9 +32,10 @@ function BeltLayout.belt(
 	return { cell = size + 8, gap = 6, spacer = 12, maxW = maxW }
 end
 
--- A preview needs the bottom of the screen for its commit controls and its option picker.
-function BeltLayout.beltVisible(mode: string): boolean
-	return mode ~= "previewing"
+-- A preview needs the bottom of the screen for its commit controls and its option picker. The open
+-- catalog dock sits where the belt would be, so the belt hides while it is open.
+function BeltLayout.beltVisible(mode: string, drawerOpen: boolean?): boolean
+	return mode ~= "previewing" and drawerOpen ~= true
 end
 
 -- The picker keeps clear of the action cluster on its right.

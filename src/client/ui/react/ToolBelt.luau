@@ -626,7 +626,7 @@ local function ToolBelt(props: Props)
 		end,
 	}, {
 		Belt = e("ScrollingFrame", {
-			Visible = BeltLayout.beltVisible(ui.mode),
+			Visible = BeltLayout.beltVisible(ui.mode, ui.drawerOpen),
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0, 1),
 			-- the belt buttons line up with the catalog button; the cost labels sit above them
