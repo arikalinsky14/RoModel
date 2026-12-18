@@ -13,7 +13,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 4 HouseState | done (4a, 4b + round 2; Opus review each) | 12dddfb | c58bb2f |
 | 5 wall edits (server) | done, awaiting review | c58bb2f | see git log |
 | 6 HouseBuilder + engine spec | done (Opus review; round 2 read by controller) | e44d5cf | 7a56bab |
-| 7 rounds and scopes | todo | | |
+| 7 rounds and scopes | done (src diff 195 lines, read by controller; rest is spec port) | 40a1468 | 70eaef4 |
 | 8 camera, cutaway, selection | todo | | |
 | 9 wall tool UI | todo | | |
 | 10 bots | todo | | |
@@ -43,3 +43,4 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 7: clear undo history when a state's scope changes (if a state outlives a round).
 - Task 5 done 5a2aee2. Carry-overs: task 7 (HouseService): Undo/Redo of a "walls" history step draws from the EditWall limiter (rebuilds geo); note in Remotes.luau that clients pass exactly the action's args (select("#") counts trailing nils). Task 9: InfoRows.luau ~42 and LadderModel.luau ~62 compare fix targets by base id (export Budget.baseId). Door item task: itemsInDoorways needs a Scope.hasItem check.
 - Task 6 done 7a56bab. Task 8 must: Cutaway re-scan Wall_ models replaced by HouseBuilder.update (today it scans once); SelectionController ~160 isCut(sub(sid, 6)) receives face piece ids (w_x_a@room), map to run ids; RevealEffect matches only a part named exactly "Full" (runs now have Full_n/Stub_n); hide the Roof (tag Roof) during renovate. Door item task: slab width = doorway minus 2 x CASING (jambs sit inside door cells). Driveway still ends at garage.x + garage.w (garage east edge moved by t).
+- Task 7 done 70eaef4. Task 8: if the next round draws the same scope, ZoneClient.apply returns false and Cutaway does not restart after the reset (re-scan Wall_ models anyway); port CameraMath/CutawayMath specs off tests/fixtures/TestZone where touched. Grid/PlaceMath specs still use the fixture.
