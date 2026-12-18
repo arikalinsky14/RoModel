@@ -1,0 +1,370 @@
+{
+ "family": "accent",
+ "pieces": [
+  {
+   "id": "acc_lantern_stand",
+   "slot": "metal",
+   "tris": 288,
+   "size": {
+    "x": 0.34,
+    "y": 1.0,
+    "z": 0.34
+   }
+  },
+  {
+   "id": "acc_lantern_shade",
+   "slot": "linen",
+   "tris": 720,
+   "size": {
+    "x": 0.4669,
+    "y": 0.45,
+    "z": 0.4598
+   }
+  },
+  {
+   "id": "acc_mirror_frame",
+   "slot": "wood",
+   "tris": 312,
+   "size": {
+    "x": 0.7,
+    "y": 1.8,
+    "z": 0.5625
+   }
+  },
+  {
+   "id": "acc_mirror_glass",
+   "slot": "glass",
+   "tris": 64,
+   "size": {
+    "x": 0.626,
+    "y": 1.713,
+    "z": 0.008
+   }
+  },
+  {
+   "id": "acc_gallery_frames",
+   "slot": "wood",
+   "tris": 880,
+   "size": {
+    "x": 1.2,
+    "y": 0.8,
+    "z": 0.025
+   }
+  },
+  {
+   "id": "acc_gallery_prints",
+   "slot": "paint",
+   "tris": 220,
+   "size": {
+    "x": 1.162,
+    "y": 0.762,
+    "z": 0.004
+   }
+  },
+  {
+   "id": "acc_credenza_case",
+   "slot": "wood",
+   "tris": 2352,
+   "size": {
+    "x": 1.6,
+    "y": 0.5,
+    "z": 0.45
+   }
+  },
+  {
+   "id": "acc_credenza_legs",
+   "slot": "metal",
+   "tris": 48,
+   "size": {
+    "x": 1.486,
+    "y": 0.21,
+    "z": 0.356
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "lamp_lantern_floor",
+   "category": "light",
+   "dated": false,
+   "mount": "floor",
+   "kind": "lamp",
+   "note": "shade is linen so it can glow; sphere centre y 1.155",
+   "tris": 1008,
+   "parts": [
+    {
+     "piece": "acc_lantern_stand",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "acc_lantern_shade",
+     "slot": "linen",
+     "at": {
+      "x": 0.0,
+      "y": 0.93,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.4669,
+    "y": 1.38,
+    "z": 0.4598
+   },
+   "bounds": {
+    "min": [
+     -0.2335,
+     0.0,
+     -0.2299
+    ],
+    "max": [
+     0.2335,
+     1.38,
+     0.2299
+    ]
+   },
+   "looks": [
+    {
+     "name": "Brass",
+     "colors": {
+      "metal": "#B08D3A",
+      "linen": "#F2E8D0"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "metal": "#1F1F20",
+      "linen": "#F2E8D0"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "metal": "#6B4A33",
+      "linen": "#EFE4CC"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mirror_arch_floor",
+   "category": "decor",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "front -z, back stand leg at +z",
+   "tris": 376,
+   "parts": [
+    {
+     "piece": "acc_mirror_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.2613
+     }
+    },
+    {
+     "piece": "acc_mirror_glass",
+     "slot": "glass",
+     "at": {
+      "x": 0.0,
+      "y": 0.05,
+      "z": -0.002
+     }
+    }
+   ],
+   "size": {
+    "x": 0.7,
+    "y": 1.8,
+    "z": 0.5625
+   },
+   "bounds": {
+    "min": [
+     -0.35,
+     0.0,
+     -0.02
+    ],
+    "max": [
+     0.35,
+     1.8,
+     0.5425
+    ]
+   },
+   "looks": [
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4A33",
+      "glass": "#8FA3AD"
+     }
+    },
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "glass": "#8FA3AD"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#1F1F20",
+      "glass": "#8FA3AD"
+     }
+    },
+    {
+     "name": "Brass",
+     "colors": {
+      "wood": "#B08D3A",
+      "glass": "#8FA3AD"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gallery_set_five",
+   "category": "decor",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "origin bottom centre of the cluster, wall at +z",
+   "tris": 1100,
+   "parts": [
+    {
+     "piece": "acc_gallery_frames",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": -0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "acc_gallery_prints",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.019,
+      "z": 0.004
+     }
+    }
+   ],
+   "size": {
+    "x": 1.2,
+    "y": 0.8,
+    "z": 0.025
+   },
+   "bounds": {
+    "min": [
+     -0.6,
+     0.0,
+     -0.0125
+    ],
+    "max": [
+     0.6,
+     0.8,
+     0.0125
+    ]
+   },
+   "looks": [
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4A33",
+      "paint": "#EFE8D8"
+     }
+    },
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "paint": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#1F1F20",
+      "paint": "#EFE8D8"
+     }
+    }
+   ]
+  },
+  {
+   "id": "credenza_slatted",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "slat doors on -z; hosts decor on top",
+   "tris": 2400,
+   "parts": [
+    {
+     "piece": "acc_credenza_case",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.2,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "acc_credenza_legs",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.6,
+    "y": 0.7,
+    "z": 0.45
+   },
+   "bounds": {
+    "min": [
+     -0.8,
+     0.0,
+     -0.225
+    ],
+    "max": [
+     0.8,
+     0.7,
+     0.225
+    ]
+   },
+   "looks": [
+    {
+     "name": "Walnut and brass",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "White oak and black",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Walnut and black",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#1F1F20"
+     }
+    }
+   ]
+  }
+ ]
+}
