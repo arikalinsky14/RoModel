@@ -8,6 +8,8 @@ local Assets: { [string]: number } = {
 	carpet_oatmeal = 80371832436355,
 	plank_grey = 126023433847951,
 	plank_oak = 139948554577105,
+	shingle_asphalt = 130827731091575,
+	siding_vinyl = 94727626227297,
 	tile_ceramic = 92509687346713,
 	tile_mosaic = 130906993001391,
 }

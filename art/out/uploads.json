@@ -67,6 +67,42 @@
     "assetId": 117365760983476,
     "sha256": "823e10174aaeb152b0fc7be4044dfa5edeabe812ad28e8d1f693752dc0ef3f5d"
   },
+  "bed_bedding_queen": {
+    "assetId": 133834053539409,
+    "sha256": "1a289a37b596c79e82585558a36be383449679234500f9235b4046dc10527042"
+  },
+  "bed_bedding_twin": {
+    "assetId": 106884319299365,
+    "sha256": "8ee18f67acdf00e9d4b7061a2a69685a9416534ffcd2a2df9b9aef2c223e29b2"
+  },
+  "bed_foot_queen": {
+    "assetId": 103209671832868,
+    "sha256": "48d8d6236eee363acfc064a36e61283f12b553542805bc4092d942468a2f323b"
+  },
+  "bed_foot_twin": {
+    "assetId": 90791128415753,
+    "sha256": "0339869076e4748b158b21f02578996319a02a564d6f2024cf400d2687d7b93d"
+  },
+  "bed_head_queen": {
+    "assetId": 119052643382083,
+    "sha256": "4074e328b1e97e4df8060fb8817f5358180711c42271700eb6097991d4765be2"
+  },
+  "bed_head_twin": {
+    "assetId": 114920351819700,
+    "sha256": "f3680a4ffd7c970ffd7a073da042b6e787bd30e5a8b7ca740f80ae0c726dd26e"
+  },
+  "bed_pillow": {
+    "assetId": 85387727211469,
+    "sha256": "52669c00599dc905c2009c94cd198b338ffaf39415846d746e2d2b77915faa0c"
+  },
+  "bed_rails_queen": {
+    "assetId": 118468515878913,
+    "sha256": "11320849b3805baba7a8c8180b89fc5502dcdd640cb891fe7bcf80f1e32dda93"
+  },
+  "bed_rails_twin": {
+    "assetId": 72840275525866,
+    "sha256": "c6049bb1aebaf95bc4fb20c9071a502cc6515e3a48ff744bdafa09bbeae1cf14"
+  },
   "blades_snake": {
     "assetId": 140403241100823,
     "sha256": "4690e182ebcb29e5ce20a2a67075bb52c448ea49bc41c1077abb0ab0fae62a17"
@@ -94,6 +130,14 @@
   "books_pages": {
     "assetId": 133818059049946,
     "sha256": "60edee70a25a4c075ea54e6f2bcbfb91ec11118e0e00bf0ad459a77638d8eaa8"
+  },
+  "closet_rod": {
+    "assetId": 117436244949477,
+    "sha256": "cebbb30d3ee93110acfaab8313cdc3790b86d0f3a4d3c7b9df47f2469afa0627"
+  },
+  "closet_wire_shelf": {
+    "assetId": 128391987679398,
+    "sha256": "5885b9a7be6af0533378426297e6f5e936b82bd0b231c4a0a94991a75d26bf78"
   },
   "cooktop_coil": {
     "assetId": 123658542276329,
@@ -139,6 +183,22 @@
     "assetId": 73032606435980,
     "sha256": "9e5dc2164451c3a7972e07e2a2b8341bec53bfb927457deb3eefdfb88f58a72b"
   },
+  "door_hinges_brass": {
+    "assetId": 93387964493832,
+    "sha256": "9e717681eafc58ed280b05e7e39092fdea9deb7c0d813c95c21e35ccd1d2f35c"
+  },
+  "door_hollow_w075": {
+    "assetId": 73404960260456,
+    "sha256": "60cd6e39de5a6bcf129e53387db8ce0c92258a4080b300c00b6dbeee961d950a"
+  },
+  "door_hollow_w09": {
+    "assetId": 85825742658948,
+    "sha256": "70619d6f7db19c7dd959150aea9fc8de686a3451a9f0a3a27b4b3a6780a0d6d5"
+  },
+  "door_knob_brass": {
+    "assetId": 107302099461555,
+    "sha256": "6e5125c8034a0d0ea0c5e3d6a97b73fce9d40434bc6ef8bd7f01b258219cca84"
+  },
   "door_raised_45": {
     "assetId": 73731828004771,
     "sha256": "1060a73340e019b9827ce3d74a97b2411130207a6653fc26c95cb1e592451d25"
@@ -171,6 +231,14 @@
     "assetId": 132524810846912,
     "sha256": "289c10b01477b5e5b1d6552ef52e18561f64cf254cd88dd78b4a8cad039b4d4c"
   },
+  "door_sixpanel_w075": {
+    "assetId": 116167901330213,
+    "sha256": "f48fd8f0adefcbf13e454e63ec1829e2310adb19d06f97600c30eaab1daf219c"
+  },
+  "door_sixpanel_w09": {
+    "assetId": 135329230932893,
+    "sha256": "65a15fe3454a5be096403d7a3b62af0a11351cf087858ae939dbfb0a3022db35"
+  },
   "door_slab_60": {
     "assetId": 98194614070259,
     "sha256": "9c1dc1c878158f0838d8c327b2c94fdd62162eaed3078e3a27005e54c7217d21"
@@ -190,6 +258,34 @@
   "drawers_float": {
     "assetId": 97665242559841,
     "sha256": "5a6183dff8505aa74c435d4a31f01400f406744a21dbd532adc01a7900fb940e"
+  },
+  "dresser_case": {
+    "assetId": 79616785435843,
+    "sha256": "cfbe959444e2c70303fdd4dc97198ed5377edbb2863a9442cd327f51be73e171"
+  },
+  "dresser_drawers": {
+    "assetId": 90442354550271,
+    "sha256": "03fff536ce96006c0e212f61b78ff5429754efc79d37b8271c7290dc73205588"
+  },
+  "dresser_pulls": {
+    "assetId": 132852120000807,
+    "sha256": "02fbf509eb93957742deab182fd002d800590e53cccd24dc985df65387f752c1"
+  },
+  "dryer_console": {
+    "assetId": 97066515678033,
+    "sha256": "284632b18ace9df11c2fd86a28c6d516ba56377762b5d6cb648721c2f25799e6"
+  },
+  "dryer_dials": {
+    "assetId": 82703382161427,
+    "sha256": "1dfeef3587a54abe3936b822b24036292fe07d2044a96c09a6f3cecf4c73f9cf"
+  },
+  "dryer_door": {
+    "assetId": 85575114731286,
+    "sha256": "97c272db7826953651f9698da80ad36c1349cff6a85f4d3620b3ec57048404b9"
+  },
+  "dryer_window": {
+    "assetId": 140703949773069,
+    "sha256": "544f7878bf26ba7cae93ac5e14bf4eb7f5fee7d4288f8c3d321b1123dcb5264c"
   },
   "frame_armoire": {
     "assetId": 126301782786551,
@@ -295,6 +391,10 @@
     "assetId": 134914729601626,
     "sha256": "198273c5ce662eeb3812bbc519e6fffa3ad4eba1333dcdc0c6d36fed25b1e504"
   },
+  "laundry_cabinet": {
+    "assetId": 125652912487332,
+    "sha256": "5b9d7aafe72e033d169e41f3b380b4f8d27defdfbeea42d4734af21f189efa74"
+  },
   "leaves_fiddle": {
     "assetId": 70770111069378,
     "sha256": "188818bde9a3a8c0bc36b49884348bc58557f358d451e38d56b3e7547d242c5a"
@@ -332,6 +432,11 @@
     "sha256": "f3adb5e5230acff2cb2bb86509f1b4e1e9eaae52af759109f3510b3dff0a1c3f"
   },
   "materials": {
+    "asphalt_street": {
+      "assetId": 110719952356918,
+      "decalId": 139044332217116,
+      "sha256": "fa9f683378e49afff35e7e0c8c25c58218abbc11815945074ea1d6c15ac2fa5d"
+    },
     "butcher_block": {
       "assetId": 97676753956919,
       "decalId": 112641766199285,
@@ -357,10 +462,25 @@
       "decalId": 98274031701977,
       "sha256": "f4d2b6950643eeeb3aa6199c48bd699961a622b07f34bbca536986d15d7baf3c"
     },
+    "concrete_drive": {
+      "assetId": 131783107091591,
+      "decalId": 103140640022252,
+      "sha256": "a4e3875050fddeec8d2c0dbd062a7f97debaee68ffd5602f31c841760e39344f"
+    },
+    "deck_boards": {
+      "assetId": 79115598041086,
+      "decalId": 137654959267869,
+      "sha256": "e44c1f7c95560c28521eb7378b9fc140d5d85ba01e5280f70df76536b1ac50d2"
+    },
     "fabric_weave": {
       "assetId": 103887900565586,
       "decalId": 106031008098514,
       "sha256": "476fbd6acb317a53046df6a34caf73de7cf856ef3258bffa6d8c8d1428f131ca"
+    },
+    "fence_cedar": {
+      "assetId": 140620732149032,
+      "decalId": 94244483483347,
+      "sha256": "c13c3e66fb704b79bb20577f49a6621a1176c146720a63862948d1dd7babf223"
     },
     "granite": {
       "assetId": 72522010391431,
@@ -371,6 +491,11 @@
       "assetId": 98188520676075,
       "decalId": 129039713320495,
       "sha256": "0bb0b4503311bd4622e3ab1bd78d73a7888c38d0e85e534aaa0f777a220d6fe7"
+    },
+    "lawn_grass": {
+      "assetId": 133585685218614,
+      "decalId": 121229228875914,
+      "sha256": "c86b0db0741a8196e5ec10d81709c8188e8bd2f16ae5749708913177fb901c56"
     },
     "plank_grey": {
       "assetId": 74790328429085,
@@ -401,6 +526,26 @@
       "assetId": 90365741723255,
       "decalId": 126928683680937,
       "sha256": "989dbb94ffb97936f7eee6cc3288358a7a4ee9d1f248b9a03c902280a5895e1d"
+    },
+    "shingle_asphalt": {
+      "assetId": 72653066976892,
+      "decalId": 134981359876608,
+      "sha256": "261c5777e6964f6c6d37682d433fedca5405ed2bc27122a345832c990d72cd06"
+    },
+    "shingle_asphalt_n": {
+      "assetId": 130827731091575,
+      "decalId": 108289695368725,
+      "sha256": "9c0fe30c009a087fb3818db8c0b92d79f4eba5cad15edbfd919f7fdb6b4cbd6b"
+    },
+    "siding_vinyl": {
+      "assetId": 120575008533691,
+      "decalId": 89400101095249,
+      "sha256": "7a816469c428d55e32b45f83dd347d138733c4cda96fdde30b141f52d1c17715"
+    },
+    "siding_vinyl_n": {
+      "assetId": 94727626227297,
+      "decalId": 103708539504552,
+      "sha256": "14230839fb9c89c6005019e2dd0e1f3e123713ab2979745a995ec498eae8d5e7"
     },
     "tile_ceramic": {
       "assetId": 86612668172973,
@@ -454,6 +599,18 @@
   "mirror_ring_round": {
     "assetId": 118775344530544,
     "sha256": "bd315bd72a484f4ccecccb3921a38b065dbbf896bb80ba8189301c16aca6159a"
+  },
+  "night_case": {
+    "assetId": 135181905155981,
+    "sha256": "d6f1a2fffd6c7f0e2b060ceed12a2ee2593829dd3a7976d17771fc3c0f9f1bb4"
+  },
+  "night_drawer": {
+    "assetId": 139739994524645,
+    "sha256": "4866eaf3db4a42c86d05c1654c6815eff72b2faa817514e84acf6aae24a56b31"
+  },
+  "night_pull": {
+    "assetId": 130535375058095,
+    "sha256": "7f8dd6dfd049ada62caa9ba82c96567c5de4d09f35a116cf57042a02c6c708ce"
   },
   "pad_dchair": {
     "assetId": 101379148096902,
@@ -654,5 +811,17 @@
   "vase_neutral": {
     "assetId": 124393830172175,
     "sha256": "593ee9307bb8edc2571d2fb588c33536df9cdb71d0e468219ac261ce825e1764"
+  },
+  "washer_console": {
+    "assetId": 137483384236590,
+    "sha256": "7df9bd5073f950a5581afdc327a5d852dafe73ae4719f7ed09391f8e2f9a614f"
+  },
+  "washer_dials": {
+    "assetId": 71478311064159,
+    "sha256": "15f020b0ad041395ffb33d037f9c2add9f792a843af1886c9722b6d807629de5"
+  },
+  "washer_lid": {
+    "assetId": 127526428747421,
+    "sha256": "a3ec84c5d7a5bbd559cd9fd39cb15af493da8e6b24a2f731ac77495585e50f62"
   }
 }

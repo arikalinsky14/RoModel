@@ -1,0 +1,8 @@
+{
+  "className": "MaterialVariant",
+  "properties": {
+    "BaseMaterial": "Asphalt",
+    "ColorMap": "rbxassetid://110719952356918",
+    "StudsPerTile": 12
+  }
+}

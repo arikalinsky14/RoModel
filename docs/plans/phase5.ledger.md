@@ -19,7 +19,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 10 bots | done (Opus review x2, round 3 read by controller) | c014cc7 | 22e671c |
 | 11 art: out-of-scope rooms + doors | done (renders checked by controller) | c6f3347 | 98f2d18 |
 | 12 exterior textures | done (sheet checked by controller) | 0858e8d | 7929ca3 |
-| 13 engine tests (fresh session) | todo | | |
+| 13 engine tests + uploads | done: engine 83/83 pass (place v8), 31 pieces + 9 maps uploaded under the group | dab97c5 | (this commit) |
 | 14 performance pass (needs-ari) | todo | | |
 | 15 Studio pass | todo | | |
 | 16 fixes | todo | | |
@@ -50,3 +50,4 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 11 done 98f2d18 (pieces only). Task 11b (luau): register pieces (Pieces.luau), catalog items (dated bed/dresser/nightstand/washer/dryer/shelf start-only; six panel door sold), new material slot linen (Look/Palette), door items with mount doorway (Grid placement, RoomFit rule, CatalogTabs entry, itemsInDoorways Scope check), hollow core doors in every start doorway, bedroom/laundry/closet start items in House1994. Uploads in task 13 (fresh session).
 - Task 12 done 7929ca3 (7 maps + 2 normals in art/out/materials, not uploaded). Materials.luau mat() rows needed before upload_materials.py sees them; check grain direction on real parts.
 - Task 11b done 0a92092 (Opus APPROVE). Should-fixes going into 11c: wall tool cost label includes door removal/refund; doorKind hinged on door items (half open per round still a follow-up); BotPlanner budget spec asserts cap-crossing actions are required fixes (not 1.16); door pick snaps to nearest free in-scope doorway; Cutaway hides door items in cut runs; exterior cladding parts so siding shows on the house; nits (Doors.spec exact spend, ZoneView mount filter, ArgCheck/HouseState comments, shared CASING, DOOR_WIDTH constant).
+- Task 11c done d3a5126 (should-fixes from 11b, exterior siding skins, 504 parts). This session HAS the Roblox key (engine tests and uploads work here).
