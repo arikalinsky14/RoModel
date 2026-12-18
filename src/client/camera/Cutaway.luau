@@ -375,6 +375,19 @@ function Cutaway.isCut(wallId: string): boolean
 	return false
 end
 
+-- True while this one part (Full or a Full_n piece) is cut or fading toward the stub. Cuts are per
+-- part, so a standing piece of a partly cut wall stays tappable.
+function Cutaway.isPartCut(part: BasePart): boolean
+	for _, w in walls do
+		for _, it in w.items do
+			if it.part == part then
+				return it.goal == 1
+			end
+		end
+	end
+	return false
+end
+
 function Cutaway.stop()
 	generation += 1
 	hiddenId = nil

@@ -747,7 +747,11 @@ function WallToolController.action(tool: WallModel.Tool, wasRefused: boolean)
 		local wctx = wallContext()
 		if wctx ~= nil then
 			local a = WallDraw.actions(wctx, sel.run, sel.doorId)
-			local state = if tool == "remove" then a.remove elseif tool == "closeDoor" then a.close else a.move
+			local state = if tool == "remove"
+				then a.remove
+				elseif tool == "closeDoor" then a.close
+				elseif tool == "cutDoor" then a.door
+				else a.move
 			showRefusal(state.reason, state.blocking)
 		end
 		return
@@ -1003,7 +1007,7 @@ function WallToolController.actOnSelection(tool: WallModel.Tool, wasRefused: boo
 	local run = face.run
 	if wasRefused then
 		local a = WallDraw.actions(wctx, run, nil)
-		local state = if tool == "remove" then a.remove else a.move
+		local state = if tool == "remove" then a.remove elseif tool == "cutDoor" then a.door else a.move
 		showRefusal(state.reason, state.blocking)
 		return
 	end

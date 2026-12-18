@@ -80,6 +80,11 @@ local function findPlacement(id: string): Types.Placement?
 	return nil
 end
 
+-- Counts snapshots received; a confirm compares it to tell whether its snapshot already arrived.
+local snapSeq = 0
+-- Ids a confirm settled before the server's snapshot arrived: repainted from it when it does.
+local awaitingSnapshot: { string } = {}
+
 local function findSurface(id: string): Types.Surface?
 	for _, s in snapshot.surfaces do
 		if s.id == id then
@@ -458,6 +463,7 @@ local function confirm()
 	local mine = session
 	local id, t, o = targetId, tier, option
 	local ids = table.clone(targetIds)
+	local seq0 = snapSeq
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
 			if #ids > 1 then
@@ -471,7 +477,13 @@ local function confirm()
 		pending = false
 		if ok and type(result) == "table" and result.ok then
 			Haptics.confirm()
-			finish("selected", true)
+			if snapSeq ~= seq0 then
+				-- the new snapshot already arrived: paint the server's own look, not our choice
+				finish("selected")
+			else
+				awaitingSnapshot = ids
+				finish("selected", true)
+			end
 		else
 			c.hud:shake("confirm")
 		end
@@ -517,6 +529,21 @@ end
 -- and deselect. A locked snapshot ends everything (Main sets mode locked).
 function RenovateController.setSnapshot(s: Types.Snapshot)
 	snapshot = s
+	snapSeq += 1
+	if #awaitingSnapshot > 0 then
+		-- the confirmed ids take the server's own look (hardwood is stored as found_oak, not the
+		-- option the player picked)
+		local ids = awaitingSnapshot
+		awaitingSnapshot = {}
+		if not active then
+			for _, sid in ids do
+				local surf = findSurface(sid)
+				if surf then
+					paintOne(sid, surf.reno, false)
+				end
+			end
+		end
+	end
 	if not active then
 		return
 	end

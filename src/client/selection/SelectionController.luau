@@ -27,7 +27,7 @@ export type Context = {
 	room: Types.ZoneDef,
 	placement: PlacementApi,
 	roomModel: Instance,
-	cutaway: { isCut: (wallId: string) -> boolean },
+	cutaway: { isCut: (wallId: string) -> boolean, isPartCut: (part: BasePart) -> boolean },
 	-- true while a renovation preview is up; Move, Rotate and Remove do nothing then
 	isPreviewing: () -> boolean,
 	-- a hold landed on this target (the card shows it; Main hides it on finger up)
@@ -283,7 +283,7 @@ local function pick(x: number, y: number): Pick?
 			if type(sid) == "string" then
 				-- the cutaway is per run: a face piece (w_x_a@room) maps to its run id
 				local face = WallFace.parse(sid, runIds)
-				local cutFull = string.sub(d.Name, 1, 4) == "Full" and face ~= nil and c.cutaway.isCut(face.run)
+				local cutFull = string.sub(d.Name, 1, 4) == "Full" and face ~= nil and c.cutaway.isPartCut(d)
 				if not cutFull then
 					table.insert(include, d)
 				end

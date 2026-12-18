@@ -634,7 +634,26 @@ local function freeCell(
 		local cand = table.clone(p)
 		cand.wall, cand.face, cand.cellX, cand.cellZ = nil, nil, t.x, t.z
 		if Grid.check(newGeo.zone, Recipe.footprintOf, others, cand, p.id, Recipe.mountInfo) == "ok" then
-			return cand
+			-- decor riding on the freed host must still pass against the host in its new state
+			local withHost = table.clone(others)
+			table.insert(withHost, cand)
+			local decorOk = true
+			for _, q in ctx.placements do
+				if q.surface == p.id then
+					local rest: { Types.Placement } = {}
+					for _, o in withHost do
+						if o.id ~= q.id then
+							table.insert(rest, o)
+						end
+					end
+					if Grid.check(newGeo.zone, Recipe.footprintOf, rest, q, q.id, Recipe.mountInfo) ~= "ok" then
+						decorOk = false
+					end
+				end
+			end
+			if decorOk then
+				return cand
+			end
 		end
 	end
 	return nil

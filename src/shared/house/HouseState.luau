@@ -12,6 +12,7 @@
 
 local Types = require("../Types")
 local Grid = require("../placement/Grid")
+local ArgCheck = require("./ArgCheck")
 local Recipe = require("../furniture/Recipe")
 local Ladder = require("../reno/Ladder")
 local Budget = require("../reno/Budget")
@@ -128,6 +129,8 @@ type Internal = {
 	redoStack: { Entry },
 	counter: number,
 	locked: boolean,
+	finished: boolean, -- locked again after having been unlocked
+	unlockedOnce: boolean,
 }
 
 local HISTORY_CAP = 100
@@ -304,6 +307,8 @@ function HouseState.new(
 		redoStack = {},
 		counter = 0,
 		locked = false,
+		finished = false,
+		unlockedOnce = false,
 	}
 	return (setmetatable(self, HouseState) :: any) :: State
 end
@@ -1028,7 +1033,7 @@ function HouseState.renovate(self: Internal, targetId: any, tier: any, option: a
 end
 
 -- The most targets one RenovateMany may name (ArgCheck enforces the same number).
-HouseState.MAX_MANY = 32
+HouseState.MAX_MANY = ArgCheck.MAX_MANY
 
 -- One tier and option on several targets, all or nothing: every target is checked with the rules
 -- of renovate, and only when all pass is any of them applied, as one undo step. A target the tier
@@ -1302,11 +1307,16 @@ end
 
 function HouseState.lock(self: Internal)
 	self.locked = true
+	if self.unlockedOnce then
+		self.finished = true
+	end
 end
 
 -- Opens a locked house again (the round service unlocks at renovate start).
 function HouseState.unlock(self: Internal)
 	self.locked = false
+	self.unlockedOnce = true
+	self.finished = false
 end
 
 function HouseState.isLocked(self: Internal): boolean
@@ -1327,7 +1337,7 @@ function HouseState.snapshot(self: Internal): Snapshot
 	local revealed = Budget.revealed(like, self.surprises, self.room)
 	-- once the house is locked, the owner learns which hidden hardwood they never found
 	local missed: { string }? = nil
-	if self.locked then
+	if self.locked and self.finished then
 		missed = {}
 		for _, sp in self.surprises do
 			if sp.id == Budget.HARDWOOD then
