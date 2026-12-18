@@ -19,6 +19,8 @@ local PREVIEW_HIDDEN = "PreviewHidden"
 
 type WallState = {
 	id: string,
+	model: Model, -- the Wall_<id> model; a rebuilt wall is a new model, so the old state is dropped
+	conns: { RBXScriptConnection }, -- flaw hooks of this wall
 	full: BasePart,
 	stub: BasePart,
 	extraFull: { BasePart }, -- Full_2 ... : the other solid pieces of a wall with openings
@@ -46,6 +48,9 @@ local connections: { RBXScriptConnection } = {}
 local fadeConn: RBXScriptConnection? = nil
 local rescanPending = false
 local generation = 0
+local roomRoot: Instance? = nil -- the plot's Room model
+local reconcileRunning = false
+local reconcileAgain = false
 local origin: CFrame = CFrame.new()
 -- Decision F13: the room holding the camera focus decides which interior walls stand.
 local rooms: { CutawayMath.RoomRect } = {}
@@ -242,13 +247,13 @@ end
 -- Covers marks already on the wall and ones a later repaint or undo adds.
 local function hookFlaws(w: WallState)
 	table.insert(
-		connections,
+		w.conns,
 		w.full.ChildAdded:Connect(function(child)
 			watchFlaw(w, child)
 		end)
 	)
 	table.insert(
-		connections,
+		w.conns,
 		w.full.ChildRemoved:Connect(function(child)
 			unwatchFlaw(w, child)
 		end)
@@ -290,6 +295,10 @@ function Cutaway.stop()
 			conn:Disconnect()
 		end
 		table.clear(w.marks)
+		for _, conn in w.conns do
+			conn:Disconnect()
+		end
+		table.clear(w.conns)
 		for _, child in w.full:GetChildren() do
 			applyFlaw(w, child)
 		end
@@ -316,114 +325,223 @@ function Cutaway.stop()
 	focusedId = nil
 	furnitureFolder = nil
 	rescanPending = false
+	roomRoot = nil
+	reconcileRunning = false
+	reconcileAgain = false
 end
 
--- Waits for each Wall_<id> to have its Full and Stub, hides every stub at once, then follows the
--- camera. Call after DollhouseCamera.start. origin is the PlotOrigin CFrame. zone gives the room
--- rects (room-local meters, the camera focus's space); without it every interior wall stays cut.
+local function isWallModel(inst: Instance): boolean
+	return inst:IsA("Model") and string.sub(inst.Name, 1, 5) == "Wall_"
+end
+
+-- Reads one Wall_<id> model into a WallState. Yields while Full and Stub replicate. Nil when the
+-- model is not a complete wall (it is warned about) or was removed meanwhile.
+local function readWall(child: Model, gen: number): WallState?
+	local full = child:FindFirstChild("Full") or child:WaitForChild("Full", WAIT_TIMEOUT)
+	local stub = child:FindFirstChild("Stub") or child:WaitForChild("Stub", WAIT_TIMEOUT)
+	if gen ~= generation or child.Parent == nil then
+		return nil -- stopped, restarted or replaced while waiting
+	end
+	if not (full and stub and full:IsA("BasePart") and stub:IsA("BasePart")) then
+		warn("Cutaway: " .. child.Name .. " is missing Full or Stub")
+		return nil
+	end
+	local nx = child:GetAttribute("NormalX")
+	local nz = child:GetAttribute("NormalZ")
+	if not (type(nx) == "number" and type(nz) == "number") then
+		warn("Cutaway: " .. child.Name .. " has no NormalX or NormalZ")
+		return nil
+	end
+	-- the wall's face line: the part centre pulled back by half its thickness
+	local localN = origin:VectorToObjectSpace(Vector3.new(nx, 0, nz))
+	local c = origin:PointToObjectSpace(full.Position)
+	local half = Units.toMeters(full.Size.Z) / 2
+	local lnx, lnz = localN.X, localN.Z
+	-- HouseBuilder names the face midpoint, because a wall with openings has a Full piece that is not
+	-- centred on the wall
+	local attrX, attrZ = child:GetAttribute("MidX"), child:GetAttribute("MidZ")
+	local midX = Units.toMeters(c.X) - lnx * half
+	local midZ = Units.toMeters(c.Z) - lnz * half
+	if type(attrX) == "number" and type(attrZ) == "number" then
+		midX, midZ = attrX, attrZ
+	end
+	local extraFull: { BasePart } = {}
+	local extraStub: { BasePart } = {}
+	local trim: { BasePart } = {}
+	local trimShadow: { [BasePart]: boolean } = {}
+	local trimModel = child:FindFirstChild("Trim")
+	if trimModel then
+		for _, piece in trimModel:GetChildren() do
+			if piece:IsA("BasePart") and piece:GetAttribute("Trim") == true then
+				table.insert(trim, piece)
+				trimShadow[piece] = piece.CastShadow
+			end
+		end
+	end
+	-- a run has Full, Full_2 ... (one slab per face span) and Stub, Stub_2 ...
+	for _, piece in child:GetChildren() do
+		if piece:IsA("BasePart") and piece ~= full and piece ~= stub then
+			if string.sub(piece.Name, 1, 5) == "Full_" then
+				table.insert(extraFull, piece)
+			elseif string.sub(piece.Name, 1, 5) == "Stub_" then
+				table.insert(extraStub, piece)
+			end
+		end
+	end
+	return {
+		id = string.sub(child.Name, 6),
+		model = child,
+		conns = {},
+		full = full,
+		stub = stub,
+		extraFull = extraFull,
+		extraStub = extraStub,
+		trim = trim,
+		trimShadow = trimShadow,
+		midX = midX,
+		midZ = midZ,
+		normalX = lnx,
+		normalZ = lnz,
+		interior = child:GetAttribute("Interior") == true,
+		castShadow = full.CastShadow,
+		alpha = 0,
+		goal = 0,
+		mounted = {} :: { BasePart },
+		marks = {} :: { [Instance]: RBXScriptConnection },
+	}
+end
+
+-- A rebuilt wall is a new model and the old one is destroyed, so there is nothing to restore.
+local function dropWall(w: WallState)
+	for _, conn in w.marks do
+		conn:Disconnect()
+	end
+	for _, conn in w.conns do
+		conn:Disconnect()
+	end
+	table.clear(w.marks)
+	table.clear(w.conns)
+end
+
+-- Brings `walls` in line with the Wall_ models under the room: drops the states of models that are
+-- gone, reads the new ones. HouseBuilder.update replaces the runs an edit touches (and a round
+-- reset puts them back), and each replacement lands here through ChildAdded and ChildRemoved.
+local function reconcileOnce(gen: number)
+	local root = roomRoot
+	if root == nil then
+		return
+	end
+	local changed = false
+	for i = #walls, 1, -1 do
+		local w = walls[i]
+		if w.model.Parent ~= root then
+			dropWall(w)
+			table.remove(walls, i)
+			changed = true
+		end
+	end
+	local known: { [Instance]: boolean } = {}
+	for _, w in walls do
+		known[w.model] = true
+	end
+	local fresh: { Model } = {}
+	for _, child in root:GetChildren() do
+		if isWallModel(child) and not known[child] then
+			table.insert(fresh, child :: Model)
+		end
+	end
+	for _, child in fresh do
+		local w = readWall(child, gen)
+		if gen ~= generation then
+			return
+		end
+		if w ~= nil and child.Parent == root then
+			w.stub.LocalTransparencyModifier = 1
+			for _, p in w.extraStub do
+				p.LocalTransparencyModifier = 1
+			end
+			hookFlaws(w)
+			table.insert(walls, w)
+			changed = true
+		end
+	end
+	if changed then
+		evaluate(true)
+	end
+end
+
+local function requestReconcile()
+	if reconcileRunning then
+		reconcileAgain = true
+		return
+	end
+	reconcileRunning = true
+	local gen = generation
+	task.spawn(function()
+		repeat
+			reconcileAgain = false
+			local ok, err = pcall(reconcileOnce, gen)
+			if not ok then
+				warn("Cutaway: rescan failed: " .. tostring(err))
+			end
+			if gen ~= generation then
+				return -- stop() reset the flags
+			end
+		until not reconcileAgain
+		reconcileRunning = false
+	end)
+end
+
+-- The live zone changed (wall edits merged or split rooms): the focus test reads the new rects.
+function Cutaway.setZone(zone: Types.ZoneDef)
+	local list: { CutawayMath.RoomRect } = {}
+	for _, r in zone.rooms do
+		table.insert(list, { id = r.id, min = { x = r.min.x, z = r.min.z }, size = { x = r.size.x, z = r.size.z } })
+	end
+	rooms = list
+	if disconnectPose ~= nil then
+		evaluate(false)
+	end
+end
+
+-- Follows the Wall_ models of the room: every interior run and exterior wall, in scope or not (the
+-- house reads as one, so out of scope rooms keep the cutaway and are never greyed). It hides every
+-- stub at once, then follows the camera. Models that appear later (a wall edit, a round reset)
+-- are picked up and models that vanish are dropped. Call after DollhouseCamera.start. origin_ is
+-- the PlotOrigin CFrame. zone gives the room rects (room-local meters, the camera focus's space);
+-- without it every interior wall stays cut.
 function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 	Cutaway.stop()
 	origin = origin_
-	local list: { CutawayMath.RoomRect } = {}
+	roomRoot = roomModel
 	if zone then
-		for _, r in zone.rooms do
-			table.insert(list, { id = r.id, min = { x = r.min.x, z = r.min.z }, size = { x = r.size.x, z = r.size.z } })
-		end
+		Cutaway.setZone(zone)
 	end
-	rooms = list
-	local gen = generation
 	local plot = roomModel.Parent
 	furnitureFolder = if plot then plot:FindFirstChild("Furniture") else nil
 
-	local found: { WallState } = {}
-	for _, child in roomModel:GetChildren() do
-		if child:IsA("Model") and string.sub(child.Name, 1, 5) == "Wall_" then
-			local full = child:WaitForChild("Full", WAIT_TIMEOUT)
-			local stub = child:WaitForChild("Stub", WAIT_TIMEOUT)
-			if gen ~= generation then
-				return -- stopped or restarted while waiting
+	table.insert(
+		connections,
+		roomModel.ChildAdded:Connect(function(child)
+			if isWallModel(child) then
+				requestReconcile()
 			end
-			if full and stub and full:IsA("BasePart") and stub:IsA("BasePart") then
-				local nx = child:GetAttribute("NormalX")
-				local nz = child:GetAttribute("NormalZ")
-				if type(nx) == "number" and type(nz) == "number" then
-					-- the wall's face line: the part centre pulled back by half its thickness
-					local localN = origin:VectorToObjectSpace(Vector3.new(nx, 0, nz))
-					local c = origin:PointToObjectSpace(full.Position)
-					local half = Units.toMeters(full.Size.Z) / 2
-					local lnx, lnz = localN.X, localN.Z
-					-- RoomBuilder names the face midpoint, because a wall with openings has a Full
-					-- piece that is not centred on the wall
-					local attrX, attrZ = child:GetAttribute("MidX"), child:GetAttribute("MidZ")
-					local midX = Units.toMeters(c.X) - lnx * half
-					local midZ = Units.toMeters(c.Z) - lnz * half
-					if type(attrX) == "number" and type(attrZ) == "number" then
-						midX, midZ = attrX, attrZ
-					end
-					local extraFull: { BasePart } = {}
-					local extraStub: { BasePart } = {}
-					local trim: { BasePart } = {}
-					local trimShadow: { [BasePart]: boolean } = {}
-					local trimModel = child:FindFirstChild("Trim")
-					if trimModel then
-						for _, piece in trimModel:GetChildren() do
-							if piece:IsA("BasePart") and piece:GetAttribute("Trim") == true then
-								table.insert(trim, piece)
-								trimShadow[piece] = piece.CastShadow
-							end
-						end
-					end
-					for _, piece in child:GetChildren() do
-						if piece:IsA("BasePart") and piece ~= full and piece ~= stub then
-							if string.sub(piece.Name, 1, 5) == "Full_" then
-								table.insert(extraFull, piece)
-							elseif string.sub(piece.Name, 1, 5) == "Stub_" then
-								table.insert(extraStub, piece)
-							end
-						end
-					end
-					table.insert(found, {
-						id = string.sub(child.Name, 6),
-						full = full,
-						stub = stub,
-						extraFull = extraFull,
-						extraStub = extraStub,
-						trim = trim,
-						trimShadow = trimShadow,
-						midX = midX,
-						midZ = midZ,
-						normalX = lnx,
-						normalZ = lnz,
-						interior = child:GetAttribute("Interior") == true,
-						castShadow = full.CastShadow,
-						alpha = 0,
-						goal = 0,
-						mounted = {} :: { BasePart },
-						marks = {} :: { [Instance]: RBXScriptConnection },
-					})
-				else
-					warn("Cutaway: " .. child.Name .. " has no NormalX or NormalZ")
-				end
-			else
-				warn("Cutaway: " .. child.Name .. " is missing Full or Stub")
+		end)
+	)
+	table.insert(
+		connections,
+		roomModel.ChildRemoved:Connect(function(child)
+			if isWallModel(child) then
+				requestReconcile()
 			end
-		end
-	end
-	walls = found
-	for _, w in walls do
-		w.stub.LocalTransparencyModifier = 1
-		for _, p in w.extraStub do
-			p.LocalTransparencyModifier = 1
-		end
-		hookFlaws(w)
-	end
-	local plotInst = plot
+		end)
+	)
 	if furnitureFolder then
 		hookFurniture(furnitureFolder)
-	elseif plotInst then
+	elseif plot then
 		table.insert(
 			connections,
-			plotInst.ChildAdded:Connect(function(child)
+			plot.ChildAdded:Connect(function(child)
 				if child.Name == "Furniture" and furnitureFolder == nil then
 					furnitureFolder = child
 					hookFurniture(child)
@@ -434,6 +552,15 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 	end
 	evaluate(true)
 	disconnectPose = DollhouseCamera.onChanged(onPoseChanged)
+	requestReconcile()
+end
+
+-- Looks for Wall_ models again. Main calls it when a round resets, in case a rebuild did not
+-- announce itself.
+function Cutaway.rescan()
+	if roomRoot ~= nil then
+		requestReconcile()
+	end
 end
 
 return Cutaway

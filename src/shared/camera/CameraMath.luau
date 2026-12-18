@@ -14,6 +14,8 @@
 local Types = require("../Types")
 
 export type State = { yaw: number, pitch: number, distance: number, focus: Types.Vec2 }
+-- A rectangle on the floor plane, house-local meters.
+export type Bounds = { x0: number, z0: number, x1: number, z1: number }
 
 local CameraMath = {}
 
@@ -22,8 +24,12 @@ CameraMath.DEFAULT_PITCH = 50
 CameraMath.MIN_PITCH = 25
 CameraMath.MAX_PITCH = 75
 CameraMath.MIN_DISTANCE = 3
-CameraMath.MAX_DISTANCE = 14
+-- Far enough to see the whole 1994 house (about 20 m corner to corner) from the default angle.
+CameraMath.MAX_DISTANCE = 32
+-- Without a lot, the focus may leave the house by this much.
 CameraMath.PAN_MARGIN = 1
+-- With a lot, the focus may leave the house by this much (clamped to the lot's edge).
+CameraMath.LOT_MARGIN = 6
 
 local function finite(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
@@ -51,15 +57,14 @@ local function validState(s: any): boolean
 		and finite(s.focus.z)
 end
 
-local function validZone(zone: any): boolean
-	return type(zone) == "table" and type(zone.size) == "table" and finite(zone.size.x) and finite(zone.size.z)
+local function validBounds(b: any): boolean
+	return type(b) == "table" and finite(b.x0) and finite(b.z0) and finite(b.x1) and finite(b.z1)
 end
 
-local function clampFocus(zone: Types.ZoneDef, x: number, z: number): Types.Vec2
-	local m = CameraMath.PAN_MARGIN
+local function clampFocus(b: Bounds, x: number, z: number): Types.Vec2
 	return {
-		x = clamp(x, -m, zone.size.x + m),
-		z = clamp(z, -m, zone.size.z + m),
+		x = clamp(x, math.min(b.x0, b.x1), math.max(b.x0, b.x1)),
+		z = clamp(z, math.min(b.z0, b.z1), math.max(b.z0, b.z1)),
 	}
 end
 
@@ -67,17 +72,106 @@ local function fitDistance(w: number, d: number): number
 	return clamp(math.sqrt(w * w + d * d) * 1.25, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE)
 end
 
--- Default view: yaw 45, pitch 50, focus on the zone centre, distance that fits the zone.
-function CameraMath.default(zone: Types.ZoneDef): State
-	local w, d = zone.size.x, zone.size.z
-	if not (finite(w) and finite(d)) then
-		w, d = 5, 5
+-- The bounding box of room rects, nil for none or non-finite ones.
+function CameraMath.boundsOf(rects: { Types.RoomRect }): Bounds?
+	local out: Bounds? = nil
+	for _, r in rects do
+		if finite(r.min.x) and finite(r.min.z) and finite(r.size.x) and finite(r.size.z) then
+			local x1, z1 = r.min.x + r.size.x, r.min.z + r.size.z
+			if out == nil then
+				out = { x0 = r.min.x, z0 = r.min.z, x1 = x1, z1 = z1 }
+			else
+				out.x0, out.z0 = math.min(out.x0, r.min.x), math.min(out.z0, r.min.z)
+				out.x1, out.z1 = math.max(out.x1, x1), math.max(out.z1, z1)
+			end
+		end
+	end
+	return out
+end
+
+-- What the dollhouse frames: the rooms of the zone's scope (zone.scopeRooms), or every room when
+-- the zone has no scope or the scope names no room it has. Nil without any room.
+function CameraMath.frameBounds(zone: Types.ZoneDef): Bounds?
+	local list = zone.scopeRooms
+	if list ~= nil then
+		local set: { [string]: boolean } = {}
+		for _, id in list do
+			set[id] = true
+		end
+		local picked: { Types.RoomRect } = {}
+		for _, r in zone.rooms do
+			if set[r.id] then
+				table.insert(picked, r)
+			end
+		end
+		local b = CameraMath.boundsOf(picked)
+		if b ~= nil then
+			return b
+		end
+	end
+	return CameraMath.boundsOf(zone.rooms)
+end
+
+-- Yaw 45, pitch 50, focus on the bounds' centre, distance that fits them.
+function CameraMath.frame(b: Bounds): State
+	if not validBounds(b) then
+		b = { x0 = 0, z0 = 0, x1 = 5, z1 = 5 }
 	end
 	return {
 		yaw = CameraMath.DEFAULT_YAW,
 		pitch = CameraMath.DEFAULT_PITCH,
-		distance = fitDistance(w, d),
-		focus = { x = w / 2, z = d / 2 },
+		distance = fitDistance(b.x1 - b.x0, b.z1 - b.z0),
+		focus = { x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2 },
+	}
+end
+
+-- Default view of a zone: frames its scope rooms (every room when it has no scope), so a kitchen
+-- round opens on the kitchen and dining room, not on the whole house. Without rooms it frames
+-- the zone's size box, and without a usable size a 5 m square.
+function CameraMath.default(zone: Types.ZoneDef): State
+	local b = CameraMath.frameBounds(zone)
+	if b ~= nil then
+		return CameraMath.frame(b)
+	end
+	local w, d = zone.size.x, zone.size.z
+	if not (finite(w) and finite(d)) then
+		w, d = 5, 5
+	end
+	return CameraMath.frame({ x0 = 0, z0 = 0, x1 = w, z1 = d })
+end
+
+-- Where the focus may go: the house plus LOT_MARGIN of yard on every side, held inside the lot
+-- (LotDef: house cell (0, 0) at its corner, the house shifted houseX from the lot's west edge, the
+-- street frontYard in front of z = 0). Without a lot, the house plus PAN_MARGIN.
+function CameraMath.panBounds(size: Types.Vec2, lot: Types.LotDef?): Bounds
+	local w, d = size.x, size.z
+	if not (finite(w) and finite(d)) then
+		w, d = 5, 5
+	end
+	if lot == nil or not (finite(lot.width) and finite(lot.depth) and finite(lot.frontYard)) then
+		local m = CameraMath.PAN_MARGIN
+		return { x0 = -m, z0 = -m, x1 = w + m, z1 = d + m }
+	end
+	local houseX = if finite(lot.houseX) then lot.houseX :: number else (lot.width - w) / 2
+	local m = CameraMath.LOT_MARGIN
+	return {
+		x0 = math.max(-houseX, -m),
+		z0 = math.max(-lot.frontYard, -m),
+		x1 = math.min(lot.width - houseX, w + m),
+		z1 = math.min(lot.depth - lot.frontYard, d + m),
+	}
+end
+
+-- Focus on the bounds' centre with a distance that fits them; yaw and pitch are kept.
+function CameraMath.fitBounds(s: State, b: Bounds): State
+	if not (validState(s) and validBounds(b)) then
+		return s
+	end
+	return {
+		yaw = s.yaw,
+		pitch = s.pitch,
+		distance = fitDistance(b.x1 - b.x0, b.z1 - b.z0),
+		focus = { x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2 },
 	}
 end
 
@@ -97,12 +191,10 @@ function CameraMath.fitRoom(s: State, rect: Types.RoomRect): State
 	then
 		return s
 	end
-	return {
-		yaw = s.yaw,
-		pitch = s.pitch,
-		distance = fitDistance(rect.size.x, rect.size.z),
-		focus = { x = rect.min.x + rect.size.x / 2, z = rect.min.z + rect.size.z / 2 },
-	}
+	return CameraMath.fitBounds(
+		s,
+		{ x0 = rect.min.x, z0 = rect.min.z, x1 = rect.min.x + rect.size.x, z1 = rect.min.z + rect.size.z }
+	)
 end
 
 function CameraMath.orbit(s: State, dYaw: number, dPitch: number): State
@@ -131,9 +223,9 @@ function CameraMath.zoom(s: State, factor: number): State
 end
 
 -- Moves the focus dRight meters along the camera's right and dForward meters along its forward,
--- on the floor plane. The focus stays inside the zone rect plus PAN_MARGIN.
-function CameraMath.pan(s: State, zone: Types.ZoneDef, dRight: number, dForward: number): State
-	if not (validState(s) and validZone(zone) and finite(dRight) and finite(dForward)) then
+-- on the floor plane. The focus stays inside bounds (see panBounds).
+function CameraMath.pan(s: State, bounds: Bounds, dRight: number, dForward: number): State
+	if not (validState(s) and validBounds(bounds) and finite(dRight) and finite(dForward)) then
 		return s
 	end
 	local a = math.rad(s.yaw)
@@ -145,7 +237,7 @@ function CameraMath.pan(s: State, zone: Types.ZoneDef, dRight: number, dForward:
 		yaw = s.yaw,
 		pitch = s.pitch,
 		distance = s.distance,
-		focus = clampFocus(zone, x, z),
+		focus = clampFocus(bounds, x, z),
 	}
 end
 

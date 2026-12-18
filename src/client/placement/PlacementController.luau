@@ -14,6 +14,7 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
@@ -96,6 +97,10 @@ local grab: Vec2 = { x = 0, z = 0 }
 local pending = false
 local refused = false
 local blocked = false
+-- The candidate stands in a room outside the round's scope: the server refuses it (out_of_scope),
+-- and the refusal shows as no ghost.
+local outOfScope = false
+local ghostHidden: Model? = nil -- the ghost model currently hidden for that
 local lastMouse: Vector2? = nil
 local pulse: { hls: { Highlight }, id: string, t0: number }? = nil
 local hidden: { [BasePart]: number } = {}
@@ -254,6 +259,27 @@ local function restoreReal()
 	hidden = {}
 end
 
+-- Hides the ghost (and its outline) while the candidate is in an out of scope room, shows it again
+-- when it comes back. Cheap when nothing changes; a rebuilt ghost model is a new model.
+local function syncGhostShown()
+	local g = ghost
+	if g == nil then
+		return
+	end
+	if outOfScope == (ghostHidden == g) then
+		return
+	end
+	ghostHidden = if outOfScope then g else nil
+	for _, d in g:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = if outOfScope then 1 else 0
+		end
+	end
+	if highlight then
+		highlight.Enabled = not outOfScope
+	end
+end
+
 local function evaluate()
 	local c = ctx
 	if not (c and active) then
@@ -261,10 +287,19 @@ local function evaluate()
 	end
 	local candidate = candidateAt(cellX, cellZ, rot, wall, surface)
 	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId, Recipe.mountInfo)
-	blocked = reason ~= "ok" or refused
-	if reason == "overlap" and otherId == "opening" then
+	-- a room that exists and is outside the scope; a spot outside every room keeps its ghost (and
+	-- its out_of_bounds colour)
+	local room = if c.room.scopeRooms ~= nil then Scope.itemRoom(c.room, candidate) else nil
+	outOfScope = room ~= nil and not Scope.hasRoom(c.room, room)
+	blocked = reason ~= "ok" or refused or outOfScope
+	if outOfScope then
+		clearPulse()
+	end
+	syncGhostShown()
+	-- an out of scope ghost is hidden: nothing to point at
+	if not outOfScope and reason == "overlap" and otherId == "opening" then
 		startTrimPulse(candidate)
-	elseif reason == "overlap" and otherId then
+	elseif not outOfScope and reason == "overlap" and otherId then
 		startPulse(otherId)
 	end
 	if highlight then
@@ -314,6 +349,7 @@ local function refreshGhostJoin()
 	end
 	g:Destroy()
 	ghost = model
+	syncGhostShown()
 end
 
 local function applyPose()
@@ -415,6 +451,7 @@ local function finish(placedId: string?)
 	pending = false
 	refused = false
 	blocked = false
+	outOfScope, ghostHidden = false, nil
 	movingId = nil
 	replacing = false
 	wall = nil
@@ -660,6 +697,7 @@ local function startSession(
 	replacing = isReplace == true
 	cellX, cellZ, rot, wall, surface = cx, cz, r, w, sf
 	pending, refused, dragging, blocked = false, false, false, false
+	outOfScope, ghostHidden = false, nil
 	ghost = model
 	ghostExtKey = ""
 	model.Parent = cam
@@ -723,6 +761,9 @@ end
 function PlacementController.setRoom(zone: Types.ZoneDef)
 	if ctx ~= nil then
 		ctx.room = zone
+		if active then
+			evaluate() -- the rooms moved under the ghost: colour and scope check again
+		end
 	end
 end
 

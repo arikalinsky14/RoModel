@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
 local CameraMath = require(ReplicatedStorage.Shared.camera.CameraMath)
+local Zones = require(ReplicatedStorage.Shared.zones.Zones)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 
 local DEG_PER_PIXEL = 0.3
@@ -24,6 +25,7 @@ local POSE_EPS = 0.001 -- studs; a camera CFrame further from the pose than this
 local DollhouseCamera = {}
 
 local room: Types.ZoneDef? = nil
+local panBounds: CameraMath.Bounds? = nil -- the house plus the lot margin: where the focus may go
 local origin: CFrame = CFrame.new()
 local target: CameraMath.State? = nil
 local current: CameraMath.State? = nil
@@ -97,9 +99,9 @@ local function setTarget(s: CameraMath.State)
 end
 
 local function pan(dRight: number, dForward: number)
-	local t, r = target, room
-	if t and r then
-		setTarget(CameraMath.pan(t, r, dRight, dForward))
+	local t, b = target, panBounds
+	if t and b then
+		setTarget(CameraMath.pan(t, b, dRight, dForward))
 	end
 end
 
@@ -260,14 +262,16 @@ function DollhouseCamera.stop()
 	lastMouse = nil
 	table.clear(keysDown)
 	orbiting = false
-	room, target, current = nil, nil, nil
+	room, panBounds, target, current = nil, nil, nil, nil
 end
 
 -- origin_ is the world CFrame of room-local (0, 0) on the floor surface (the PlotOrigin attribute).
 function DollhouseCamera.start(room_: Types.ZoneDef, origin_: CFrame)
 	DollhouseCamera.stop()
 	room = room_
+	panBounds = CameraMath.panBounds(room_.size, Zones.house.lot)
 	origin = origin_
+	-- frames the scope rooms; the focus can pan out to the rest of the house and the lot margin
 	local s = CameraMath.default(room_)
 	target, current = s, s
 	local function attachCamera()
@@ -298,6 +302,23 @@ function DollhouseCamera.start(room_: Types.ZoneDef, origin_: CFrame)
 	table.insert(connections, UserInputService.InputEnded:Connect(onInputEnded))
 	table.insert(connections, UserInputService.InputChanged:Connect(onInputChanged))
 	fire()
+end
+
+-- The live zone changed (wall edits merged or split rooms): later focusRoom and reframe calls read
+-- it. The pose stays where it is.
+function DollhouseCamera.setRoom(zone: Types.ZoneDef)
+	if room ~= nil then
+		room = zone
+	end
+end
+
+-- Eases back to the default view of the scope rooms (yaw, pitch, zoom and focus), for the start of
+-- a renovate round.
+function DollhouseCamera.reframe()
+	local z = room
+	if z then
+		setTarget(CameraMath.default(z))
+	end
 end
 
 -- Offered a gesture by the input router. Returns true when the camera used it.

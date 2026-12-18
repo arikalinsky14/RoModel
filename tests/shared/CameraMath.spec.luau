@@ -1,38 +1,141 @@
 --!strict
 local T = require("../T")
 local CameraMath = require("../../src/shared/camera/CameraMath")
-local TestZone = require("../fixtures/TestZone")
+local Zones = require("../../src/shared/zones/Zones")
+local Types = require("../../src/shared/Types")
 
-local room = TestZone
+-- The 1994 house: 18.3 x 8.55 m, every scope view carries the whole house with its scope rooms.
+local house = Zones.house
+local kitchen = Zones.get("kitchen")
+local living = Zones.get("living")
+local bath = Zones.get("bath")
+local W, D = kitchen.size.x, kitchen.size.z
+local bounds = CameraMath.panBounds(kitchen.size, nil)
+
+local function roomOf(zone: Types.ZoneDef, id: string): Types.RoomRect
+	for _, r in zone.rooms do
+		if r.id == id then
+			return r
+		end
+	end
+	error("no room " .. id)
+end
+
+local function scopeBounds(zone: Types.ZoneDef): CameraMath.Bounds
+	local picked: { Types.RoomRect } = {}
+	for _, id in zone.scopeRooms :: { string } do
+		table.insert(picked, roomOf(zone, id))
+	end
+	return CameraMath.boundsOf(picked) :: CameraMath.Bounds
+end
 
 local function base(): CameraMath.State
 	return { yaw = 45, pitch = 50, distance = 8, focus = { x = 2.7, z = 2.1 } }
 end
 
 return function(t: T.Api)
-	t.test("default fits the room", function()
-		local s = CameraMath.default(room)
-		t.eq(s.yaw, 45)
-		t.eq(s.pitch, 50)
-		t.near(s.focus.x, room.size.x / 2)
-		t.near(s.focus.z, room.size.z / 2)
-		t.ok(s.distance >= 3 and s.distance <= 14)
+	t.test("default frames the scope rooms, not the whole house", function()
+		for _, zone in { kitchen, living, bath } do
+			local s = CameraMath.default(zone)
+			local b = scopeBounds(zone)
+			t.eq(s.yaw, 45)
+			t.eq(s.pitch, 50)
+			t.near(s.focus.x, (b.x0 + b.x1) / 2, 1e-9, zone.zoneId)
+			t.near(s.focus.z, (b.z0 + b.z1) / 2, 1e-9, zone.zoneId)
+			t.near(s.distance, math.sqrt((b.x1 - b.x0) ^ 2 + (b.z1 - b.z0) ^ 2) * 1.25, 1e-9, zone.zoneId)
+			t.ok(s.distance >= CameraMath.MIN_DISTANCE and s.distance <= CameraMath.MAX_DISTANCE)
+		end
+		-- the kitchen scope is the kitchen and the dining room: x 4.5 to 14.25, z 4.35 to 8.55
+		local b = scopeBounds(kitchen)
+		t.near(b.x0, 30 * 0.15, 1e-9)
+		t.near(b.x1, 95 * 0.15, 1e-9)
+		t.near(b.z0, 29 * 0.15, 1e-9)
+		t.near(b.z1, 57 * 0.15, 1e-9)
+	end)
+
+	t.test("a zone without scope rooms frames every room", function()
+		local all = table.clone(kitchen)
+		all.scopeRooms = nil
+		local s = CameraMath.default(all)
+		t.near(s.focus.x, W / 2, 1e-9)
+		t.near(s.focus.z, D / 2, 1e-9)
+		t.ok(s.distance > CameraMath.default(kitchen).distance)
+		-- a scope that names no room of the house falls back the same way
+		local none = table.clone(kitchen)
+		none.scopeRooms = { "nowhere" }
+		t.eq(CameraMath.default(none).focus, s.focus)
+	end)
+
+	t.test("the whole house fits at the farthest zoom", function()
+		local all = table.clone(kitchen)
+		all.scopeRooms = nil
+		local s = CameraMath.default(all)
+		t.ok(math.sqrt(W * W + D * D) * 1.25 <= CameraMath.MAX_DISTANCE, "diagonal fits")
+		t.near(s.distance, math.sqrt(W * W + D * D) * 1.25, 1e-9)
 	end)
 
 	t.test("fitRoom centres on each room and keeps yaw and pitch", function()
 		local s = { yaw = 100, pitch = 33, distance = 9, focus = { x = 1, z = 1 } }
-		local k = CameraMath.fitRoom(s, room.rooms[1])
-		t.near(k.focus.x, 2.7)
-		t.near(k.focus.z, 2.1)
+		local ktn = roomOf(kitchen, "kitchen")
+		local k = CameraMath.fitRoom(s, ktn)
+		t.near(k.focus.x, ktn.min.x + ktn.size.x / 2)
+		t.near(k.focus.z, ktn.min.z + ktn.size.z / 2)
 		t.eq(k.yaw, 100)
 		t.eq(k.pitch, 33)
-		t.near(k.distance, math.sqrt(5.4 * 5.4 + 4.2 * 4.2) * 1.25, 1e-9)
-		local d = CameraMath.fitRoom(s, room.rooms[2])
-		t.near(d.focus.x, 5.55 + 2.1)
-		t.near(d.focus.z, 2.1)
-		t.near(d.distance, math.sqrt(2 * 4.2 * 4.2) * 1.25, 1e-9)
+		t.near(k.distance, math.sqrt(ktn.size.x ^ 2 + ktn.size.z ^ 2) * 1.25, 1e-9)
+		local wc = roomOf(kitchen, "closet_main")
+		local d = CameraMath.fitRoom(s, wc)
 		t.ok(d.distance < k.distance)
 		t.eq(CameraMath.fitRoom(s, { id = "x", name = "x", min = { x = 0 / 0, z = 0 }, size = { x = 1, z = 1 } }), s)
+	end)
+
+	t.test("pan bounds: the house plus the lot margin, held inside the lot", function()
+		local lot = house.lot
+		local b = CameraMath.panBounds(kitchen.size, lot)
+		-- the lot has 5.85 m west and 5.85 m east of the house, less than the margin; the street side
+		-- (12 m of front yard) and the back yard (13.45 m) have the full margin
+		t.near(b.x0, -(lot.houseX :: number))
+		t.near(b.z0, -CameraMath.LOT_MARGIN)
+		t.near(b.x1, lot.width - (lot.houseX :: number))
+		t.near(b.z1, D + CameraMath.LOT_MARGIN)
+		-- the whole house is inside
+		t.ok(b.x0 <= 0 and b.z0 <= 0 and b.x1 >= W and b.z1 >= D)
+		-- a small lot clips the margin: 1 m of yard on the west, 2 m in front
+		local tight: Types.LotDef = { width = W + 3, depth = D + 4, frontYard = 2, houseX = 1 }
+		local t2 = CameraMath.panBounds(kitchen.size, tight)
+		t.near(t2.x0, -1)
+		t.near(t2.z0, -2)
+		t.near(t2.x1, W + 2)
+		t.near(t2.z1, D + 2)
+		-- no lot: one meter around the house
+		local n = CameraMath.panBounds(kitchen.size, nil)
+		t.near(n.x0, -1)
+		t.near(n.x1, W + 1)
+		t.eq(CameraMath.panBounds({ x = 0 / 0, z = 1 }, nil).x1, 6)
+	end)
+
+	t.test("from every scope view the focus pans to every corner of the house", function()
+		local pb = CameraMath.panBounds(kitchen.size, house.lot)
+		for _, zone in { kitchen, living, bath } do
+			for _, yaw in { 0, 45, 90, 135, 180, 270 } do
+				local s = CameraMath.default(zone)
+				s.yaw = yaw
+				-- push far in all four camera directions, as a long drag would
+				local reached = { false, false, false, false }
+				for i, dir in { { 1000, 0 }, { -1000, 0 }, { 0, 1000 }, { 0, -1000 } } do
+					local p = CameraMath.pan(s, pb, dir[1], dir[2])
+					reached[i] = p.focus.x <= 0 or p.focus.x >= W or p.focus.z <= 0 or p.focus.z >= D
+					t.ok(p.focus.x >= pb.x0 and p.focus.x <= pb.x1 and p.focus.z >= pb.z0 and p.focus.z <= pb.z1)
+				end
+				t.ok(reached[1] and reached[2] and reached[3] and reached[4], zone.zoneId .. " yaw " .. yaw)
+			end
+		end
+		-- a pan from the kitchen view to the far west bedroom wing (x 0 to 4.2) is possible
+		local s = CameraMath.default(kitchen)
+		s.yaw = 90 -- forward is +X
+		local west = CameraMath.pan(s, pb, 0, -1000)
+		t.near(west.focus.x, pb.x0)
+		t.ok(west.focus.x < 4.2)
 	end)
 
 	t.test("orbit wraps yaw and clamps pitch", function()
@@ -46,35 +149,36 @@ return function(t: T.Api)
 
 	t.test("zoom clamps", function()
 		t.eq(CameraMath.zoom(base(), 0.01).distance, 3)
-		t.eq(CameraMath.zoom(base(), 100).distance, 14)
+		t.eq(CameraMath.zoom(base(), 100).distance, 32)
 		t.near(CameraMath.zoom(base(), 0.5).distance, 4)
 	end)
 
 	t.test("pan is camera relative", function()
 		local s = base()
 		s.yaw = 0
-		local p = CameraMath.pan(s, room, 0, 1)
+		local p = CameraMath.pan(s, bounds, 0, 1)
 		t.near(p.focus.x, 2.7)
 		t.near(p.focus.z, 3.1)
-		p = CameraMath.pan(s, room, 1, 0)
+		p = CameraMath.pan(s, bounds, 1, 0)
 		t.near(p.focus.x, 1.7, 1e-9, "right at yaw 0 is -X")
 		t.near(p.focus.z, 2.1)
 		s.yaw = 90
-		p = CameraMath.pan(s, room, 0, 1)
+		p = CameraMath.pan(s, bounds, 0, 1)
 		t.near(p.focus.x, 3.7, 1e-9, "forward at yaw 90 is +X")
 		t.near(p.focus.z, 2.1, 1e-9)
-		p = CameraMath.pan(s, room, 1, 0)
+		p = CameraMath.pan(s, bounds, 1, 0)
 		t.near(p.focus.z, 3.1, 1e-9, "right at yaw 90 is +Z")
 	end)
 
-	t.test("pan clamps to room plus one meter", function()
+	t.test("pan clamps to the bounds", function()
 		local s = base()
 		s.yaw = 0
-		local p = CameraMath.pan(s, room, 0, 100)
-		t.near(p.focus.z, room.size.z + 1)
-		p = CameraMath.pan(s, room, -100, -100)
-		t.near(p.focus.x, room.size.x + 1)
+		local p = CameraMath.pan(s, bounds, 0, 100)
+		t.near(p.focus.z, D + 1)
+		p = CameraMath.pan(s, bounds, -100, -100)
+		t.near(p.focus.x, W + 1)
 		t.near(p.focus.z, -1)
+		t.eq(CameraMath.pan(s, { x0 = 0 / 0, z0 = 0, x1 = 1, z1 = 1 }, 1, 1), s)
 	end)
 
 	t.test("continuous yaw wraps and keeps pitch", function()
@@ -116,8 +220,8 @@ return function(t: T.Api)
 		t.eq(CameraMath.orbit(s, 1, math.huge), s)
 		t.eq(CameraMath.zoom(s, nan), s)
 		t.eq(CameraMath.zoom(s, -1), s)
-		t.eq(CameraMath.pan(s, room, nan, 0), s)
-		t.eq(CameraMath.pan(s, room, 0, -math.huge), s)
+		t.eq(CameraMath.pan(s, bounds, nan, 0), s)
+		t.eq(CameraMath.pan(s, bounds, 0, -math.huge), s)
 		local bad = { yaw = nan, pitch = 50, distance = 8, focus = { x = 0, z = 0 } }
 		t.ok(CameraMath.orbit(bad, 1, 1) == bad)
 		local r, f = CameraMath.dragToPan(s, 70, 800, nan, 1)

@@ -1,12 +1,14 @@
 --!strict
 -- Decision F9, trimmed 2026-12-17 (Ari: no room name labels): each room in scope gets a thin
--- accent outline on its floor. Built once when the plot is known, client only. The parts sit on
+-- accent outline on its floor. Built when the plot is known and again when wall edits change the
+-- rooms, client only. The parts sit on
 -- the floor below every cut wall stub, so they follow the cutaway without any code. Selection
 -- raycasts use an Include list and the parts have CanQuery off, so they never block a tap.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Theme = require("../ui/Theme")
 
 local FOLDER_NAME = "RoomMarks"
@@ -51,14 +53,17 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame)
 	RoomMarks.stop()
 	local f = Instance.new("Folder")
 	f.Name = FOLDER_NAME
-	for _, room in zone.rooms do
+	-- the scope's rooms only (the rest of the house is drawn plain); a merged room is several rects
+	local rects = if zone.scopeRooms ~= nil then Scope.rooms(zone) else zone.rooms
+	for i, room in rects do
+		local tag = ("%s_%d"):format(room.id, i)
 		local x0, z0 = room.min.x + INSET, room.min.z + INSET
 		local w, d = room.size.x - 2 * INSET, room.size.z - 2 * INSET
 		local cx, cz = x0 + w / 2, z0 + d / 2
-		line(f, "Top_" .. room.id, origin, cx, z0 + LINE_WIDTH / 2, w, LINE_WIDTH)
-		line(f, "Bottom_" .. room.id, origin, cx, z0 + d - LINE_WIDTH / 2, w, LINE_WIDTH)
-		line(f, "Left_" .. room.id, origin, x0 + LINE_WIDTH / 2, cz, LINE_WIDTH, d)
-		line(f, "Right_" .. room.id, origin, x0 + w - LINE_WIDTH / 2, cz, LINE_WIDTH, d)
+		line(f, "Top_" .. tag, origin, cx, z0 + LINE_WIDTH / 2, w, LINE_WIDTH)
+		line(f, "Bottom_" .. tag, origin, cx, z0 + d - LINE_WIDTH / 2, w, LINE_WIDTH)
+		line(f, "Left_" .. tag, origin, x0 + LINE_WIDTH / 2, cz, LINE_WIDTH, d)
+		line(f, "Right_" .. tag, origin, x0 + w - LINE_WIDTH / 2, cz, LINE_WIDTH, d)
 	end
 	f.Parent = workspace
 	folder = f

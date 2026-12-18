@@ -19,6 +19,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
 local Cutaway = require("./camera/Cutaway")
 local RoomMarks = require("./camera/RoomMarks")
+local RoofGuard = require("./camera/RoofGuard")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
 local ArmedOutline = require("./selection/ArmedOutline")
@@ -139,6 +140,16 @@ DollhouseCamera.setKeysEnabled(function()
 end)
 Cutaway.start(roomModel, origin, ZoneClient.get())
 RoomMarks.start(ZoneClient.get(), origin)
+RoofGuard.start(plot, roomModel)
+-- Wall edits change the rooms: every module that reads them takes the rebuilt live zone. (The wall
+-- models themselves are picked up by Cutaway's own ChildAdded watch.)
+ZoneClient.onGeometry(function(zone: Types.ZoneDef)
+	PlacementController.setRoom(zone)
+	SelectionController.setRoom(zone)
+	DollhouseCamera.setRoom(zone)
+	Cutaway.setZone(zone)
+	RoomMarks.start(zone, origin)
+end)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
 local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
@@ -305,6 +316,8 @@ local seenReveals: { [string]: boolean } = {}
 local noticeFeed = NoticeModel.new()
 local revealPhase: Types.RoundPhase? = nil
 applySnapshot = function(s: Types.Snapshot)
+	-- rooms first: the live zone must follow the walls before anything reads the new snapshot
+	ZoneClient.setWalls(s.walls)
 	PlacementController.setSnapshot(s)
 	-- before selection: a preview whose target vanished clears the selection itself
 	RenovateController.setSnapshot(s)
@@ -468,6 +481,11 @@ local function applyPhase(phase: Types.RoundPhase?)
 		hud:setMode("idle")
 		DollhouseCamera.orbit(false)
 		DollhouseCamera.setControlEnabled(true)
+		-- the round starts on the scope rooms (the lobby spin leaves any yaw), and the cutaway
+		-- looks again for wall models: a round reset puts the start walls back even when the
+		-- scope is the same as last round's
+		DollhouseCamera.reframe()
+		Cutaway.rescan()
 		if not firstPlacingDone then
 			hud:pulse("catalog")
 		end

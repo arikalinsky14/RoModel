@@ -4,6 +4,11 @@ local CutawayMath = require("../../src/shared/camera/CutawayMath")
 local CameraMath = require("../../src/shared/camera/CameraMath")
 local TestZone = require("../fixtures/TestZone")
 local Types = require("../../src/shared/Types")
+local Zones = require("../../src/shared/zones/Zones")
+local ZoneView = require("../../src/shared/zones/ZoneView")
+local HouseGeo = require("../../src/shared/house/HouseGeo")
+local CellMap = require("../../src/shared/house/CellMap")
+local Units = require("../../src/shared/Units")
 
 -- The phase 1 single room, kept to prove the exterior rule is unchanged.
 local W, D = 5.4, 4.2
@@ -45,6 +50,33 @@ local function walls(): { CutawayMath.WallInfo }
 end
 
 local NAN = 0 / 0
+
+-- One WallInfo per interior run, as HouseBuilder names them on the Wall_<runId> model: MidX and MidZ
+-- are the run's middle (house-local metres), the normal is +z for a horizontal run and +x for a
+-- vertical one.
+local function runInfos(edits: Types.WallEdits): { CutawayMath.WallInfo }
+	local geo = HouseGeo.build(Zones.house, edits)
+	local list: { CutawayMath.WallInfo } = {}
+	for _, run in geo.graph.map.runs do
+		table.insert(list, {
+			id = run.id,
+			midX = (run.x0 + run.x1 + 1) / 2 * Units.GRID,
+			midZ = (run.z0 + run.z1 + 1) / 2 * Units.GRID,
+			normalX = if run.horizontal then 0 else 1,
+			normalZ = if run.horizontal then 1 else 0,
+			interior = true,
+		})
+	end
+	return list
+end
+
+local function roomRects(zone: Types.ZoneDef): { CutawayMath.RoomRect }
+	local out: { CutawayMath.RoomRect } = {}
+	for _, r in zone.rooms do
+		table.insert(out, { id = r.id, min = r.min, size = r.size })
+	end
+	return out
+end
 
 -- Eye on the floor plane for a camera state (see the convention at the top of CameraMath).
 local function eyeFor(yaw: number): (number, number)
@@ -190,14 +222,71 @@ return function(t: T.Api)
 		t.eq(CutawayMath.focusOf(r, "nope"), nil)
 	end)
 
-	t.test("TestZone default view with the kitchen focused", function()
-		local z = infos(TestZone)
-		local s = CameraMath.default(TestZone)
+	t.test("House1994: the kitchen scope opens on the kitchen and keeps the run to the dining room cut", function()
+		local zone = Zones.get("kitchen")
+		local rects = roomRects(zone)
+		local s = CameraMath.default(zone)
 		local e = CameraMath.pose(s)
-		local id = CutawayMath.focusedRoom(TestZone.rooms, s.focus.x, s.focus.z, nil)
-		local out = names(CutawayMath.cutSet(z, e.x, e.z, CutawayMath.focusOf(TestZone.rooms, id)))
+		local id = CutawayMath.focusedRoom(rects, s.focus.x, s.focus.z, nil)
 		t.eq(id, "kitchen")
-		-- the shared wall is the kitchen's far wall from the default view, so it stands
-		t.eq(out, "D_S,K_S,K_W")
+		local cut = CutawayMath.cutSet(runInfos(CellMap.noEdits()), e.x, e.z, CutawayMath.focusOf(rects, id))
+		-- the eye is south west: the run between dining and kitchen is in front of the kitchen
+		t.eq(cut.w_dining_kitchen, true)
+		-- the kitchen's own east wall stands behind it
+		t.eq(cut.w_east_b, false)
+	end)
+
+	t.test("House1994: rooms outside the scope keep the cutaway rule", function()
+		local zone = Zones.get("kitchen")
+		t.ok(table.find(zone.scopeRooms :: { string }, "bed_main") == nil, "bed_main is out of the kitchen scope")
+		local rects = roomRects(zone)
+		local bedMain = CutawayMath.focusOf(rects, "bed_main")
+		assert(bedMain, "bed_main has a focus")
+		local all = runInfos(CellMap.noEdits())
+		-- the camera south of the house: the run along the south of the bedroom is in front of it and
+		-- cut, the run along its west side is behind it and stands. Same rule, scope or not.
+		local cut = CutawayMath.cutSet(all, 30, -20, bedMain)
+		t.eq(cut.w_main_suite, true)
+		t.eq(cut.w_east_b, false)
+		-- the scope does not enter the math: the same call for every scope view gives the same set
+		for _, scopeId in Zones.ids do
+			local other =
+				CutawayMath.cutSet(all, 30, -20, CutawayMath.focusOf(roomRects(Zones.get(scopeId)), "bed_main"))
+			t.eq(other, cut, scopeId)
+		end
+	end)
+
+	t.test("House1994: every run gets a decision and a removed run is gone", function()
+		local all = runInfos(CellMap.noEdits())
+		local cut = CutawayMath.cutSet(all, 9, -10, nil)
+		local n = 0
+		for _, w in all do
+			t.eq(cut[w.id], true, w.id .. " is cut with no focused room")
+			n += 1
+		end
+		t.ok(n >= 15)
+		local edits = CellMap.noEdits()
+		edits.removed.w_dining_kitchen = true
+		local fewer = runInfos(edits)
+		t.eq(#fewer, n - 1)
+		for _, w in fewer do
+			t.ok(w.id ~= "w_dining_kitchen")
+		end
+	end)
+
+	t.test("House1994: a merged room is one focus with the weighted centre of its rects", function()
+		local edits = CellMap.noEdits()
+		edits.removed.w_dining_kitchen = true
+		local view = ZoneView.build("kitchen", edits)
+		assert(view, "view")
+		local rects = roomRects(view)
+		local f = CutawayMath.focusOf(rects, "kitchen")
+		assert(f, "kitchen focus")
+		-- the merged room spans the dining room (x 4.5 to 8.7) and the kitchen (8.85 to 14.25)
+		t.ok(f.cx > 8.7 and f.cx < 11.5, "centre between the old centres, nearer the bigger half")
+		t.eq(CutawayMath.focusedRoom(rects, 6.5, 6.4, nil), "kitchen")
+		t.eq(CutawayMath.focusedRoom(rects, 12, 6.4, "kitchen"), "kitchen")
+		-- walking from the old dining room into the kitchen does not change the focused room
+		t.eq(CutawayMath.focusedRoom(rects, 8.8, 6.4, "kitchen"), "kitchen")
 	end)
 end

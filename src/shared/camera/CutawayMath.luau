@@ -73,7 +73,8 @@ function CutawayMath.focusedRoom(rooms: { RoomRect }, fx: number, fz: number, pr
 		if holding == nil and depth(r, fx, fz) >= 0 then
 			holding = r
 		end
-		if r.id == previousId then
+		-- a merged or L shaped room is several rects with one id: the nearest one counts
+		if r.id == previousId and (previous == nil or depth(r, fx, fz) > depth(previous, fx, fz)) then
 			previous = r
 		end
 	end
@@ -86,17 +87,25 @@ function CutawayMath.focusedRoom(rooms: { RoomRect }, fx: number, fz: number, pr
 	return if holding ~= nil then holding.id else nil
 end
 
--- The Focus (id and centre) for a room id, or nil when the id is nil or unknown.
+-- The Focus (id and centre) for a room id, or nil when the id is nil or unknown. A room made of
+-- several rects (a merged or L shaped room) has the area weighted centre of its rects.
 function CutawayMath.focusOf(rooms: { RoomRect }, id: string?): Focus?
 	if id == nil then
 		return nil
 	end
+	local sumA, sumX, sumZ = 0, 0, 0
 	for _, r in rooms do
 		if r.id == id then
-			return { id = r.id, cx = r.min.x + r.size.x / 2, cz = r.min.z + r.size.z / 2 }
+			local a = r.size.x * r.size.z
+			sumA += a
+			sumX += (r.min.x + r.size.x / 2) * a
+			sumZ += (r.min.z + r.size.z / 2) * a
 		end
 	end
-	return nil
+	if sumA <= 0 then
+		return nil
+	end
+	return { id = id, cx = sumX / sumA, cz = sumZ / sumA }
 end
 
 -- Returns an entry for every wall id: true when the wall is cut. A wall with non-finite numbers is

@@ -8,6 +8,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local WallFace = require(ReplicatedStorage.Shared.zones.WallFace)
+local Zones = require(ReplicatedStorage.Shared.zones.Zones)
 local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
 local Theme = require("../ui/Theme")
@@ -40,8 +42,9 @@ local SelectionController = {}
 local ctx: Context? = nil
 local conns: { () -> () } = {}
 local selectedId: string? = nil
-local highlight: Highlight? = nil
+local highlights: { Highlight } = {} -- one per part of the selection (a wall face has several slabs)
 local selectedIsSurface = false
+local runIds: { [string]: boolean } = WallFace.runSet(Zones.house, nil)
 local snapshot: Types.Snapshot = {
 	placements = {},
 	surfaces = {},
@@ -57,10 +60,10 @@ local snapshot: Types.Snapshot = {
 
 -- Drops the selection. setIdle is false when another controller owns the HUD mode now.
 local function deselect(setIdle: boolean)
-	if highlight then
-		highlight:Destroy()
-		highlight = nil
+	for _, hl in highlights do
+		hl:Destroy()
 	end
+	highlights = {}
 	local had = selectedId ~= nil
 	selectedId = nil
 	selectedIsSurface = false
@@ -79,21 +82,21 @@ local function exists(id: string): boolean
 	return false
 end
 
--- The Wall_ model or floor part carrying this SurfaceId, nil when the room has none.
-local function findSurface(id: string): Instance?
+-- Every part of the room carrying this SurfaceId: the slabs of one wall face (Full, Full_n, Stub,
+-- Stub_n) or the rectangles of one floor piece. Selecting a face outlines exactly these, so the
+-- other side of the wall and the other rooms' stretches stay plain.
+local function findSurfaceParts(id: string): { BasePart }
+	local out: { BasePart } = {}
 	local c = ctx
 	if not c then
-		return nil
+		return out
 	end
 	for _, d in c.roomModel:GetDescendants() do
 		if d:IsA("BasePart") and d:GetAttribute("SurfaceId") == id then
-			if string.sub(id, 1, 5) == "wall_" and d.Parent and d.Parent:IsA("Model") then
-				return d.Parent
-			end
-			return d
+			table.insert(out, d)
 		end
 	end
-	return nil
+	return out
 end
 
 function SelectionController.select(id: string?)
@@ -109,24 +112,29 @@ function SelectionController.select(id: string?)
 		return
 	end
 	local model: Instance? = c.furniture:FindFirstChild(id)
+	local adornees: { Instance } = {}
 	local isSurface = false
-	if not (model and model:IsA("Model")) then
-		model = findSurface(id)
-		isSurface = model ~= nil
-		if not model then
+	if model and model:IsA("Model") then
+		adornees = { model }
+	else
+		adornees = table.clone(findSurfaceParts(id)) :: { Instance }
+		isSurface = #adornees > 0
+		if not isSurface then
 			return
 		end
 	end
 	deselect(false)
 	selectedIsSurface = isSurface
-	local hl = Instance.new("Highlight")
-	hl.Name = "SelectionHighlight"
-	hl.OutlineColor = BLUEPRINT
-	hl.FillTransparency = 1
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Adornee = model
-	hl.Parent = model
-	highlight = hl
+	for _, adornee in adornees do
+		local hl = Instance.new("Highlight")
+		hl.Name = "SelectionHighlight"
+		hl.OutlineColor = BLUEPRINT
+		hl.FillTransparency = 1
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Adornee = adornee
+		hl.Parent = adornee
+		table.insert(highlights, hl)
+	end
 	selectedId = id
 	c.hud:setMode("selected")
 end
@@ -138,6 +146,21 @@ end
 
 function SelectionController.selected(): string?
 	return selectedId
+end
+
+-- The wall face behind a wall surface id: its run (the Wall_<run> model) and side, "a" (the -x or
+-- -z side) or "b". Exterior walls have no side. Nil for items, floors and unknown ids.
+function SelectionController.wallFaceOf(id: string): WallFace.Parsed?
+	return WallFace.parse(id, runIds)
+end
+
+-- The selected wall face, nil when the selection is not a wall.
+function SelectionController.selectedWall(): WallFace.Parsed?
+	local id = selectedId
+	if id == nil or not selectedIsSurface then
+		return nil
+	end
+	return WallFace.parse(id, runIds)
 end
 
 type Pick = { id: string, surface: boolean, floor: boolean }
@@ -155,9 +178,9 @@ local function pick(x: number, y: number): Pick?
 		if d:IsA("BasePart") then
 			local sid = d:GetAttribute("SurfaceId")
 			if type(sid) == "string" then
-				local cutFull = string.sub(d.Name, 1, 4) == "Full"
-					and string.sub(sid, 1, 5) == "wall_"
-					and c.cutaway.isCut(string.sub(sid, 6))
+				-- the cutaway is per run: a face piece (w_x_a@room) maps to its run id
+				local face = WallFace.parse(sid, runIds)
+				local cutFull = string.sub(d.Name, 1, 4) == "Full" and face ~= nil and c.cutaway.isCut(face.run)
 				if not cutFull then
 					table.insert(include, d)
 				end
@@ -259,6 +282,28 @@ end
 
 function SelectionController.setSnapshot(s: Types.Snapshot)
 	snapshot = s
+	runIds = WallFace.runSet(Zones.house, s.walls)
+	-- a wall edit rebuilds the face pieces: a selected face that no longer exists is dropped, one
+	-- that was rebuilt (new parts) is outlined again
+	local sel = selectedId
+	if sel ~= nil and selectedIsSurface then
+		local parts = findSurfaceParts(sel)
+		if #parts == 0 then
+			local c = ctx
+			deselect(not (c and c.placement.isActive()))
+		else
+			local stale = #highlights ~= #parts
+			for _, hl in highlights do
+				if hl.Adornee == nil or hl.Adornee.Parent == nil then
+					stale = true
+				end
+			end
+			if stale then
+				deselect(false)
+				SelectionController.select(sel)
+			end
+		end
+	end
 	local id = selectedId
 	if id and not selectedIsSurface and not exists(id) then
 		local c = ctx
@@ -350,6 +395,7 @@ function SelectionController.stop()
 	InputActions.unbind("rotate_selected")
 	deselect(false)
 	ctx = nil
+	runIds = WallFace.runSet(Zones.house, nil)
 	snapshot = {
 		placements = {},
 		surfaces = {},
