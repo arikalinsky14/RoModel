@@ -236,7 +236,6 @@ local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): s
 			item.id ~= avoid
 			and item.dated ~= true
 			and item.mount ~= "doorway"
-			and item.mount ~= "ceiling" -- bots cannot place ceiling items until task 10 routes them
 			and (cats == nil or table.find(cats, item.category) ~= nil)
 		then
 			table.insert(ids, item.id)
@@ -327,6 +326,16 @@ local function randomTop(ctx: Ctx, itemId: string): number?
 	return ctx.rng:NextInteger(1, #item.topSwatches)
 end
 
+-- True for a start surface drawn as popcorn (the Pebble material).
+local function startsTextured(zone: ZoneDef, id: string): boolean
+	for _, s in zone.startSurfaces or {} do
+		if s.id == id then
+			return s.material == "Pebble"
+		end
+	end
+	return false
+end
+
 -- Candidate sequences for one target, in the order the bot would reach for them.
 -- upgrade biases toward the expensive tiers (used to top up spend).
 local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw } }
@@ -394,6 +403,18 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 			paint = pick(rng, ctx.paints)
 		end
 		add(1.5 * cheap, paintSeq(ctx, targetId, paint, surface.reno.paint))
+	end
+	if kind == "ceiling" then
+		-- phase 6 decision 9: a repaint now and then, and the popcorn scrape (refinish smooth),
+		-- more often in living rounds where the textured ceilings are
+		if chance(rng, 0.5) then
+			add(0.9 * cheap, paintSeq(ctx, targetId, ctx.wallPaint, surface.reno.paint))
+		end
+		if startsTextured(ctx.zone, targetId) and surface.reno.finish ~= "smooth" then
+			add((if ctx.zone.zoneId == "living" then 2.2 else 0.7) * (0.6 + (1 - t)), {
+				renoRaw(targetId, "refinish", "smooth"),
+			})
+		end
 	end
 	local finishes = Ladder.options(kind, "refinish")
 	if #finishes > 0 then
@@ -589,6 +610,61 @@ local function surfaceCandidate(
 	)
 end
 
+-- Hang a ceiling item in a room: a jittered point near the room's middle, then the cell
+-- PlaceMath.ceilingTarget finds for it. The scratch house decides whether it is legal.
+local function placeCeiling(
+	ctx: Ctx,
+	itemId: string,
+	swatch: number,
+	room: Types.RoomRect,
+	info: Types.MountInfo
+): boolean
+	local fp = Recipe.footprintOf(itemId)
+	if fp == nil then
+		return false
+	end
+	local zone = ctx.scratch:zone()
+	local clear = Grid.ceilingClearance(info)
+	local function within(snap: Types.Snapshot): boolean
+		return snap.spent <= ctx.cap
+	end
+	for _ = 1, 10 do
+		local p = {
+			x = room.min.x + room.size.x * (0.25 + 0.5 * ctx.rng:NextNumber()),
+			z = room.min.z + room.size.z * (0.25 + 0.5 * ctx.rng:NextNumber()),
+		}
+		local cx, cz = PlaceMath.ceilingTarget(zone, p, fp, 0, clear)
+		if cx ~= nil and cz ~= nil then
+			local args = { itemId, swatch, cx, cz, 0, nil, nil, nil, nil }
+			if attempt(ctx, { { op = "place", args = args } }, within) then
+				ctx.bought += 1
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- A ceiling light for a scope room (phase 6 decision 9).
+local function addCeilingLight(ctx: Ctx): boolean
+	local ids: { string } = {}
+	for _, item in Catalog.items do
+		if item.mount == "ceiling" and item.category == "light" and item.dated ~= true then
+			table.insert(ids, item.id)
+		end
+	end
+	local rooms = Scope.rooms(ctx.scratch:zone())
+	if #ids == 0 or #rooms == 0 then
+		return false
+	end
+	local itemId = pick(ctx.rng, ids)
+	local info = Recipe.mountInfo(itemId)
+	if info == nil then
+		return false
+	end
+	return placeCeiling(ctx, itemId, randomSwatch(ctx, itemId), pick(ctx.rng, rooms), info)
+end
+
 -- Buy one catalog item for a room. Decor goes on a surface, rugs lie on the floor, everything else
 -- stands against a wall (wall items hang on it). The server (here the scratch house) decides where
 -- it fits. Never free-standing in open floor, except rugs.
@@ -616,6 +692,9 @@ local function buy(ctx: Ctx): boolean
 			end
 		end
 		return false
+	end
+	if info ~= nil and info.mount == "ceiling" then
+		return placeCeiling(ctx, itemId, swatch, room, info)
 	end
 	if info ~= nil and info.mount == "rug" then
 		for _ = 1, 12 do
@@ -898,6 +977,17 @@ function BotPlanner.plan(
 		if Scope.hasSurface(zone, s.id) then
 			targetIntent(s.id, "surface", if s.cond == "good" then 0.25 else 0.65)
 		end
+	end
+	local lightChance = if zone.zoneId == "living" then 0.5 else 0.3
+	if chance(rng, lightChance) then
+		table.insert(intents, {
+			cat = "buy",
+			run = function()
+				if spentNow(ctx) < ctx.cap then
+					addCeilingLight(ctx)
+				end
+			end,
+		})
 	end
 	for _ = 1, p.appetite do
 		table.insert(intents, {

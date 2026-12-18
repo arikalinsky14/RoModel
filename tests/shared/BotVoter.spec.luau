@@ -4,6 +4,11 @@ local BotVoter = require("../../src/shared/round/BotVoter")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
 local HouseState = require("../../src/shared/house/HouseState")
 local Zones = require("../../src/shared/zones/Zones")
+local Scope = require("../../src/shared/zones/Scope")
+local Catalog = require("../../src/shared/furniture/Catalog")
+local Recipe = require("../../src/shared/furniture/Recipe")
+local Grid = require("../../src/shared/placement/Grid")
+local PlaceMath = require("../../src/shared/placement/PlaceMath")
 local Kitchen = Zones.get("kitchen")
 
 local function lcg(seed: number): BotVoter.Rng
@@ -155,5 +160,57 @@ return function(t: T.Api)
 			end
 		end
 		t.ok(higher > 0)
+	end)
+
+	t.test("updated ceilings and lit rooms add a small plus inside the content term", function()
+		local zone = Zones.get("living")
+		local function house()
+			local h = HouseState.new(zone, zone, nil, Zones.house)
+			return h
+		end
+		local base = house()
+		local baseContent = BotVoter.content(base:snapshot(), zone)
+		t.eq(BotVoter.updatedCeilings(base:snapshot()), 0)
+		t.eq(BotVoter.litRooms(base:snapshot(), zone), 0)
+		local ceilingId: string? = nil
+		for _, s in zone.startSurfaces or {} do
+			if s.kind == "ceiling" and Scope.hasSurface(zone, s.id) then
+				ceilingId = s.id
+				break
+			end
+		end
+		t.ok(ceilingId ~= nil, "living scope has a ceiling")
+		local painted = house()
+		t.eq(painted:renovate(ceilingId :: string, "refinish", "smooth").ok, true)
+		t.eq(BotVoter.updatedCeilings(painted:snapshot()), 1)
+		local gain = BotVoter.content(painted:snapshot(), zone) - baseContent
+		t.ok(gain > 0 and gain <= 0.06 + 1e-9, "ceiling gain " .. gain)
+		-- a lamp or ceiling light lights its room
+		local lit = house()
+		local placed = false
+		for _, item in Catalog.items do
+			local fp = Recipe.footprintOf(item.id)
+			local info = Recipe.mountInfo(item.id)
+			if item.light ~= nil and item.mount == "ceiling" and fp ~= nil and info ~= nil then
+				for _, room in Scope.rooms(zone) do
+					for k = 1, 9 do
+						if not placed then
+							local p = {
+								x = room.min.x + room.size.x * (k % 3 + 1) / 4,
+								z = room.min.z + room.size.z * (math.floor(k / 3) % 3 + 1) / 4,
+							}
+							local cx, cz = PlaceMath.ceilingTarget(lit:zone(), p, fp, 0, Grid.ceilingClearance(info))
+							if cx ~= nil and cz ~= nil then
+								placed = lit:place(item.id, 1, cx, cz, 0, nil, nil, nil, nil).ok
+							end
+						end
+					end
+				end
+			end
+		end
+		t.ok(placed, "ceiling light placed")
+		t.eq(BotVoter.litRooms(lit:snapshot(), zone), 1)
+		local litGain = BotVoter.content(lit:snapshot(), zone) - baseContent
+		t.ok(litGain >= 0.06, "lit gain " .. litGain)
 	end)
 end

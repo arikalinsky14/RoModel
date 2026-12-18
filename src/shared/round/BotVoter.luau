@@ -179,9 +179,47 @@ function BotVoter.openPlan(snapshot: Snapshot, zone: ZoneDef): boolean
 	return openPlanIn(liveZone(snapshot, zone))
 end
 
+local CEILING_PLUS = 0.06 -- at most, for updated ceilings
+local LIT_PLUS = 0.06 -- at most, for lit rooms
+local FULL_PLUS = 2 -- updated ceilings or lit rooms that earn the whole plus
+
+-- Ceilings the player repainted, refinished or replaced (phase 6 decision 9).
+function BotVoter.updatedCeilings(snapshot: Snapshot): number
+	local n = 0
+	for _, s in snapshot.surfaces do
+		local r = s.reno
+		if s.kind == "ceiling" and (r.paint ~= nil or r.finish ~= nil or r.replaced ~= nil) then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Rooms the player lit: a ceiling light or a lamp they placed (start fixtures do not count).
+function BotVoter.litRooms(snapshot: Snapshot, zone: ZoneDef): number
+	local live = liveZone(snapshot, zone)
+	local rooms: { [string]: boolean } = {}
+	local n = 0
+	for _, p in snapshot.placements do
+		local item = Catalog.byId[p.itemId]
+		local fp = Recipe.footprintOf(p.itemId)
+		if p.start ~= true and item ~= nil and item.light ~= nil and fp ~= nil then
+			local c = Grid.center(p, fp, live)
+			local room = if c then Grid.roomAt(live, c) else nil
+			if room ~= nil and not rooms[room.id] then
+				rooms[room.id] = true
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
 	local live = liveZone(snapshot, zone)
 	local x = 0
+	x += CEILING_PLUS * math.min(1, BotVoter.updatedCeilings(snapshot) / FULL_PLUS)
+	x += LIT_PLUS * math.min(1, BotVoter.litRooms(snapshot, zone) / FULL_PLUS)
 	if openPlanIn(live) then
 		x += OPEN_PLUS
 	end
