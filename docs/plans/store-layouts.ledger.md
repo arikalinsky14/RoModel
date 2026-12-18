@@ -18,3 +18,12 @@ Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh
 - B: on very short screens the grid clamps to about 94 px and the detail pane may overflow.
 - Both: tap versus swipe, live layout switch while open, dock against the undo row on phones (the old drawerTop is no longer used).
 - Structure tab in B opens with the Wall tile selected.
+
+## GUI icons (docs/plans/gui-icons.md)
+
+| Task | Status | Base | Commit |
+|---|---|---|---|
+| 7 tier colours + tile belt | todo | | |
+| 8 image icons with fallback | todo | | |
+| 9 rasterize + upload pipeline | todo | | |
+| 10 upload + Studio check (after new glyphs) | todo | | |
