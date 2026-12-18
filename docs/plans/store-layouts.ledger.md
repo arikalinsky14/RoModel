@@ -9,7 +9,7 @@ Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh
 | 2 dock shell + B | done (sonnet review, round 2 must-fix read by controller) | e03e4b4 | 9665f56 |
 | 3 C + picker | done (sonnet review APPROVE) | 9665f56 | 5b87a83 |
 | 4 icon (main) | done | 5b87a83 | see next commit |
-| 5 Studio pass (Sonnet RC) | todo | | |
+| 5 Studio pass (Sonnet RC) | done: 21 of 22 pass, report store-5.md; fixes a1f7f96 (read by controller), recheck pending | c901824 | 33a43c8 |
 | 6 taste check (needs-ari) | todo | | |
 
 ## Follow-ups for the Studio pass (task 5)
