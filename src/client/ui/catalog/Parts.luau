@@ -13,7 +13,8 @@ local Parts = {}
 -- Theme repaints of one view. The dock keeps one binder per view and clears it when the view dies,
 -- so a destroyed view is never repainted.
 export type Binder = {
-	bind: (fn: () -> ()) -> (),
+	-- runs fn now and on every repaint; the returned function stops it
+	bind: (fn: () -> ()) -> () -> (),
 	run: () -> (),
 	clear: () -> (),
 }
@@ -21,9 +22,15 @@ export type Binder = {
 function Parts.binder(): Binder
 	local fns: { () -> () } = {}
 	local self: Binder = {
-		bind = function(fn: () -> ())
+		bind = function(fn: () -> ()): () -> ()
 			fn()
 			table.insert(fns, fn)
+			return function()
+				local at = table.find(fns, fn)
+				if at then
+					table.remove(fns, at)
+				end
+			end
 		end,
 		run = function()
 			for _, fn in fns do
@@ -77,7 +84,7 @@ end
 -- first and then closes (pick first, then close).
 export type ViewDeps = {
 	parent: Frame,
-	bind: (fn: () -> ()) -> (),
+	bind: (fn: () -> ()) -> () -> (),
 	thumbs: Thumbs,
 	choice: Choice,
 	tabs: { string },
@@ -188,7 +195,7 @@ export type DotsOpts = {
 	disc: number, -- the drawn disc as a fraction of the hit area
 	ring: number, -- selection ring thickness
 	gap: number, -- list padding, negative overlaps the hit areas
-	bind: (fn: () -> ()) -> (),
+	bind: (fn: () -> ()) -> () -> (),
 	onSelect: (index: number) -> (),
 }
 
@@ -213,6 +220,7 @@ function Parts.dots(opts: DotsOpts): Dots
 	rowList.Parent = root
 
 	local conns: { RBXScriptConnection } = {}
+	local unbinds: { () -> () } = {}
 	local rings: { UIStroke } = {}
 	local function set(index: number)
 		for i, ring in rings do
@@ -240,9 +248,12 @@ function Parts.dots(opts: DotsOpts): Dots
 		ring.Thickness = opts.ring
 		ring.Enabled = i == opts.selected
 		ring.Parent = disc
-		opts.bind(function()
-			ring.Color = Theme.tokens().secondaryIcon
-		end)
+		table.insert(
+			unbinds,
+			opts.bind(function()
+				ring.Color = Theme.tokens().secondaryIcon
+			end)
+		)
 		rings[i] = ring
 		disc.Parent = dot
 		dot.Parent = root
@@ -264,6 +275,10 @@ function Parts.dots(opts: DotsOpts): Dots
 				c:Disconnect()
 			end
 			table.clear(conns)
+			for _, unbind in unbinds do
+				unbind()
+			end
+			table.clear(unbinds)
 			root:Destroy()
 		end,
 	}

@@ -22,3 +22,7 @@ Status: done (client code is untested in Studio; checks pass).
 - The old drawer shrank to the area under the undo row (`SafeEdges.drawerTop`); the dock now ignores that. `SafeEdges.drawerTop` is no longer called from Hud (still defined and tested).
 - Theme repaint: the dock registers one `bind` with Hud that forwards to the live view's binder.
 - Not exercised in Studio: tap versus swipe (decision 12), live variant switch.
+
+## Round 2
+- Fix: `Parts.Binder.bind` now returns a remover. `Parts.dots` collects the removers of its ring repaints and `Dots.destroy` calls them, so selecting items no longer grows the view's binder or repaints destroyed rings.
+- `ViewDeps.bind` and `DotsOpts.bind` types changed to return `() -> ()`. GridView ignores the return value (its own binds live as long as the view).
