@@ -3,10 +3,10 @@
 -- sit back to a wall or stand free. Pure; cells are derived from metres so the data reads in
 -- metres and the grid rules (Grid.check) still see whole cells.
 
-local Types = require("../Types")
-local Units = require("../Units")
-local Grid = require("../placement/Grid")
-local Recipe = require("../furniture/Recipe")
+local Types = require("../../src/shared/Types")
+local Units = require("../../src/shared/Units")
+local Grid = require("../../src/shared/placement/Grid")
+local Recipe = require("../../src/shared/furniture/Recipe")
 
 local ZoneKit = {}
 

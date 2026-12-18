@@ -21,6 +21,7 @@ local CounterJoin = require("../furniture/CounterJoin")
 local RoomFit = require("./RoomFit")
 local Grid = require("../placement/Grid")
 local PlaceMath = require("../placement/PlaceMath")
+local Scope = require("../zones/Scope")
 
 type ZoneDef = Types.ZoneDef
 type Vec2 = Types.Vec2
@@ -514,7 +515,12 @@ local function surfaceCandidate(
 	local hosts: { Types.Placement } = {}
 	for _, pl in placements do
 		local info = Recipe.mountInfo(pl.itemId)
-		if info ~= nil and info.top ~= nil and (info.mount == "floor" or info.mount == "wall") then
+		if
+			info ~= nil
+			and info.top ~= nil
+			and (info.mount == "floor" or info.mount == "wall")
+			and Scope.hasItem(ctx.zone, pl)
+		then
 			table.insert(hosts, pl)
 		end
 	end
@@ -564,7 +570,7 @@ end
 -- stands against a wall (wall items hang on it). The server (here the scratch house) decides where
 -- it fits. Never free-standing in open floor, except rugs.
 local function buy(ctx: Ctx): boolean
-	local room = pick(ctx.rng, ctx.zone.rooms)
+	local room = pick(ctx.rng, Scope.rooms(ctx.zone))
 	local itemId = chooseForRoom(ctx, room)
 	local fp = Recipe.footprintOf(itemId)
 	if fp == nil then
@@ -716,11 +722,16 @@ function BotPlanner.plan(
 			})
 		end
 	end
+	-- a scope view holds the whole house; bots only work on what their scope may touch
 	for _, item in zone.startItems or {} do
-		targetIntent(item.id, "item", 0.3 + 0.4 * (1 - p.thrift) + (if item.damage then 0.2 else 0))
+		if Scope.hasItem(zone, item) then
+			targetIntent(item.id, "item", 0.3 + 0.4 * (1 - p.thrift) + (if item.damage then 0.2 else 0))
+		end
 	end
 	for _, s in zone.startSurfaces or {} do
-		targetIntent(s.id, "surface", if s.cond == "good" then 0.25 else 0.65)
+		if Scope.hasSurface(zone, s.id) then
+			targetIntent(s.id, "surface", if s.cond == "good" then 0.25 else 0.65)
+		end
 	end
 	for _ = 1, p.appetite do
 		table.insert(intents, {
@@ -760,10 +771,14 @@ function BotPlanner.plan(
 			local snap = ctx.scratch:snapshot()
 			local live: { string } = {}
 			for _, s in snap.surfaces do
-				table.insert(live, s.id)
+				if Scope.hasSurface(zone, s.id) then
+					table.insert(live, s.id)
+				end
 			end
 			for _, pl in snap.placements do
-				table.insert(live, pl.id)
+				if Scope.hasItem(zone, pl) then
+					table.insert(live, pl.id)
+				end
 			end
 			if #live > 0 then
 				work(ctx, pick(rng, live), true, {})

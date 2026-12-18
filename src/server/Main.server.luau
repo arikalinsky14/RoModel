@@ -9,7 +9,7 @@ local HouseService = require("./house/HouseService")
 local PieceLoader = require("./house/PieceLoader")
 local PlotService = require("./plots/PlotService")
 local RoundService = require("./round/RoundService")
-local ZoneCheck = require(Shared.zones.ZoneCheck)
+local HouseCheck = require(Shared.house.HouseCheck)
 local Zones = require(Shared.zones.Zones)
 local SettingsService = require("./settings/SettingsService")
 
@@ -22,13 +22,11 @@ local function setupSky()
 end
 setupSky()
 
--- A zone that RoomBuilder or the grid rules would reject must stop the server at start, not
--- surface mid-round.
-for _, zoneId in Zones.available() do
-	local problems = ZoneCheck.problems(Zones.get(zoneId))
-	if #problems > 0 then
-		error("zone " .. zoneId .. " is invalid: " .. table.concat(problems, "; "))
-	end
+-- A house that the grid rules or the builder would reject must stop the server at start, not
+-- surface mid-round. Every zone is a scope view of this one house.
+local houseProblems = HouseCheck.problems(Zones.house)
+if #houseProblems > 0 then
+	error("house " .. Zones.house.id .. " is invalid: " .. table.concat(houseProblems, "; "))
 end
 
 -- background; the assembler draws greybox boxes until pieces arrive, then those models rebuild once

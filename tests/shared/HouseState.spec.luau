@@ -2,7 +2,7 @@
 local T = require("../T")
 local HouseState = require("../../src/shared/house/HouseState")
 local Types = require("../../src/shared/Types")
-local TestZone = require("../../src/shared/zones/TestZone")
+local TestZone = require("../fixtures/TestZone")
 local Surprises = { { id = "mold", target = "wall_K_W", cost = 1500 } }
 
 local room: Types.ZoneDef = {

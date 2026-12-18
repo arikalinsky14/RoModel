@@ -2,7 +2,7 @@
 local T = require("../T")
 local CutawayMath = require("../../src/shared/camera/CutawayMath")
 local CameraMath = require("../../src/shared/camera/CameraMath")
-local TestZone = require("../../src/shared/zones/TestZone")
+local TestZone = require("../fixtures/TestZone")
 local Types = require("../../src/shared/Types")
 
 -- The phase 1 single room, kept to prove the exterior rule is unchanged.

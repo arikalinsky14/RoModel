@@ -15,6 +15,58 @@ type Reason = Types.Reason
 -- The part of a zone wall-flush maths reads, so zone data can use it while still being built.
 export type WallGeo = { rooms: { RoomRect }, walls: { Types.Wall }, interiorThickness: number }
 
+-- Wall lookups per walls array (a house has about a hundred virtual walls, and every check reads
+-- them): by id, and by run and face for placements that name `wall = <runId>` plus `face`.
+type WallIndex = { byId: { [string]: Types.Wall }, byRunFace: { [string]: { Types.Wall } } }
+local wallIndexes: { [any]: WallIndex } = setmetatable({}, { __mode = "k" }) :: any
+
+local function wallIndex(walls: { Types.Wall }): WallIndex
+	local idx = wallIndexes[walls]
+	if idx ~= nil then
+		return idx
+	end
+	local byId: { [string]: Types.Wall } = {}
+	local byRunFace: { [string]: { Types.Wall } } = {}
+	for _, w in walls do
+		if byId[w.id] == nil then
+			byId[w.id] = w
+		end
+		if w.run ~= nil and w.face ~= nil then
+			local key = w.run .. "/" .. w.face
+			local list = byRunFace[key] or {}
+			table.insert(list, w)
+			byRunFace[key] = list
+		end
+	end
+	idx = { byId = byId, byRunFace = byRunFace }
+	wallIndexes[walls] = idx
+	return idx :: WallIndex
+end
+
+-- Room rects per room id, only for rooms made of several rects (merged or L shaped rooms).
+local splitRooms: { [any]: { [string]: { RoomRect } } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function splitGroups(rooms: { RoomRect }): { [string]: { RoomRect } }
+	local cached = splitRooms[rooms]
+	if cached ~= nil then
+		return cached
+	end
+	local all: { [string]: { RoomRect } } = {}
+	for _, r in rooms do
+		local list = all[r.id] or {}
+		table.insert(list, r)
+		all[r.id] = list
+	end
+	local out: { [string]: { RoomRect } } = {}
+	for id, list in all do
+		if #list > 1 then
+			out[id] = list
+		end
+	end
+	splitRooms[rooms] = out
+	return out
+end
+
 local EPS = 1e-4
 
 local Grid = {}
@@ -96,10 +148,77 @@ function Grid.roomAt(zone: WallGeo, p: Vec2): RoomRect?
 	return nil
 end
 
--- True only when every corner lies inside one and the same room.
-function Grid.inBounds(corners: { Vec2 }, zone: ZoneDef): boolean
+local function inAny(p: Vec2, rects: { RoomRect }): boolean
+	for _, r in rects do
+		if inRect(p, r) then
+			return true
+		end
+	end
+	return false
+end
+
+-- True when p is inside the convex polygon (the outline counts as outside).
+local function strictlyInside(p: Vec2, poly: { Vec2 }): boolean
+	local pos, neg = false, false
+	for i = 1, #poly do
+		local a, b = poly[i], poly[i % #poly + 1]
+		local cross = (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
+		if cross > EPS then
+			pos = true
+		elseif cross < -EPS then
+			neg = true
+		else
+			return false
+		end
+	end
+	return not (pos and neg)
+end
+
+local SAMPLE = Units.GRID / 4
+local MAX_SAMPLES = 64
+
+-- True when the footprint polygon lies inside the union of one room's rects (merged or L shaped
+-- rooms): every corner inside some rect, and a lattice of interior sample points (a quarter cell
+-- apart, offset half a step so they never sit on a rect edge) all inside some rect.
+local function coveredBy(corners: { Vec2 }, rects: { RoomRect }): boolean
+	local x0: number = math.huge
+	local x1: number = -math.huge
+	local z0: number = math.huge
+	local z1: number = -math.huge
+	for _, p in corners do
+		if not inAny(p, rects) then
+			return false
+		end
+		x0 = math.min(x0, p.x)
+		x1 = math.max(x1, p.x)
+		z0 = math.min(z0, p.z)
+		z1 = math.max(z1, p.z)
+	end
+	local sx = math.max(SAMPLE, (x1 - x0) / MAX_SAMPLES)
+	local sz = math.max(SAMPLE, (z1 - z0) / MAX_SAMPLES)
+	local x = x0 + sx / 2
+	while x < x1 do
+		local z = z0 + sz / 2
+		while z < z1 do
+			local p = { x = x, z = z }
+			if strictlyInside(p, corners) and not inAny(p, rects) then
+				return false
+			end
+			z += sz
+		end
+		x += sx
+	end
+	return true
+end
+
+-- True only when the whole footprint lies inside one and the same room. A room may be several
+-- rects (greedy cover of a merged or L shaped room), so a footprint may span rects of one room.
+function Grid.inBounds(corners: { Vec2 }, zone: WallGeo): boolean
+	if #corners == 0 then
+		return false
+	end
 	for _, r in zone.rooms do
-		local all = #corners > 0
+		local all = true
 		for _, p in corners do
 			if not inRect(p, r) then
 				all = false
@@ -107,6 +226,11 @@ function Grid.inBounds(corners: { Vec2 }, zone: ZoneDef): boolean
 			end
 		end
 		if all then
+			return true
+		end
+	end
+	for _, rects in splitGroups(zone.rooms) do
+		if coveredBy(corners, rects) then
 			return true
 		end
 	end
@@ -128,12 +252,54 @@ function Grid.facingRot(normal: Vec2): number
 end
 
 local function findWall(zone: WallGeo, wallId: string): Types.Wall?
-	for _, w in zone.walls do
-		if w.id == wallId then
+	return wallIndex(zone.walls).byId[wallId]
+end
+
+-- The virtual wall a house wall mount stands on. A placement names `wall = <runId>` plus `face`
+-- (decision 7) and the stretch holding its along cell (cellX on horizontal faces, cellZ on
+-- vertical ones); a placement naming a wall id directly (virtual or exterior) resolves by id.
+-- Nil when it names no wall.
+function Grid.wallFor(zone: WallGeo, p: Placement): Types.Wall?
+	local wallId: any = p.wall
+	if type(wallId) ~= "string" then
+		return nil
+	end
+	local idx = wallIndex(zone.walls)
+	local face: any = p.face
+	if face ~= "a" and face ~= "b" then
+		return idx.byId[wallId]
+	end
+	local list = idx.byRunFace[wallId .. "/" .. face]
+	if list == nil then
+		return idx.byId[wallId]
+	end
+	for _, w in list do
+		local horizontal = w.normal.x == 0
+		local along = (if horizontal then p.cellX else p.cellZ) * Units.GRID
+		local lo = if horizontal then math.min(w.a.x, w.b.x) else math.min(w.a.z, w.b.z)
+		local hi = if horizontal then math.max(w.a.x, w.b.x) else math.max(w.a.z, w.b.z)
+		if along >= lo - EPS and along <= hi + EPS then
 			return w
 		end
 	end
 	return nil
+end
+
+-- A copy of the placement with `wall` set to the id of the virtual wall it stands on and `face`
+-- cleared; placements that name no run face pass through unchanged. Nil when a run face mount
+-- resolves to nothing.
+function Grid.localise(zone: WallGeo, p: Placement): Placement?
+	if p.face == nil then
+		return p
+	end
+	local w = Grid.wallFor(zone, p)
+	if w == nil then
+		return nil
+	end
+	local out = table.clone(p)
+	out.wall = w.id
+	out.face = nil
+	return out
 end
 
 -- The face segment (a, b) and normal (pointing away from the room, into the wall) of a wall as
@@ -177,10 +343,11 @@ end
 
 -- Resolves a wall-flush placement: centre, face segment and normal; or the failing reason.
 local function resolveWall(p: Placement, fp: Vec2, zone: WallGeo): (Reason, Vec2?, Vec2?, Vec2?, Vec2?)
-	local wallId: any = p.wall
-	if type(wallId) ~= "string" or not findWall(zone, wallId) then
+	local wall = Grid.wallFor(zone, p)
+	if wall == nil then
 		return "bad_args", nil, nil, nil, nil
 	end
+	local wallId = wall.id
 	local cell = Grid.cellCenter(p.cellX, p.cellZ)
 	local room = Grid.roomAt(zone, cell)
 	if not room then
@@ -283,7 +450,7 @@ function Grid.blockingOpenings(
 ): { string }
 	local out: { string } = {}
 	if mount == "wall" then
-		local w = findWall(zone, candidate.wall :: string)
+		local w = Grid.wallFor(zone, candidate)
 		if not w or w.interior == true then
 			return out
 		end
@@ -313,6 +480,12 @@ function Grid.blockingOpenings(
 					end
 				end
 			end
+		end
+	end
+	-- the strip in front of an interior doorway stays clear like an exterior door's swing
+	for _, c in zone.clearances or {} do
+		if Grid.overlaps(corners, c.poly) then
+			table.insert(out, c.id)
 		end
 	end
 	return out

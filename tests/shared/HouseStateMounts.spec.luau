@@ -4,7 +4,7 @@ local T = require("../T")
 local HouseState = require("../../src/shared/house/HouseState")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Types = require("../../src/shared/Types")
-local TestZone = require("../../src/shared/zones/TestZone")
+local TestZone = require("../fixtures/TestZone")
 
 local BASE = "cab_base60_shaker"
 local WALL = "cab_wall60_shaker"

@@ -31,6 +31,10 @@ export type Shell = {
 	seeds: { Types.RoomSeed },
 	exterior: { Types.Wall },
 	wallHeight: number,
+	stubHeight: number,
+	wallThickness: number,
+	interiorThickness: number,
+	defaultScope: Types.ScopeId,
 	lot: Types.LotDef,
 }
 
@@ -182,6 +186,10 @@ local shell: Shell = {
 	seeds = seeds,
 	exterior = exterior,
 	wallHeight = 2.4,
+	stubHeight = 0.45,
+	wallThickness = 0.12,
+	interiorThickness = GRID,
+	defaultScope = "kitchen",
 	lot = lot,
 }
 

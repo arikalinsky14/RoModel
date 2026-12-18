@@ -27,6 +27,9 @@ export type FaceInfo = {
 	rooms: { string }, -- distinct rooms along the face, in span order
 	spans: { Span },
 }
+-- One wall surface (decision 7a): a face bordering one room is one piece with the face id; a face
+-- bordering several rooms is one piece per room, id `<faceId>@<roomId>`.
+export type FacePiece = { id: string, face: string, run: string, side: "a" | "b", room: string, spans: { Span } }
 export type PatchInfo = { id: string, origins: { string }, cells: { number }, rects: { Types.CellRect } }
 export type Graph = {
 	map: CellMap.Map,
@@ -463,6 +466,79 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 		floorPieces = floorPieces,
 		faces = faces,
 	}
+end
+
+-- The wall surfaces of a face, in room order of FaceInfo.rooms (none when the face borders no room).
+function RoomGraph.facePieces(face: FaceInfo): { FacePiece }
+	local out: { FacePiece } = {}
+	local split = #face.rooms > 1
+	for _, room in face.rooms do
+		local spans: { Span } = {}
+		for _, sp in face.spans do
+			if sp.room == room then
+				table.insert(spans, sp)
+			end
+		end
+		table.insert(out, {
+			id = if split then face.id .. "@" .. room else face.id,
+			face = face.id,
+			run = face.run,
+			side = face.side,
+			room = room,
+			spans = spans,
+		})
+	end
+	return out
+end
+
+-- Every wall piece of the house keyed by piece id.
+function RoomGraph.allFacePieces(graph: Graph): { [string]: FacePiece }
+	local out: { [string]: FacePiece } = {}
+	for _, face in graph.faces do
+		for _, piece in RoomGraph.facePieces(face) do
+			out[piece.id] = piece
+		end
+	end
+	return out
+end
+
+-- The floor piece a doorway threshold copies (decision 7a): the piece of the larger room beside
+-- the doorway (more cells; a tie goes to the smaller room id), on the cell next to the door.
+-- Nil when no room touches the doorway.
+function RoomGraph.thresholdPiece(graph: Graph, doorId: string): string?
+	local map = graph.map
+	local bestRoom: string? = nil
+	local bestSize = -1
+	local bestPatch: string? = nil
+	local sizeOf: { [string]: number } = {}
+	for _, room in graph.rooms do
+		sizeOf[room.id] = #room.cells
+	end
+	for idx, id in map.doorOf do
+		if id == doorId then
+			local f = idx - 1
+			local x, z = f % map.w, f // map.w
+			for _, d in { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } } do
+				local room = RoomGraph.roomAt(graph, x + d[1], z + d[2])
+				if room ~= nil then
+					local size = sizeOf[room]
+					if size > bestSize or (size == bestSize and bestRoom ~= nil and room < bestRoom) then
+						bestRoom, bestSize = room, size
+						bestPatch = graph.patchOf[Units.cellKey(x + d[1], z + d[2])]
+					end
+				end
+			end
+		end
+	end
+	if bestRoom == nil then
+		return nil
+	end
+	for _, piece in graph.floorPieces[bestRoom] or {} do
+		if piece.patch == bestPatch then
+			return piece.id
+		end
+	end
+	return nil
 end
 
 -- True when the room has origins and every one is in scopeSeeds (decision 5a).

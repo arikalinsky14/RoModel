@@ -119,6 +119,7 @@ local function copy(p: Placement): Placement
 		cellZ = p.cellZ,
 		rot = p.rot,
 		wall = p.wall,
+		face = p.face,
 		start = p.start,
 		damage = copyDamage(p.damage),
 		reno = copyReno(p.reno),
@@ -189,6 +190,8 @@ local function copyWalls(walls: { Types.Wall }): { Types.Wall }
 			room = w.room,
 			interior = w.interior,
 			openings = copyOpenings(w.openings),
+			run = w.run,
+			face = w.face,
 		})
 	end
 	return out
@@ -232,6 +235,9 @@ function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Su
 			wallThickness = zone.wallThickness,
 			interiorThickness = zone.interiorThickness,
 			stubHeight = zone.stubHeight,
+			scopeRooms = zone.scopeRooms,
+			surfaceInfo = zone.surfaceInfo,
+			clearances = zone.clearances,
 			budget = c.budget,
 			startItems = startItems,
 			startSurfaces = startSurfaces,
@@ -245,6 +251,16 @@ function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Su
 		counter = 0,
 		locked = false,
 	}
+	-- Start items on a house wall name `wall = <runId>` plus `face` in the data. Until task 4b moves
+	-- the remotes to run and face, the client only knows virtual wall ids (what PlaceMath returns),
+	-- so the state stores every wall mount that way.
+	for _, list in { self.items, startItems } do
+		for i, p in list do
+			if p.face ~= nil then
+				list[i] = Grid.localise(self.room, p) or p
+			end
+		end
+	end
 	return (setmetatable(self, HouseState) :: any) :: State
 end
 

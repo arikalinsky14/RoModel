@@ -6,7 +6,7 @@
 local Grid = require("../placement/Grid")
 
 local MAX_STRING = 64
-local MAX_WALL = 32
+local MAX_WALL = 48
 
 local TIERS: { [string]: boolean } = {
 	keep = true,
@@ -32,7 +32,7 @@ function ArgCheck.option(v: any): boolean
 	return v == nil or ArgCheck.id(v)
 end
 
--- nil, or a wall id string of at most 32 characters.
+-- nil, or a wall id string of at most 48 characters (virtual house wall ids are `run/face/room/cell`).
 function ArgCheck.wall(v: any): boolean
 	return v == nil or (type(v) == "string" and #v >= 1 and #v <= MAX_WALL)
 end

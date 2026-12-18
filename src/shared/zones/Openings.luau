@@ -39,7 +39,7 @@ end
 
 -- The wall as solid rectangles around its openings, in wall-local metres: x along the wall from
 -- the a end (the part runs from -extA to length + extB), y up from the floor, clipped to
--- [0, height]. Openings are assumed valid (see ZoneCheck). An opening whose sill is at or above
+-- [0, height]. Openings are assumed valid (see HouseCheck). An opening whose sill is at or above
 -- `height` leaves the wall whole there.
 function Openings.pieces(length: number, extA: number, extB: number, height: number, list: { Opening }?): { Piece }
 	local out: { Piece } = {}
@@ -87,7 +87,7 @@ function Openings.depthOf(o: Opening): number
 	return if o.kind == "door" then DOOR_DEPTH else WINDOW_DEPTH
 end
 
--- Opening rules ported from ZoneCheck: kind, size, inside the wall, clear of each other and
+-- Opening rules (formerly ZoneCheck): kind, size, inside the wall, clear of each other and
 -- the wall ends, not taller than the wall.
 function Openings.problems(w: Types.Wall, wallHeight: number, add: (string) -> ())
 	if w.openings == nil then

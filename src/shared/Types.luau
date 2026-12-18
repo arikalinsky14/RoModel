@@ -103,7 +103,16 @@ export type Wall = {
 	room: string,
 	interior: boolean?,
 	openings: { Opening }?,
+	-- virtual wall of a house run face (HouseGeo): the run and face it stands on. The id is
+	-- `<runId>/<face>/<roomId>/<startCell>`, never persisted; placements keep `wall = <runId>` + `face`.
+	run: string?,
+	face: ("a" | "b")?,
 }
+-- A floor region that stays free in front of an interior doorway (HouseGeo), room metres.
+export type Clearance = { id: string, poly: { Vec2 } }
+-- What a scope view knows about one surface: the room it belongs to (one per face piece or floor
+-- piece) and its area in square metres, for scope checks and Budget.
+export type SurfaceInfo = { room: string, area: number }
 -- A surface's starting look and state; the snapshot's Surface adds an empty Reno.
 export type StartSurface = {
 	id: string, -- wall_<wallId>, floor_<seedId> (start patch) or floor_strip_<runId> (strip patch)
@@ -131,6 +140,10 @@ export type ZoneDef = {
 	startItems: { Placement }?,
 	startSurfaces: { StartSurface }?,
 	fixes: { FixDef }?,
+	-- phase 5 scope views (Zones): room ids of the scope (decision 5a origins), nil = every room
+	scopeRooms: { string }?,
+	surfaceInfo: { [string]: SurfaceInfo }?,
+	clearances: { Clearance }?, -- keep-clear strips in front of interior doorways
 }
 export type Reason =
 	"ok"
@@ -212,6 +225,9 @@ export type HouseDef = {
 	seeds: { RoomSeed },
 	wallHeight: number,
 	stubHeight: number,
+	wallThickness: number, -- exterior walls, metres
+	interiorThickness: number, -- interior runs, metres (one cell)
+	defaultScope: ScopeId, -- the scope a geometry only view of the house reports as its zoneId
 	startItems: { Placement },
 	startSurfaces: { StartSurface },
 	doors: { DoorDef }, -- start doorways, with ids so they can be closed

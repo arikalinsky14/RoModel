@@ -3,7 +3,7 @@ local T = require("../T")
 local BotVoter = require("../../src/shared/round/BotVoter")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
 local HouseState = require("../../src/shared/house/HouseState")
-local TestZone = require("../../src/shared/zones/TestZone")
+local Kitchen = require("../../src/shared/zones/Zones").get("kitchen")
 
 local function lcg(seed: number): BotVoter.Rng
 	local s = seed
@@ -34,58 +34,58 @@ local function fixed(v: number): BotVoter.Rng
 end
 
 local function fresh()
-	return HouseState.new(TestZone, TestZone):snapshot()
+	return HouseState.new(Kitchen, Kitchen):snapshot()
 end
 
 local function done()
-	local state = HouseState.new(TestZone, TestZone)
+	local state = HouseState.new(Kitchen, Kitchen)
 	local rng = lcg(5)
 	local p = BotPlanner.personality(rng)
 	p.care = 1
 	p.thrift = 0.2
-	BotPlanner.run(state, BotPlanner.plan(TestZone, p, rng, 480), 0, 1e9)
+	BotPlanner.run(state, BotPlanner.plan(Kitchen, p, rng, 480), 0, 1e9)
 	return state:snapshot()
 end
 
 return function(t: T.Api)
 	t.test("untouched house changes nothing", function()
-		t.eq(BotVoter.changed(fresh(), TestZone), 0)
+		t.eq(BotVoter.changed(fresh(), Kitchen), 0)
 	end)
 
 	t.test("changed counts reno, removal, replace and purchases", function()
-		local s = HouseState.new(TestZone, TestZone)
-		t.eq(s:renovate("wall_K_S", "clean", nil).ok, true)
-		t.eq(BotVoter.changed(s:snapshot(), TestZone), 1)
-		t.eq(s:remove("s4").ok, true)
-		t.eq(BotVoter.changed(s:snapshot(), TestZone), 2)
-		t.eq(s:place("cab_base60_shaker", 1, 21, 26, 0, "K_N").ok, true)
-		t.eq(BotVoter.changed(s:snapshot(), TestZone), 3)
-		t.eq(s:renovate("s1", "clean", nil).ok, true)
-		t.eq(BotVoter.changed(s:snapshot(), TestZone), 4)
+		local s = HouseState.new(Kitchen, Kitchen)
+		t.eq(s:renovate("wall_w_entry_kitchen_b", "clean", nil).ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), Kitchen), 1)
+		t.eq(s:remove("k4").ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), Kitchen), 2)
+		t.eq(s:place("cab_base60_shaker", 1, 63, 55, 0, "ex_n_kitchen").ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), Kitchen), 3)
+		t.eq(s:renovate("k1", "clean", nil).ok, true)
+		t.eq(BotVoter.changed(s:snapshot(), Kitchen), 4)
 	end)
 
 	t.test("rate floors at 1 and caps at 5", function()
-		t.eq(BotVoter.rate(fresh(), TestZone, fixed(0)), 1) -- noise -0.75; 1.5 + 0 - 0.75 rounds to 1
+		t.eq(BotVoter.rate(fresh(), Kitchen, fixed(0)), 1) -- noise -0.75; 1.5 + 0 - 0.75 rounds to 1
 		local snap = done()
 		local full = snap.fixes
 		for _, f in full do
 			t.ok(f.done)
 		end
 		-- all fixes plus at least 8 changes, noise +0.75 (NextNumber just under 1)
-		t.ok(BotVoter.changed(snap, TestZone) >= 8)
-		t.eq(BotVoter.rate(snap, TestZone, fixed(0.9999999)), 5)
+		t.ok(BotVoter.changed(snap, Kitchen) >= 8)
+		t.eq(BotVoter.rate(snap, Kitchen, fixed(0.9999999)), 5)
 	end)
 
 	t.test("rate follows the formula with zero noise", function()
 		local snap = fresh()
-		t.eq(BotVoter.starsFor(snap, TestZone, 0), 2) -- 1.5 rounds half up
-		t.eq(BotVoter.starsFor(done(), TestZone, 0), 5)
+		t.eq(BotVoter.starsFor(snap, Kitchen, 0), 2) -- 1.5 rounds half up
+		t.eq(BotVoter.starsFor(done(), Kitchen, 0), 5)
 	end)
 
 	t.test("rate stays within noise bounds", function()
 		local rng = lcg(3)
 		for _ = 1, 200 do
-			local s = BotVoter.rate(fresh(), TestZone, rng)
+			local s = BotVoter.rate(fresh(), Kitchen, rng)
 			t.ok(s >= 1 and s <= 2)
 		end
 	end)
@@ -97,7 +97,7 @@ return function(t: T.Api)
 		end
 		for seed = 1, 100 do
 			local order = { 3, 1, 5, 2, 4 }
-			local b = BotVoter.ballot(snaps, 2, order, TestZone, lcg(seed))
+			local b = BotVoter.ballot(snaps, 2, order, Kitchen, lcg(seed))
 			t.eq(b[2], nil)
 			local first: number? = nil
 			local flat = true
@@ -121,13 +121,13 @@ return function(t: T.Api)
 	t.test("ballot with two rated houses is not flat even when saturated", function()
 		local snaps: { [number]: any } = { [1] = done(), [2] = done(), [3] = done() }
 		for seed = 1, 50 do
-			local b = BotVoter.ballot(snaps, 3, { 1, 2, 3 }, TestZone, lcg(seed))
+			local b = BotVoter.ballot(snaps, 3, { 1, 2, 3 }, Kitchen, lcg(seed))
 			t.ok(b[1] ~= b[2])
 		end
 	end)
 
 	t.test("ballot of one rival is fine", function()
-		local b = BotVoter.ballot({ [1] = fresh() }, 2, { 1, 2 }, TestZone, lcg(1))
+		local b = BotVoter.ballot({ [1] = fresh() }, 2, { 1, 2 }, Kitchen, lcg(1))
 		t.ok(b[1] ~= nil and b[2] == nil)
 	end)
 end

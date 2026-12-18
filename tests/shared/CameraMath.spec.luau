@@ -1,7 +1,7 @@
 --!strict
 local T = require("../T")
 local CameraMath = require("../../src/shared/camera/CameraMath")
-local TestZone = require("../../src/shared/zones/TestZone")
+local TestZone = require("../fixtures/TestZone")
 
 local room = TestZone
 

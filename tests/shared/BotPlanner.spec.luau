@@ -2,7 +2,7 @@
 local T = require("../T")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
 local HouseState = require("../../src/shared/house/HouseState")
-local TestZone = require("../../src/shared/zones/TestZone")
+local Kitchen = require("../../src/shared/zones/Zones").get("kitchen")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Types = require("../../src/shared/Types")
 local Palette = require("../../src/shared/reno/Palette")
@@ -41,7 +41,7 @@ end
 local function make(seed: number)
 	local rng = lcg(seed * 7919)
 	local p = BotPlanner.personality(rng)
-	return p, BotPlanner.plan(TestZone, p, rng, RENOVATE)
+	return p, BotPlanner.plan(Kitchen, p, rng, RENOVATE)
 end
 
 return function(t: T.Api)
@@ -66,7 +66,7 @@ return function(t: T.Api)
 		local done, total = 0, 0
 		for seed = 1, SEEDS do
 			local _, plan = make(seed)
-			local state = HouseState.new(TestZone, TestZone)
+			local state = HouseState.new(Kitchen, Kitchen)
 			local ok = BotPlanner.run(state, plan, 0, 1e9)
 			done += ok
 			total += #plan
@@ -80,11 +80,11 @@ return function(t: T.Api)
 	end)
 
 	t.test("bots never lose items, and everything they buy stands against a wall or on a surface", function()
-		local startCount = #(TestZone.startItems or {})
+		local startCount = #(Kitchen.startItems or {})
 		local added, withBuys, wallItems, decor = 0, 0, 0, 0
 		for seed = 1, SEEDS do
 			local _, plan = make(seed)
-			local state = HouseState.new(TestZone, TestZone)
+			local state = HouseState.new(Kitchen, Kitchen)
 			BotPlanner.run(state, plan, 0, 1e9)
 			local snap = state:snapshot()
 			t.ok(#snap.placements >= startCount, "seed " .. seed .. " items " .. #snap.placements)
@@ -148,9 +148,9 @@ return function(t: T.Api)
 	t.test("split windows give the same snapshot as one window", function()
 		for seed = 1, 10 do
 			local _, plan = make(seed)
-			local whole = HouseState.new(TestZone, TestZone)
+			local whole = HouseState.new(Kitchen, Kitchen)
 			BotPlanner.run(whole, plan, 0, 1e9)
-			local split = HouseState.new(TestZone, TestZone)
+			local split = HouseState.new(Kitchen, Kitchen)
 			local n = 0
 			for from = 0, RENOVATE - 1, 37 do
 				n += BotPlanner.run(split, plan, from, from + 37)
@@ -189,7 +189,7 @@ return function(t: T.Api)
 			local p, plan = make(seed)
 			if p.care >= 0.9 then
 				checked += 1
-				local state = HouseState.new(TestZone, TestZone)
+				local state = HouseState.new(Kitchen, Kitchen)
 				BotPlanner.run(state, plan, 0, 1e9)
 				for _, f in state:snapshot().fixes do
 					t.ok(f.done, "seed " .. seed .. " fix " .. f.id)

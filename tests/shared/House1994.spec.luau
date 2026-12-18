@@ -5,6 +5,7 @@ local House = require("../../src/shared/house/House1994")
 local HouseCheck = require("../../src/shared/house/HouseCheck")
 local RoomGraph = require("../../src/shared/house/RoomGraph")
 local CellMap = require("../../src/shared/house/CellMap")
+local HouseGeo = require("../../src/shared/house/HouseGeo")
 
 local function copy(v: any): any
 	if type(v) ~= "table" then
@@ -120,7 +121,7 @@ return function(t: T.Api)
 		t.eq(by.floor_dining.material, "Carpet")
 		t.eq(by.floor_dining.flaw, "rot")
 		t.eq(by.floor_bath.material, "CeramicTiles")
-		t.eq(by.wall_w_baths_bed3_a.flaw, "water")
+		t.eq(by["wall_w_baths_bed3_a@bath"].flaw, "water")
 		t.eq(by.wall_w_east_b_a.flaw, "stain")
 		t.eq(by.wall_ex_s_living.flaw, "crack")
 		t.eq(by.floor_bed_2.color, "#B9A98A")
@@ -238,7 +239,7 @@ return function(t: T.Api)
 				break
 			end
 		end
-		expect(t, d, "no surface for floor patch floor_kitchen")
+		expect(t, d, "no surface for floor piece floor_kitchen")
 		d = broken()
 		for i, s in d.startSurfaces do
 			if s.id == "wall_w_dining_kitchen_a" then
@@ -258,6 +259,90 @@ return function(t: T.Api)
 		d = broken()
 		d.startSurfaces[1].id = "floor_nowhere"
 		expect(t, d, "matches no patch or wall face")
+		-- a face that borders two rooms needs a piece per room (decision 7a)
+		d = broken()
+		for i, s in d.startSurfaces do
+			if s.id == "wall_w_wing_b_b@dining" then
+				table.remove(d.startSurfaces, i)
+				break
+			end
+		end
+		expect(t, d, "no surface for wall face wall_w_wing_b_b@dining")
+		d = broken()
+		for _, s in d.startSurfaces do
+			if s.id == "wall_w_wing_b_b@dining" then
+				s.id = "wall_w_wing_b_b"
+			end
+		end
+		expect(t, d, "matches no patch or wall face")
+	end)
+
+	-- decision 7a: faces that border more than one room split per room, with that room's finish
+	t.test("split faces carry one surface per room with the right finish", function()
+		local by: { [string]: Types.StartSurface } = {}
+		for _, s in House.startSurfaces do
+			by[s.id] = s
+		end
+		local split: { [string]: { string } } = {
+			wall_w_wing_b_b = { "living", "dining" },
+			wall_w_baths_bed3_a = { "bath", "hall" },
+			wall_w_bed2_baths_b = { "bath", "hall" },
+			wall_w_hall_south_a = { "laundry", "closet_main", "ensuite" },
+			wall_w_entry_laundry_b = { "laundry", "hall_main" },
+		}
+		local count = 0
+		for _, s in House.startSurfaces do
+			if string.find(s.id, "@", 1, true) then
+				count += 1
+			end
+		end
+		local expected = 0
+		for face, list in split do
+			expected += #list
+			t.eq(by[face], nil, face .. " itself is not a surface")
+			for _, room in list do
+				t.ok(by[face .. "@" .. room] ~= nil, face .. "@" .. room)
+			end
+		end
+		t.eq(count, expected, "no other face splits")
+		t.eq(by["wall_w_wing_b_b@living"].color, "#D9C9A3")
+		t.eq(by["wall_w_wing_b_b@dining"].color, "#CDBF9A")
+		t.eq(by["wall_w_baths_bed3_a@bath"].flaw, "water")
+		t.eq(by["wall_w_baths_bed3_a@hall"].cond, "good")
+		t.eq(by["wall_w_bed2_baths_b@bath"].color, "#C9A29B")
+		t.eq(by["wall_w_bed2_baths_b@hall"].color, "#D9C9A3")
+		t.eq(by["wall_w_hall_south_a@ensuite"].color, "#C9A29B")
+		t.eq(by["wall_w_hall_south_a@laundry"].color, "#D9C9A3")
+		t.eq(by["wall_w_hall_south_a@closet_main"].color, "#D9C9A3")
+	end)
+
+	t.test("doorway thresholds are not surfaces and follow the larger room", function()
+		for _, s in House.startSurfaces do
+			t.ok(string.sub(s.id, 1, 11) ~= "floor_door_", s.id)
+		end
+		local geo = HouseGeo.build(House)
+		-- bath (3.0 x 2.1) is larger than the hall (1.2 x 2.1); the living room is larger than the hall
+		t.eq(RoomGraph.thresholdPiece(geo.graph, "d_bath_hall"), "floor_bath")
+		t.eq(RoomGraph.thresholdPiece(geo.graph, "d_hall_living"), "floor_living")
+		t.eq(RoomGraph.thresholdPiece(geo.graph, "d_dining_kitchen"), "floor_kitchen")
+		t.eq(RoomGraph.thresholdPiece(geo.graph, "nope"), nil)
+	end)
+
+	t.test("every interior doorway keeps 0.8 m clear on both sides", function()
+		local geo = HouseGeo.build(House)
+		t.eq(#geo.zone.clearances :: { any }, #House.doors * 2)
+		for _, c in geo.zone.clearances :: { Types.Clearance } do
+			local lo, hi = math.huge, -math.huge
+			for _, p in c.poly do
+				lo, hi = math.min(lo, p.x), math.max(hi, p.x)
+			end
+			local zlo, zhi = math.huge, -math.huge
+			for _, p in c.poly do
+				zlo, zhi = math.min(zlo, p.z), math.max(zhi, p.z)
+			end
+			-- one extent is the 0.8 m depth, the other the doorway width
+			t.ok(math.abs((hi - lo) - 0.8) < 1e-9 or math.abs((zhi - zlo) - 0.8) < 1e-9, c.id)
+		end
 	end)
 
 	t.test("a door off its run is caught", function()
@@ -311,7 +396,7 @@ return function(t: T.Api)
 		expect(t, d, "does not end on cell boundaries")
 	end)
 
-	t.test("exterior openings: each ZoneCheck rule is caught", function()
+	t.test("exterior openings: each opening rule is caught", function()
 		local d = broken()
 		ext(d, "ex_s_living").openings[1].kind = "hatch" :: any
 		expect(t, d, "unknown kind")

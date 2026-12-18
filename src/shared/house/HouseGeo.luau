@@ -1,16 +1,21 @@
 --!strict
--- A house seen through the phase 2 placement math (phase 5 task 3b). Pure.
+-- A house seen through the phase 2 placement math (phase 5 tasks 3b and 4a). Pure.
 --
 -- Grid.check reads a ZoneDef (rooms as rectangles, walls as inner-face segments). This module
--- turns a house into one: every room rectangle becomes a RoomRect, every exterior wall is kept,
--- and every exposed stretch of a run face becomes a virtual Wall (one per run, side and room,
--- split at doorways and corners). Placements keep `wall = <runId>` plus `face`; `localise`
--- swaps in the virtual wall id for the check. Task 4 replaces this with RoomGraph-native rules.
+-- turns a house and its wall edits into one: every room rectangle becomes a RoomRect (a merged
+-- or L shaped room is several rects with one id), every exterior wall is kept, and every exposed
+-- stretch of a run face becomes a virtual Wall (one per run, side and room, split at doorways
+-- and corners). Virtual wall ids are `<runId>/<face>/<roomId>/<startCell>` (startCell is the
+-- first cell of the stretch along the run): stable and deterministic for a given (house, edits),
+-- never persisted and never sent as a placement's wall. Placements keep `wall = <runId>` plus
+-- `face`; `localise` swaps in the virtual wall id for the check. Doorways add a keep-clear
+-- strip on both sides, like exterior doors (`Clearance`).
 
 local Types = require("../Types")
 local Units = require("../Units")
 local Grid = require("../placement/Grid")
 local Recipe = require("../furniture/Recipe")
+local Openings = require("../zones/Openings")
 local CellMap = require("./CellMap")
 local RoomGraph = require("./RoomGraph")
 
@@ -26,6 +31,10 @@ export type Source = {
 	seeds: { Types.RoomSeed },
 	exterior: { Types.Wall },
 	wallHeight: number,
+	stubHeight: number,
+	wallThickness: number,
+	interiorThickness: number,
+	defaultScope: Types.ScopeId,
 }
 
 -- lo and hi are metres along the segment's axis (x for horizontal faces, z for vertical ones)
@@ -40,8 +49,64 @@ export type Geo = {
 
 local HouseGeo = {}
 
-function HouseGeo.build(src: Source): Geo
-	local graph = RoomGraph.build(src, CellMap.noEdits())
+-- Keep-clear strips in front of every doorway cell group, on both sides of its run.
+local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map): { Types.Clearance }
+	local runOfDoor: { [string]: string } = {}
+	for _, d in src.doors do
+		runOfDoor[d.id] = d.run
+	end
+	for _, d in edits.doors do
+		runOfDoor[d.id] = d.run
+	end
+	local runById: { [string]: CellMap.EffRun } = {}
+	for _, r in map.runs do
+		runById[r.id] = r
+	end
+	-- along range per door, in cells
+	local lo: { [string]: number } = {}
+	local hi: { [string]: number } = {}
+	local order: { string } = {}
+	for idx, id in map.doorOf do
+		local run = runById[runOfDoor[id]]
+		if run ~= nil then
+			local f = idx - 1
+			local x, z = f % map.w, f // map.w
+			local along = if run.horizontal then x else z
+			if lo[id] == nil then
+				table.insert(order, id)
+				lo[id], hi[id] = along, along
+			else
+				lo[id], hi[id] = math.min(lo[id], along), math.max(hi[id], along)
+			end
+		end
+	end
+	table.sort(order)
+	local out: { Types.Clearance } = {}
+	local depth = Openings.DOOR_DEPTH
+	for _, id in order do
+		local run = runById[runOfDoor[id]]
+		local a, b = lo[id] * GRID, (hi[id] + 1) * GRID
+		for _, side in { "a", "b" } do
+			local poly: { Types.Vec2 }
+			if run.horizontal then
+				local plane = (if side == "a" then run.z0 else run.z0 + 1) * GRID
+				local far = plane + (if side == "a" then -depth else depth)
+				poly = { { x = a, z = plane }, { x = b, z = plane }, { x = b, z = far }, { x = a, z = far } }
+			else
+				local plane = (if side == "a" then run.x0 else run.x0 + 1) * GRID
+				local far = plane + (if side == "a" then -depth else depth)
+				poly = { { x = plane, z = a }, { x = plane, z = b }, { x = far, z = b }, { x = far, z = a } }
+			end
+			table.insert(out, { id = ("clear/%s/%s"):format(id, side), poly = poly })
+		end
+	end
+	return out
+end
+
+-- Builds the geometry of a house with the player's wall edits applied (none when nil).
+function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
+	local appliedEdits = edits or CellMap.noEdits()
+	local graph = RoomGraph.build(src, appliedEdits)
 	local map = graph.map
 	local rooms: { Types.RoomRect } = {}
 	local seedOf: { [string]: Types.RoomSeed } = {}
@@ -80,7 +145,8 @@ function HouseGeo.build(src: Source): Geo
 				if curRoom == nil then
 					return
 				end
-				local id = ("%s/%s/%d"):format(run.id, side, #list + 1)
+				local startCell = if run.horizontal then run.x0 + from else run.z0 + from
+				local id = ("%s/%s/%s/%d"):format(run.id, side, curRoom, startCell)
 				local a, b, n
 				if run.horizontal then
 					local plane = (if side == "a" then run.z0 else run.z0 + 1) * GRID
@@ -93,7 +159,8 @@ function HouseGeo.build(src: Source): Geo
 					b = { x = plane, z = (run.z0 + to + 1) * GRID }
 					n = { x = if side == "a" then 1 else -1, z = 0 }
 				end
-				local wall: Types.Wall = { id = id, a = a, b = b, normal = n, room = curRoom }
+				local wall: Types.Wall =
+					{ id = id, a = a, b = b, normal = n, room = curRoom, run = run.id, face = side }
 				table.insert(walls, wall)
 				local lo = if run.horizontal then a.x else a.z
 				local hi = if run.horizontal then b.x else b.z
@@ -125,16 +192,17 @@ function HouseGeo.build(src: Source): Geo
 
 	local zone: Types.ZoneDef = {
 		id = src.id,
-		zoneId = "kitchen",
+		zoneId = src.defaultScope,
 		reference = 0,
 		icon = "",
 		size = { x = src.cells.x * GRID, z = src.cells.z * GRID },
 		rooms = rooms,
 		walls = walls,
 		wallHeight = src.wallHeight,
-		wallThickness = 0.12,
-		interiorThickness = GRID,
-		stubHeight = 0.45,
+		wallThickness = src.wallThickness,
+		interiorThickness = src.interiorThickness,
+		stubHeight = src.stubHeight,
+		clearances = clearances(src, appliedEdits, map),
 	}
 	return { zone = zone, graph = graph, segs = segs, exterior = exterior }
 end
@@ -180,6 +248,7 @@ function HouseGeo.localise(geo: Geo, p: Types.Placement): Types.Placement?
 	end
 	local out = table.clone(p)
 	out.wall = seg.id
+	out.face = nil
 	return out
 end
 

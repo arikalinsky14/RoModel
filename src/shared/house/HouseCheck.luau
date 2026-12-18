@@ -1,7 +1,7 @@
 --!strict
 -- Rules a house must meet before it can be built and played (phase 5 task 3b). Pure, so a spec
--- and the server start can both call it. Returns the problems found (empty when fine). Replaces
--- ZoneCheck once the house is wired in (task 4).
+-- and the server start can both call it. Returns the problems found (empty when fine). Replaced
+-- ZoneCheck in phase 5 task 4a.
 
 local Types = require("../Types")
 local Grid = require("../placement/Grid")
@@ -116,7 +116,9 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 		return out
 	end
 
-	local okBuild, geoOrErr = pcall(HouseGeo.build, def)
+	local okBuild, geoOrErr = pcall(function(): HouseGeo.Geo
+		return HouseGeo.build(def)
+	end)
 	if not okBuild then
 		add("cell map failed: " .. tostring(geoOrErr))
 		return out
@@ -299,19 +301,25 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 		end
 		surfaceIds[s.id] = s
 	end
+	-- floors: one surface per floor piece (decision 5a). Doorway thresholds are not player surfaces.
+	-- Walls: one per face piece (decision 7a), so a face that borders several rooms needs one each.
 	local known: { [string]: "floor" | "wall" } = {}
-	for _, p in graph.patches do
-		known[p.id] = "floor"
-		if surfaceIds[p.id] == nil then
-			add("no surface for floor patch " .. p.id)
+	local pieceRoom: { [string]: string } = {}
+	for room, list in graph.floorPieces do
+		for _, piece in list do
+			known[piece.id] = "floor"
+			pieceRoom[piece.id] = room
+			if surfaceIds[piece.id] == nil then
+				add("no surface for floor piece " .. piece.id)
+			end
 		end
 	end
-	for id, face in graph.faces do
-		if #face.rooms > 0 then
-			known[id] = "wall"
-			if surfaceIds[id] == nil then
-				add("no surface for wall face " .. id)
-			end
+	local facePieces = RoomGraph.allFacePieces(graph)
+	for id, piece in facePieces do
+		known[id] = "wall"
+		pieceRoom[id] = piece.room
+		if surfaceIds[id] == nil then
+			add("no surface for wall face " .. id)
 		end
 	end
 	for _, e in def.exterior do
@@ -349,35 +357,12 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 		end
 		return RoomGraph.roomAt(graph, p.cellX, p.cellZ)
 	end
-	local patchById: { [string]: RoomGraph.PatchInfo } = {}
-	for _, p in graph.patches do
-		patchById[p.id] = p
-	end
 	local extRoom: { [string]: string } = {}
 	for _, e in def.exterior do
 		extRoom["wall_" .. e.id] = e.room
 	end
 	local function surfaceInScope(id: string, scopeRooms: { [string]: boolean }): boolean
-		local patch = patchById[id]
-		if patch ~= nil then
-			for _, key in patch.cells do
-				local room = graph.roomOf[key]
-				if room ~= nil and scopeRooms[room] then
-					return true
-				end
-			end
-			return false
-		end
-		local face = graph.faces[id]
-		if face ~= nil then
-			for _, room in face.rooms do
-				if scopeRooms[room] then
-					return true
-				end
-			end
-			return false
-		end
-		local room = extRoom[id]
+		local room = pieceRoom[id] or extRoom[id]
 		return room ~= nil and scopeRooms[room] == true
 	end
 	for key, scope in def.scopes do

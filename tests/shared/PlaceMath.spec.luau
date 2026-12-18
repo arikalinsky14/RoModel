@@ -4,7 +4,7 @@ local PlaceMath = require("../../src/shared/placement/PlaceMath")
 
 return function(t: T.Api)
 	t.test("rotateOffWall steps a wide cabinet off K_N and KD_1", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
+		local TestZone = require("../fixtures/TestZone")
 		local function fpOf(id: string): { x: number, z: number }?
 			return if id == "c90" then { x = 0.9, z = 0.58 } else nil
 		end
@@ -41,7 +41,7 @@ return function(t: T.Api)
 		)
 	end)
 	t.test("rotateOffWall by 6 and 12 leaves K_N unsnapped and inside", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
+		local TestZone = require("../fixtures/TestZone")
 		local Grid = require("../../src/shared/placement/Grid")
 		local fp = { x = 0.9, z = 0.58 }
 		local function fpOf(id: string): { x: number, z: number }?
@@ -61,7 +61,7 @@ return function(t: T.Api)
 		end
 	end)
 	t.test("dragTarget keeps the current wall in a corner", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
+		local TestZone = require("../fixtures/TestZone")
 		local fp = { x = 0.9, z = 0.58 }
 		local _, _, _, w1 = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.95 }, fp, 0, true, "K_N")
 		local _, _, _, w2 = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.95 }, fp, 0, true, nil)
@@ -69,7 +69,7 @@ return function(t: T.Api)
 		t.eq(w2, "K_W")
 	end)
 	t.test("dragTarget releases the wall past the 0.1 m hysteresis", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
+		local TestZone = require("../fixtures/TestZone")
 		local fp = { x = 0.9, z = 0.58 }
 		-- near the K_W corner but well off K_N: keeping K_N would not be within 0.1 m of K_W
 		local _, _, _, w = PlaceMath.dragTarget(TestZone, { x = 0.2, z = 3.65 }, fp, 0, true, "K_N")
@@ -79,7 +79,7 @@ return function(t: T.Api)
 		t.eq(w2, "K_W")
 	end)
 	t.test("dragTarget with snap suppressed still turns a front facing the wall", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
+		local TestZone = require("../fixtures/TestZone")
 		local Grid = require("../../src/shared/placement/Grid")
 		local fp = { x = 0.9, z = 0.58 }
 		local a = Grid.wallFace(TestZone, "K_N", "kitchen") :: any
@@ -92,7 +92,7 @@ return function(t: T.Api)
 		t.eq(w2, nil)
 	end)
 	t.test("rotateFree never ends with the front flush to a wall", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
+		local TestZone = require("../fixtures/TestZone")
 		local Grid = require("../../src/shared/placement/Grid")
 		local fp = { x = 0.6, z = 0.58 }
 		local function fpOf(_: string): { x: number, z: number }?
@@ -119,7 +119,7 @@ return function(t: T.Api)
 		end
 	end)
 	t.test("rotateFree leaves middle and non axis aligned turns in place", function()
-		local TestZone = require("../../src/shared/zones/TestZone")
+		local TestZone = require("../fixtures/TestZone")
 		local fp = { x = 0.6, z = 0.58 }
 		local mid: any = { id = "p1", itemId = "c60", swatch = 1, cellX = 18, cellZ = 14, rot = 0 }
 		for _, d in { 6, 12, 3 } do
@@ -184,7 +184,7 @@ return function(t: T.Api)
 		t.eq(PlaceMath.stepRot(5, 1), 6)
 	end)
 
-	local TestZone = require("../../src/shared/zones/TestZone")
+	local TestZone = require("../fixtures/TestZone")
 	local Grid = require("../../src/shared/placement/Grid")
 	local Units = require("../../src/shared/Units")
 	local fp06 = { x = 0.6, z = 0.58 }

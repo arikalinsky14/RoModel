@@ -1,11 +1,13 @@
 --!strict
--- The phase 2 test zone: a kitchen and a dining room joined by a 0.9 m doorway.
+-- The phase 2 test zone, kept as a spec fixture (phase 5 task 4a): a kitchen and a dining room
+-- joined by a 0.9 m doorway, small enough that the placement and state specs read in plain
+-- coordinates. The shipped zones are scope views of House1994 (src/shared/zones/Zones).
 -- Zone-local meters, (0, 0) at the kitchen's inner minimum corner. Geometry only; content
 -- plus the dated starting house (items, surfaces, damage), the budget and the required fixes.
 -- Each wall is an inner-face segment with a normal pointing away from its owning room.
 
-local Types = require("../Types")
-local Freeze = require("../furniture/Freeze")
+local Types = require("../../src/shared/Types")
+local Freeze = require("../../src/shared/furniture/Freeze")
 local Kit = require("./ZoneKit")
 
 local KITCHEN_W = 5.4

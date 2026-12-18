@@ -95,6 +95,11 @@ function Budget.demolition(itemId: string): number
 end
 
 local function surfaceArea(zone: ZoneDef, surface: Surface): number
+	-- a house scope view knows the area of every start surface (face pieces, floor pieces)
+	local known = if zone.surfaceInfo then zone.surfaceInfo[surface.id] else nil
+	if known ~= nil then
+		return known.area
+	end
 	if surface.kind == "wall" then
 		for _, w in zone.walls do
 			if w.id == surface.ref then

@@ -2,7 +2,8 @@
 local T = require("../T")
 local Types = require("../../src/shared/Types")
 local Zones = require("../../src/shared/zones/Zones")
-local ZoneCheck = require("../../src/shared/zones/ZoneCheck")
+local HouseCheck = require("../../src/shared/house/HouseCheck")
+local Scope = require("../../src/shared/zones/Scope")
 local Catalog = require("../../src/shared/furniture/Catalog")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Grid = require("../../src/shared/placement/Grid")
@@ -31,11 +32,17 @@ return function(t: T.Api)
 	for _, id in Zones.ids do
 		local zone = Zones.get(id)
 
-		t.test(id .. ": passes the RoomBuilder and grid rules", function()
-			t.eq(ZoneCheck.problems(zone), {})
+		t.test(id .. ": is a scope view of the whole house", function()
+			t.eq(HouseCheck.problems(Zones.house), {})
 			t.eq(zone.zoneId, id)
 			t.ok(zone.reference > 0)
-			t.eq(zone.budget, zone.reference)
+			t.eq(zone.reference, Zones.house.scopes[id].reference)
+			t.eq(#zone.rooms, #Zones.get("kitchen").rooms, "every view has every room")
+			t.eq(#(zone.startItems or {}), #Zones.house.startItems, "the whole house's start items")
+			t.eq(#(zone.startSurfaces or {}), #Zones.house.startSurfaces, "the whole house's start surfaces")
+			t.near(zone.size.x, Zones.house.cells.x * Units.GRID, 1e-9)
+			t.near(zone.size.z, Zones.house.cells.z * Units.GRID, 1e-9)
+			t.ok(#(zone.scopeRooms or {}) >= 2, "scope rooms")
 		end)
 
 		t.test(id .. ": start items are catalog ids, inside their rooms, not overlapping", function()
@@ -71,12 +78,19 @@ return function(t: T.Api)
 			for _, s in zone.startSurfaces or {} do
 				surfaces[s.id] = true
 			end
-			for _, w in zone.walls do
-				t.ok(surfaces["wall_" .. w.id], w.id)
+			-- every surface the view measures exists, and every start surface is measured
+			for sid, info in zone.surfaceInfo or {} do
+				t.ok(surfaces[sid], sid)
+				t.ok(info.area > 0, sid .. " area")
+			end
+			for sid in surfaces do
+				t.ok((zone.surfaceInfo or {})[sid] ~= nil, sid .. " is measured")
 			end
 			for _, r in zone.rooms do
 				t.ok(surfaces["floor_" .. r.id], r.id)
-				t.ok(r.category ~= nil, r.id .. " category")
+				if Scope.hasRoom(zone, r.id) then
+					t.ok(r.category ~= nil, r.id .. " category")
+				end
 			end
 			local items: { [string]: Types.Placement } = {}
 			for _, p in zone.startItems or {} do
@@ -154,7 +168,7 @@ return function(t: T.Api)
 	t.test("a sagging sink base door can be refaced", function()
 		local zone = Zones.get("kitchen")
 		local h = HouseState.new(zone, zone, nil)
-		t.eq(h:renovate("s6", "reface", "shaker_bar").ok, true)
+		t.eq(h:renovate("k6", "reface", "shaker_bar").ok, true)
 	end)
 
 	t.test("start wall mounts from the design doc hang on their walls", function()
@@ -167,11 +181,11 @@ return function(t: T.Api)
 			end
 			return n
 		end
-		t.eq(count("kitchen", "cab_wall60_oak", "K_N"), 2)
-		t.eq(count("living", "print_brass", "L_N"), 1)
-		t.eq(count("bath", "mirror_plate", "B_S"), 1)
-		t.eq(count("bath", "light_bar", "B_S"), 1)
-		t.eq(count("bath", "towel_bar_brass", "BH_2"), 1)
+		t.eq(count("kitchen", "cab_wall60_oak", "ex_n_kitchen"), 2)
+		t.eq(count("living", "print_brass", "w_ridge_dl"), 1)
+		t.eq(count("bath", "mirror_plate", "w_bed2_baths"), 1)
+		t.eq(count("bath", "light_bar", "w_bed2_baths"), 1)
+		t.eq(count("bath", "towel_bar_brass", "w_bath_hall"), 1)
 		local ids: { string } = {}
 		for _, f in Zones.get("bath").fixes or {} do
 			table.insert(ids, f.id)

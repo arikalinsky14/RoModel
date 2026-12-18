@@ -7,6 +7,7 @@ local BotPlanner = require("../../src/shared/round/BotPlanner")
 local BotVoter = require("../../src/shared/round/BotVoter")
 local HouseState = require("../../src/shared/house/HouseState")
 local Zones = require("../../src/shared/zones/Zones")
+local Scope = require("../../src/shared/zones/Scope")
 local Catalog = require("../../src/shared/furniture/Catalog")
 local CounterJoin = require("../../src/shared/furniture/CounterJoin")
 local Recipe = require("../../src/shared/furniture/Recipe")
@@ -167,7 +168,7 @@ return function(t: T.Api)
 
 		t.test(zoneId .. ": every category of the zone is used across seeds", function()
 			local want: { [string]: boolean } = { light = true, decor = true }
-			for _, room in zone.rooms do
+			for _, room in Scope.rooms(zone) do
 				if room.category ~= nil and not RoomFit.lightRoom(room) then
 					want[room.category] = true
 				end

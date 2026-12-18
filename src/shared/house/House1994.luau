@@ -18,6 +18,7 @@ local Types = require("../Types")
 local Freeze = require("../furniture/Freeze")
 local Shell = require("./House1994Shell")
 local HouseGeo = require("./HouseGeo")
+local RoomGraph = require("./RoomGraph")
 
 local geo = HouseGeo.build(Shell)
 
@@ -83,21 +84,24 @@ add(wall("k15", "cab_wall60_oak", "ex_n_kitchen", nil, 12.75, { dmg(1, "worn", "
 add(wall("k16", "cab_wall60_oak", "ex_n_kitchen", nil, 10.35, { dmg(1, "worn", "grime"), dmg(2, "worn", "scuff") }))
 
 -- Living scope (phase 4 LivingZone). x = 4.5 + xLocal. The dining doorway sits at the east end of
--- the north wall, so the sofa and its print keep the wall west of it.
-add(wall("l1", "sofa_floral", "w_ridge_dl", "a", 6.1, { dmg(2, "broken", "crack") }))
+-- the north wall, so the sofa and its print keep the wall west of it, clear of the keep-clear
+-- strips of the hall doorway (west) and the dining doorway (east). The plant moved west of the
+-- entry to main hall doorway strip.
+add(wall("l1", "sofa_floral", "w_ridge_dl", "a", 6.45, { dmg(2, "broken", "crack") }))
 add(wall("l2", "recliner_oak", "ex_s_living", nil, 5.2, { dmg(1, "worn", "grime"), dmg(2, "worn", "grime") }))
 add(free("l3", "coffee_oak", 6.6, 2.1, 0, nil))
 add(wall("l4", "armoire_oak", "w_living_entry", "a", 3.45, { dmg(1, "worn", "grime") }))
 add(wall("l5", "floor_lamp_brass", "w_living_kitchen", "a", 9.15, { dmg(1, "worn", "scuff") }))
-add(wall("l6", "plant_silk", "w_entry_kitchen", "a", 11.7, { dmg(1, "worn", "grime") }))
-add(wall("l7", "print_brass", "w_ridge_dl", "a", 6.1, { dmg(1, "worn", "grime") }))
+add(wall("l6", "plant_silk", "w_entry_kitchen", "a", 10.95, { dmg(1, "worn", "grime") }))
+add(wall("l7", "print_brass", "w_ridge_dl", "a", 6.45, { dmg(1, "worn", "grime") }))
 
 -- Bath scope (phase 4 BathZone). x = xLocal, z = 3.15 + zLocal. The hall has doorways on all
--- four sides, so the linen closet moved from its north wall to the north half of its east wall.
+-- four sides and their keep-clear strips cover its walls, so the linen closet moved into the bath,
+-- on the west wall north of the toilet.
 add(wall("b1", "tub_almond", "w_baths_bed3", "a", 2.1, { dmg(1, "worn", "grime") }))
 add(wall("b2", "vanity90_oak", "w_bed2_baths", "b", 1.5, { dmg(1, "worn", "grime"), dmg(6, "broken", "water") }))
 add(wall("b3", "toilet_almond", "ex_w_bath", nil, 4.2, { dmg(1, "worn", "grime") }))
-add(wall("b4", "linen60_oak", "w_wing_b", "a", 4.65, { dmg(1, "worn", "grime") }))
+add(wall("b4", "linen60_oak", "ex_w_bath", nil, 4.85, { dmg(1, "worn", "grime") }))
 add(wall("b5", "mirror_plate", "w_bed2_baths", "b", 1.5, { dmg(1, "worn", "grime") }))
 add(wall("b6", "light_bar", "w_bed2_baths", "b", 1.5, { dmg(1, "worn", "scuff") }))
 add(wall("b7", "towel_bar_brass", "w_bath_hall", "a", 4.65, { dmg(1, "broken", "loose") }))
@@ -127,7 +131,7 @@ add(wall("ens_4", "mirror_plate", "w_closet_ensuite", "b", 1.8, nil))
 add(wall("ens_5", "light_bar", "w_closet_ensuite", "b", 1.8, nil))
 add(wall("ens_6", "towel_bar_brass", "ex_e_ensuite", nil, 0.6, nil))
 -- Main hall
-local hallTable = add(free("hm_1", "side_table", 17.4, 3.9, 0, nil))
+local hallTable = add(free("hm_1", "side_table", 17.85, 3.6, 0, nil))
 add(HouseGeo.onTop("hm_2", "table_lamp", hallTable, nil))
 add(wall("hm_3", "print_brass", "w_main_suite", "a", 17.4, nil))
 -- Main bedroom (needs bed, dresser, nightstand)
@@ -139,7 +143,8 @@ local bmTable = add(free("bm_5", "side_table", 17.85, 4.65, 0, nil))
 add(HouseGeo.onTop("bm_6", "table_lamp", bmTable, nil))
 -- The walk-in closet stays empty until the wire shelf exists.
 
--- Floor finishes per start room, then thresholds copy the finish of a neighbouring room.
+-- Floor finishes per start room. Doorway thresholds are not player surfaces: they follow the
+-- floor of the larger neighbouring room (RoomGraph.thresholdPiece, decision 7a).
 type Finish = { color: string, material: string, cond: Types.Condition, flaw: Types.Flaw? }
 local function fin(color: string, material: string, cond: Types.Condition, flaw: Types.Flaw?): Finish
 	return { color = color, material = material, cond = cond, flaw = flaw }
@@ -161,24 +166,7 @@ local floors: { [string]: Finish } = {
 	laundry = fin(VINYL, "SmoothPlastic", "good", nil),
 }
 
--- the room whose floor each doorway threshold copies
-local thresholdOf: { [string]: string } = {
-	d_bath_hall = "bath",
-	d_hall_living = "hall",
-	d_bed2_hall = "bed_2",
-	d_hall_bed3 = "bed_3",
-	d_living_entry = "living",
-	d_entry_hall_main = "hall_main",
-	d_dining_kitchen = "kitchen",
-	d_living_dining = "living",
-	d_hall_main_kitchen = "kitchen",
-	d_hall_main_laundry = "laundry",
-	d_hall_main_closet = "closet_main",
-	d_hall_main_ensuite = "ensuite",
-	d_hall_main_bed_main = "bed_main",
-}
-
--- Wall colours by room, then the phase 4 faces that carry wear.
+-- Wall colours by room, then the phase 4 faces that carry wear (keyed by wall piece id).
 local wallColor: { [string]: string } = {
 	dining = DINING_WALL,
 	bath = ROSE,
@@ -196,10 +184,8 @@ local wallWear: { [string]: Finish } = {
 	wall_ex_s_living = fin(BEIGE, "SmoothPlastic", "damaged", "crack"),
 	wall_w_ridge_dl_a = fin(BEIGE, "SmoothPlastic", "worn", "scuff"),
 	wall_w_living_kitchen_a = fin(BEIGE, "SmoothPlastic", "worn", "scuff"),
-	-- the wing wall faces living and dining: living's beige
-	wall_w_wing_b_b = fin(BEIGE, "SmoothPlastic", "good", nil),
-	-- bath: the tub surround faces both the bath and the hall
-	wall_w_baths_bed3_a = fin(MAUVE, "SmoothPlastic", "damaged", "water"),
+	-- bath: the tub surround (the bath side of the tub wall)
+	["wall_w_baths_bed3_a@bath"] = fin(MAUVE, "SmoothPlastic", "damaged", "water"),
 	wall_w_bath_hall_b = fin(BEIGE, "SmoothPlastic", "good", nil),
 	wall_w_wing_b_a = fin(BEIGE, "SmoothPlastic", "good", nil),
 }
@@ -222,13 +208,6 @@ for _, seed in Shell.seeds do
 	assert(f ~= nil, "House1994: no floor finish for seed " .. seed.id)
 	surface("floor_" .. seed.id, "floor", seed.id, f)
 end
-for _, door in Shell.doors do
-	local neighbour = thresholdOf[door.id]
-	assert(neighbour ~= nil, "House1994: no threshold room for door " .. door.id)
-	local f = floors[neighbour]
-	assert(f ~= nil, "House1994: no floor finish for threshold room " .. neighbour)
-	surface("floor_door_" .. door.id, "floor", door.id, fin(f.color, f.material, "good", nil))
-end
 
 local function wallFinish(id: string, room: string): Finish
 	local worn = wallWear[id]
@@ -238,12 +217,15 @@ local function wallFinish(id: string, room: string): Finish
 	return fin(wallColor[room] or BEIGE, "SmoothPlastic", "good", nil)
 end
 
+-- One surface per wall piece (decision 7a): a face with one room keeps `wall_<run>_<side>`, a face
+-- that borders several rooms is split per room, `wall_<run>_<side>@<room>`, with that room's finish.
 for _, run in Shell.runs do
 	for _, side in { "a", "b" } do
-		local id = "wall_" .. run.id .. "_" .. side
-		local face = geo.graph.faces[id]
-		if face ~= nil and #face.rooms > 0 then
-			surface(id, "wall", run.id .. "_" .. side, wallFinish(id, face.rooms[1]))
+		local face = geo.graph.faces["wall_" .. run.id .. "_" .. side]
+		if face ~= nil then
+			for _, piece in RoomGraph.facePieces(face) do
+				surface(piece.id, "wall", string.sub(piece.id, 6), wallFinish(piece.id, piece.room))
+			end
 		end
 	end
 end
@@ -283,7 +265,7 @@ local scopes: { [Types.ScopeId]: Types.ScopeDef } = {
 		icon = "",
 		fixes = {
 			{ id = "tap", target = "b2", part = 6, icon = "handle" },
-			{ id = "mildew", target = "wall_w_baths_bed3_a", icon = "stain" },
+			{ id = "mildew", target = "wall_w_baths_bed3_a@bath", icon = "stain" },
 			{ id = "towel", target = "b7", part = 1, icon = "handle" },
 		},
 	},
@@ -296,7 +278,10 @@ local house: Types.HouseDef = {
 	exterior = Shell.exterior,
 	seeds = Shell.seeds,
 	wallHeight = Shell.wallHeight,
-	stubHeight = 0.45,
+	stubHeight = Shell.stubHeight,
+	wallThickness = Shell.wallThickness,
+	interiorThickness = Shell.interiorThickness,
+	defaultScope = Shell.defaultScope,
 	startItems = items,
 	startSurfaces = surfaces,
 	doors = Shell.doors,
