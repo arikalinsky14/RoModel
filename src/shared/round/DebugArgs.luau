@@ -7,6 +7,7 @@ export type Parsed =
 	| { action: "addTime", seconds: number }
 	| { action: "setRenovate", seconds: number }
 	| { action: "fast", on: boolean }
+	| { action: "clear" }
 
 local DebugArgs = {}
 
@@ -19,7 +20,7 @@ local function whole(v: any, lo: number, hi: number): boolean
 	return type(v) == "number" and v == v and v >= lo and v <= hi and v == math.floor(v)
 end
 
--- Returns the parsed action, or nil for anything not exactly one of the four.
+-- Returns the parsed action, or nil for anything not exactly one of the five.
 function DebugArgs.parse(action: any, arg: any): Parsed?
 	if action == "skip" then
 		if arg ~= nil then
@@ -36,6 +37,11 @@ function DebugArgs.parse(action: any, arg: any): Parsed?
 			return nil
 		end
 		return { action = "setRenovate", seconds = arg }
+	elseif action == "clear" then
+		if arg ~= nil then
+			return nil
+		end
+		return { action = "clear" }
 	elseif action == "fast" then
 		if type(arg) ~= "boolean" then
 			return nil

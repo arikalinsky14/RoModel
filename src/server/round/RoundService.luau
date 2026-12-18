@@ -423,22 +423,31 @@ local function castVote(player: Player, slot: any, stars: any): Types.Result
 	return { ok = reason == "ok", reason = reason, id = nil }
 end
 
+local function clearDebugOverrides()
+	debugFast = nil
+	debugRenovate = nil
+	machine:setLengths(currentLengths())
+end
+
 -- Debug remote (alpha menu). Access is decided here on every call, never by the client.
 local function debugAction(player: Player, action: any, arg: any): Types.Result
 	local function result(ok: boolean, reason: Types.Reason): Types.Result
 		return { ok = ok, reason = reason, id = nil }
 	end
+	if not debugLimiter:take(player) then
+		return result(false, "rate_limited") -- before the access check: no rank lookup spam
+	end
 	if not DebugService.allowed(player) then
 		return result(false, "forbidden")
-	end
-	if not debugLimiter:take(player) then
-		return result(false, "rate_limited")
 	end
 	local parsed = DebugArgs.parse(action, arg)
 	if parsed == nil then
 		return result(false, "bad_args")
 	end
 	local phase = machine:phase()
+	if parsed.action == "addTime" and phase == "showcase" then
+		return result(false, "wrong_phase") -- the show is timed per house; extra time would desync it
+	end
 	if parsed.action == "skip" or parsed.action == "addTime" then
 		local moved = if parsed.action == "skip" then machine:skip() else machine:addTime(parsed.seconds)
 		if not moved then
@@ -453,9 +462,14 @@ local function debugAction(player: Player, action: any, arg: any): Types.Result
 	elseif parsed.action == "setRenovate" then
 		debugRenovate = parsed.seconds
 		machine:setLengths(currentLengths())
-	else
+		print(string.format("RoundService: debug setRenovate %d by %s", parsed.seconds, player.Name))
+	elseif parsed.action == "fast" then
 		debugFast = parsed.on
 		machine:setLengths(currentLengths())
+		print(string.format("RoundService: debug fast %s by %s", tostring(parsed.on), player.Name))
+	else
+		clearDebugOverrides()
+		print(string.format("RoundService: debug clear by %s", player.Name))
 	end
 	return result(true, "ok")
 end
@@ -495,7 +509,13 @@ function RoundService.start(remotes: Remotes.Remotes)
 		warn("RoundService: debug failed: " .. tostring(res))
 		return { ok = false, reason = "bad_args", id = nil }
 	end
-	DebugService.start()
+	DebugService.start(function(player: Player, anyAllowed: boolean)
+		debugLimiter:forget(player)
+		if not anyAllowed and (debugFast ~= nil or debugRenovate ~= nil) then
+			clearDebugOverrides() -- nobody left who can undo them
+			print("RoundService: debug overrides reset, no permitted player left")
+		end
+	end)
 
 	Players.PlayerAdded:Connect(function(player: Player)
 		humanJoin[player] = nextJoin()

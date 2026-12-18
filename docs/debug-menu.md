@@ -15,6 +15,12 @@ Remote `Debug(action, arg) -> Result` (RemoteFunction, 2 calls per second per pl
 | `addTime` | whole seconds 10 to 600 | push the current phase end back |
 | `setRenovate` | whole seconds 10 to 900 | renovate length for the following rounds |
 | `fast` | boolean | RoundFast lengths on or off for the following phases |
+| `clear` | none | drop the `setRenovate` and `fast` overrides |
+
+The limiter runs before the access check, so a caller cannot spam rank lookups; a failed rank
+lookup is retried once and never cached. `addTime` is refused in the showcase (`wrong_phase`).
+`setRenovate`, `fast` and `clear` are logged with the player name. When the last permitted
+player leaves, the overrides reset on their own.
 
 Changes apply server wide and clients see them through the normal round state. A lobby waiting
 for a human refuses skip and addTime with `wrong_phase`.

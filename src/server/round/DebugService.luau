@@ -20,9 +20,15 @@ local function rankOf(player: Player): number
 	if cached ~= nil then
 		return cached
 	end
-	local ok, rank = pcall(function()
-		return player:GetRankInGroupAsync(DebugAccess.GROUP_ID)
-	end)
+	local function lookup(): (boolean, any)
+		return pcall(function()
+			return player:GetRankInGroupAsync(DebugAccess.GROUP_ID)
+		end)
+	end
+	local ok, rank = lookup()
+	if not ok then
+		ok, rank = lookup() -- one retry: the group web call fails now and then
+	end
 	local value = if ok and type(rank) == "number" then rank else 0
 	if ok then
 		ranks[player] = value -- a failed lookup is not cached, the next call tries again
@@ -50,10 +56,27 @@ local function onAdded(player: Player)
 	end)
 end
 
-function DebugService.start()
+-- True while any player in the server is permitted (reads the mirrored attribute, no lookups).
+function DebugService.anyAllowed(): boolean
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("DebugAllowed") == true then
+			return true
+		end
+	end
+	return false
+end
+
+-- onGone runs after a player leaves, with the player and whether anyone permitted remains.
+function DebugService.start(onGone: ((player: Player, anyAllowed: boolean) -> ())?)
 	Players.PlayerAdded:Connect(onAdded)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		ranks[player] = nil
+		local callback = onGone
+		if callback ~= nil then
+			task.defer(function() -- the player is gone from GetPlayers next frame
+				callback(player, DebugService.anyAllowed())
+			end)
+		end
 	end)
 	for _, player in Players:GetPlayers() do
 		onAdded(player)

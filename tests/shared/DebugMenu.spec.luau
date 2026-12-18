@@ -76,6 +76,13 @@ return function(t: T.Api)
 		t.eq(DebugArgs.parse("fast", nil), nil)
 	end)
 
+	t.test("args: clear takes no argument", function()
+		t.eq((DebugArgs.parse("clear", nil) :: any).action, "clear")
+		for _, v in { 0, nan, inf, true, "x", {} } do
+			t.eq(DebugArgs.parse("clear", v), nil)
+		end
+	end)
+
 	t.test("machine skip and addTime", function()
 		local clock = { t = 100 }
 		local m = RoundMachine.new(RoundTuning.normal, function()

@@ -14,3 +14,12 @@
 - Not exercised in Studio or engine; UI layout unverified visually (button sizes derive from the belt size). Reviewer should look at remote auth and the HouseService deadline change.
 - skip in the showcase or results ends the phase with the machine's normal advance; bots mid renovate are not told to hurry on skip.
 - Debug is not behind the Studio-only guard by design: any permitted player can change timers for the whole server.
+
+## Round 2
+Folds the should-fixes from the ledger follow-ups.
+- `RoundService.debugAction`: the limiter now runs before the access check (no rank lookup spam); `addTime` in the showcase returns `wrong_phase`; `setRenovate`, `fast` and `clear` are logged with the player name.
+- New Debug action `clear` (`DebugArgs`) resets the `setRenovate` and `fast` overrides. They also reset when the last permitted player leaves (`DebugService.start` takes a callback with `anyAllowed`, which reads the `DebugAllowed` attribute).
+- `debugLimiter:forget` on leave.
+- `DebugService.rankOf` retries a failed `GetRankInGroupAsync` once; still not cached on failure.
+- `DebugMenu.spec` covers `clear` args; `docs/debug-menu.md` updated.
+- Not done: no Clear button in the settings sheet (the remote action exists; the menu layout was left alone). Not exercised in Studio.
