@@ -1054,11 +1054,6 @@ function WallToolController.setSnapshot(s: Types.Snapshot)
 	publish()
 end
 
--- The live zone changed (rooms merged or split): the verdicts read the new geometry.
-function WallToolController.setRoom(_: Types.ZoneDef)
-	WallToolController.setSnapshot(snapshot)
-end
-
 function WallToolController.start(context: Context)
 	WallToolController.stop()
 	ctx = context

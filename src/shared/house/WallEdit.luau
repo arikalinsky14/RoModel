@@ -306,7 +306,7 @@ end
 
 -- The first placement that stood legally in oldGeo and no longer does in newGeo (a wall mount that
 -- lost its wall or stretch, an item the new geometry covers, or one inside a new keep-clear strip).
--- Door mounted items are not placed by Grid yet, so they are not checked here.
+-- Door mounted items go with their doorway (itemsInDoorways), so they are not checked here.
 local function standsKey(placements: { Types.Placement }): string
 	local parts: { string } = {}
 	for i, p in placements do

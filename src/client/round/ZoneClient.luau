@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Zones = require(ReplicatedStorage.Shared.zones.Zones)
+local StartLooks = require(ReplicatedStorage.Shared.zones.StartLooks)
 local ZoneView = require(ReplicatedStorage.Shared.zones.ZoneView)
 
 local ZoneClient = {}
@@ -20,6 +21,8 @@ local nextId = 0
 local walls: Types.WallEdits = ZoneView.noEdits()
 local wallsKey = ZoneView.key(walls)
 local live: Types.ZoneDef? = nil -- nil until a view differs from the start one
+local startExtra: { Types.StartSurface } = {} -- start looks of surfaces the wall edits created
+local looks: { [string]: Types.StartSurface }? = nil -- start looks by id, built on first use
 
 local function rebuild()
 	if wallsKey == ZoneView.key(ZoneView.noEdits()) then
@@ -43,6 +46,20 @@ function ZoneClient.get(): Types.ZoneDef
 	return live or Zones.get(currentId)
 end
 
+-- Takes the snapshot's start looks for edited surfaces (anything but a list is ignored).
+function ZoneClient.setStartExtra(raw: any)
+	startExtra = StartLooks.clean(raw)
+	looks = nil
+end
+
+-- The start look of a surface of this house, including pieces a wall edit created; nil when unknown.
+function ZoneClient.startLook(id: string): Types.StartSurface?
+	if looks == nil then
+		looks = StartLooks.byId(currentId, startExtra)
+	end
+	return (looks :: { [string]: Types.StartSurface })[id]
+end
+
 function ZoneClient.id(): Types.ZoneId
 	return currentId
 end
@@ -53,6 +70,7 @@ function ZoneClient.apply(id: any): boolean
 		return false
 	end
 	currentId = id :: Types.ZoneId
+	looks = nil
 	rebuild()
 	fire(listeners, "zone")
 	return true

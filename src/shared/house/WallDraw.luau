@@ -95,7 +95,7 @@ function WallDraw.context(
 		return nil
 	end
 	if cacheGeo == nil or cacheHouse ~= house or cacheKey ~= key then
-		local ok, geo = pcall(HouseGeo.build, house, edits)
+		local ok, geo = pcall(HouseGeo.shared, house, edits)
 		if not ok then
 			return nil
 		end

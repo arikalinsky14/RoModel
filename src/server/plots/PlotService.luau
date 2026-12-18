@@ -76,6 +76,23 @@ local function applyRoof(plot: Model, shown: boolean)
 	end
 end
 
+-- The unedited start house, built once into ReplicatedStorage for the client's before view (task
+-- 16a): painted with the start looks, at the world origin, no roof, and no plot or owner in it.
+local START_HOUSE = "StartHouse"
+local function buildStartHouse()
+	if ReplicatedStorage:FindFirstChild(START_HOUSE) ~= nil then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = START_HOUSE
+	HouseBuilder.build(model, Zones.house, CellMap.noEdits(), startSurfaces, CFrame.new())
+	local roof = model:FindFirstChild("Roof")
+	if roof ~= nil then
+		roof:Destroy()
+	end
+	model.Parent = ReplicatedStorage
+end
+
 -- No owner or bot attributes: plots replicate to every client and voting is blind.
 local function buildPlot(slot: number, origin: CFrame, zoneId: Types.ZoneId): (Model, Part)
 	local plot = Instance.new("Model")
@@ -261,6 +278,7 @@ function PlotService.start(remotes: Remotes.Remotes, onAttach: AttachFn, onDetac
 	attachFn = onAttach
 	detachFn = onDetach
 
+	buildStartHouse()
 	if not workspace:FindFirstChild("Plots") then
 		local folder = Instance.new("Folder")
 		folder.Name = "Plots"

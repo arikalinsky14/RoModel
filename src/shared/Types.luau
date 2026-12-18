@@ -218,6 +218,8 @@ export type Snapshot = {
 	revealed: { Revealed },
 	locked: boolean,
 	walls: WallEdits, -- phase 5: the player's wall edits (public: it is the player's own house)
+	-- start looks of surfaces the wall edits created (ids the start house lacks), for the preview
+	startExtra: { StartSurface }?,
 }
 
 -- Phase 5: cells, houses and scopes. Cells are 0.15 m (Units.GRID), indexed from the house origin.

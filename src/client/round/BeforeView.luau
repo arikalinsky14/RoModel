@@ -1,7 +1,7 @@
 --!strict
--- Client-only before view (phase 3 decision 14). A local clone of the toured plot's Room is
--- repainted with the start look and the zone's start items are built at their start poses. While
--- shown, the real Room and Furniture parts are hidden with LocalTransparencyModifier. One clone
+-- Client-only before view (phase 3 decision 14, phase 5 task 16a). A local copy of the unedited
+-- start house stands on the toured plot and the zone's start items are built at their start poses.
+-- While shown, the real Room and Furniture parts are hidden with LocalTransparencyModifier. One clone
 -- at a time, built once per house; hide() keeps it (unparented), destroy() frees it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,9 +10,7 @@ local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
 local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local World = require(ReplicatedStorage.Shared.placement.World)
-local Look = require(ReplicatedStorage.Shared.reno.Look)
-local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
-local Types = require(ReplicatedStorage.Shared.Types)
+local Zones = require(ReplicatedStorage.Shared.zones.Zones)
 local ZoneClient = require("./ZoneClient")
 
 type Built = {
@@ -23,75 +21,43 @@ type Built = {
 
 local BeforeView = {}
 
+-- Name of the server built start house in ReplicatedStorage (PlotService).
+BeforeView.TEMPLATE = "StartHouse"
+
 local built: Built? = nil
 local hidden: { BasePart } = {} -- real parts currently hidden
 
-local function startSurfaceById(): { [string]: Types.StartSurface }
-	local out: { [string]: Types.StartSurface } = {}
-	for _, ss in ZoneClient.get().startSurfaces or {} do
-		out[ss.id] = ss
-	end
-	return out
-end
-
--- Same lookup as HouseService.collectSurfaces, on the clone.
-local function repaint(room: Model)
-	local starts = startSurfaceById()
-	local groups: { [string]: { parts: { BasePart }, normal: Vector3? } } = {}
-	for _, inst in room:GetDescendants() do
-		local id = inst:GetAttribute("SurfaceId")
-		if inst:IsA("BasePart") and type(id) == "string" then
-			local g = groups[id]
-			if g == nil then
-				local normal: Vector3? = nil
-				local parent = inst.Parent
-				if parent ~= nil then
-					local nx, nz = parent:GetAttribute("NormalX"), parent:GetAttribute("NormalZ")
-					if type(nx) == "number" and type(nz) == "number" then
-						normal = -Vector3.new(nx, 0, nz)
-					end
-				end
-				g = { parts = {}, normal = normal }
-				groups[id] = g
-			end
-			table.insert((g :: any).parts, inst)
-		end
-	end
-	for id, g in groups do
-		local start = starts[id]
-		if start ~= nil then
-			table.sort(g.parts, function(a: BasePart, b: BasePart): boolean
-				return a.Name < b.Name
-			end)
-			local look = Look.surface({
-				kind = start.kind,
-				cond = start.cond,
-				flaw = start.flaw,
-				reno = {},
-				color = start.color,
-				material = start.material,
-			})
-			SurfacePainter.apply(g.parts, look, if g.normal then { normal = g.normal } else nil)
-		end
-	end
-end
-
+-- The room comes from the server's unedited start house (ReplicatedStorage.StartHouse, painted with
+-- the start looks, built once, no plot identity), moved to this plot's origin. It has no roof: the
+-- tour looks from above. Items come from the scope's start zone, never the live (edited) one, so
+-- removed walls stand, added walls are gone and new ids keep no renovated paint.
 local function build(plot: Model, origin: CFrame): Built?
-	local realRoom = plot:FindFirstChild("Room")
-	if realRoom == nil or not realRoom:IsA("Model") then
-		warn("BeforeView: plot has no Room")
+	local template = ReplicatedStorage:FindFirstChild(BeforeView.TEMPLATE)
+	if template == nil or not template:IsA("Model") then
+		warn("BeforeView: the start house is missing")
 		return nil
 	end
+	local zone = Zones.get(ZoneClient.id())
 	local container = Instance.new("Model")
 	container.Name = "BeforeView"
-	local room = realRoom:Clone()
+	local room = template:Clone()
+	room.Name = "Room"
+	local roof = room:FindFirstChild("Roof")
+	if roof ~= nil then
+		roof:Destroy()
+	end
+	-- built at the world origin: wall attributes are room-local, only the parts move
+	for _, d in room:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = origin * d.CFrame
+		end
+	end
 	room.Parent = container
 	local furniture = Instance.new("Folder")
 	furniture.Name = "Furniture"
 	furniture.Parent = container
-	repaint(room)
-	local starts = ZoneClient.get().startItems or {}
-	local joins = CounterJoin.compute(ZoneClient.get(), starts)
+	local starts = zone.startItems or {}
+	local joins = CounterJoin.compute(zone, starts)
 	for _, p in starts do
 		local fp = Recipe.footprintOf(p.itemId) or { x = 0, z = 0 }
 		local opts: Assembler.Options = { damage = p.damage, topExtend = joins[p.id] }
@@ -99,9 +65,7 @@ local function build(plot: Model, origin: CFrame): Built?
 		if ok then
 			local m = model :: Model
 			m.Name = p.id
-			m:PivotTo(
-				World.placementCFrame(origin, p, fp, ZoneClient.get(), Grid.elevation(p, Recipe.mountInfo, starts))
-			)
+			m:PivotTo(World.placementCFrame(origin, p, fp, zone, Grid.elevation(p, Recipe.mountInfo, starts)))
 			m.Parent = furniture
 		else
 			warn(string.format("BeforeView: could not build %s: %s", p.itemId, tostring(model)))
@@ -113,7 +77,7 @@ local function build(plot: Model, origin: CFrame): Built?
 			d.CanTouch = false
 		end
 	end
-	return { plot = plot, container = container, room = room }
+	return { plot = plot, container = container, room = room :: Model }
 end
 
 local function setReal(plot: Model, on: boolean)
@@ -123,7 +87,8 @@ local function setReal(plot: Model, on: boolean)
 			local root = plot:FindFirstChild(name)
 			if root then
 				for _, d in root:GetDescendants() do
-					if d:IsA("BasePart") then
+					-- roof parts belong to RoofGuard (hidden on the toured plot either way)
+					if d:IsA("BasePart") and d:FindFirstAncestor("Roof") == nil then
 						table.insert(hidden, d)
 					end
 				end

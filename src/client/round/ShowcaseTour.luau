@@ -9,7 +9,10 @@ local RunService = game:GetService("RunService")
 local RoundTuning = require(ReplicatedStorage.Shared.round.RoundTuning)
 local TourSchedule = require(ReplicatedStorage.Shared.round.TourSchedule)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Zones = require(ReplicatedStorage.Shared.zones.Zones)
+local ZoneView = require(ReplicatedStorage.Shared.zones.ZoneView)
 local ZoneClient = require("./ZoneClient")
+local RoofGuard = require("../camera/RoofGuard")
 local Cutaway = require("../camera/Cutaway")
 local BeforeView = require("./BeforeView")
 local TourCamera = require("./TourCamera")
@@ -21,6 +24,8 @@ local active = false
 local conn: RBXScriptConnection? = nil
 local compare = false
 local tourSlot: number? = nil
+local tourZone: Types.ZoneDef? = nil
+local ROOM_EDITS = "WallEdits" -- attribute on a plot's Room, set by HouseService (EditsCodec)
 local beforeOn = false
 local atHome = false
 local homeFn: (() -> ())? = nil
@@ -35,18 +40,37 @@ local function originOf(slot: number): CFrame
 	return CFrame.new(RoundTuning.slotX(slot), 0, 0)
 end
 
-local function cutawayOn(room: Model?, origin: CFrame)
+-- The zone of the toured plot: its own wall edits (the server's WallEdits attribute on the plot's
+-- Room, no owner in it) on this round's scope, not the viewer's live zone. Cached per edits string.
+local zoneCache: { text: string, scope: string, zone: Types.ZoneDef }? = nil
+local function zoneOf(plot: Model): Types.ZoneDef
+	local room = plot:FindFirstChild("Room")
+	local text: any = if room then room:GetAttribute(ROOM_EDITS) else nil
+	local scope = ZoneClient.id()
+	local c = zoneCache
+	if c ~= nil and type(text) == "string" and c.text == text and c.scope == scope then
+		return c.zone
+	end
+	local zone = ZoneView.forEncoded(scope, text)
+	if type(text) == "string" then
+		zoneCache = { text = text, scope = scope, zone = zone }
+	end
+	return zone
+end
+
+local function cutawayOn(room: Model?, origin: CFrame, zone: Types.ZoneDef)
 	Cutaway.stop()
 	if room then
-		task.spawn(Cutaway.start, room, origin, ZoneClient.get())
+		task.spawn(Cutaway.start, room, origin, zone)
 	end
 end
 
 local function clearTour()
 	Cutaway.stop() -- first: it owns the real room's transparency while it runs
+	RoofGuard.setToured(nil)
 	BeforeView.destroy()
 	TourCamera.stop()
-	tourSlot, beforeOn = nil, false
+	tourSlot, beforeOn, tourZone = nil, false, nil
 end
 
 -- The slot the camera frames and its plot: the one on show, or when its plot is gone (owner
@@ -91,19 +115,23 @@ local function reconcile()
 	if tourSlot ~= slot then
 		clearTour()
 		tourSlot = slot
-		TourCamera.start(ZoneClient.get(), origin)
+		-- the tour looks from above: this plot's roof stays off while it orbits
+		RoofGuard.setToured(plot)
+		tourZone = zoneOf(plot)
+		TourCamera.start(tourZone, origin)
 		beforeOn = false
-		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin)
+		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone)
 	end
 	if wantBefore and not beforeOn then
 		Cutaway.stop()
 		beforeOn = true
-		cutawayOn(BeforeView.show(plot, origin), origin)
+		-- the before house is the start house, whatever the plot's edits
+		cutawayOn(BeforeView.show(plot, origin), origin, Zones.get(ZoneClient.id()))
 	elseif not wantBefore and beforeOn then
 		Cutaway.stop()
 		BeforeView.hide()
 		beforeOn = false
-		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin)
+		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone or ZoneClient.get())
 	end
 end
 

@@ -203,13 +203,9 @@ local function surfaceParts(id: string): ({ BasePart }, Vector3?)
 	return out, normal
 end
 
+-- Includes surfaces a wall edit created (the snapshot carries their start looks).
 local function startOf(id: string): Types.StartSurface?
-	for _, s in ZoneClient.get().startSurfaces or {} do
-		if s.id == id then
-			return s
-		end
-	end
-	return nil
+	return ZoneClient.startLook(id)
 end
 
 local function unhideFlaws()

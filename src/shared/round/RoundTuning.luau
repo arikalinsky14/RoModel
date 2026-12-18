@@ -66,6 +66,13 @@ function RoundTuning.roofShown(phase: string): boolean
 	return phase ~= "renovate"
 end
 
+-- Whether a roof shows to this viewer. `serverShown` is the plot's RoofShown (from roofShown(phase));
+-- `toured` is true for the plot the showcase tour orbits from above, whose roof would hide the
+-- rooms the voter is there to see. Other plots keep their roof in the showcase.
+function RoundTuning.roofVisible(serverShown: boolean, toured: boolean): boolean
+	return serverShown and not toured
+end
+
 function RoundTuning.lengths(isFast: boolean): Lengths
 	return if isFast then fast else normal
 end

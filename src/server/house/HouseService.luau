@@ -26,6 +26,7 @@ local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
 local Zones = require(Shared.zones.Zones)
 local CellMap = require(Shared.house.CellMap)
+local EditsCodec = require(Shared.house.EditsCodec)
 local HouseBuilder = require("../plots/HouseBuilder")
 local ZoneSurprises = require("../zones/ZoneSurprises")
 
@@ -332,6 +333,8 @@ local function syncShell(session: Session, edits: Types.WallEdits, geo: HouseGeo
 	session.surfaces = fresh
 	session.builtEdits = edits
 	session.builtKey = key
+	-- the tour rebuilds this house's rooms from it; it names runs and cells, never an owner
+	room:SetAttribute("WallEdits", EditsCodec.encode(edits))
 end
 
 -- Bring models and surfaces in line with the state, then push the snapshot to the owner.
@@ -683,12 +686,17 @@ function HouseService.start(remotes: Remotes.Remotes)
 	-- Undo and redo of a walls step rebuild the house geometry like EditWall does, so they draw from
 	-- the EditWall limiter; every other step uses the normal one.
 	local function historyBucket(player: Player, redo: boolean): typeof(limiter)
-		local slot = slotOfPlayer[player]
-		local session = if slot ~= nil then sessions[slot] else nil
-		if session ~= nil and session.state:topIsWalls(redo) then
-			return editLimiter
+		-- read inside a pcall: a state error here must not escape the remote handler
+		local ok, walls = pcall(function(): boolean
+			local slot = slotOfPlayer[player]
+			local session = if slot ~= nil then sessions[slot] else nil
+			return session ~= nil and session.state:topIsWalls(redo)
+		end)
+		if not ok then
+			warn("HouseService: history bucket error: " .. tostring(walls))
+			return limiter
 		end
-		return limiter
+		return if walls then editLimiter else limiter
 	end
 	remotes.Undo.OnServerInvoke = function(player: Player)
 		return handle(player, function()

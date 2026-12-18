@@ -265,4 +265,36 @@ return function(t: T.Api)
 		t.eq(Budget.band(2999), 3)
 		t.eq(Budget.band(3000), 4)
 	end)
+
+	t.test("a good surprise refunds by the replaced share of the target's area", function()
+		local zone: any = {
+			walls = {},
+			rooms = {},
+			wallHeight = 2.4,
+			surfaceInfo = { ["floor_a@x"] = { room = "x", area = 3 }, ["floor_a@y"] = { room = "y", area = 1 } },
+		}
+		local function surface(id: string, replaced: boolean): Types.Surface
+			return {
+				id = id,
+				kind = "floor",
+				ref = "x",
+				cond = "worn",
+				reno = if replaced then { replaced = "tile" } else {},
+			} :: any
+		end
+		local drawn = { { id = "good", target = "floor_a", cost = -400 } }
+		local function refund(xs: boolean, ys: boolean, z: any): number
+			local snap = { placements = {}, surfaces = { surface("floor_a@x", xs), surface("floor_a@y", ys) } }
+			local rev = Budget.revealed(snap :: any, drawn, z)
+			return if rev[1] then rev[1].cost else 0
+		end
+		t.eq(refund(false, false, zone), 0)
+		t.eq(refund(false, true, zone), -100) -- a quarter of the area
+		t.eq(refund(true, false, zone), -300)
+		t.eq(refund(true, true, zone), -400)
+		t.eq(refund(false, true, nil), -400) -- no zone, no scaling
+		-- a cost (positive) is never scaled
+		drawn[1].cost = 800
+		t.eq(refund(false, true, zone), 800)
+	end)
 end

@@ -210,14 +210,31 @@ local function runOfFace(id: string): string?
 	return string.sub(base, 6, -3)
 end
 
-function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }): { Revealed }
+-- A surprise shows once any piece of its target is replaced. A good one (negative cost) is a refund
+-- sized for the whole target, so with `zone` it is scaled by the replaced pieces' share of the
+-- target's area: a wall edit that splits the target cannot earn the full refund by replacing a
+-- sliver. A refund rounds down to whole dollars; costs are never scaled.
+function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }, zone: ZoneDef?): { Revealed }
 	local out: { Revealed } = {}
 	for _, s in surprises do
+		local base = baseId(s.target)
+		local total, replaced, found = 0, 0, false
 		for _, surface in snapshotLike.surfaces do
-			if baseId(surface.id) == baseId(s.target) and surface.reno ~= nil and surface.reno.replaced ~= nil then
-				table.insert(out, { id = s.id, target = s.target, cost = s.cost })
-				break
+			if baseId(surface.id) == base then
+				local area = if zone then surfaceArea(zone, surface) else 1
+				total += area
+				if surface.reno ~= nil and surface.reno.replaced ~= nil then
+					replaced += area
+					found = true
+				end
 			end
+		end
+		if found then
+			local cost = s.cost
+			if zone ~= nil and cost < 0 and total > 0 and replaced < total then
+				cost = -math.floor(-cost * replaced / total)
+			end
+			table.insert(out, { id = s.id, target = s.target, cost = cost })
 		end
 	end
 	return out
@@ -273,7 +290,7 @@ function Budget.spent(zone: ZoneDef, snapshotLike: SnapshotLike, surprises: { Su
 	for _, surface in snapshotLike.surfaces do
 		total += Budget.surfaceCost(zone, surface, snapshotLike.surfaces)
 	end
-	for _, r in Budget.revealed(snapshotLike, surprises) do
+	for _, r in Budget.revealed(snapshotLike, surprises, zone) do
 		total += r.cost
 	end
 	return total

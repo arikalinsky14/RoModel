@@ -78,4 +78,17 @@ return function(t: T.Api)
 			t.eq(RoundTuning.roofShown(phase), true, phase)
 		end
 	end)
+
+	t.test("the toured plot's roof is off while the showcase orbits it, other roofs stay", function()
+		for _, phase in { "lobby", "brief", "showcase", "results" } do
+			local shown = RoundTuning.roofShown(phase)
+			t.eq(RoundTuning.roofVisible(shown, false), true, phase)
+		end
+		-- the tour exists only in the showcase: that plot hides, the others do not
+		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("showcase"), true), false)
+		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("showcase"), false), true)
+		-- the dollhouse view stays roofless either way
+		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("renovate"), false), false)
+		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("renovate"), true), false)
+	end)
 end

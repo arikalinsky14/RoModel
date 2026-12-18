@@ -6,6 +6,7 @@
 
 local Types = require("../Types")
 local CellMap = require("../house/CellMap")
+local EditsCodec = require("../house/EditsCodec")
 local HouseGeo = require("../house/HouseGeo")
 local Zones = require("./Zones")
 
@@ -50,7 +51,8 @@ function ZoneView.build(scopeId: Types.ZoneId, edits: Types.WallEdits): Types.Zo
 	if scope == nil then
 		return nil
 	end
-	local ok, geo = pcall(HouseGeo.build, house, edits)
+	-- shared: WallDraw's context reads the same geometry for the same edits
+	local ok, geo = pcall(HouseGeo.shared, house, edits)
 	if not ok then
 		return nil
 	end
@@ -63,6 +65,16 @@ function ZoneView.build(scopeId: Types.ZoneId, edits: Types.WallEdits): Types.Zo
 	view.surfaceInfo = HouseGeo.surfaceInfo(house, g)
 	view.scopeRooms = HouseGeo.scopeRooms(g, scope.seeds)
 	return view
+end
+
+-- The zone for another plot's encoded wall edits (its Room attribute, EditsCodec). The start zone
+-- when there are no edits, the string is missing or malformed, or the geometry cannot be built.
+function ZoneView.forEncoded(scopeId: Types.ZoneId, encoded: any): Types.ZoneDef
+	local edits = EditsCodec.decode(encoded)
+	if edits == nil or ZoneView.key(edits) == ZoneView.key(CellMap.noEdits()) then
+		return Zones.get(scopeId)
+	end
+	return ZoneView.build(scopeId, edits) or Zones.get(scopeId)
 end
 
 ZoneView.noEdits = CellMap.noEdits

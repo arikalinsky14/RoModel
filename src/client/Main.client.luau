@@ -151,7 +151,7 @@ ZoneClient.onGeometry(function(zone: Types.ZoneDef)
 	DollhouseCamera.setRoom(zone)
 	Cutaway.setZone(zone)
 	RoomMarks.start(zone, origin)
-	WallToolController.setRoom(zone)
+	-- the wall tool reads the snapshot's walls, so applySnapshot's setSnapshot is its one evaluation
 end)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
@@ -341,6 +341,7 @@ local revealPhase: Types.RoundPhase? = nil
 applySnapshot = function(s: Types.Snapshot)
 	-- rooms first: the live zone must follow the walls before anything reads the new snapshot
 	ZoneClient.setWalls(s.walls)
+	ZoneClient.setStartExtra(s.startExtra)
 	PlacementController.setSnapshot(s)
 	-- before selection: a preview whose target vanished clears the selection itself
 	RenovateController.setSnapshot(s)

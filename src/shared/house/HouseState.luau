@@ -21,6 +21,7 @@ local CellMap = require("./CellMap")
 local Scope = require("../zones/Scope")
 local RoomGraph = require("./RoomGraph")
 local WallEdit = require("./WallEdit")
+local StartExtra = require("./StartExtra")
 
 type Placement = Types.Placement
 type Surface = Types.Surface
@@ -1256,9 +1257,12 @@ function HouseState.snapshot(self: Internal): Snapshot
 		),
 		budget = self.room.budget or 0,
 		fixes = Budget.fixStatus(self.room, like, self.edits.removed),
-		revealed = Budget.revealed(like, self.surprises),
+		revealed = Budget.revealed(like, self.surprises, self.room),
 		locked = self.locked,
 		walls = copyEdits(self.edits),
+		startExtra = if self.house
+			then StartExtra.extra(self.house.startSurfaces, self.room.startSurfaces or {})
+			else nil,
 	}
 end
 
