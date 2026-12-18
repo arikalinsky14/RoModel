@@ -23,3 +23,14 @@
 - Fallback patch id `floor_unknown` exists for a floor cell that was not floor at start and is on no removed start run (should not happen with valid data).
 - Wall edits are not validated here (that is task 5's WallEdit); overlapping runs are tolerated.
 - Cell keys need x < 4096 (Units.cellKey asserts).
+
+## Round 2
+Decision 5a and review fixes.
+- `RoomInfo.origins` (sorted seed ids of start rooms; in Types.luau). Origins are per patch: start patch = its start room's first seed (a seedless start room has none), strip and door patches = start rooms on both sides of their run, added-then-removed cells keep their start patch. Room origins are the union over the patches its cells belong to. `PatchInfo.origins` is exposed too.
+- `RoomGraph.inScope(room, scopeSeeds)`: false for empty origins, else every origin must be in scope.
+- `Graph.floorPieces[roomId]: { Types.FloorPiece }` (`{ patch, id, rects }`); id is the patch id when the patch lies in one room, else `<patchId>@<roomId>`. New type `Types.FloorPiece`.
+- FaceInfo: `room` removed, `side` is `"a" | "b"`. Face span comment notes doorway cells are included (task 4 subtracts openings).
+- Patch labelling now maps start label, strip run and door id to a patch index once; labels are numbers, strings are built only when a patch is created.
+- CellMap.normalise asserts a <= b for start runs.
+- Specs: invariants check no `floor_unknown`, seeded room id equals first seed, floor pieces cover room cells exactly; new specs for origins (split, merge, strip room), split patch pieces, door across crossing run, grid-edge runs, T junction, wall over seed cell; big grid now has doors and seeds with a 50 ms bound.
+- check.sh (cloud selene config, SKIP_ART=1): ALL CHECKS PASSED.

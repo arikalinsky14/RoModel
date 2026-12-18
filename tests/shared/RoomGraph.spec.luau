@@ -79,12 +79,38 @@ end
 
 local function checkInvariants(t: T.Api, g: RoomGraph.Graph)
 	local map = g.map
+	for _, p in g.patches do
+		t.ok(p.id ~= "floor_unknown", "no floor_unknown patch")
+	end
 	-- every floor cell in exactly one room
 	local seen: { [number]: string } = {}
 	local ids: { [string]: boolean } = {}
 	for _, room in g.rooms do
 		t.ok(not ids[room.id], "unique room id " .. room.id)
 		ids[room.id] = true
+		if room.seeds[1] ~= nil then
+			t.eq(room.id, room.seeds[1], "seeded room carries its first seed id")
+		end
+		local pieces = g.floorPieces[room.id]
+		t.ok(pieces ~= nil, "floor pieces exist")
+		local pieceCells: { [number]: number } = {}
+		for _, piece in pieces do
+			rectKeys(piece.rects, pieceCells)
+		end
+		coverExact(
+			t,
+			room.cells,
+			(function()
+				local all: { Types.CellRect } = {}
+				for _, piece in pieces do
+					for _, r in piece.rects do
+						table.insert(all, r)
+					end
+				end
+				return all
+			end)(),
+			"pieces of " .. room.id
+		)
 		for _, k in room.cells do
 			t.ok(seen[k] == nil, "cell in one room")
 			seen[k] = room.id
@@ -284,8 +310,8 @@ return function(t: T.Api)
 		local g = RoomGraph.build(layout, edits())
 		local a = g.faces["wall_kd_a"]
 		local b = g.faces["wall_kd_b"]
-		t.eq(a.room, "kitchen")
-		t.eq(b.room, "dining")
+		t.eq(a.rooms[1], "kitchen")
+		t.eq(b.rooms[1], "dining")
 		t.eq(a.spans[1].from, 0)
 		t.eq(a.spans[1].to, 5)
 		local hwA = g.faces["wall_hw_a"]
@@ -294,7 +320,7 @@ return function(t: T.Api)
 		t.eq(hwA.spans[1].to, 7)
 		t.eq(hwA.spans[2].from, 9)
 		local hwB = g.faces["wall_hw_b"]
-		t.eq(hwB.room, "hall")
+		t.eq(hwB.rooms[1], "hall")
 		t.eq(#hwB.spans, 1)
 		t.eq(#RoomGraph.roomsBorderingRun(g, "hw"), 3)
 		local both = RoomGraph.roomsBorderingRun(g, "kd")
@@ -373,10 +399,143 @@ return function(t: T.Api)
 			table.insert(big.runs, { id = "v" .. i, a = cell(10 + i * 12, 0), b = cell(10 + i * 12, 99) })
 			table.insert(big.runs, { id = "h" .. i, a = cell(0, 5 + i * 9), b = cell(149, 5 + i * 9) })
 		end
+		for i = 0, 9 do
+			table.insert(big.doors, { id = "bd" .. i, run = "h" .. i, at = 20 + i, width = 3 })
+		end
+		table.insert(big.seeds, { id = "s1", name = "S1", cell = cell(3, 2) })
+		table.insert(big.seeds, { id = "s2", name = "S2", cell = cell(140, 90) })
+		local t0 = os.clock()
 		local g = RoomGraph.build(big, edits())
+		t.ok(os.clock() - t0 < 0.05, "big grid under 50 ms")
 		t.eq(#g.rooms, 11 * 11)
 		for _, room in g.rooms do
-			t.ok(string.sub(room.id, 1, 5) == "room_")
+			t.ok(string.sub(room.id, 1, 5) == "room_" or room.id == "s1" or room.id == "s2")
 		end
+	end)
+
+	t.test("origins: splitting the kitchen keeps both halves in scope", function()
+		local e = edits()
+		table.insert(e.added, { id = "n1", a = cell(4, 0), b = cell(4, 5) })
+		local g = RoomGraph.build(layout, e)
+		local left = roomById(g, "kitchen") :: Types.RoomInfo
+		local right = roomById(g, RoomGraph.roomAt(g, 6, 2) :: string) :: Types.RoomInfo
+		t.ok(left.id ~= right.id)
+		for _, r in { left, right } do
+			t.eq(#r.origins, 1)
+			t.eq(r.origins[1], "kitchen")
+			t.ok(RoomGraph.inScope(r, { "kitchen", "dining" }))
+			t.ok(not RoomGraph.inScope(r, { "dining" }))
+		end
+		t.ok(not RoomGraph.inScope({ id = "x", seeds = {}, origins = {}, cells = {}, rects = {} }, { "kitchen" }))
+		checkInvariants(t, g)
+	end)
+
+	t.test("origins: merging kitchen and dining, strip has both", function()
+		local e = edits()
+		e.removed["kd"] = true
+		local g = RoomGraph.build(layout, e)
+		local k = roomById(g, "kitchen") :: Types.RoomInfo
+		t.eq(#k.origins, 2)
+		t.eq(k.origins[1], "dining")
+		t.eq(k.origins[2], "kitchen")
+		t.ok(not RoomGraph.inScope(k, { "kitchen" }))
+		t.ok(RoomGraph.inScope(k, { "kitchen", "dining" }))
+		local strip = patchById(g, "floor_strip_kd") :: RoomGraph.PatchInfo
+		t.eq(#strip.origins, 2)
+		-- a strip alone: remove kd and wall off the strip's neighbours
+		local e2 = edits()
+		e2.removed["kd"] = true
+		table.insert(e2.added, { id = "p1", a = cell(7, 0), b = cell(7, 5) })
+		table.insert(e2.added, { id = "p2", a = cell(9, 0), b = cell(9, 5) })
+		local g2 = RoomGraph.build(layout, e2)
+		local sr = roomById(g2, RoomGraph.roomAt(g2, 8, 2) :: string) :: Types.RoomInfo
+		t.eq(#sr.origins, 2)
+		t.eq(sr.origins[1], "dining")
+		t.eq(sr.origins[2], "kitchen")
+	end)
+
+	t.test("split patch gives floor_dining@room_<n> pieces", function()
+		local e = edits()
+		table.insert(e.added, { id = "n1", a = cell(15, 0), b = cell(15, 5) })
+		local g = RoomGraph.build(layout, e)
+		local dp = g.floorPieces["dining"]
+		t.eq(#dp, 1)
+		t.eq(dp[1].patch, "floor_dining")
+		t.eq(dp[1].id, "floor_dining@dining")
+		local rp = g.floorPieces["room_16"]
+		t.eq(rp[1].id, "floor_dining@room_16")
+		-- a patch wholly in its room keeps its plain id
+		t.eq(g.floorPieces["kitchen"][1].id, "floor_kitchen")
+		t.eq(g.floorPieces["hall"][1].id, "floor_hall")
+	end)
+
+	t.test("a door across a crossing run stays wall where the other wall wins", function()
+		local lay: CellMap.Layout = {
+			cells = cell(10, 10),
+			runs = { { id = "h", a = cell(0, 5), b = cell(9, 5) }, { id = "v", a = cell(5, 0), b = cell(5, 9) } },
+			doors = { { id = "d", run = "h", at = 3, width = 5 } },
+			seeds = {},
+		}
+		local g = RoomGraph.build(lay, edits())
+		t.eq(CellMap.kindAt(g.map, 4, 5), "door")
+		t.eq(CellMap.kindAt(g.map, 5, 5), "wall")
+		t.eq(CellMap.kindAt(g.map, 7, 5), "door")
+		t.eq(#g.rooms, 4)
+		checkInvariants(t, g)
+	end)
+
+	t.test("runs on grid edges", function()
+		local lay: CellMap.Layout = {
+			cells = cell(6, 4),
+			runs = {
+				{ id = "top", a = cell(0, 0), b = cell(5, 0) },
+				{ id = "left", a = cell(0, 0), b = cell(0, 3) },
+				{ id = "right", a = cell(5, 0), b = cell(5, 3) },
+			},
+			doors = {},
+			seeds = {},
+		}
+		local g = RoomGraph.build(lay, edits())
+		t.eq(#g.rooms, 1)
+		t.eq(#g.rooms[1].cells, 4 * 3)
+		t.eq(#g.faces["wall_top_a"].spans, 0)
+		t.eq(#g.faces["wall_top_b"].spans, 1)
+		t.eq(#g.faces["wall_left_a"].spans, 0)
+		checkInvariants(t, g)
+	end)
+
+	t.test("T junction faces", function()
+		local lay: CellMap.Layout = {
+			cells = cell(10, 8),
+			runs = { { id = "h", a = cell(0, 4), b = cell(9, 4) }, { id = "v", a = cell(5, 0), b = cell(5, 3) } },
+			doors = {},
+			seeds = {},
+		}
+		local g = RoomGraph.build(lay, edits())
+		t.eq(#g.rooms, 3)
+		local hA = g.faces["wall_h_a"]
+		t.eq(#hA.spans, 2)
+		t.eq(hA.spans[1].to, 4)
+		t.eq(hA.spans[2].from, 6)
+		local hB = g.faces["wall_h_b"]
+		t.eq(#hB.spans, 1)
+		t.eq(hB.spans[1].to, 9)
+		checkInvariants(t, g)
+	end)
+
+	t.test("a wall over a seed cell keeps the room named by another seed or room_<n>", function()
+		local e = edits()
+		table.insert(e.added, { id = "n1", a = cell(2, 0), b = cell(2, 5) })
+		local g = RoomGraph.build(layout, e)
+		t.eq(CellMap.kindAt(g.map, 2, 2), "wall")
+		t.eq(RoomGraph.roomAt(g, 0, 2), "room_0")
+		t.eq(RoomGraph.roomAt(g, 4, 2), "room_3")
+		for _, id in { "room_0", "room_3" } do
+			local r = roomById(g, id) :: Types.RoomInfo
+			t.eq(r.origins[1], "kitchen")
+			t.ok(RoomGraph.inScope(r, { "kitchen" }))
+		end
+		t.ok(roomById(g, "kitchen") == nil)
+		checkInvariants(t, g)
 	end)
 end

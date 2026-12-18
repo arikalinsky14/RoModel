@@ -11,6 +11,9 @@
 -- Cells of a removed ADDED run return to the start patch they had, because added walls only
 -- cover floor cells and never change patches.
 --
+-- Origins (decision 5a): see RoomInfo.origins. A patch carries the origins of its start room,
+-- or of the start rooms on both sides of its run (strips and doors).
+--
 -- Faces: every existing run has `wall_<runId>_a` (-x or -z side) and `wall_<runId>_b`.
 local Types = require("../Types")
 local Units = require("../Units")
@@ -20,18 +23,18 @@ export type Span = { from: number, to: number, room: string } -- offsets along t
 export type FaceInfo = {
 	id: string,
 	run: string,
-	side: string, -- "a" | "b"
-	room: string?, -- room of the first span
+	side: "a" | "b",
 	rooms: { string }, -- distinct rooms along the face, in span order
 	spans: { Span },
 }
-export type PatchInfo = { id: string, cells: { number }, rects: { Types.CellRect } }
+export type PatchInfo = { id: string, origins: { string }, cells: { number }, rects: { Types.CellRect } }
 export type Graph = {
 	map: CellMap.Map,
 	rooms: { Types.RoomInfo },
 	roomOf: { [number]: string }, -- cell key -> room id, floor cells only
 	patches: { PatchInfo },
 	patchOf: { [number]: string }, -- cell key -> patch id, floor and door cells
+	floorPieces: { [string]: { Types.FloorPiece } }, -- room id -> floor surfaces (decision 5a)
 	faces: { [string]: FaceInfo },
 }
 
@@ -194,52 +197,125 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 		for _, key in cellsOf[i] do
 			roomOf[key] = ids[i]
 		end
-		table.insert(rooms, { id = ids[i], seeds = seedsIn[i], cells = cellsOf[i], rects = rectsOf[i] })
+		local origins: { string } = {}
+		local info: Types.RoomInfo =
+			{ id = ids[i], seeds = seedsIn[i], origins = origins, cells = cellsOf[i], rects = rectsOf[i] }
+		table.insert(rooms, info)
 	end
 
-	-- patches, from the start layout
+	-- start layout: components, their origins (first seed of the start room), removed start runs
 	local startMap = CellMap.build(layout, CellMap.noEdits())
 	local sLabel, sCount, sFirst = components(startMap)
-	local sIds = names(layout, startMap, sLabel, sCount, sFirst)
-	local stripOf: { [number]: string } = {}
+	local sIds, sSeeds = names(layout, startMap, sLabel, sCount, sFirst)
+	local stripRuns: { CellMap.EffRun } = {}
+	local stripOf: { [number]: number } = {} -- flat index -> index into stripRuns
 	for _, def in layout.runs do
 		if edits.removed[def.id] then
 			local run = CellMap.normalise(def, true)
+			table.insert(stripRuns, run)
+			local j = #stripRuns
 			for z = math.max(run.z0, 0), math.min(run.z1, h - 1) do
 				for x = math.max(run.x0, 0), math.min(run.x1, w - 1) do
 					local idx = z * w + x + 1
 					if stripOf[idx] == nil then
-						stripOf[idx] = run.id
+						stripOf[idx] = j
 					end
 				end
 			end
 		end
 	end
+	local runById: { [string]: CellMap.EffRun } = {}
+	for _, run in map.runs do
+		runById[run.id] = run
+	end
+	local doorRun: { [string]: string } = {}
+	for _, door in layout.doors do
+		doorRun[door.id] = door.run
+	end
+	for _, door in edits.doors do
+		doorRun[door.id] = door.run
+	end
+
+	-- origins of the start rooms on both sides of a run (start map floor cells only)
+	local function sideOrigins(run: CellMap.EffRun): { string }
+		local set: { [string]: boolean } = {}
+		local out: { string } = {}
+		local function visit(x: number, z: number)
+			if x >= 0 and z >= 0 and x < w and z < h then
+				local l = sLabel[z * w + x + 1]
+				local o = if l > 0 then sSeeds[l][1] else nil
+				if o ~= nil and not set[o] then
+					set[o] = true
+					table.insert(out, o)
+				end
+			end
+		end
+		for z = run.z0, run.z1 do
+			for x = run.x0, run.x1 do
+				if run.horizontal then
+					visit(x, z - 1)
+					visit(x, z + 1)
+				else
+					visit(x - 1, z)
+					visit(x + 1, z)
+				end
+			end
+		end
+		table.sort(out)
+		return out
+	end
+
+	-- patches: each start label, strip run and door maps to a patch index once
 	local pLabel: { number } = table.create(w * h, 0)
 	local pIds: { string } = {}
-	local pIndex: { [string]: number } = {}
+	local pOrigins: { { string } } = {}
+	local startPatch: { [number]: number } = {}
+	local stripPatch: { [number]: number } = {}
+	local doorPatch: { [string]: number } = {}
+	local unknownPatch = 0
+	local function newPatch(id: string, origins: { string }): number
+		table.insert(pIds, id)
+		table.insert(pOrigins, origins)
+		return #pIds
+	end
 	for idx = 1, w * h do
 		local kind = map.kinds[idx]
-		local name: string? = nil
+		local p: number? = nil
 		if kind == FLOOR then
 			local sl = sLabel[idx]
 			if sl > 0 then
-				name = "floor_" .. sIds[sl]
+				p = startPatch[sl]
+				if p == nil then
+					local o = sSeeds[sl][1]
+					p = newPatch("floor_" .. sIds[sl], if o ~= nil then { o } else {})
+					startPatch[sl] = p
+				end
 			else
-				local strip = stripOf[idx]
-				name = if strip ~= nil then "floor_strip_" .. strip else "floor_unknown"
+				local j = stripOf[idx]
+				if j ~= nil then
+					p = stripPatch[j]
+					if p == nil then
+						p = newPatch("floor_strip_" .. stripRuns[j].id, sideOrigins(stripRuns[j]))
+						stripPatch[j] = p
+					end
+				else
+					if unknownPatch == 0 then
+						unknownPatch = newPatch("floor_unknown", {})
+					end
+					p = unknownPatch
+				end
 			end
 		elseif kind == DOOR then
-			name = "floor_door_" .. (map.doorOf[idx] :: string)
-		end
-		if name ~= nil then
-			local p = pIndex[name]
+			local did = map.doorOf[idx]
+			p = doorPatch[did]
 			if p == nil then
-				table.insert(pIds, name)
-				p = #pIds
-				pIndex[name] = p
+				local run = runById[doorRun[did]]
+				p = newPatch("floor_door_" .. did, if run ~= nil then sideOrigins(run) else {})
+				doorPatch[did] = p
 			end
-			pLabel[idx] = p :: number
+		end
+		if p ~= nil then
+			pLabel[idx] = p
 		end
 	end
 	local pCells = keysByLabel(pLabel, w, h, #pIds)
@@ -250,14 +326,63 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 		for _, key in pCells[i] do
 			patchOf[key] = id
 		end
-		table.insert(patches, { id = id, cells = pCells[i], rects = pRects[i] })
+		table.insert(patches, { id = id, origins = pOrigins[i], cells = pCells[i], rects = pRects[i] })
 	end
 
-	-- faces
+	-- room origins and floor pieces: one piece per (room, patch) pair
+	local nP = #pIds
+	local comboOf: { [number]: number } = {}
+	local cLabel: { number } = table.create(w * h, 0)
+	local comboRoom: { number } = {}
+	local comboPatch: { number } = {}
+	local roomsOfPatch: { number } = table.create(nP, 0)
+	for idx = 1, w * h do
+		local rl = label[idx]
+		if rl > 0 then
+			local pi = pLabel[idx]
+			local key = (rl - 1) * (nP + 1) + pi
+			local c = comboOf[key]
+			if c == nil then
+				table.insert(comboRoom, rl)
+				table.insert(comboPatch, pi)
+				c = #comboRoom
+				comboOf[key] = c
+				roomsOfPatch[pi] += 1
+			end
+			cLabel[idx] = c :: number
+		end
+	end
+	local cRects = greedyRects(cLabel, w, h, #comboRoom)
+	local floorPieces: { [string]: { Types.FloorPiece } } = {}
+	local originSets: { { [string]: boolean } } = {}
+	for i = 1, count do
+		floorPieces[ids[i]] = {}
+		originSets[i] = {}
+	end
+	for c = 1, #comboRoom do
+		local rl, pi = comboRoom[c], comboPatch[c]
+		local pid = pIds[pi]
+		local pieceId = if roomsOfPatch[pi] == 1 then pid else pid .. "@" .. ids[rl]
+		table.insert(floorPieces[ids[rl]], { patch = pid, id = pieceId, rects = cRects[c] })
+		for _, o in pOrigins[pi] do
+			originSets[rl][o] = true
+		end
+	end
+	for i = 1, count do
+		local list = rooms[i].origins
+		for o in originSets[i] do
+			table.insert(list, o)
+		end
+		table.sort(list)
+	end
+
+	-- faces. Spans include doorway cells: a door cell is still part of the wall, so task 4
+	-- subtracts openings from the face area itself.
 	local faces: { [string]: FaceInfo } = {}
+	local sides: { "a" | "b" } = { "a", "b" }
 	for _, run in map.runs do
 		local len = CellMap.runLength(run)
-		for _, side in { "a", "b" } do
+		for _, side in sides do
 			local spans: { Span } = {}
 			local rs: { string } = {}
 			local seen: { [string]: boolean } = {}
@@ -291,18 +416,36 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 				end
 			end
 			local id = "wall_" .. run.id .. "_" .. side
-			faces[id] = {
-				id = id,
-				run = run.id,
-				side = side,
-				room = if spans[1] ~= nil then spans[1].room else nil,
-				rooms = rs,
-				spans = spans,
-			}
+			faces[id] = { id = id, run = run.id, side = side, rooms = rs, spans = spans }
 		end
 	end
 
-	return { map = map, rooms = rooms, roomOf = roomOf, patches = patches, patchOf = patchOf, faces = faces }
+	return {
+		map = map,
+		rooms = rooms,
+		roomOf = roomOf,
+		patches = patches,
+		patchOf = patchOf,
+		floorPieces = floorPieces,
+		faces = faces,
+	}
+end
+
+-- True when the room has origins and every one is in scopeSeeds (decision 5a).
+function RoomGraph.inScope(room: Types.RoomInfo, scopeSeeds: { string }): boolean
+	if #room.origins == 0 then
+		return false
+	end
+	local set: { [string]: boolean } = {}
+	for _, s in scopeSeeds do
+		set[s] = true
+	end
+	for _, o in room.origins do
+		if not set[o] then
+			return false
+		end
+	end
+	return true
 end
 
 -- Distinct room ids on either side of a run, sorted.

@@ -50,6 +50,7 @@ end
 function CellMap.normalise(run: Types.RunDef, start: boolean): EffRun
 	local ax, az, bx, bz = run.a.x, run.a.z, run.b.x, run.b.z
 	assert(ax == bx or az == bz, "run must be axis aligned: " .. run.id)
+	assert(not start or (ax <= bx and az <= bz), "start run must have a <= b: " .. run.id)
 	return {
 		id = run.id,
 		x0 = math.min(ax, bx),

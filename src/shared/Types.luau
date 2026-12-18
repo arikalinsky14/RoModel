@@ -220,7 +220,17 @@ export type WallEdits = {
 }
 export type CellRect = { x0: number, z0: number, x1: number, z1: number } -- inclusive cells
 -- cells holds Units.cellKey values
-export type RoomInfo = { id: string, seeds: { string }, cells: { number }, rects: { CellRect } }
+-- origins: sorted seed ids of the start rooms the cells came from (decision 5a)
+export type RoomInfo = {
+	id: string,
+	seeds: { string },
+	origins: { string },
+	cells: { number },
+	rects: { CellRect },
+}
+-- One floor surface in one room. id is the patch id, or `<patchId>@<roomId>` when the patch
+-- spans several rooms.
+export type FloorPiece = { patch: string, id: string, rects: { CellRect } }
 
 -- Phase 3: round loop. Tables crossing remotes are arrays or have only string keys.
 export type RoundPhase = "lobby" | "brief" | "renovate" | "showcase" | "results"
