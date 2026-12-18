@@ -363,6 +363,12 @@ def build_stem_arc(pid):
     ob = done(pid, bm, "metal", "arc", K.COLORS["brass"])
     cx, y0, cz = NATURAL[pid]
     NATURAL[pid] = (cx, ARC_BASE_TOP, cz)  # the foot stands on the base top
+    # Roblox's FBX import turns the mesh half a turn about y, so x comes out mirrored. The sockets are in
+    # the item frame, so the mesh is written mirrored in x: the pole then lands on the base centre in Studio.
+    for v in ob.data.vertices:
+        v.co.x = -v.co.x
+    ob.data.flip_normals()
+    ob.data.update()
     return ob
 
 
@@ -986,7 +992,7 @@ def socket_check(spec):
     bad = []
     for item in spec["catalog"]:
         for i, part in enumerate(item["parts"]):
-            if i == 0:
+            if i == 0 or "to" not in part:
                 continue
             parent = item["parts"][part["to"] - 1]["piece"]
             child = part["piece"]

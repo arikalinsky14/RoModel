@@ -161,15 +161,15 @@
   },
   "cushion_recliner": {
     "assetId": 134791550087402,
-    "sha256": "4461bf8926a78fba1cea92cd56c24cceed1ef3ec4b41523497279221be166e95"
+    "sha256": "cd979b23616c2abb5b8f74cf55865486405990bce3fd2b488e506ee72252e054"
   },
   "cushion_sofa2": {
     "assetId": 73669235527291,
-    "sha256": "062e18b240c6f704f6b7689d4207aefbdf2c9f6d36dd92d376f2660d6c245ab4"
+    "sha256": "c095d57e2fd64cf870efe7d0646509e6666281843a20abb07a99a5c076e9fb9d"
   },
   "cushion_sofa3": {
     "assetId": 91173222627722,
-    "sha256": "bad045d3a16bacf80d6e6a9bbc770061630b62faa16354f49ef83f1dce1b6588"
+    "sha256": "93b57422779116fbba0eaa4bc3c115c3afed2d45bdf6ea48b0ff86a13bdf217c"
   },
   "door_dishwasher": {
     "assetId": 131642680504674,
@@ -333,7 +333,7 @@
   },
   "frame_recliner": {
     "assetId": 128125988241378,
-    "sha256": "9b41cbaf8c882eac8d9b87bd237a0c143a939b962a836edaffd096461a642d00"
+    "sha256": "50da76a9c89526d1ad195e11c57bb7337982fefccd1a061b768c5769e480e198"
   },
   "frame_sink90": {
     "assetId": 127410933734059,
@@ -341,11 +341,11 @@
   },
   "frame_sofa2": {
     "assetId": 125487471583539,
-    "sha256": "2e1f2765fb4e9630f396cecc6e4aeeadeebac0f03c20bdf000dc6f0a8f48b61a"
+    "sha256": "5fa55109869581055de04531daaa3f059a51947b194e171c7fe899c2b7b28fb3"
   },
   "frame_sofa3": {
     "assetId": 133483400373905,
-    "sha256": "54c8e7ab7c84242d509123e12a7e6d5d468814917d49da9f83f9f6d656554631"
+    "sha256": "4746a609cce5e11b2d8634ecc3f857e9d250e426255a62d7a7a91ddb74f21699"
   },
   "frame_tall60": {
     "assetId": 99122703745828,
@@ -686,7 +686,7 @@
   },
   "stem_arc": {
     "assetId": 123301126937692,
-    "sha256": "99af0fa3fa000cbaca0c121977650b93c07543425424f96f84949edf92e1831b"
+    "sha256": "87e3157bb85d26342d0432b6afe9bed0095822ac9af3da0751bd071ae649c537"
   },
   "stem_floor_brass": {
     "assetId": 73069401550687,
