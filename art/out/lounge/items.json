@@ -1,0 +1,245 @@
+{
+ "family": "lounge",
+ "pieces": [
+  {
+   "id": "lg_barrel_shell",
+   "slot": "fabric",
+   "tris": 548,
+   "size": {
+    "x": 0.7484,
+    "y": 0.58,
+    "z": 0.725
+   }
+  },
+  {
+   "id": "lg_barrel_cushion",
+   "slot": "fabric",
+   "tris": 160,
+   "size": {
+    "x": 0.54,
+    "y": 0.12,
+    "z": 0.54
+   }
+  },
+  {
+   "id": "lg_barrel_legs",
+   "slot": "wood",
+   "tris": 48,
+   "size": {
+    "x": 0.53,
+    "y": 0.19,
+    "z": 0.53
+   }
+  },
+  {
+   "id": "lg_daybed_frame",
+   "slot": "wood",
+   "tris": 224,
+   "size": {
+    "x": 2.14,
+    "y": 0.8,
+    "z": 1.06
+   }
+  },
+  {
+   "id": "lg_daybed_mattress",
+   "slot": "fabric",
+   "tris": 108,
+   "size": {
+    "x": 2.0,
+    "y": 0.18,
+    "z": 1.0
+   }
+  },
+  {
+   "id": "lg_daybed_pillows",
+   "slot": "linen",
+   "tris": 420,
+   "size": {
+    "x": 1.9417,
+    "y": 0.34,
+    "z": 0.95
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "barrel_chair",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "wrap-around shell open to -z, separate seat cushion, splayed legs",
+   "tris": 756,
+   "parts": [
+    {
+     "piece": "lg_barrel_shell",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.17,
+      "z": 0.0125
+     }
+    },
+    {
+     "piece": "lg_barrel_cushion",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.3,
+      "z": -0.105
+     }
+    },
+    {
+     "piece": "lg_barrel_legs",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.7484,
+    "y": 0.75,
+    "z": 0.75
+   },
+   "bounds": {
+    "min": [
+     -0.3742,
+     0.0,
+     -0.375
+    ],
+    "max": [
+     0.3742,
+     0.75,
+     0.375
+    ]
+   },
+   "looks": [
+    {
+     "name": "Cream",
+     "colors": {
+      "fabric": "#E6DCC3",
+      "wood": "#5E3F2C",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#B4552D",
+      "wood": "#D8C3A0",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Olive",
+     "colors": {
+      "fabric": "#6B6B35",
+      "wood": "#5E3F2C",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Charcoal",
+     "colors": {
+      "fabric": "#3C3E42",
+      "wood": "#D8C3A0",
+      "linen": "#EFE8D8"
+     }
+    }
+   ]
+  },
+  {
+   "id": "daybed",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "1.0 x 2.0 mattress, back along +z, two arms, bolsters and one pillow in linen",
+   "tris": 752,
+   "parts": [
+    {
+     "piece": "lg_daybed_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "lg_daybed_mattress",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.3,
+      "z": -0.03
+     }
+    },
+    {
+     "piece": "lg_daybed_pillows",
+     "slot": "linen",
+     "at": {
+      "x": 0.0,
+      "y": 0.45,
+      "z": -0.03
+     }
+    }
+   ],
+   "size": {
+    "x": 2.14,
+    "y": 0.8,
+    "z": 1.06
+   },
+   "bounds": {
+    "min": [
+     -1.07,
+     0.0,
+     -0.53
+    ],
+    "max": [
+     1.07,
+     0.8,
+     0.53
+    ]
+   },
+   "looks": [
+    {
+     "name": "Cream",
+     "colors": {
+      "fabric": "#E6DCC3",
+      "wood": "#5E3F2C",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#B4552D",
+      "wood": "#D8C3A0",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Olive",
+     "colors": {
+      "fabric": "#6B6B35",
+      "wood": "#5E3F2C",
+      "linen": "#EFE8D8"
+     }
+    },
+    {
+     "name": "Charcoal",
+     "colors": {
+      "fabric": "#3C3E42",
+      "wood": "#D8C3A0",
+      "linen": "#EFE8D8"
+     }
+    }
+   ]
+  }
+ ]
+}

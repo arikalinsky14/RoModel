@@ -1,0 +1,388 @@
+{
+ "family": "storage",
+ "pieces": [
+  {
+   "id": "sto_wardrobe_case",
+   "slot": "wood",
+   "tris": 196,
+   "size": {
+    "x": 1.0,
+    "y": 2.0,
+    "z": 0.58
+   }
+  },
+  {
+   "id": "sto_wardrobe_doors",
+   "slot": "paint",
+   "tris": 616,
+   "size": {
+    "x": 0.994,
+    "y": 1.865,
+    "z": 0.0225
+   }
+  },
+  {
+   "id": "sto_wardrobe_pulls",
+   "slot": "metal",
+   "tris": 264,
+   "size": {
+    "x": 0.114,
+    "y": 0.26,
+    "z": 0.02
+   }
+  },
+  {
+   "id": "sto_shelf_boards",
+   "slot": "wood",
+   "tris": 216,
+   "size": {
+    "x": 0.9,
+    "y": 0.4,
+    "z": 0.22
+   }
+  },
+  {
+   "id": "sto_shelf_brackets",
+   "slot": "metal",
+   "tris": 384,
+   "size": {
+    "x": 0.62,
+    "y": 0.55,
+    "z": 0.18
+   }
+  },
+  {
+   "id": "sto_stand_wood",
+   "slot": "wood",
+   "tris": 228,
+   "size": {
+    "x": 0.6,
+    "y": 0.62,
+    "z": 0.53
+   }
+  },
+  {
+   "id": "sto_stand_pots",
+   "slot": "paint",
+   "tris": 504,
+   "size": {
+    "x": 0.142,
+    "y": 0.51,
+    "z": 0.502
+   }
+  },
+  {
+   "id": "sto_stand_soil",
+   "slot": "knob",
+   "tris": 216,
+   "size": {
+    "x": 0.114,
+    "y": 0.422,
+    "z": 0.474
+   }
+  },
+  {
+   "id": "sto_stand_leaves",
+   "slot": "leaf",
+   "tris": 484,
+   "size": {
+    "x": 0.3601,
+    "y": 0.6175,
+    "z": 0.6197
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "wardrobe_two_door",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "shaker doors on -z, tall bar pulls at the centre seam; case wood, doors paint",
+   "tris": 1076,
+   "parts": [
+    {
+     "piece": "sto_wardrobe_case",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.01
+     }
+    },
+    {
+     "piece": "sto_wardrobe_doors",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.09,
+      "z": -0.2687
+     }
+    },
+    {
+     "piece": "sto_wardrobe_pulls",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.9,
+      "z": -0.29
+     }
+    }
+   ],
+   "size": {
+    "x": 1.0,
+    "y": 2.0,
+    "z": 0.6
+   },
+   "bounds": {
+    "min": [
+     -0.5,
+     0.0,
+     -0.3
+    ],
+    "max": [
+     0.5,
+     2.0,
+     0.3
+    ]
+   },
+   "looks": [
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EFEBE3",
+      "paint": "#EFEBE3",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "paint": "#D8C3A0",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#1F1F20",
+      "paint": "#1F1F20",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "wood": "#9CAE95",
+      "paint": "#9CAE95",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4A33",
+      "paint": "#6B4A33",
+      "metal": "#B08D3A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "shelf_wall_open",
+   "category": "decor",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "origin bottom centre, wall at +z, two boards at 0.18 and 0.55 up",
+   "tris": 600,
+   "parts": [
+    {
+     "piece": "sto_shelf_boards",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.18,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sto_shelf_brackets",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.02
+     }
+    }
+   ],
+   "size": {
+    "x": 0.9,
+    "y": 0.58,
+    "z": 0.22
+   },
+   "bounds": {
+    "min": [
+     -0.45,
+     0.0,
+     -0.11
+    ],
+    "max": [
+     0.45,
+     0.58,
+     0.11
+    ]
+   },
+   "looks": [
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#1F1F20",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EFEBE3",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "wood": "#9CAE95",
+      "metal": "#B08D3A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "plant_stand_tiered",
+   "category": "decor",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "stepped, low tier at -z; stems start in the soil, leaves sit on stem tips or in the soil",
+   "tris": 1432,
+   "parts": [
+    {
+     "piece": "sto_stand_wood",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -0.026
+     }
+    },
+    {
+     "piece": "sto_stand_pots",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.22,
+      "z": -0.026
+     }
+    },
+    {
+     "piece": "sto_stand_soil",
+     "slot": "knob",
+     "at": {
+      "x": 0.0,
+      "y": 0.304,
+      "z": -0.026
+     }
+    },
+    {
+     "piece": "sto_stand_leaves",
+     "slot": "leaf",
+     "at": {
+      "x": 0.0,
+      "y": 0.32,
+      "z": 0.0001
+     }
+    }
+   ],
+   "size": {
+    "x": 0.6,
+    "y": 0.9375,
+    "z": 0.6197
+   },
+   "bounds": {
+    "min": [
+     -0.3,
+     0.0,
+     -0.3098
+    ],
+    "max": [
+     0.3,
+     0.9375,
+     0.3099
+    ]
+   },
+   "looks": [
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "paint": "#B9714A",
+      "knob": "#3A2A1E",
+      "leaf": "#3F7A3A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4A33",
+      "paint": "#EFEBE3",
+      "knob": "#3A2A1E",
+      "leaf": "#3F7A3A"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#1F1F20",
+      "paint": "#D8C3A0",
+      "knob": "#3A2A1E",
+      "leaf": "#3F7A3A"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EFEBE3",
+      "paint": "#9CAE95",
+      "knob": "#3A2A1E",
+      "leaf": "#3F7A3A"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "wood": "#9CAE95",
+      "paint": "#EFEBE3",
+      "knob": "#3A2A1E",
+      "leaf": "#3F7A3A"
+     }
+    }
+   ]
+  }
+ ]
+}

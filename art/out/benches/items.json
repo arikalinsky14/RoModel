@@ -1,0 +1,429 @@
+{
+ "family": "benches",
+ "pieces": [
+  {
+   "id": "bch_dining_wood",
+   "slot": "wood",
+   "tris": 156,
+   "size": {
+    "x": 1.4,
+    "y": 0.45,
+    "z": 0.35
+   }
+  },
+  {
+   "id": "bch_dining_metal",
+   "slot": "metal",
+   "tris": 180,
+   "size": {
+    "x": 1.274,
+    "y": 0.147,
+    "z": 0.294
+   }
+  },
+  {
+   "id": "bch_bed_frame",
+   "slot": "wood",
+   "tris": 156,
+   "size": {
+    "x": 1.26,
+    "y": 0.36,
+    "z": 0.36
+   }
+  },
+  {
+   "id": "bch_bed_pad",
+   "slot": "fabric",
+   "tris": 188,
+   "size": {
+    "x": 1.3,
+    "y": 0.12,
+    "z": 0.4
+   }
+  },
+  {
+   "id": "bch_bed_caps",
+   "slot": "metal",
+   "tris": 48,
+   "size": {
+    "x": 1.231,
+    "y": 0.03,
+    "z": 0.351
+   }
+  },
+  {
+   "id": "bch_console_wood",
+   "slot": "wood",
+   "tris": 308,
+   "size": {
+    "x": 1.1,
+    "y": 0.8,
+    "z": 0.35
+   }
+  },
+  {
+   "id": "bch_console_metal",
+   "slot": "metal",
+   "tris": 92,
+   "size": {
+    "x": 1.047,
+    "y": 0.233,
+    "z": 0.317
+   }
+  },
+  {
+   "id": "bch_cart_frame",
+   "slot": "metal",
+   "tris": 772,
+   "size": {
+    "x": 0.72,
+    "y": 0.852,
+    "z": 0.4
+   }
+  },
+  {
+   "id": "bch_cart_tray",
+   "slot": "wood",
+   "tris": 108,
+   "size": {
+    "x": 0.68,
+    "y": 0.03,
+    "z": 0.36
+   }
+  },
+  {
+   "id": "bch_cart_glass",
+   "slot": "glass",
+   "tris": 44,
+   "size": {
+    "x": 0.68,
+    "y": 0.012,
+    "z": 0.36
+   }
+  },
+  {
+   "id": "bch_cart_wheels",
+   "slot": "knob",
+   "tris": 104,
+   "size": {
+    "x": 0.745,
+    "y": 0.117,
+    "z": 0.12
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "bench_dining",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "front -z; slab seat, stretcher rod between end legs",
+   "tris": 336,
+   "parts": [
+    {
+     "piece": "bch_dining_wood",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bch_dining_metal",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.4,
+    "y": 0.45,
+    "z": 0.35
+   },
+   "bounds": {
+    "min": [
+     -0.7,
+     0.0,
+     -0.175
+    ],
+    "max": [
+     0.7,
+     0.45,
+     0.175
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oak black",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Walnut brass",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Black brass",
+     "colors": {
+      "wood": "#1F1F20",
+      "metal": "#B08D3A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bench_bed_end",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "padded top in fabric on wood legs",
+   "tris": 392,
+   "parts": [
+    {
+     "piece": "bch_bed_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bch_bed_pad",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.36,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bch_bed_caps",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.3,
+    "y": 0.48,
+    "z": 0.4
+   },
+   "bounds": {
+    "min": [
+     -0.65,
+     0.0,
+     -0.2
+    ],
+    "max": [
+     0.65,
+     0.48,
+     0.2
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oatmeal oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "fabric": "#D9CDB4",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Charcoal walnut",
+     "colors": {
+      "wood": "#6B4A33",
+      "fabric": "#3E4247",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Navy black",
+     "colors": {
+      "wood": "#1F1F20",
+      "fabric": "#243252",
+      "metal": "#B08D3A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "console_entry",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "hostsDecor on the top; lower shelf at y 0.21",
+   "tris": 400,
+   "parts": [
+    {
+     "piece": "bch_console_wood",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bch_console_metal",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.1,
+    "y": 0.8,
+    "z": 0.35
+   },
+   "bounds": {
+    "min": [
+     -0.55,
+     0.0,
+     -0.175
+    ],
+    "max": [
+     0.55,
+     0.8,
+     0.175
+    ]
+   },
+   "looks": [
+    {
+     "name": "Walnut brass",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Oak black",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Black brass",
+     "colors": {
+      "wood": "#1F1F20",
+      "metal": "#B08D3A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bar_cart",
+   "category": "kitchen",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "two tiers, wheels at +z back, handle at +z",
+   "tris": 1028,
+   "parts": [
+    {
+     "piece": "bch_cart_frame",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bch_cart_tray",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.1775,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bch_cart_glass",
+     "slot": "glass",
+     "at": {
+      "x": 0.0,
+      "y": 0.708,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bch_cart_wheels",
+     "slot": "knob",
+     "at": {
+      "x": 0.0,
+      "y": 0.0015,
+      "z": 0.188
+     }
+    }
+   ],
+   "size": {
+    "x": 0.745,
+    "y": 0.852,
+    "z": 0.448
+   },
+   "bounds": {
+    "min": [
+     -0.3725,
+     0.0,
+     -0.2
+    ],
+    "max": [
+     0.3725,
+     0.852,
+     0.248
+    ]
+   },
+   "looks": [
+    {
+     "name": "Brass walnut",
+     "colors": {
+      "metal": "#B08D3A",
+      "wood": "#6B4A33",
+      "glass": "#8FA3AD",
+      "knob": "#1F1F20"
+     }
+    },
+    {
+     "name": "Black oak",
+     "colors": {
+      "metal": "#1F1F20",
+      "wood": "#D8C3A0",
+      "glass": "#8FA3AD",
+      "knob": "#1F1F20"
+     }
+    },
+    {
+     "name": "Brass black",
+     "colors": {
+      "metal": "#B08D3A",
+      "wood": "#1F1F20",
+      "glass": "#8FA3AD",
+      "knob": "#1F1F20"
+     }
+    }
+   ]
+  }
+ ]
+}
