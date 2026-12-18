@@ -6,9 +6,10 @@
 -- or L shaped room is several rects with one id), every exterior wall is kept, and every exposed
 -- stretch of a run face becomes a virtual Wall (one per run, side and room, split at doorways
 -- and corners). Virtual wall ids are `<runId>/<face>/<roomId>/<startCell>` (startCell is the
--- first cell of the stretch along the run): stable and deterministic for a given (house, edits),
--- never persisted and never sent as a placement's wall. Placements keep `wall = <runId>` plus
--- `face`; `localise` swaps in the virtual wall id for the check. Doorways add a keep-clear
+-- first cell of the stretch along the run): deterministic for a given (house, edits), but a
+-- stretch's id changes when the edits move its room or cells. So placements never store one: they
+-- keep `wall = <runId>` plus `face` (saved and sent over the remotes that way), and Grid resolves
+-- the virtual wall holding the along cell only inside a check. Doorways add a keep-clear
 -- strip on both sides, like exterior doors (`Clearance`).
 
 local Types = require("../Types")
@@ -205,6 +206,59 @@ function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
 		clearances = clearances(src, appliedEdits, map),
 	}
 	return { zone = zone, graph = graph, segs = segs, exterior = exterior }
+end
+
+-- Area (m2) and room of every surface piece of the house with its edits: floor pieces by their
+-- cells, wall pieces by their wall cells (doorway cells are openings) times the wall height,
+-- exterior walls by length times height. A new table per call, keyed by piece id.
+function HouseGeo.surfaceInfo(src: Source, geo: Geo): { [string]: Types.SurfaceInfo }
+	local graph = geo.graph
+	local out: { [string]: Types.SurfaceInfo } = {}
+	for room, list in graph.floorPieces do
+		for _, piece in list do
+			local cells = 0
+			for _, r in piece.rects do
+				cells += (r.x1 - r.x0 + 1) * (r.z1 - r.z0 + 1)
+			end
+			out[piece.id] = { room = room, area = cells * GRID * GRID }
+		end
+	end
+	local runs: { [string]: CellMap.EffRun } = {}
+	for _, run in graph.map.runs do
+		runs[run.id] = run
+	end
+	for id, piece in RoomGraph.allFacePieces(graph) do
+		local run = runs[piece.run]
+		local wallCells = 0
+		for _, sp in piece.spans do
+			for i = sp.from, sp.to do
+				local x = if run.horizontal then run.x0 + i else run.x0
+				local z = if run.horizontal then run.z0 else run.z0 + i
+				if CellMap.kindAt(graph.map, x, z) == "wall" then
+					wallCells += 1
+				end
+			end
+		end
+		out[id] = { room = piece.room, area = wallCells * GRID * src.wallHeight }
+	end
+	for _, w in src.exterior do
+		local len = math.sqrt((w.b.x - w.a.x) ^ 2 + (w.b.z - w.a.z) ^ 2)
+		out["wall_" .. w.id] = { room = w.room, area = len * src.wallHeight }
+	end
+	return out
+end
+
+-- The ids of the rooms a scope may touch (decision 5a: every origin in the scope's seed list),
+-- sorted. A new table per call.
+function HouseGeo.scopeRooms(geo: Geo, seeds: { string }): { string }
+	local out: { string } = {}
+	for _, room in geo.graph.rooms do
+		if RoomGraph.inScope(room, seeds) then
+			table.insert(out, room.id)
+		end
+	end
+	table.sort(out)
+	return out
 end
 
 -- The along coordinate (metres) of a wall item: cellX on horizontal faces, cellZ on vertical ones.

@@ -37,6 +37,7 @@ local initial: UiState = {
 		fixes = {},
 		revealed = {},
 		locked = false,
+		walls = { removed = {}, added = {}, doors = {}, closed = {} },
 	},
 	mode = "idle",
 	drawerOpen = false,

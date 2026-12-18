@@ -205,4 +205,26 @@ table.insert(
 	Kit.onWall(zone, "s16", "cab_wall60_oak", "K_N", 3.9, { dmg(1, "worn", "grime"), dmg(2, "worn", "scuff") })
 )
 
+-- Scope: both rooms are in scope; every start surface belongs to the room of its wall or floor, with
+-- the area Budget would derive (wall length times height, floor room area).
+local info: { [string]: Types.SurfaceInfo } = {}
+for _, sf in zone.startSurfaces :: { Types.StartSurface } do
+	if sf.kind == "wall" then
+		for _, w in zone.walls do
+			if w.id == sf.ref then
+				local len = math.sqrt((w.b.x - w.a.x) ^ 2 + (w.b.z - w.a.z) ^ 2)
+				info[sf.id] = { room = w.room, area = len * zone.wallHeight }
+			end
+		end
+	else
+		for _, r in zone.rooms do
+			if r.id == sf.ref then
+				info[sf.id] = { room = r.id, area = r.size.x * r.size.z }
+			end
+		end
+	end
+end
+zone.surfaceInfo = info
+zone.scopeRooms = { "kitchen", "dining" }
+
 return Freeze(zone)

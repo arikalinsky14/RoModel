@@ -159,3 +159,48 @@ PASSED (stylua, selene, luau-lsp, rojo, 619 unit tests, engine place build, engi
   geometry only view.
 - The ledger file `docs/plans/phase5.ledger.md` had an uncommitted edit before I started; left
   alone and not committed.
+
+## 4b: scope, run+face and geometry rebuild
+
+Status: items 1 to 4 and 6 done, item 5 partly done (see "Not done"). `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix`: ALL CHECKS PASSED.
+
+### What changed
+
+1. Run and face end to end
+- Remotes Place, Move and Replace gain `face` right after `wall`: `Place(item, swatch, cx, cz, rot, wall, face, surface, topSwatch)`, `Move(id, cx, cz, rot, wall, face, surface)`, `Replace(old, item, swatch, cx, cz, rot, wall, face, surface, topSwatch)`. `ArgCheck.face` accepts nil, "a" or "b" only (NaN, inf, numbers, tables, other strings rejected) and a face needs a wall. `MAX_WALL` is back to 32 (longest run or exterior id is 20).
+- HouseState stores `wall = <runId>` plus `face` (exterior mounts: their id, no face). The `HouseState.new` swap loop is deleted. The state refuses a virtual wall id, a run id with no face and a face on an exterior wall (`bad_args`): `Grid.wallFor` no longer falls back to an id lookup when a face is given, and `wallNameOk` rejects a virtual id named without a face.
+- New `Grid.wallRef(zone, virtualWallId)` returns `(runId, face)` or `(id, nil)`. The client keeps the virtual wall id inside its ghost session (PlaceMath returns it) and converts on send (PlacementController confirm); `beginMove` and `beginReplace` convert the stored run and face back with `Grid.wallFor`. SelectionController's rotate and surface moves send the extra nil.
+- Bots (BotPlanner) build place and replace args with run and face; `MAX_ARGS` is 10.
+- HouseService passes the new args, `Zones.house` into `HouseState.new`, and re-poses on a face change.
+- `PlaceMath.rotateOffWall` resolved the wall by `p.wall` as an id; it now goes through `Grid.wallFor`, so it works for run and face placements (it would have silently stopped stepping off the wall otherwise).
+
+2. out_of_scope
+- `Scope` fails closed: no `scopeRooms`, unknown room, unknown surface, or an item that stands nowhere is out of scope. `Scope.itemRoom` reads a wall mount's room from its wall face (`Grid.wallFor(...).room`), everything else (free items, decor on its host's top) from its cell.
+- HouseState refuses with `out_of_scope`: place (candidate), move (current item and candidate), replace (old item and candidate), remove, renovate on items and on surfaces. Order: argument and Grid errors first (bad_args, out_of_bounds, unknown_item), then scope. An `overlap` verdict in an out of scope room reads `out_of_scope` (no information about another scope's furniture). Undo and redo carry no check (they restore valid states).
+- Paint on a face piece is judged by that piece's own room only (decision 2).
+
+3. Geometry rebuild
+- `HouseState.new(zone, content, surprises, house?)` keeps the house; `HouseState.setEdits(state, edits)` (internal hook for task 5, no remote) runs `HouseGeo.build(house, edits)` and swaps NEW rooms, walls, clearances, surfaceInfo and scopeRooms arrays into the state. It asserts when the state was made without a house. It does not validate edits or re-check placed items (task 5).
+- New `HouseGeo.surfaceInfo(src, geo)` and `HouseGeo.scopeRooms(geo, seeds)` (moved out of `Zones`, which now calls them).
+- `Snapshot.walls` is required (a copy of the state's edits); all snapshot literals in client and bots carry empty edits.
+
+4. PlaceMath: a free drag keeps the cell nearest the pointer when the whole footprint fits the room (`Grid.inBounds`, union of the room's rects, room id checked), else the nearest per-rect clamp. Specs: dining and kitchen merge (removing `w_dining_kitchen`) and an L shaped room (removing `w_living_kitchen`, the L spec fails on the old code).
+
+6. Comments: "never persisted" in Types and HouseGeo now say that virtual ids change with edits so placements keep run and face.
+
+### Specs
+
+New `tests/shared/HouseScope.spec.luau` (13): bedroom 2 placement refused, overlap in another scope reads out_of_scope, wall mounts by face room, bath item renovate/remove/move/replace refused from the kitchen scope (allowed from bath), `wall_w_wing_b_b@living` ok from living and refused `@dining` (and the mirror from kitchen), unknown surface, nil `scopeRooms` refuses everything, undo/redo, snapshot walls and setEdits, setEdits without a house, new arrays and scope by origins, both merged drag specs.
+`HouseView.spec`: run and face storage, round trip place/undo/redo/move, virtual id / no face / exterior face / bad face refused, the client path (`wallTarget` then `wallRef` then place and move), Scope fail closed. `ArgCheck.spec`: face tests (NaN, inf, numbers, tables), wall limit 32.
+Other changes: positional `face` arg in HouseStateMounts, TopSwatch, ZoneContent and ArgCheck calls; `TestZone` fixture and the inline zones in HouseState.spec and TopSwatch.spec gained `scopeRooms` (and the fixture `surfaceInfo`, areas as Budget derived them) so they stay in scope.
+
+### Not done
+
+- Item 5 port: HouseState.spec and HouseStateMounts.spec still run on the `TestZone` fixture and the small inline zones (made scope aware), not on House1994 kitchen scope coordinates. Re-deriving about 1,000 lines of coordinates was left out; the out_of_scope, run+face and ArgCheck specs the brief lists are in the new and edited house view specs.
+
+### Notes for task 5 and later
+
+- `setEdits` leaves placements alone: a wall mount whose stretch vanishes no longer resolves (Grid reports `bad_args`, `Scope.hasItem` false). Task 5 must refuse such edits (decision 11).
+- Client `c.room` is still the static scope view; after wall edits the client needs rebuilt geometry from `snapshot.walls` (tasks 8 and 9) or run+face resolution there breaks.
+- `CounterJoin` keys on `wall .. "|" .. rot`; two stretches of one run face now share a key (before, virtual ids split them by room). Joins still need adjacency, so only a counter row broken by a doorway or a corner on the same face is worth checking.
+- Files outside the brief's list touched: client controllers, `BotPlanner`, `BotVoter`, `UiStore`, `Main.client`, `HouseService`, `Zones`, `Remotes` (all for the face arg or required `walls`).

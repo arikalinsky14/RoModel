@@ -8,6 +8,7 @@ local HouseState = require("../../src/shared/house/HouseState")
 local Budget = require("../../src/shared/reno/Budget")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
 local Grid = require("../../src/shared/placement/Grid")
+local PlaceMath = require("../../src/shared/placement/PlaceMath")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Units = require("../../src/shared/Units")
 
@@ -35,49 +36,77 @@ local function newState(zoneId: Types.ZoneId): HouseState.State
 end
 
 return function(t: T.Api)
-	t.test("start items on interior walls are stored under their virtual wall ids", function()
+	t.test("start items on interior walls keep their run and face", function()
 		local zone = Zones.get("kitchen")
 		local s = newState("kitchen")
 		local sink = s:get("k6") :: Types.Placement -- w_entry_kitchen, face b
-		t.ok(string.find(sink.wall :: string, "w_entry_kitchen/b/kitchen/", 1, true) == 1, tostring(sink.wall))
-		t.eq(sink.face, nil)
-		-- the data keeps the run and face
-		local data: Types.Placement? = nil
-		for _, p in zone.startItems or {} do
-			if p.id == "k6" then
-				data = p
-			end
-		end
-		t.eq((data :: Types.Placement).wall, "w_entry_kitchen")
-		t.eq((data :: Types.Placement).face, "b")
-		-- exterior mounts are untouched
+		t.eq(sink.wall, "w_entry_kitchen")
+		t.eq(sink.face, "b")
+		-- exterior mounts name the wall and no face
 		t.eq((s:get("k1") :: Types.Placement).wall, "ex_n_kitchen")
-		-- the same centre either way
+		t.eq((s:get("k1") :: Types.Placement).face, nil)
+		-- Grid resolves the virtual wall holding the item only inside a check
 		local fp = Recipe.footprintOf(sink.itemId) :: Types.Vec2
-		local a = Grid.center(data :: Types.Placement, fp, zone) :: Types.Vec2
-		local b = Grid.center(sink, fp, zone) :: Types.Vec2
-		t.near(a.x, b.x, 1e-9)
-		t.near(a.z, b.z, 1e-9)
+		local w = Grid.wallFor(zone, sink) :: Types.Wall
+		t.ok(string.find(w.id, "w_entry_kitchen/b/kitchen/", 1, true) == 1, w.id)
+		t.ok(Grid.center(sink, fp, zone) ~= nil)
 		t.eq(#s:snapshot().placements, #(zone.startItems or {}))
 	end)
 
-	t.test("a player places on an interior wall by virtual id and the item survives undo", function()
-		local zone = Zones.get("kitchen")
+	t.test("a player places on an interior wall by run and face and the item survives undo", function()
 		local s = newState("kitchen")
-		local wallId: string? = nil
-		for _, w in zone.walls do
-			if w.run == "w_laundry_kitchen" and w.face == "b" and w.a.x < 12.2 then
-				wallId = w.id
-			end
-		end
-		t.ok(wallId ~= nil)
-		local r = s:place(ITEM, 1, 83, 31, 12, wallId)
+		local r = s:place(ITEM, 1, 83, 31, 12, "w_laundry_kitchen", "b")
 		t.eq(r.reason, "ok")
-		t.eq((s:get(r.id) :: Types.Placement).wall, wallId)
+		local p = s:get(r.id) :: Types.Placement
+		t.eq(p.wall, "w_laundry_kitchen")
+		t.eq(p.face, "b")
+		t.eq(s:snapshot().placements[#s:snapshot().placements].face, "b")
 		t.eq(s:undo().ok, true)
 		t.eq(s:get(r.id), nil)
-		-- a run id with no face is not a wall the client may name
+		t.eq(s:redo().ok, true)
+		t.eq((s:get(r.id) :: Types.Placement).face, "b")
+		-- a run id with no face, a virtual wall id and a face on an exterior wall are not walls the client may name
 		t.eq(s:place(ITEM, 1, 83, 31, 12, "w_laundry_kitchen").reason, "bad_args")
+		local zone = Zones.get("kitchen")
+		local virtual: string? = nil
+		for _, w in zone.walls do
+			if w.run == "w_laundry_kitchen" and w.face == "b" then
+				virtual = w.id
+			end
+		end
+		t.eq(s:place(ITEM, 1, 83, 31, 12, virtual).reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 83, 31, 12, virtual, "b").reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 80, 55, 0, "ex_n_kitchen", "a").reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 83, 31, 12, "w_laundry_kitchen", "c").reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 83, 31, 12, "w_laundry_kitchen", 1).reason, "bad_args")
+		t.eq(s:place(ITEM, 1, 83, 31, 12, nil, "b").reason, "bad_args")
+		-- move takes run and face too, and a bad face is refused
+		t.eq(s:move(r.id, 83, 31, 12, "w_laundry_kitchen", "b").ok, true)
+		t.eq(s:move(r.id, 83, 31, 12, "w_laundry_kitchen", "z").reason, "bad_args")
+		t.eq(s:move(r.id, 83, 31, 12, "w_laundry_kitchen", nil).reason, "bad_args")
+	end)
+
+	t.test("the client path: wallTarget gives a virtual wall, wallRef turns it into run and face", function()
+		local zone = Zones.get("kitchen")
+		local s = newState("kitchen")
+		local fp = Recipe.footprintOf(ITEM) :: Types.Vec2
+		-- near the kitchen face of the living wall (z = 4.35), west of the sink
+		local cx, cz, rot, vid = PlaceMath.wallTarget(zone, { x = 9.6, z = 4.5 }, fp, nil)
+		t.ok(vid ~= nil and cx ~= nil and cz ~= nil and rot ~= nil)
+		local wall, face = Grid.wallRef(zone, vid :: string)
+		t.eq(wall, "w_living_kitchen")
+		t.eq(face, "b")
+		local r = s:place(ITEM, 1, cx :: number, cz :: number, rot :: number, wall, face)
+		t.eq(r.reason, "ok")
+		-- an exterior wall keeps its id and no face
+		local ex, exFace = Grid.wallRef(zone, "ex_n_kitchen")
+		t.eq(ex, "ex_n_kitchen")
+		t.eq(exFace, nil)
+		-- the item moves on to the next run along the south wall
+		local cx2, cz2, rot2, vid2 = PlaceMath.wallTarget(zone, { x = 10.4, z = 4.5 }, fp, vid)
+		local w2, f2 = Grid.wallRef(zone, vid2 :: string)
+		t.eq(s:move(r.id, cx2 :: number, cz2 :: number, rot2 :: number, w2, f2).reason, "ok")
+		t.eq((s:get(r.id) :: Types.Placement).wall, "w_entry_kitchen")
 	end)
 
 	t.test("the strip in front of an interior doorway refuses floor items", function()
@@ -133,10 +162,15 @@ return function(t: T.Api)
 		t.ok(not Scope.hasItem(kitchen, byId.l1), "sofa is the living scope's")
 		t.ok(not Scope.hasItem(kitchen, byId.bed2_1))
 		t.ok(Scope.hasItem(living, byId.l1))
-		-- a zone without scopeRooms has every room in scope
+		-- a zone without scopeRooms has nothing in scope (fail closed), and so does an unknown room or surface
 		local plain = table.clone(kitchen)
 		plain.scopeRooms = nil
-		t.ok(Scope.hasRoom(plain, "bed_2"))
+		t.ok(not Scope.hasRoom(plain, "kitchen"))
+		t.ok(not Scope.hasSurface(plain, "floor_kitchen"))
+		t.ok(not Scope.hasItem(plain, byId.k1))
+		t.ok(not Scope.hasRoom(kitchen, "nowhere"))
+		t.ok(not Scope.hasSurface(kitchen, "wall_nowhere"))
+		t.eq(#Scope.rooms(plain), 0)
 		-- every start item and surface of the house belongs to the scope of exactly the scopes that hold its room
 		local inAny = 0
 		for _, p in kitchen.startItems or {} do

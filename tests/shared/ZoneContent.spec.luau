@@ -130,7 +130,7 @@ return function(t: T.Api)
 						if ok or item.dated or item.mount ~= Catalog.byId[p.itemId].mount or item.category ~= same then
 							continue
 						end
-						ok = house:replace(f.target, item.id, 1, p.cellX, p.cellZ, p.rot, p.wall, p.surface).ok
+						ok = house:replace(f.target, item.id, 1, p.cellX, p.cellZ, p.rot, p.wall, p.face, p.surface).ok
 					end
 					t.ok(ok, f.id .. " has a sold item that fits")
 				else

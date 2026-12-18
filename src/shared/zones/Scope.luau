@@ -1,7 +1,8 @@
 --!strict
--- Scope questions on a zone view (phase 5 task 4a). Pure. A view's `scopeRooms` lists the rooms its
--- scope may touch; a zone without it (a plain test zone) has every room in scope. These helpers
--- let bots and specs stay inside the scope until task 4b makes the server refuse out of scope work.
+-- Scope questions on a zone view (phase 5 tasks 4a and 4b). Pure. A view's `scopeRooms` lists the
+-- rooms its scope may touch. Every helper fails closed: a zone without `scopeRooms`, an unknown
+-- room, an unknown surface or an item that stands nowhere is out of scope. HouseState refuses
+-- out of scope work with these; bots use them to stay inside the scope.
 
 local Types = require("../Types")
 local Grid = require("../placement/Grid")
@@ -29,7 +30,7 @@ end
 
 function Scope.hasRoom(zone: Types.ZoneDef, roomId: string): boolean
 	local set = setOf(zone)
-	return set == nil or set[roomId] == true
+	return set ~= nil and set[roomId] == true
 end
 
 -- The room rects of the scope's rooms.
@@ -43,24 +44,24 @@ function Scope.rooms(zone: Types.ZoneDef): { Types.RoomRect }
 	return out
 end
 
--- True for a surface that belongs to a scope room (a surface the view knows nothing about counts as in scope).
+-- True for a surface that belongs to a scope room (a surface the view knows nothing about is out).
 function Scope.hasSurface(zone: Types.ZoneDef, surfaceId: string): boolean
 	local info = if zone.surfaceInfo then zone.surfaceInfo[surfaceId] else nil
-	return info == nil or Scope.hasRoom(zone, info.room)
+	return info ~= nil and Scope.hasRoom(zone, info.room)
 end
 
--- The room an item stands in: a wall mount's wall room, free items and decor by their cell.
+-- The room an item stands in: a wall mount's wall face room (the room the face looks into), free
+-- items and decor by their cell (decor stays on its host's top, so that is the host's room).
 function Scope.itemRoom(zone: Types.ZoneDef, p: Types.Placement): string?
 	local fp = Recipe.footprintOf(p.itemId)
 	if fp == nil then
 		return nil
 	end
-	local placed = Grid.localise(zone, p)
-	if placed == nil then
-		return nil
+	if p.wall ~= nil then
+		local w = Grid.wallFor(zone, p)
+		return if w then w.room else nil
 	end
-	local c = Grid.center(placed, fp, zone) or Grid.cellCenter(p.cellX, p.cellZ)
-	local room = Grid.roomAt(zone, c)
+	local room = Grid.roomAt(zone, Grid.cellCenter(p.cellX, p.cellZ))
 	return if room then room.id else nil
 end
 

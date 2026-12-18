@@ -51,7 +51,7 @@ local FIRST_MIN, FIRST_MAX = 8, 30
 local LAST_GAP = 15 -- nothing happens in the last 15 s
 local OVERSHOOT = 1.06
 local MAX_OVER = 1.12 -- no purchase takes a bot past this share of the budget
-local MAX_ARGS = 9 -- the longest remote call (replace) has nine arguments
+local MAX_ARGS = 10 -- the longest remote call (replace) has ten arguments
 
 local BotPlanner = {}
 
@@ -347,6 +347,7 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 						placement.cellZ,
 						placement.rot,
 						placement.wall,
+						placement.face,
 						placement.surface,
 						randomTop(ctx, newId),
 					},
@@ -432,7 +433,7 @@ local function wallCandidate(
 	fp: Vec2,
 	room: Types.RoomRect,
 	itemId: string
-): (number?, number?, number?, string?)
+): (number?, number?, number?, string?, ("a" | "b")?)
 	local zone = ctx.zone
 	local rng = ctx.rng
 	local faces: { Types.Wall } = {}
@@ -443,19 +444,20 @@ local function wallCandidate(
 		end
 	end
 	if #faces == 0 then
-		return nil, nil, nil, nil
+		return nil, nil, nil, nil, nil
 	end
 	local wall = pick(rng, faces)
+	local wallName, wallFace = wall.run or wall.id, wall.face
 	local a, b, n = Grid.wallFace(zone, wall.id, room.id)
 	if not a or not b or not n then
-		return nil, nil, nil, nil
+		return nil, nil, nil, nil, nil
 	end
 	local rot = Grid.facingRot(n)
 	local alongX = n.x == 0 -- the wall runs along x
 	local aA, aB = if alongX then a.x else a.z, if alongX then b.x else b.z
 	local lo, hi = math.min(aA, aB) + fp.x / 2, math.max(aA, aB) - fp.x / 2
 	if hi < lo then
-		return nil, nil, nil, nil
+		return nil, nil, nil, nil, nil
 	end
 
 	local info = CounterJoin.itemInfo(itemId)
@@ -465,7 +467,7 @@ local function wallCandidate(
 	if joinRun or chance(rng, 0.7) then
 		local near: { Types.Placement } = {}
 		for _, pl in ctx.scratch:snapshot().placements do
-			if pl.wall == wall.id then
+			if pl.wall == wallName and pl.face == wallFace then
 				local efp = Recipe.footprintOf(pl.itemId)
 				local ctr = if efp then Grid.center(pl, efp, zone) else nil
 				local there = if ctr then Grid.roomAt(zone, ctr) else nil
@@ -497,10 +499,10 @@ local function wallCandidate(
 	end
 	if alongX then
 		local cx, cz = Grid.snap({ x = along, z = a.z - n.z * fp.z / 2 })
-		return cx, cz, rot, wall.id
+		return cx, cz, rot, wallName, wallFace
 	end
 	local cx, cz = Grid.snap({ x = a.x - n.x * fp.z / 2, z = along })
-	return cx, cz, rot, wall.id
+	return cx, cz, rot, wallName, wallFace
 end
 
 -- A spot for small decor: a random point on the top of a random placed item that has one,
@@ -585,7 +587,7 @@ local function buy(ctx: Ctx): boolean
 		for _ = 1, 12 do
 			local cx, cz, host = surfaceCandidate(ctx, itemId, swatch, room)
 			if cx ~= nil and cz ~= nil and host ~= nil then
-				local args = { itemId, swatch, cx, cz, 0, nil, host, nil }
+				local args = { itemId, swatch, cx, cz, 0, nil, nil, host, nil }
 				if attempt(ctx, { { op = "place", args = args } }, within) then
 					ctx.bought += 1
 					return true
@@ -602,7 +604,7 @@ local function buy(ctx: Ctx): boolean
 			}
 			local cx, cz = Grid.snap(mid)
 			local rot = if chance(ctx.rng, 0.5) then 0 else 6
-			local args = { itemId, swatch, cx, cz, rot, nil, nil, nil }
+			local args = { itemId, swatch, cx, cz, rot, nil, nil, nil, nil }
 			if attempt(ctx, { { op = "place", args = args } }, within) then
 				ctx.bought += 1
 				return true
@@ -611,9 +613,9 @@ local function buy(ctx: Ctx): boolean
 		return false
 	end
 	for _ = 1, 40 do
-		local cx, cz, rot, wall = wallCandidate(ctx, fp, room, itemId)
+		local cx, cz, rot, wall, face = wallCandidate(ctx, fp, room, itemId)
 		if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
-			local args = { itemId, swatch, cx, cz, rot, wall, nil, randomTop(ctx, itemId) }
+			local args = { itemId, swatch, cx, cz, rot, wall, face, nil, randomTop(ctx, itemId) }
 			if attempt(ctx, { { op = "place", args = args } }, within) then
 				ctx.bought += 1
 				return true

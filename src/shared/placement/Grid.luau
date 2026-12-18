@@ -271,7 +271,7 @@ function Grid.wallFor(zone: WallGeo, p: Placement): Types.Wall?
 	end
 	local list = idx.byRunFace[wallId .. "/" .. face]
 	if list == nil then
-		return idx.byId[wallId]
+		return nil -- a face names a run face; exterior walls and virtual ids take no face
 	end
 	for _, w in list do
 		local horizontal = w.normal.x == 0
@@ -283,6 +283,17 @@ function Grid.wallFor(zone: WallGeo, p: Placement): Types.Wall?
 		end
 	end
 	return nil
+end
+
+-- The `wall` and `face` a placement on virtual wall `wallId` carries (what remotes send and the
+-- state stores): the run id and face of a house run face, or the id itself and nil for an
+-- exterior wall or an unknown id.
+function Grid.wallRef(zone: WallGeo, wallId: string): (string, ("a" | "b")?)
+	local w = findWall(zone, wallId)
+	if w ~= nil and w.run ~= nil and w.face ~= nil then
+		return w.run, w.face
+	end
+	return wallId, nil
 end
 
 -- A copy of the placement with `wall` set to the id of the virtual wall it stands on and `face`

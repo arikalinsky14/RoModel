@@ -52,6 +52,7 @@ local snapshot: Types.Snapshot = {
 	fixes = {},
 	revealed = {},
 	locked = false,
+	walls = { removed = {}, added = {}, doors = {}, closed = {} },
 }
 
 -- Drops the selection. setIdle is false when another controller owns the HUD mode now.
@@ -314,6 +315,7 @@ local function onRotate()
 							p.cellZ,
 							PlaceMath.stepRot(p.rot, 6),
 							nil,
+							nil,
 							p.surface
 						)
 					end
@@ -322,7 +324,7 @@ local function onRotate()
 					if not turned then
 						return nil -- no shake effect exists yet; the item stays put
 					end
-					return c.remotes.Move:InvokeServer(id, turned.cellX, turned.cellZ, turned.rot, nil)
+					return c.remotes.Move:InvokeServer(id, turned.cellX, turned.cellZ, turned.rot, nil, nil, nil)
 				end)
 				if not ok then
 					warn("SelectionController: rotate failed: " .. tostring(err))
@@ -358,6 +360,7 @@ function SelectionController.stop()
 		fixes = {},
 		revealed = {},
 		locked = false,
+		walls = { removed = {}, added = {}, doors = {}, closed = {} },
 	}
 end
 

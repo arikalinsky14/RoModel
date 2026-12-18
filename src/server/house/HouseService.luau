@@ -187,6 +187,7 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 			or current.placement.cellZ ~= p.cellZ
 			or current.placement.rot ~= p.rot
 			or current.placement.wall ~= p.wall
+			or current.placement.face ~= p.face
 			or current.placement.surface ~= p.surface
 		then
 			current.model:PivotTo(poseOf(session, p, snapshot.placements))
@@ -364,7 +365,7 @@ local function newState(zoneId: Types.ZoneId, budget: number?, surprises: { Zone
 		startSurfaces = zone.startSurfaces,
 		fixes = zone.fixes,
 	}
-	local state = HouseState.new(zone, content, surprises or {})
+	local state = HouseState.new(zone, content, surprises or {}, Zones.house)
 	state:lock()
 	return state
 end
@@ -550,13 +551,14 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any,
 		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end, function(state)
-			return state:place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return state:place(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end)
 	end
 	remotes.Move.OnServerInvoke = function(
@@ -566,12 +568,13 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any
 	)
 		return handle(player, function()
-			return ArgCheck.move(id, cellX, cellZ, rot, wall, surface)
+			return ArgCheck.move(id, cellX, cellZ, rot, wall, face, surface)
 		end, function(state)
-			return state:move(id, cellX, cellZ, rot, wall, surface)
+			return state:move(id, cellX, cellZ, rot, wall, face, surface)
 		end)
 	end
 	remotes.Renovate.OnServerInvoke = function(player: Player, targetId: any, tier: any, option: any)
@@ -590,13 +593,14 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any,
 		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end, function(state)
-			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end)
 	end
 	remotes.Remove.OnServerInvoke = function(player: Player, id: any)

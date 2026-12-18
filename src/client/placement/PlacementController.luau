@@ -66,6 +66,7 @@ local snapshot: Snapshot = {
 	fixes = {},
 	revealed = {},
 	locked = false,
+	walls = { removed = {}, added = {}, doors = {}, closed = {} },
 }
 local listeners: { [number]: (string?, boolean?) -> () } = {}
 local nextListenerId = 0
@@ -442,14 +443,19 @@ local function confirm()
 	local mine = session
 	local id, sw, cx, cz, r, moving, w, sf, ts = itemId, swatch, cellX, cellZ, rot, movingId, wall, surface, topSwatch
 	local isReplace = replacing
+	-- the ghost stands on a virtual wall; the server takes the run and face (or an exterior wall id)
+	local wn: string?, wf: ("a" | "b")? = nil, nil
+	if w ~= nil then
+		wn, wf = Grid.wallRef(c.room, w)
+	end
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
 			if moving and isReplace then
-				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w, sf, ts)
+				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, wn, wf, sf, ts)
 			elseif moving then
-				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w, sf)
+				return c.remotes.Move:InvokeServer(moving, cx, cz, r, wn, wf, sf)
 			end
-			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w, sf, ts)
+			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, wn, wf, sf, ts)
 		end)
 		if session ~= mine then
 			return
@@ -784,13 +790,34 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 	startSession(id, sw, cx, cz, 0, nil, nil, nil, nil, ts)
 end
 
+-- The virtual wall id a stored wall mount (run plus face, or an exterior wall) stands on.
+local function virtualWall(c: Context, p: Placement): string?
+	if p.wall == nil then
+		return nil
+	end
+	local w = Grid.wallFor(c.room, p)
+	return if w then w.id else p.wall
+end
+
 function PlacementController.beginMove(id: string)
-	if not ctx then
+	local c = ctx
+	if not c then
 		return
 	end
 	for _, p in snapshot.placements do
 		if p.id == id then
-			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall, nil, p.surface, p.topSwatch)
+			startSession(
+				p.itemId,
+				p.swatch,
+				p.cellX,
+				p.cellZ,
+				p.rot,
+				id,
+				virtualWall(c, p),
+				nil,
+				p.surface,
+				p.topSwatch
+			)
 			return
 		end
 	end
@@ -798,14 +825,15 @@ end
 
 -- Ghost of the picked catalog item at the old item's spot and wall; confirm sends Replace.
 function PlacementController.beginReplace(oldId: string, newItemId: string, sw: number, ts: number?)
-	if not ctx or not Recipe.footprintOf(newItemId) then
+	local c = ctx
+	if not c or not Recipe.footprintOf(newItemId) then
 		return
 	end
 	for _, p in snapshot.placements do
 		if p.id == oldId then
 			local info = Recipe.mountInfo(newItemId)
 			local keep = if info ~= nil and info.mount == "surface" then p.surface else nil
-			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true, keep, ts)
+			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, virtualWall(c, p), true, keep, ts)
 			return
 		end
 	end

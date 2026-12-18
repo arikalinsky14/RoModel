@@ -49,6 +49,7 @@ local snapshot: Types.Snapshot = {
 	fixes = {},
 	revealed = {},
 	locked = false,
+	walls = { removed = {}, added = {}, doors = {}, closed = {} },
 }
 
 -- Per-preview state.

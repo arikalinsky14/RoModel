@@ -104,7 +104,8 @@ export type Wall = {
 	interior: boolean?,
 	openings: { Opening }?,
 	-- virtual wall of a house run face (HouseGeo): the run and face it stands on. The id is
-	-- `<runId>/<face>/<roomId>/<startCell>`, never persisted; placements keep `wall = <runId>` + `face`.
+	-- `<runId>/<face>/<roomId>/<startCell>` and changes with edits, so placements never store it;
+	-- they keep `wall = <runId>` + `face` and Grid resolves the virtual wall inside a check.
 	run: string?,
 	face: ("a" | "b")?,
 }
@@ -188,7 +189,7 @@ export type Snapshot = {
 	fixes: { FixStatus },
 	revealed: { Revealed },
 	locked: boolean,
-	walls: WallEdits?, -- phase 5: the player's wall edits; nil reads as no edits
+	walls: WallEdits, -- phase 5: the player's wall edits (public: it is the player's own house)
 }
 
 -- Phase 5: cells, houses and scopes. Cells are 0.15 m (Units.GRID), indexed from the house origin.

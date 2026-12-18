@@ -4,6 +4,11 @@
 -- fails closed with "bad_args" on anything unexpected.
 -- Undo and redo restore states that were valid when made, so they skip collision checks.
 -- A history entry is a list of changes applied together (a replace is one entry).
+-- Scope (phase 5 decision 2): every action refuses with "out_of_scope" unless the item's room (by
+-- its cell, its wall face's room or its decor host's room) or the surface's room is a scope room.
+-- Wall mounts store `wall = <runId>` plus `face` (an exterior wall mount: its id and no face);
+-- Grid resolves the virtual wall only inside a check. The geometry is rebuilt from (house, edits)
+-- whenever the edits change (`HouseState.setEdits`).
 
 local Types = require("../Types")
 local Grid = require("../placement/Grid")
@@ -11,6 +16,9 @@ local Recipe = require("../furniture/Recipe")
 local Ladder = require("../reno/Ladder")
 local Budget = require("../reno/Budget")
 local Units = require("../Units")
+local HouseGeo = require("./HouseGeo")
+local CellMap = require("./CellMap")
+local Scope = require("../zones/Scope")
 
 type Placement = Types.Placement
 type Surface = Types.Surface
@@ -49,10 +57,20 @@ export type State = {
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any,
 		topSwatch: any
 	) -> Result,
-	move: (self: State, id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any) -> Result,
+	move: (
+		self: State,
+		id: any,
+		cellX: any,
+		cellZ: any,
+		rot: any,
+		wall: any,
+		face: any,
+		surface: any
+	) -> Result,
 	remove: (self: State, id: any) -> Result,
 	renovate: (self: State, targetId: any, tier: any, option: any) -> Result,
 	replace: (
@@ -64,6 +82,7 @@ export type State = {
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any,
 		topSwatch: any
 	) -> Result,
@@ -78,6 +97,8 @@ export type State = {
 
 type Internal = {
 	room: ZoneDef, -- the zone plus its content, for Budget
+	house: Types.HouseDef?, -- the house the zone views, for rebuilding the geometry on edits
+	edits: Types.WallEdits,
 	items: { Placement },
 	surfaces: { Surface },
 	surprises: { Budget.Surprise },
@@ -197,8 +218,36 @@ local function copyWalls(walls: { Types.Wall }): { Types.Wall }
 	return out
 end
 
--- surprises and content come from server code, not remotes
-function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Surprise }?): State
+local function copyEdits(e: Types.WallEdits): Types.WallEdits
+	local out = CellMap.noEdits()
+	for id, v in e.removed do
+		out.removed[id] = v
+	end
+	for _, r in e.added do
+		table.insert(out.added, {
+			id = r.id,
+			a = { x = r.a.x, z = r.a.z },
+			b = { x = r.b.x, z = r.b.z },
+			loadBearing = r.loadBearing,
+		})
+	end
+	for _, d in e.doors do
+		table.insert(out.doors, { id = d.id, run = d.run, at = d.at, width = d.width })
+	end
+	for id, v in e.closed do
+		out.closed[id] = v
+	end
+	return out
+end
+
+-- surprises and content come from server code, not remotes. `house` (the house `zone` is a scope
+-- view of) lets `setEdits` rebuild the geometry; a state without one cannot take wall edits.
+function HouseState.new(
+	zone: ZoneDef,
+	content: Content?,
+	surprises: { Budget.Surprise }?,
+	house: Types.HouseDef?
+): State
 	local c: Content = content or {}
 	local startItems: { Placement } = {}
 	for _, p in c.startItems or {} do
@@ -223,6 +272,8 @@ function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Su
 		table.insert(items, copy(p))
 	end
 	local self: Internal = {
+		house = house,
+		edits = CellMap.noEdits(),
 		room = {
 			id = zone.id,
 			zoneId = zone.zoneId,
@@ -251,17 +302,26 @@ function HouseState.new(zone: ZoneDef, content: Content?, surprises: { Budget.Su
 		counter = 0,
 		locked = false,
 	}
-	-- Start items on a house wall name `wall = <runId>` plus `face` in the data. Until task 4b moves
-	-- the remotes to run and face, the client only knows virtual wall ids (what PlaceMath returns),
-	-- so the state stores every wall mount that way.
-	for _, list in { self.items, startItems } do
-		for i, p in list do
-			if p.face ~= nil then
-				list[i] = Grid.localise(self.room, p) or p
-			end
-		end
-	end
 	return (setmetatable(self, HouseState) :: any) :: State
+end
+
+-- Replaces the player's wall edits and rebuilds rooms, walls, keep-clear strips, surface info and
+-- scope rooms from (house, edits) into NEW arrays (Grid caches per walls array). Internal hook for
+-- the wall edit task; the edits must already be valid and nothing here re-checks placed items.
+function HouseState.setEdits(state: State, edits: Types.WallEdits)
+	local self = (state :: any) :: Internal
+	local house = self.house
+	assert(house ~= nil, "HouseState.setEdits: the state was made without a house")
+	local scope = house.scopes[self.room.zoneId]
+	assert(scope ~= nil, "HouseState.setEdits: the house has no scope " .. tostring(self.room.zoneId))
+	local geo = HouseGeo.build(house, edits)
+	self.edits = copyEdits(edits)
+	local room = self.room
+	room.rooms = geo.zone.rooms
+	room.walls = geo.zone.walls
+	room.clearances = geo.zone.clearances
+	room.surfaceInfo = HouseGeo.surfaceInfo(house, geo)
+	room.scopeRooms = HouseGeo.scopeRooms(geo, scope.seeds)
 end
 
 local function indexOf(self: Internal, id: string): number?
@@ -420,6 +480,24 @@ local function lockedResult(self: Internal): Result?
 	return nil
 end
 
+-- A face is nil, "a" or "b", and only a wall mount has one.
+local function faceOk(wall: any, face: any): boolean
+	if face == nil then
+		return true
+	end
+	return wall ~= nil and (face == "a" or face == "b")
+end
+
+-- A wall mount on a house run names the run and a face; a virtual wall id (what Grid resolves to
+-- inside a check) is never a valid stored wall. bad_args for that, ok otherwise.
+local function wallNameOk(self: Internal, p: Placement): boolean
+	if p.wall == nil or p.face ~= nil then
+		return true
+	end
+	local w = Grid.wallFor(self.room, p)
+	return w == nil or w.run == nil
+end
+
 -- Shared argument checks for a new placement (place and replace).
 local function checkNew(
 	itemId: any,
@@ -428,10 +506,14 @@ local function checkNew(
 	cellZ: any,
 	rot: any,
 	wall: any,
+	face: any,
 	surface: any,
 	topSwatch: any
 ): Reason
 	if (wall ~= nil and type(wall) ~= "string") or (surface ~= nil and type(surface) ~= "string") then
+		return "bad_args"
+	end
+	if not faceOk(wall, face) then
 		return "bad_args"
 	end
 	if type(itemId) ~= "string" or not Grid.isInt(swatch) or not Grid.validArgs(cellX, cellZ, rot) then
@@ -462,6 +544,7 @@ function HouseState.place(
 	cellZ: any,
 	rot: any,
 	wall: any,
+	face: any,
 	surface: any,
 	topSwatch: any
 ): Result
@@ -469,7 +552,7 @@ function HouseState.place(
 	if lock then
 		return lock
 	end
-	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 	if bad ~= "ok" then
 		return result(bad, nil)
 	end
@@ -482,10 +565,17 @@ function HouseState.place(
 		cellZ = cellZ,
 		rot = rot,
 		wall = wall,
+		face = face,
 		surface = surface,
 		topSwatch = topSwatch,
 	}
+	if not wallNameOk(self, candidate) then
+		return result("bad_args", nil)
+	end
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, nil, mountOf)
+	if (reason == "ok" or reason == "overlap") and not Scope.hasItem(self.room, candidate) then
+		return result("out_of_scope", nil)
+	end
 	if reason ~= "ok" then
 		return result(reason, nil)
 	end
@@ -500,7 +590,16 @@ function HouseState.place(
 	return result("ok", id)
 end
 
-function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any): Result
+function HouseState.move(
+	self: Internal,
+	id: any,
+	cellX: any,
+	cellZ: any,
+	rot: any,
+	wall: any,
+	face: any,
+	surface: any
+): Result
 	local lock = lockedResult(self)
 	if lock then
 		return lock
@@ -510,6 +609,7 @@ function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: a
 		or (surface ~= nil and type(surface) ~= "string")
 		or type(id) ~= "string"
 		or not Grid.validArgs(cellX, cellZ, rot)
+		or not faceOk(wall, face)
 	then
 		return result("bad_args", nil)
 	end
@@ -518,10 +618,20 @@ function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: a
 		return result("not_found", nil)
 	end
 	local current = self.items[i]
+	if not Scope.hasItem(self.room, current) then
+		return result("out_of_scope", id)
+	end
 	local candidate = copy(current)
 	candidate.cellX, candidate.cellZ, candidate.rot, candidate.wall = cellX, cellZ, rot, wall
+	candidate.face = face
 	candidate.surface = surface
+	if not wallNameOk(self, candidate) then
+		return result("bad_args", nil)
+	end
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, id, mountOf)
+	if (reason == "ok" or reason == "overlap") and not Scope.hasItem(self.room, candidate) then
+		return result("out_of_scope", id)
+	end
 	if reason ~= "ok" then
 		return result(reason, id)
 	end
@@ -531,6 +641,7 @@ function HouseState.move(self: Internal, id: any, cellX: any, cellZ: any, rot: a
 		and current.cellZ == candidate.cellZ
 		and current.rot == rot
 		and current.wall == candidate.wall
+		and current.face == candidate.face
 		and current.surface == candidate.surface
 	then
 		return result("ok", id) -- nothing changed, so no history entry
@@ -562,6 +673,9 @@ function HouseState.remove(self: Internal, id: any): Result
 		return result("not_found", nil)
 	end
 	local current = self.items[i]
+	if not Scope.hasItem(self.room, current) then
+		return result("out_of_scope", id)
+	end
 	-- decor on a removed item goes with it, in the same history entry
 	local changes: { Change } = { { kind = "item", id = id, before = copy(current), after = nil } }
 	for _, d in dependents(self, id) do
@@ -592,6 +706,9 @@ function HouseState.renovate(self: Internal, targetId: any, tier: any, option: a
 			return result("bad_args", targetId)
 		end
 		local p = self.items[i]
+		if not Scope.hasItem(self.room, p) then
+			return result("out_of_scope", targetId)
+		end
 		local reason = Ladder.check({ itemId = p.itemId, damage = p.damage, reno = p.reno }, tier, option)
 		if reason ~= "ok" then
 			return result(reason, targetId)
@@ -610,6 +727,9 @@ function HouseState.renovate(self: Internal, targetId: any, tier: any, option: a
 		return result("ok", targetId)
 	end
 	local s = self.surfaces[si :: number]
+	if not Scope.hasSurface(self.room, s.id) then
+		return result("out_of_scope", targetId)
+	end
 	local reason = Ladder.check({ kind = s.kind, cond = s.cond, reno = s.reno }, tier, option)
 	if reason ~= "ok" then
 		return result(reason, targetId)
@@ -637,6 +757,7 @@ function HouseState.replace(
 	cellZ: any,
 	rot: any,
 	wall: any,
+	face: any,
 	surface: any,
 	topSwatch: any
 ): Result
@@ -647,7 +768,7 @@ function HouseState.replace(
 	if type(oldId) ~= "string" then
 		return result("bad_args", nil)
 	end
-	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+	local bad = checkNew(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 	if bad ~= "ok" then
 		return result(bad, nil)
 	end
@@ -656,6 +777,9 @@ function HouseState.replace(
 		return result("not_found", nil)
 	end
 	local old = self.items[oi]
+	if not Scope.hasItem(self.room, old) then
+		return result("out_of_scope", nil)
+	end
 	local id = "p" .. (self.counter + 1)
 	local candidate: Placement = {
 		id = id,
@@ -665,11 +789,18 @@ function HouseState.replace(
 		cellZ = cellZ,
 		rot = rot,
 		wall = wall,
+		face = face,
 		surface = surface,
 		topSwatch = topSwatch,
 		replaces = if old.start == true then old.id else old.replaces,
 	}
+	if not wallNameOk(self, candidate) then
+		return result("bad_args", nil)
+	end
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, oldId, mountOf)
+	if (reason == "ok" or reason == "overlap") and not Scope.hasItem(self.room, candidate) then
+		return result("out_of_scope", nil)
+	end
 	if reason ~= "ok" then
 		return result(reason, nil)
 	end
@@ -756,6 +887,7 @@ function HouseState.snapshot(self: Internal): Snapshot
 		fixes = Budget.fixStatus(self.room, like),
 		revealed = Budget.revealed(like, self.surprises),
 		locked = self.locked,
+		walls = copyEdits(self.edits),
 	}
 end
 

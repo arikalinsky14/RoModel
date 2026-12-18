@@ -26,9 +26,10 @@ local WAIT_SECONDS = 10
 local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo", "EditWall", "GetRound", "Vote" }
 local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 
--- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
+-- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, face: string?, surface: string?, topSwatch: number?) -> Result
 --   topSwatch is an index into the item's topSwatches (items that have them only); default 1
--- Move(id, cellX, cellZ, rot, wall: string?, surface: string?) -> Result
+--   wall is a run id plus face "a" or "b" (interior wall mounts) or an exterior wall id with face nil
+-- Move(id, cellX, cellZ, rot, wall: string?, face: string?, surface: string?) -> Result
 --   surface is the id of the item a decor piece sits on; nil for everything else
 -- Renovate(targetId: string, tier: Types.Tier, option: string?) -> Result
 -- SetTheme(theme: "dark" | "light") client to server, event
@@ -39,7 +40,8 @@ local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 --   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
 --   at = cell offset from the run's a end to the door's first cell; width is fixed server side
 --   (6 cells = 0.9 metres). Run endpoints: a <= b on the varying axis (server normalises added runs).
--- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
+-- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, face: string?, surface: string?, topSwatch: number?)
+--   -> Result
 
 local Remotes = {}
 

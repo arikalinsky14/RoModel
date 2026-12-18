@@ -6,7 +6,7 @@
 local Grid = require("../placement/Grid")
 
 local MAX_STRING = 64
-local MAX_WALL = 48
+local MAX_WALL = 32
 
 local TIERS: { [string]: boolean } = {
 	keep = true,
@@ -32,9 +32,15 @@ function ArgCheck.option(v: any): boolean
 	return v == nil or ArgCheck.id(v)
 end
 
--- nil, or a wall id string of at most 48 characters (virtual house wall ids are `run/face/room/cell`).
+-- nil, or a wall id string of at most 32 characters: a run id or an exterior wall id (never a
+-- virtual `run/face/room/cell` id, which is longer than any real id and rejected by the state).
 function ArgCheck.wall(v: any): boolean
 	return v == nil or (type(v) == "string" and #v >= 1 and #v <= MAX_WALL)
+end
+
+-- nil, "a" or "b": the face of a run a wall mount hangs on (nil for exterior walls).
+function ArgCheck.face(v: any): boolean
+	return v == nil or v == "a" or v == "b"
 end
 
 -- nil, or the id of the item decor sits on (same shape as any id).
@@ -62,6 +68,7 @@ function ArgCheck.place(
 	cellZ: any,
 	rot: any,
 	wall: any,
+	face: any,
 	surface: any,
 	topSwatch: any
 ): boolean
@@ -69,12 +76,19 @@ function ArgCheck.place(
 		and ArgCheck.swatch(swatch)
 		and Grid.validArgs(cellX, cellZ, rot)
 		and ArgCheck.wall(wall)
+		and ArgCheck.face(face)
+		and (face == nil or wall ~= nil)
 		and ArgCheck.surface(surface)
 		and ArgCheck.topSwatch(topSwatch)
 end
 
-function ArgCheck.move(id: any, cellX: any, cellZ: any, rot: any, wall: any, surface: any): boolean
-	return ArgCheck.id(id) and Grid.validArgs(cellX, cellZ, rot) and ArgCheck.wall(wall) and ArgCheck.surface(surface)
+function ArgCheck.move(id: any, cellX: any, cellZ: any, rot: any, wall: any, face: any, surface: any): boolean
+	return ArgCheck.id(id)
+		and Grid.validArgs(cellX, cellZ, rot)
+		and ArgCheck.wall(wall)
+		and ArgCheck.face(face)
+		and (face == nil or wall ~= nil)
+		and ArgCheck.surface(surface)
 end
 
 function ArgCheck.remove(id: any): boolean
@@ -93,10 +107,11 @@ function ArgCheck.replace(
 	cellZ: any,
 	rot: any,
 	wall: any,
+	face: any,
 	surface: any,
 	topSwatch: any
 ): boolean
-	return ArgCheck.id(oldId) and ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+	return ArgCheck.id(oldId) and ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 end
 
 return ArgCheck

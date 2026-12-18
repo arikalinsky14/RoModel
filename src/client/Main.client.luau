@@ -76,6 +76,7 @@ local snapshot: Types.Snapshot = {
 	fixes = {},
 	revealed = {},
 	locked = false,
+	walls = { removed = {}, added = {}, doors = {}, closed = {} },
 }
 local applySnapshot: ((Types.Snapshot) -> ())? = nil
 local gotSnapshot = false

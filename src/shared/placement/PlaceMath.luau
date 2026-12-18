@@ -177,6 +177,52 @@ local function frontAgainstWall(zone: ZoneDef, room: RoomRect, ctr: Vec2, footpr
 	return nil, nil
 end
 
+-- The cell nearest p whose rotated footprint stays inside the rect, rounded inward.
+local function rectCell(room: RoomRect, p: Vec2, footprint: Vec2, rot: number): (number, number)
+	local ang = Grid.angle(rot)
+	local c, s = math.abs(math.cos(ang)), math.abs(math.sin(ang))
+	local hx = c * footprint.x / 2 + s * footprint.z / 2
+	local hz = s * footprint.x / 2 + c * footprint.z / 2
+	local x0, x1 = room.min.x + hx, room.min.x + room.size.x - hx
+	local z0, z1 = room.min.z + hz, room.min.z + room.size.z - hz
+	-- The middle fallback cannot occur with the current rooms (all fit any catalog footprint).
+	local midX, midZ = room.min.x + room.size.x / 2, room.min.z + room.size.z / 2
+	local cellX: number = cellIn(p.x, x0, x1) or math.floor(midX / Units.GRID + 0.5)
+	local cellZ: number = cellIn(p.z, z0, z1) or math.floor(midZ / Units.GRID + 0.5)
+	return cellX, cellZ
+end
+
+-- A free drag clamps to the whole room (the union of its rects, so a merged or L shaped room
+-- takes a drag across its old wall line): the cell nearest p when the footprint fits the room
+-- there, else the nearest of the per-rect clamped cells (each fits inside its own rect).
+local function freeCell(
+	zone: ZoneDef,
+	room: RoomRect,
+	p: Vec2,
+	footprint: Vec2,
+	rot: number
+): (number, number, number, string?)
+	local sx, sz = Grid.snap(p)
+	local at = Grid.cellCenter(sx, sz)
+	local inRoom = Grid.roomAt(zone, at)
+	if inRoom ~= nil and inRoom.id == room.id and Grid.inBounds(Grid.corners(at, footprint, rot), zone) then
+		return sx, sz, rot, nil
+	end
+	local bx, bz = rectCell(room, p, footprint, rot)
+	local bestD = math.huge
+	for _, r in zone.rooms do
+		if r.id == room.id then
+			local cx, cz = rectCell(r, p, footprint, rot)
+			local cc = Grid.cellCenter(cx, cz)
+			local d = (cc.x - p.x) ^ 2 + (cc.z - p.z) ^ 2
+			if d < bestD then
+				bestD, bx, bz = d, cx, cz
+			end
+		end
+	end
+	return bx, bz, rot, nil
+end
+
 -- Where a dragged ghost goes for the drag point p. Picks the room under p (or the nearest one),
 -- and when p is within footprint.z / 2 + 0.35 m of a face of it snaps flush to the nearest face
 -- and turns to its facing rot. Otherwise the centre is clamped so the rotated footprint stays
@@ -222,17 +268,7 @@ local function dragCore(
 			return bx, bz, br, bestId
 		end
 	end
-	local ang = Grid.angle(rot)
-	local c, s = math.abs(math.cos(ang)), math.abs(math.sin(ang))
-	local hx = c * footprint.x / 2 + s * footprint.z / 2
-	local hz = s * footprint.x / 2 + c * footprint.z / 2
-	local x0, x1 = room.min.x + hx, room.min.x + room.size.x - hx
-	local z0, z1 = room.min.z + hz, room.min.z + room.size.z - hz
-	-- The middle fallback cannot occur with the current rooms (all fit any catalog footprint).
-	local midX, midZ = room.min.x + room.size.x / 2, room.min.z + room.size.z / 2
-	local cellX: number = cellIn(p.x, x0, x1) or math.floor(midX / Units.GRID + 0.5)
-	local cellZ: number = cellIn(p.z, z0, z1) or math.floor(midZ / Units.GRID + 0.5)
-	return cellX, cellZ, rot, nil
+	return freeCell(zone, room, p, footprint, rot)
 end
 
 function PlaceMath.dragTarget(
@@ -381,7 +417,8 @@ function PlaceMath.rotateOffWall(
 		end
 		cx, cz = Grid.snap(ctr)
 		local room = Grid.roomAt(zone, ctr)
-		local _, _, n = Grid.wallFace(zone, p.wall, if room then room.id else "")
+		local w = Grid.wallFor(zone, p)
+		local _, _, n = Grid.wallFace(zone, if w then w.id else p.wall, if room then room.id else "")
 		if n then
 			sx, sz = -n.x, -n.z
 		end

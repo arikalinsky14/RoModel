@@ -173,6 +173,7 @@ function BotVoter.ballot(
 		fixes = {},
 		revealed = {},
 		locked = true,
+		walls = { removed = {}, added = {}, doors = {}, closed = {} },
 	}
 	local taste = (rng:NextNumber() * 2 - 1) * BIAS
 	local out: { [number]: number } = {}

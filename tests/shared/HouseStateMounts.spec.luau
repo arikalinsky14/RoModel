@@ -70,7 +70,7 @@ return function(t: T.Api)
 	t.test("wall item with the wrong facing or a surface is refused", function()
 		local s = empty()
 		t.eq(s:place(WALL, 1, 20, 26, 12, "K_N").reason, "bad_args")
-		t.eq(s:place(WALL, 1, 20, 26, 0, "K_N", "p1").reason, "bad_args")
+		t.eq(s:place(WALL, 1, 20, 26, 0, "K_N", nil, "p1").reason, "bad_args")
 	end)
 
 	t.test("every wall mount fits under every zone wall", function()
@@ -88,11 +88,11 @@ return function(t: T.Api)
 		local s = empty()
 		t.eq(s:place("rug_rect", 1, 20, 14, 0).ok, true)
 		t.eq(s:place(TABLE, 1, 20, 14, 0).ok, true) -- on the rug
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, "p2").ok, true)
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, "p2").ok, true)
 		t.eq(s:place("floor_lamp_arc", 1, 20, 14, 0).reason, "overlap") -- the table
 		local s2 = empty()
 		t.eq(s2:place("vanity60_float", 1, 20, 26, 0, "K_N").ok, true)
-		t.eq(s2:place(PLANT, 1, 20, 26, 0, nil, "p1").ok, true) -- decor on a wall item's top
+		t.eq(s2:place(PLANT, 1, 20, 26, 0, nil, nil, "p1").ok, true) -- decor on a wall item's top
 		t.eq(s2:place(BASE, 1, 20, 26, 0, "K_N").reason, "overlap") -- under the hanging vanity
 		t.eq(s2:place(BASE, 1, 30, 26, 0, "K_N").ok, true)
 		t.eq(s2:place(BASE, 1, 30, 26, 0, "K_N").reason, "overlap")
@@ -111,7 +111,7 @@ return function(t: T.Api)
 	local function fits(cx: number): boolean
 		local s = empty()
 		s:place(TABLE, 1, 20, 14, 0)
-		return s:place(PLANT, 1, cx, 14, 0, nil, "p1").ok
+		return s:place(PLANT, 1, cx, 14, 0, nil, nil, "p1").ok
 	end
 
 	-- the cells along x where the pothos fits on the table centred on cell 20
@@ -138,7 +138,7 @@ return function(t: T.Api)
 		t.ok((20 - lo + 1) * 0.15 > reach + 1e-4)
 		local s = empty()
 		s:place(TABLE, 1, 20, 14, 0)
-		t.eq(s:place(PLANT, 1, hi + 1, 14, 0, nil, "p1").reason, "out_of_bounds")
+		t.eq(s:place(PLANT, 1, hi + 1, 14, 0, nil, nil, "p1").reason, "out_of_bounds")
 	end)
 
 	t.test("surface rules refuse bad hosts and bad arguments", function()
@@ -146,27 +146,27 @@ return function(t: T.Api)
 		s:place(TABLE, 1, 20, 14, 0) -- p1
 		s:place("chair_dining", 1, 40, 14, 0) -- p2, no top
 		s:place("rug_rect", 1, 20, 6, 0) -- p3
-		s:place(PLANT, 1, 20, 14, 0, nil, "p1") -- p4
+		s:place(PLANT, 1, 20, 14, 0, nil, nil, "p1") -- p4
 		t.eq(s:place(PLANT, 1, 20, 14, 0).reason, "bad_args") -- decor with no surface
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, "p2").reason, "bad_args")
-		t.eq(s:place(PLANT, 1, 20, 6, 0, nil, "p3").reason, "bad_args")
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, "p4").reason, "bad_args") -- decor on decor
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, "p99").reason, "bad_args")
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, 5).reason, "bad_args")
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, 0 / 0).reason, "bad_args")
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, math.huge).reason, "bad_args")
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, {}).reason, "bad_args")
-		t.eq(s:place(PLANT, 1, 20, 14, 0, "K_N", "p1").reason, "bad_args")
-		t.eq(s:place(BASE, 1, 30, 14, 0, nil, "p1").reason, "bad_args") -- a floor item with a surface
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, "p2").reason, "bad_args")
+		t.eq(s:place(PLANT, 1, 20, 6, 0, nil, nil, "p3").reason, "bad_args")
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, "p4").reason, "bad_args") -- decor on decor
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, "p99").reason, "bad_args")
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, 5).reason, "bad_args")
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, 0 / 0).reason, "bad_args")
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, math.huge).reason, "bad_args")
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, {}).reason, "bad_args")
+		t.eq(s:place(PLANT, 1, 20, 14, 0, "K_N", nil, "p1").reason, "bad_args")
+		t.eq(s:place(BASE, 1, 30, 14, 0, nil, nil, "p1").reason, "bad_args") -- a floor item with a surface
 		t.eq(#s:snapshot().placements, 4)
 	end)
 
 	t.test("decor overlaps only decor on the same surface", function()
 		local s = empty()
 		s:place(TABLE, 1, 20, 14, 0) -- p1
-		t.eq(s:place("books_vase", 1, 20, 14, 0, nil, "p1").ok, true) -- 0.30 x 0.22
-		t.eq(s:place(PLANT, 1, 21, 14, 0, nil, "p1").reason, "overlap")
-		t.eq(s:place(PLANT, 1, 23, 14, 0, nil, "p1").ok, true) -- clear of the books
+		t.eq(s:place("books_vase", 1, 20, 14, 0, nil, nil, "p1").ok, true) -- 0.30 x 0.22
+		t.eq(s:place(PLANT, 1, 21, 14, 0, nil, nil, "p1").reason, "overlap")
+		t.eq(s:place(PLANT, 1, 23, 14, 0, nil, nil, "p1").ok, true) -- clear of the books
 		t.eq(find(s, "p3").surface, "p1")
 		t.eq(s:snapshot().placements[3].surface, "p1")
 	end)
@@ -174,17 +174,17 @@ return function(t: T.Api)
 	t.test("decor on a console and a bookshelf (no top piece)", function()
 		local s = empty()
 		s:place("console_media", 1, 20, 14, 0)
-		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, "p1").ok, true)
+		t.eq(s:place(PLANT, 1, 20, 14, 0, nil, nil, "p1").ok, true)
 		s:place("bookshelf_open", 1, 40, 14, 0)
-		t.eq(s:place(PLANT, 1, 40, 14, 0, nil, "p3").ok, true)
+		t.eq(s:place(PLANT, 1, 40, 14, 0, nil, nil, "p3").ok, true)
 	end)
 
 	-- carry
 	local function seeded()
 		local s = empty()
 		s:place(TABLE, 1, 20, 14, 0) -- p1
-		s:place(PLANT, 1, 20, 14, 0, nil, "p1") -- p2 at the centre
-		s:place("books_vase", 1, 22, 14, 0, nil, "p1") -- p3 offset 0.3
+		s:place(PLANT, 1, 20, 14, 0, nil, nil, "p1") -- p2 at the centre
+		s:place("books_vase", 1, 22, 14, 0, nil, nil, "p1") -- p3 offset 0.3
 		return s
 	end
 
@@ -218,7 +218,7 @@ return function(t: T.Api)
 		for rot = 1, 23 do
 			local s = empty()
 			s:place(TABLE, 1, 20, 14, 0) -- p1
-			s:place(PLANT, 1, hi, 14, 0, nil, "p1") -- p2 at the far end
+			s:place(PLANT, 1, hi, 14, 0, nil, nil, "p1") -- p2 at the far end
 			local before = s:snapshot()
 			local r = s:move("p1", 20, 14, rot, nil)
 			if r.ok then
@@ -226,7 +226,7 @@ return function(t: T.Api)
 				local d = find(s, "p2")
 				local probe = empty()
 				probe:place(TABLE, 1, 20, 14, rot)
-				t.eq(probe:place(PLANT, 1, d.cellX, d.cellZ, d.rot, nil, "p1").ok, true, "rot " .. rot)
+				t.eq(probe:place(PLANT, 1, d.cellX, d.cellZ, d.rot, nil, nil, "p1").ok, true, "rot " .. rot)
 			else
 				refused += 1
 				t.eq(r.id, "p2")
@@ -262,9 +262,9 @@ return function(t: T.Api)
 	t.test("decor moves to another host or stays; never to the floor", function()
 		local s = seeded()
 		s:place("side_table", 1, 40, 14, 0) -- p4
-		t.eq(s:move("p2", 40, 14, 0, nil, "p4").ok, true)
+		t.eq(s:move("p2", 40, 14, 0, nil, nil, "p4").ok, true)
 		t.eq(find(s, "p2").surface, "p4")
 		t.eq(s:move("p2", 40, 14, 0, nil).reason, "bad_args")
-		t.eq(s:move("p2", 40, 14, 0, nil, "p4").ok, true)
+		t.eq(s:move("p2", 40, 14, 0, nil, nil, "p4").ok, true)
 	end)
 end

@@ -14,6 +14,7 @@ local room: Types.ZoneDef = {
 	interiorThickness = 0.15,
 	stubHeight = 0.45,
 	walls = {},
+	scopeRooms = { "r" },
 }
 
 local ITEM = "cab_base60_shaker"
@@ -42,6 +43,7 @@ local walled: Types.ZoneDef = {
 	wallThickness = 0.12,
 	interiorThickness = 0.15,
 	stubHeight = 0.45,
+	scopeRooms = { "r" },
 	walls = {
 		{
 			id = "S",
@@ -253,6 +255,7 @@ return function(t: T.Api)
 			interiorThickness = 0.15,
 			stubHeight = 0.45,
 			walls = {},
+			scopeRooms = { "r" },
 		}
 		local s = HouseState.new(r)
 		r.size.x = 100
