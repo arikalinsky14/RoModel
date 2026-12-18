@@ -134,3 +134,12 @@ Per scope (kitchen, living, bath), touch emulator and mouse:
 - Strip patch preview: remove a wall, select the strip floor, replace shows $40 per metre; after both rooms' floors are
   replaced it shows $0.
 - Phone and PC screenshots of the wall tool in idle, selected, drawing and door modes.
+
+## Round 2
+
+- placeDoor (WallToolController): now takes `force`. It returns early when the nearest spot and the snapshot are unchanged since the last run, and throttles to the eval gap (a held-back slide is replayed from onFrame via `pendingT`). Snapshot changes and the first placement force it. The first candidate is still tried before fallbacks.
+- evaluateDraw gap is 0.2 s on touch, 0.12 s otherwise (InputActions.preferred, which reads PreferredInput).
+- send: after a failed send, setSnapshot(snapshot) re-reads the verdict; a door ghost is then re-marked refused (red).
+- Cutaway.apply: closure removed, alpha values computed inline.
+- handleTap: tapping an exterior face while a wall is selected deselects.
+- check.sh (cloud selene config, SKIP_ART=1): all pass. No new unit tests (client-only code).

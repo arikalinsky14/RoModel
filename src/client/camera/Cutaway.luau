@@ -73,29 +73,28 @@ end
 
 local function apply(w: WallState)
 	local gone = w.id == hiddenId
-	local function mod(v: number): number
-		return if gone then 1 else v
-	end
+	local alpha = if gone then 1 else w.alpha
+	local stubAlpha = if gone then 1 else 1 - w.alpha
 	for _, child in w.full:GetChildren() do
 		applyFlaw(w, child)
 	end
-	w.full.LocalTransparencyModifier = mod(w.alpha)
-	w.stub.LocalTransparencyModifier = mod(1 - w.alpha)
+	w.full.LocalTransparencyModifier = alpha
+	w.stub.LocalTransparencyModifier = stubAlpha
 	for _, p in w.extraFull do
-		p.LocalTransparencyModifier = mod(w.alpha)
+		p.LocalTransparencyModifier = alpha
 	end
 	for _, p in w.trim do
-		p.LocalTransparencyModifier = mod(w.alpha)
+		p.LocalTransparencyModifier = alpha
 	end
 	for _, p in w.extraStub do
-		p.LocalTransparencyModifier = mod(1 - w.alpha)
+		p.LocalTransparencyModifier = stubAlpha
 	end
 	for i = #w.mounted, 1, -1 do
 		local p = w.mounted[i]
 		if p.Parent == nil then
 			table.remove(w.mounted, i)
 		else
-			p.LocalTransparencyModifier = mod(w.alpha)
+			p.LocalTransparencyModifier = alpha
 		end
 	end
 end

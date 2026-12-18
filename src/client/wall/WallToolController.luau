@@ -63,7 +63,12 @@ local BRICK = Theme.world.brick
 local GHOST_TRANSPARENCY = 0.45
 local DOOR_HEIGHT = 2.0 -- metres, the ghost doorway
 local TAP_PLANE = 1.0 -- metres: a tap on a wall reads the plane through its middle
-local EVAL_GAP = 0.12 -- seconds between two WallEdit runs while a drag moves
+local EVAL_GAP_MOUSE = 0.12 -- seconds between two WallEdit runs while a drag moves
+local EVAL_GAP_TOUCH = 0.2 -- phones rebuild the house slower
+
+local function evalGap(): number
+	return if InputActions.preferred() == "Touch" then EVAL_GAP_TOUCH else EVAL_GAP_MOUSE
+end
 local PULSE_SECONDS = 0.6
 local FALLBACK_SPOTS = 4 -- legal spots tried when an item stands at the nearest one
 
@@ -106,7 +111,15 @@ local draw: Draw? = nil
 local moveRun: string? = nil
 
 -- The doorway being placed.
-type DoorGhost = { spots: { number }, at: number?, outcome: WallEdit.Outcome? }
+type DoorGhost = {
+	spots: { number },
+	at: number?,
+	outcome: WallEdit.Outcome?,
+	lastDesired: number?, -- the spot the last WallEdit runs were for
+	lastSnap: Types.Snapshot?,
+	lastEval: number,
+	pendingT: number?, -- a slide held back by the gap
+}
 local door: DoorGhost? = nil
 
 local refused = false -- the server refused this ghost; it stays red until the ghost changes
@@ -340,7 +353,7 @@ local function evaluateDraw(force: boolean)
 		return
 	end
 	local now = os.clock()
-	if not force and now - d.lastEval < EVAL_GAP then
+	if not force and now - d.lastEval < evalGap() then
 		d.stale = true
 		return
 	end
@@ -453,12 +466,23 @@ end
 
 -- Picks the legal spot nearest `t` cells along the run; an item at the nearest one moves it to the
 -- next legal one. With no usable spot the nearest stays on show, red.
-local function placeDoor(t: number)
+local function placeDoor(t: number, force: boolean)
 	local dg, sel, wctx = door, selected, wallContext()
 	if dg == nil or sel == nil or wctx == nil then
 		return
 	end
 	local near = WallDraw.doorSpotsNear(dg.spots, WallDraw.desiredAt(t))
+	-- the same nearest spot on the same snapshot gives the same verdict: nothing to rebuild
+	if not force and near[1] == dg.lastDesired and dg.lastSnap == snapshot then
+		dg.pendingT = nil
+		return
+	end
+	local now = os.clock()
+	if not force and now - dg.lastEval < evalGap() then
+		dg.pendingT = t
+		return
+	end
+	dg.lastEval, dg.pendingT, dg.lastDesired, dg.lastSnap = now, nil, near[1], snapshot
 	local choice: number? = nil
 	local verdict: WallEdit.Outcome? = nil
 	for i = 1, math.min(#near, FALLBACK_SPOTS) do
@@ -601,6 +625,8 @@ local function handleTap(x: number, y: number)
 		-- an exterior wall never changes: nothing to select, nothing new to show
 		if not face.exterior then
 			selectFace(face)
+		elseif mode.mode == "selected" then
+			applyMode(WallMode.deselect(mode))
 		end
 		return
 	end
@@ -645,10 +671,11 @@ local function send(fn: () -> Types.Result, onOk: () -> ())
 		if ok and type(result) == "table" then
 			showRefusal(result.reason, if type(result.id) == "string" then result.id else nil)
 		end
+		-- the snapshot may have moved while the send was out: read the verdict again
+		WallToolController.setSnapshot(snapshot)
 		-- the ghost turns red until it changes; a plain action just stays as it is
-		if draw ~= nil then
-			evaluateDraw(true)
-		elseif door ~= nil then
+		if door ~= nil then
+			refused = true
 			paintDoor()
 			setBlocked(true)
 		end
@@ -705,8 +732,8 @@ local function beginDoor()
 		return
 	end
 	applyMode(WallMode.cutDoor(mode))
-	door = { spots = WallDraw.doorSpots(wctx, sel.run), at = nil, outcome = nil }
-	placeDoor(CellMap.runLength(run) / 2)
+	door = { spots = WallDraw.doorSpots(wctx, sel.run), at = nil, outcome = nil, lastEval = 0 }
+	placeDoor(CellMap.runLength(run) / 2, true)
 end
 
 -- The action buttons of the belt. A refused button pulses its cause instead of sending.
@@ -846,7 +873,7 @@ local function slideDoor(x: number, y: number)
 	if run == nil or p == nil then
 		return
 	end
-	placeDoor(WallDraw.along(run, p.x, p.z))
+	placeDoor(WallDraw.along(run, p.x, p.z), false)
 end
 
 function WallToolController.handleGesture(e: Gestures.Event): boolean
@@ -907,8 +934,12 @@ end
 -- Frame upkeep: a verdict that was held back while the drag moved runs once the gap has passed.
 local function onFrame()
 	local d = draw
-	if d ~= nil and d.stale and os.clock() - d.lastEval >= EVAL_GAP then
+	if d ~= nil and d.stale and os.clock() - d.lastEval >= evalGap() then
 		evaluateDraw(true)
+	end
+	local dg = door
+	if dg ~= nil and dg.pendingT ~= nil and os.clock() - dg.lastEval >= evalGap() then
+		placeDoor(dg.pendingT, false)
 	end
 end
 
@@ -1017,7 +1048,7 @@ function WallToolController.setSnapshot(s: Types.Snapshot)
 		end
 		door.spots = WallDraw.doorSpots(wctx, now.run)
 		if wasAt ~= nil then
-			placeDoor(wasAt + WallEdit.DOOR_WIDTH / 2)
+			placeDoor(wasAt + WallEdit.DOOR_WIDTH / 2, true)
 		end
 	end
 	publish()
