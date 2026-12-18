@@ -10,7 +10,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 1 contracts | done (Opus review, round 2 read by controller) | 525b36f | ce81c75 |
 | 2 CellMap + RoomGraph | done (Opus review x2, round 3 read by controller) | ee1a07a | 42fc901 |
 | 3 House1994 + HouseCheck | done (3a to 3d, Opus review x2, 3d read by controller) | 882f515 | e960c62 |
-| 4 HouseState | 4a done f502beb; 4b in progress | 12dddfb | |
+| 4 HouseState | done (4a, 4b + round 2; Opus review each) | 12dddfb | c58bb2f |
 | 5 wall edits (server) | todo | | |
 | 6 HouseBuilder + engine spec | todo | | |
 | 7 rounds and scopes | todo | | |
@@ -38,3 +38,6 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 5: rebuild surfaceInfo from HouseGeo.build(house, edits) per edit; keep-clear strips vs walls added within 0.8 m of a doorway (clip or refuse).
 - Nits: exterior wall area keeps windows in (decision 7 says minus openings); two localise functions (HouseGeo vs Grid); ZoneSurprises header line length.
 - Tuning note for Ari: surprise refund minimums lowered (living hardwood 650, trim 200, bath tile 150) since rooms got smaller. Task 14: snapshot payload is about 5x larger (whole house).
+- Task 4b done c58bb2f. Deferred: port HouseState.spec + HouseStateMounts.spec to the kitchen scope in task 7 (mount stacking and opening checks on virtual walls have thin house coverage).
+- Task 5: write its specs on House1994, not the fixture; wall edits share the item undo stack (LIFO keeps item restores valid); refresh HouseService session.zone from the state after setEdits (poseOf, CounterJoin.compute); setEdits must re-check placed items (decision 11) and rebuild self.surfaces.
+- Task 7: clear undo history when a state's scope changes (if a state outlives a round).
