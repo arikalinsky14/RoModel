@@ -13,7 +13,7 @@ Checks: `SELENE_CONFIG=.cache/selene-cloud.toml bash scripts/check.sh` (tools fr
 | 6 register | done (Opus review CHANGES, round 2 read by controller) | 1a4ec0d | 07ddc85 |
 | 7 upload | done (28 pieces under the group) | 07ddc85 | 866f4ce |
 | 8 checks, review, renders | done (renders in /mnt/project-files/furniture-b1/) | | |
-| 9 Studio check | todo | | |
+| 9 Studio check | done (Sonnet RC 2026-12-18: all 26 items OK, smooth curves confirmed) | | |
 
 ## Follow-ups
 - Glass has no transparency (Finish has no transparency field); shower glass and mirrors draw as solid tints, same as existing bath glass. Fix belongs with a Finish change.
