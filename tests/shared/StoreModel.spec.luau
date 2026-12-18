@@ -27,6 +27,15 @@ return function(t: T.Api)
 		t.eq(StoreModel.cardsHeight(cs), 2 * 8 + 44 + 8 + 88)
 	end)
 
+	t.test("the rail has two columns and 8 tabs fit the tile rows", function()
+		for _, small in { false, true } do
+			local g = StoreModel.gridMetrics(small, math.huge)
+			t.eq(g.rail, 2 * g.railButton + g.railGap)
+			t.ok(4 * g.railButton + 3 * g.railGap <= StoreModel.gridHeight(g) - 2 * g.pad)
+		end
+		t.eq(StoreModel.cardMetrics(true, math.huge).footer, 32)
+	end)
+
 	t.test("the 45% clamp shrinks tiles and cards", function()
 		local maxH = 0.45 * 300
 		local g = StoreModel.gridMetrics(false, maxH)
@@ -38,7 +47,7 @@ return function(t: T.Api)
 		t.eq(c.cardW, 83)
 		t.eq(c.selectedW, math.floor(83 * 1.3))
 		t.ok(StoreModel.cardsHeight(c) <= maxH)
-		t.eq(c.footer, 26)
+		t.eq(c.footer, 36)
 	end)
 
 	t.test("the 44 px floor holds on a tiny screen", function()

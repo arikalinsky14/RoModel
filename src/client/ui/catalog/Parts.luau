@@ -90,6 +90,7 @@ export type ViewDeps = {
 	tabs: { string },
 	pick: (itemId: string) -> (),
 	pickWall: () -> (),
+	close: () -> (),
 	onTab: (tab: string) -> (),
 }
 

@@ -62,13 +62,15 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 	rail.ScrollingDirection = Enum.ScrollingDirection.Y
 	rail.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	rail.CanvasSize = UDim2.fromOffset(0, 0)
-	local railList = Instance.new("UIListLayout")
+	local railList = Instance.new("UIGridLayout")
 	railList.SortOrder = Enum.SortOrder.LayoutOrder
-	railList.Padding = UDim.new(0, 4)
+	railList.FillDirection = Enum.FillDirection.Horizontal
+	railList.FillDirectionMaxCells = 2
 	railList.Parent = rail
 	rail.Parent = root
 
 	local selectedTab: string? = nil
+	local scrollRailTo: (string) -> ()
 	local tabButtons: { [string]: TextButton } = {}
 	local function paintTab(cat: string)
 		local btn = tabButtons[cat]
@@ -150,6 +152,62 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 	end
 	local nameLabel = label("Name", 1, true)
 	local priceLabel = label("Price", 2, false)
+	nameLabel.Size = UDim2.new(1, -36, 0, 18)
+	priceLabel.Size = UDim2.new(1, -36, 0, 18)
+
+	-- Wall tool icon fills the body of the Wall tile's pane, where the dots would be.
+	local wallBody = Instance.new("Frame")
+	wallBody.Name = "WallIcon"
+	wallBody.LayoutOrder = 3
+	wallBody.BackgroundTransparency = 1
+	wallBody.BorderSizePixel = 0
+	wallBody.Size = UDim2.new(1, 0, 0, 72)
+	wallBody.Visible = false
+	wallBody.Parent = info
+	deps.bind(function()
+		local old = wallBody:FindFirstChild("Icon")
+		if old then
+			old:Destroy()
+		end
+		local icon = Icons.wallTool(Theme.tokens().ink)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Size = UDim2.fromOffset(64, 64)
+		icon.Parent = wallBody
+	end)
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Name = "Close"
+	closeBtn.Text = ""
+	closeBtn.AutoButtonColor = false
+	closeBtn.BorderSizePixel = 0
+	closeBtn.AnchorPoint = Vector2.new(1, 0)
+	closeBtn.Position = UDim2.fromScale(1, 0)
+	closeBtn.Size = UDim2.fromOffset(32, 32)
+	closeBtn.ZIndex = 2
+	Parts.corner(closeBtn, UDim.new(0.5, 0))
+	closeBtn.Parent = detail
+	deps.bind(function()
+		local now = Theme.tokens()
+		closeBtn.BackgroundColor3 = now.track
+		closeBtn.BackgroundTransparency = now.trackTransparency
+		local old = closeBtn:FindFirstChild("Icon")
+		if old then
+			old:Destroy()
+		end
+		local icon = Icons.cross(now.ink)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Size = UDim2.fromScale(0.7, 0.7)
+		icon.ZIndex = 3
+		icon.Parent = closeBtn
+	end)
+	table.insert(
+		conns,
+		closeBtn.Activated:Connect(function()
+			deps.close()
+		end)
+	)
 	deps.bind(function()
 		local now = Theme.tokens()
 		nameLabel.TextColor3 = now.ink
@@ -189,6 +247,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 	local function updateDetail()
 		clearDots()
 		local id = selected
+		wallBody.Visible = id == WALL
 		if id == nil then
 			nameLabel.Text = ""
 			priceLabel.Text = ""
@@ -375,6 +434,27 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		end
 	end
 
+	-- Scrolls the rail (the fallback on a clamped short dock) so the tab's row is in view.
+	scrollRailTo = function(cat: string)
+		local index = table.find(deps.tabs, cat)
+		if index == nil then
+			return
+		end
+		local row = math.ceil(index / 2) - 1
+		local top = row * (metrics.railButton + metrics.railGap)
+		local bottom = top + metrics.railButton
+		local cur = rail.CanvasPosition.Y
+		local viewH = rail.AbsoluteSize.Y
+		if viewH <= 0 then
+			return
+		end
+		if bottom > cur + viewH then
+			rail.CanvasPosition = Vector2.new(0, bottom - viewH)
+		elseif top < cur then
+			rail.CanvasPosition = Vector2.new(0, top)
+		end
+	end
+
 	local function show(tab: string?)
 		local cat = tab or deps.tabs[1]
 		if cat == nil then
@@ -397,10 +477,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		if prev ~= cat then
 			scroll.CanvasPosition = Vector2.zero
 		end
-		local btn = tabButtons[cat]
-		if btn then
-			rail.CanvasPosition = Vector2.new(0, math.max(btn.AbsolutePosition.Y - rail.AbsolutePosition.Y, 0))
-		end
+		scrollRailTo(cat)
 		local ids = tabIds[cat]
 		selectItem(if ids then ids[1] else nil)
 		deps.onTab(cat)
@@ -439,6 +516,8 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		for _, btn in tabButtons do
 			btn.Size = UDim2.fromOffset(m.railButton, m.railButton)
 		end
+		railList.CellSize = UDim2.fromOffset(m.railButton, m.railButton)
+		railList.CellPadding = UDim2.fromOffset(m.railGap, m.railGap)
 		local gridX = 2 * pad + m.rail + 2
 		railDivider.Position = UDim2.fromOffset(pad + m.rail + math.floor(pad / 2), pad)
 		railDivider.Size = UDim2.new(0, 2, 1, -2 * pad)
@@ -460,6 +539,9 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 			tile.price.TextSize = if m.priceH < 18 then 11 else 12
 		end
 		buy.Size = UDim2.new(1, 0, 0, if m.tile < 70 then 30 else 34)
+		if selectedTab ~= nil then
+			task.defer(scrollRailTo, selectedTab)
+		end
 	end
 
 	return {

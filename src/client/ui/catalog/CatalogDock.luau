@@ -134,6 +134,9 @@ function CatalogDock.new(props: Props): Dock
 			tabs = tabs,
 			pick = pick,
 			pickWall = pickWall,
+			close = function()
+				setOpen(false)
+			end,
 			onTab = function(tab: string)
 				lastTab = tab
 			end,

@@ -9,6 +9,7 @@ export type GridMetrics = {
 	gap: number,
 	rail: number,
 	railButton: number,
+	railGap: number,
 	tile: number,
 	priceH: number,
 	detail: number,
@@ -62,12 +63,15 @@ function StoreModel.cardsHeight(m: CardMetrics): number
 end
 
 function StoreModel.gridMetrics(small: boolean, maxH: number): GridMetrics
-	local railButton = if small then 36 else 40
+	-- two columns of tabs; 4 rows of 8 tabs fit the two tile rows
+	local railButton = if small then 28 else 36
+	local railGap = 4
 	local m: GridMetrics = {
 		pad = 8,
 		gap = 6,
-		rail = railButton,
+		rail = 2 * railButton + railGap,
 		railButton = railButton,
+		railGap = railGap,
 		tile = if small then 60 else 76,
 		priceH = if small then 16 else 18,
 		detail = if small then 150 else 180,
@@ -90,7 +94,7 @@ function StoreModel.cardMetrics(small: boolean, maxH: number): CardMetrics
 		cardW = baseW,
 		cardH = baseH,
 		selectedW = 0,
-		footer = if small then 22 else 26,
+		footer = if small then 32 else 36,
 	}
 	if StoreModel.cardsHeight(m) > maxH then
 		m.cardH = math.max(MIN_SIZE, math.floor(maxH - (2 * m.pad + m.header + m.gap)))

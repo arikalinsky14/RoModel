@@ -18,6 +18,7 @@ local Parts = require("./Parts")
 local CardsView = {}
 
 local WALL = "@wall" -- id of the Wall card (not a catalog id)
+local MIN_TEXT = 11
 local HIT = 44 -- header hit areas
 local GROUP_GAP = 12 -- between the main and the top swatch dots
 
@@ -203,16 +204,21 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 		return card
 	end
 
-	local function footerLabel(card: Card, name: string, text: string, x: number, w: number, align: Enum.TextXAlignment)
+	-- Footer text: name above price (two lines); a lone name takes the whole footer. Text scales
+	-- down to MIN_TEXT before it is cut.
+	local function footerLabel(card: Card, name: string, text: string, y: number, h: number, align: Enum.TextXAlignment)
 		local l = Instance.new("TextLabel")
 		l.Name = name
 		l.BackgroundTransparency = 1
-		l.Position = UDim2.fromScale(x, 0)
-		l.Size = UDim2.fromScale(w, 1)
+		l.Position = UDim2.fromScale(0, y)
+		l.Size = UDim2.fromScale(1, h)
 		l.FontFace = Theme.fontBold
-		l.TextSize = if m.footer < 26 then 11 else 12
+		l.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MinTextSize = MIN_TEXT
+		limit.MaxTextSize = if m.footer < 36 then 12 else 13
+		limit.Parent = l
 		l.TextXAlignment = align
-		l.TextTruncate = Enum.TextTruncate.AtEnd
 		l.Text = text
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 6)
@@ -298,8 +304,8 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 			end
 			Parts.initChoice(deps.choice, item)
 			local card = addCard(item.id, tab, index)
-			footerLabel(card, "Name", item.name, 0, 0.58, Enum.TextXAlignment.Left)
-			footerLabel(card, "Price", Money.format(Budget.itemPrice(item.id)), 0.58, 0.42, Enum.TextXAlignment.Right)
+			footerLabel(card, "Name", item.name, 0, 0.5, Enum.TextXAlignment.Center)
+			footerLabel(card, "Price", Money.format(Budget.itemPrice(item.id)), 0.5, 0.5, Enum.TextXAlignment.Center)
 			local viewport = deps.thumbs.thumb(item.id)
 			viewport.Parent = card.pic
 			table.insert(used, item.id)
@@ -385,12 +391,15 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 				card.button.Size = UDim2.fromOffset(w, m.cardH)
 			end
 		end
-		local textSize = if m.footer < 26 then 11 else 12
+		local maxText = if m.footer < 36 then 12 else 13
 		local function fit(card: Card)
 			card.pic.Size = UDim2.new(1, 0, 1, -m.footer)
 			card.footer.Size = UDim2.new(1, 0, 0, m.footer)
 			for _, l in card.names do
-				l.TextSize = textSize
+				local limit = l:FindFirstChildOfClass("UITextSizeConstraint")
+				if limit then
+					limit.MaxTextSize = maxText
+				end
 			end
 		end
 		for _, card in pickerCards do
@@ -402,6 +411,51 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 			end
 		end
 		rowList.Padding = UDim.new(0, m.gap)
+	end
+
+	-- Keeps the selected card fully in view. The canvas grows a frame after the card widens, so the
+	-- target is computed from sizes and applied again when the canvas size changes.
+	local pendingX: number? = nil
+	local pendingNeed = 0
+	local function applyPending()
+		local x = pendingX
+		if x == nil then
+			return
+		end
+		if scroll.AbsoluteCanvasSize.X >= pendingNeed then
+			pendingX = nil
+		end
+		scroll.CanvasPosition = Vector2.new(x, 0)
+	end
+	table.insert(conns, scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(applyPending))
+	local function revealSelected()
+		local id, tab = state.selected, state.tab
+		local list = if tab ~= nil then itemCards[tab] else nil
+		if id == nil or list == nil then
+			return
+		end
+		local left = 2
+		for _, card in list do
+			local w = if card.id == id then m.selectedW else m.cardW
+			if card.id == id then
+				local right = left + w
+				local viewW = scroll.AbsoluteSize.X
+				local cur = scroll.CanvasPosition.X
+				local target = cur
+				if right + 2 > cur + viewW then
+					target = right + 2 - viewW
+				elseif left - 2 < cur then
+					target = math.max(left - 2, 0)
+				end
+				if target ~= cur then
+					pendingX = target
+					pendingNeed = target + viewW
+					task.defer(applyPending)
+				end
+				return
+			end
+			left += w + m.gap
+		end
 	end
 
 	refresh = function()
@@ -429,6 +483,9 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 		updateDots()
 		if screen ~= shownScreen or tab ~= shownTab then
 			scroll.CanvasPosition = Vector2.zero
+			pendingX = nil
+		else
+			revealSelected()
 		end
 		shownScreen = screen
 		shownTab = tab

@@ -456,8 +456,12 @@ local function Hud_new(): Hud
 		end,
 	})
 	table.insert(cleanups, dock.destroy)
+	local hideTag: () -> ()
 	local function setDrawerOpen(open: boolean)
 		dock.setOpen(open)
+		if open then
+			hideTag()
+		end
 	end
 
 	-- Name tag right of the catalog button for about a second, same look as the belt tag.
@@ -490,8 +494,15 @@ local function Hud_new(): Hud
 	end)
 	-- A mouse over the button shows the same tag until the cursor leaves.
 	local tagHover = false
+	hideTag = function()
+		tagToken += 1
+		tagLabel.Visible = false
+	end
 	onClick(toggle, function()
 		setDrawerOpen(not dock.isOpen())
+		if dock.isOpen() then
+			return
+		end
 		tagToken += 1
 		local mine = tagToken
 		tagLabel.Visible = true
@@ -502,7 +513,7 @@ local function Hud_new(): Hud
 		end)
 	end)
 	local enterConn = toggle.root.MouseEnter:Connect(function()
-		if InputActions.preferred() == "KeyboardAndMouse" then
+		if InputActions.preferred() == "KeyboardAndMouse" and not dock.isOpen() then
 			tagHover = true
 			tagToken += 1
 			tagLabel.Visible = true
