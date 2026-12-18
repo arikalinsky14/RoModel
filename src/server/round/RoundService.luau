@@ -335,6 +335,7 @@ end
 local function onPhase(phase: Types.RoundPhase)
 	phaseStartedAt = now()
 	entering = true
+	PlotService.setRoofShown(RoundTuning.roofShown(phase))
 	local ok, err = pcall(function()
 		if phase == "brief" then
 			enterBrief()

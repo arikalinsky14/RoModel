@@ -103,6 +103,7 @@ export type State = {
 	editWall: (self: State, action: any, p1: any, p2: any, p3: any, p4: any, p5: any) -> Result,
 	undo: (self: State) -> Result,
 	redo: (self: State) -> Result,
+	topIsWalls: (self: State, redo: boolean) -> boolean,
 	zone: (self: State) -> ZoneDef,
 	geometry: (self: State) -> HouseGeo.Geo?,
 	lock: (self: State) -> (),
@@ -1182,6 +1183,22 @@ function HouseState.redo(self: Internal): Result
 	applyChanges(self, entry.changes)
 	table.insert(self.undoStack, entry)
 	return result("ok", entry.id)
+end
+
+-- True when the entry undo (redo = false) or redo (redo = true) would take next holds a wall edit.
+-- HouseService charges those from the EditWall limiter, because they rebuild the house geometry.
+function HouseState.topIsWalls(self: Internal, redo: boolean): boolean
+	local stack = if redo then self.redoStack else self.undoStack
+	local entry = stack[#stack]
+	if entry == nil then
+		return false
+	end
+	for _, ch in entry.changes do
+		if ch.kind == "walls" then
+			return true
+		end
+	end
+	return false
 end
 
 -- The live zone: the scope view with the geometry of the current wall edits (rooms, walls,

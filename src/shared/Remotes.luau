@@ -40,6 +40,10 @@ local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 --   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
 --   at = cell offset from the run's a end to the door's first cell; width is fixed server side
 --   (6 cells = 0.9 metres). Run endpoints: a <= b on the varying axis (server normalises added runs).
+--   Clients pass exactly the action's arguments and nothing more: the server counts trailing
+--   arguments (select("#")) and refuses an extra one, even a nil, as bad_args.
+-- Undo() and Redo(): a step that holds a wall edit draws from the EditWall rate limit (2 per second,
+--   burst 5), the rest from the normal one.
 -- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, face: string?, surface: string?, topSwatch: number?)
 --   -> Result
 

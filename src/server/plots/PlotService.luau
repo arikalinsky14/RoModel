@@ -42,6 +42,7 @@ local attachFn: AttachFn? = nil
 local detachFn: DetachFn? = nil
 local LOBBY_ZONE: Types.ZoneId = "kitchen"
 local currentZone: Types.ZoneId = LOBBY_ZONE -- plots built from now on use this zone
+local roofShown = true -- the lobby shows the whole house with its roof; renovate hides it
 
 local function freeSlot(): number?
 	for i = 0, MAX_SLOTS - 1 do
@@ -56,6 +57,23 @@ end
 local startSurfaces: { [string]: Types.StartSurface } = {}
 for _, ss in Zones.house.startSurfaces do
 	startSurfaces[ss.id] = ss
+end
+
+-- Roof parts follow the plot's RoofShown attribute: hidden roofs are invisible and ignore raycasts,
+-- so the dollhouse camera and placement rays pass through them.
+local function applyRoof(plot: Model, shown: boolean)
+	plot:SetAttribute("RoofShown", shown)
+	local room = plot:FindFirstChild("Room")
+	local roof = if room ~= nil then room:FindFirstChild("Roof") else nil
+	if roof == nil then
+		return
+	end
+	for _, inst in roof:GetDescendants() do
+		if inst:IsA("BasePart") then
+			inst.Transparency = if shown then 0 else 1
+			inst.CanQuery = shown
+		end
+	end
 end
 
 -- No owner or bot attributes: plots replicate to every client and voting is blind.
@@ -76,6 +94,7 @@ local function buildPlot(slot: number, origin: CFrame, zoneId: Types.ZoneId): (M
 	local furniture = Instance.new("Folder")
 	furniture.Name = "Furniture"
 	furniture.Parent = plot
+	applyRoof(plot, roofShown)
 	plot.Parent = workspace:FindFirstChild("Plots") or error("PlotService: workspace.Plots missing")
 	return plot, foundation
 end
@@ -176,6 +195,14 @@ function PlotService.setZone(zoneId: Types.ZoneId)
 		end
 	end
 	currentZone = zoneId -- last: new plots built from now on use the zone
+end
+
+-- Show or hide every plot's roof (RoundService: hidden in renovate only). New plots follow it.
+function PlotService.setRoofShown(shown: boolean)
+	roofShown = shown
+	for _, record in slots do
+		applyRoof(record.plot, shown)
+	end
 end
 
 function PlotService.zoneId(): Types.ZoneId

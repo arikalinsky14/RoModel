@@ -666,19 +666,29 @@ function HouseService.start(remotes: Remotes.Remotes)
 			return state:remove(id)
 		end)
 	end
+	-- Undo and redo of a walls step rebuild the house geometry like EditWall does, so they draw from
+	-- the EditWall limiter; every other step uses the normal one.
+	local function historyBucket(player: Player, redo: boolean): typeof(limiter)
+		local slot = slotOfPlayer[player]
+		local session = if slot ~= nil then sessions[slot] else nil
+		if session ~= nil and session.state:topIsWalls(redo) then
+			return editLimiter
+		end
+		return limiter
+	end
 	remotes.Undo.OnServerInvoke = function(player: Player)
 		return handle(player, function()
 			return true
 		end, function(state)
 			return state:undo()
-		end)
+		end, historyBucket(player, false))
 	end
 	remotes.Redo.OnServerInvoke = function(player: Player)
 		return handle(player, function()
 			return true
 		end, function(state)
 			return state:redo()
-		end)
+		end, historyBucket(player, true))
 	end
 
 	-- Wall edits (phase 5): the rules are WallEdit's, the state keeps the history.

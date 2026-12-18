@@ -60,6 +60,12 @@ function RoundTuning.slotX(slot: number): number
 	return slot * RoundTuning.SLOT_SPACING
 end
 
+-- The roof is hidden while renovating (dollhouse view) and shown in every other phase, so the
+-- lobby, brief, showcase and results see the whole house.
+function RoundTuning.roofShown(phase: string): boolean
+	return phase ~= "renovate"
+end
+
 function RoundTuning.lengths(isFast: boolean): Lengths
 	return if isFast then fast else normal
 end

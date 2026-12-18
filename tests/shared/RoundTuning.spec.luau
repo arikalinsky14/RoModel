@@ -71,4 +71,11 @@ return function(t: T.Api)
 			t.ok(l.showcaseUnlock < l.showcasePerHouse)
 		end
 	end)
+
+	t.test("the roof is hidden in renovate only", function()
+		t.eq(RoundTuning.roofShown("renovate"), false)
+		for _, phase in { "lobby", "brief", "showcase", "results" } do
+			t.eq(RoundTuning.roofShown(phase), true, phase)
+		end
+	end)
 end
