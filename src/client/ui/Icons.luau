@@ -468,6 +468,18 @@ function Icons.living(color: Color3?): Frame
 	return f
 end
 
+-- Bed: headboard, mattress, pillow and two legs.
+function Icons.bedroom(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	box(f, 0.1, 0.24, 0.12, 0.5, c)
+	box(f, 0.22, 0.5, 0.68, 0.18, c)
+	box(f, 0.26, 0.4, 0.2, 0.1, c)
+	line(f, 0.16, 0.74, 0.16, 0.86, c)
+	line(f, 0.86, 0.68, 0.86, 0.86, c)
+	return f
+end
+
 -- Bathtub: rim line, rounded body, two feet.
 function Icons.bath(color: Color3?): Frame
 	local c = color or Theme.tokens().ink

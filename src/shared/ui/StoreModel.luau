@@ -39,6 +39,7 @@ StoreModel.CATEGORY_NAME = {
 	kitchen = "Kitchen",
 	dining = "Dining",
 	living = "Living",
+	bedroom = "Bedroom",
 	bath = "Bath",
 	light = "Lighting",
 	decor = "Decor",

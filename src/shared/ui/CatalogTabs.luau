@@ -12,7 +12,7 @@ local CatalogTabs = {}
 CatalogTabs.STRUCTURE = "structure"
 
 -- Fixed tab order, left to right.
-CatalogTabs.ORDER = { "kitchen", "dining", "living", "bath", "light", "decor", "structure" }
+CatalogTabs.ORDER = { "kitchen", "dining", "living", "bedroom", "bath", "light", "decor", "structure" }
 
 -- The tab an item of this category sits on.
 function CatalogTabs.tabOf(category: Category): string
