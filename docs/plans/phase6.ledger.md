@@ -10,11 +10,11 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 | 2 ceiling geometry and rules | done (Opus review; round 2 read by controller) | 10697a4 | f4f22e8 |
 | D debug menu (Ari 21:49 UTC) | done (Opus APPROVE; should-fixes folded into task 3) | f4f22e8 | 61acf0b |
 | 3 ceiling items | done (Opus review; round 2 read by controller) | 347e59d | 787db23 |
-| 4 HouseBuilder ceilings | todo | | |
+| 4 HouseBuilder ceilings | review CHANGES (1 must-fix), round 2 running | cf8405c | 9bf0257 |
 | 5 lights runtime | todo | | |
 | 6 eye mode camera | todo | | |
 | 7 ceiling UI | todo | | |
-| 8 TourPath | todo | | |
+| 8 TourPath | done (Opus APPROVE; should-fixes folded into task 4 round 2) | 9bf0257 | 199679d |
 | 9 walk-through showcase | todo | | |
 | 10 bots | todo | | |
 | 11 art: ceiling fixtures | done (14 pieces uploaded; registered in 11b) | 787db23 | e3a0f4c |
@@ -30,3 +30,5 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 - Task D should-fixes (fold into task 3): limiter before access check in RoundService ~431 (or cache failed rank lookups 30 s); debugLimiter:forget on leave ~511; refuse addTime in showcase (wrong_phase); a Debug `clear` action that resets setRenovate/fast overrides, and reset them when no permitted player remains; retry DebugAllowed once after a failed first rank lookup; log setRenovate/fast.
 - Phase 5 16h (5dfe6ab): ContentId noise ids are not in the repo (probably nested in uploaded piece models); arc lamp pole still ~0.14 m off, waiting on a Studio measurement (task 15c).
 - Task 4: wire ceiling_stain as a Decal on the ceiling underside for flaw stain (SurfacePainter.addMark skips horizontal parts). DebugService now uses GroupService:GetRolesInGroupAsync (return shape unconfirmed: check in Studio pass).
+- Task 9: build TourPath lazily, once per slot, cached; obstacles from replicated placement data; seed = round + slot.
+- Task 7: RenovateController preview hides only BasePart flaws (ceiling stain is a Flaw part after 4 round 2).
