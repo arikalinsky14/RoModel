@@ -7,7 +7,8 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 | Task | Status | Base | Commit |
 |---|---|---|---|
 | 1 contracts | done (read by controller) | 4411669 | 0240a74 |
-| 2 ceiling geometry and rules | todo | | |
+| 2 ceiling geometry and rules | done (Opus review; round 2 read by controller) | 10697a4 | f4f22e8 |
+| D debug menu (Ari 21:49 UTC) | done (Opus APPROVE; should-fixes folded into task 3) | f4f22e8 | 61acf0b |
 | 3 ceiling items | todo | | |
 | 4 HouseBuilder ceilings | todo | | |
 | 5 lights runtime | todo | | |
@@ -26,3 +27,5 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 ## Follow-ups
 - Task 1: SurfaceInfo has no kind field (nothing to change). Task 2: remove the HouseState planRenovate ceiling guard; Budget.surfaceCost and StartLooks need ceilings; no ceiling surface over door thresholds (floor_door_*): the header covers them; ceiling textures greybox until task 12.
 - Task 10: BotPlanner already treats ceilings as targets via Scope.hasSurface and BotVoter counts ceiling renos; tune there. ceiling_stain cost 500 to 1100 vs a cheap ceiling replace: tune at Gate B. Stain on ceiling_bath is a flaw, not a FixDef (taste item for Ari). The bath pool no longer draws ceiling_stain (task 2 round 2).
+- Task D should-fixes (fold into task 3): limiter before access check in RoundService ~431 (or cache failed rank lookups 30 s); debugLimiter:forget on leave ~511; refuse addTime in showcase (wrong_phase); a Debug `clear` action that resets setRenovate/fast overrides, and reset them when no permitted player remains; retry DebugAllowed once after a failed first rank lookup; log setRenovate/fast.
+- Phase 5 16h (5dfe6ab): ContentId noise ids are not in the repo (probably nested in uploaded piece models); arc lamp pole still ~0.14 m off, waiting on a Studio measurement (task 15c).
