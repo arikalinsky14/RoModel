@@ -38,11 +38,17 @@ local Tuning = table.freeze({
 	doorwayCut = 450,
 	doorwayClose = 380,
 	stripPerMetre = 40,
+	-- refinishing the hardwood found under a floor costs this share of the oak price of the area
+	foundShare = 1 / 3,
 })
 
 local Budget = {}
 Budget.Tuning = Tuning
 Budget.PREVIEW_STARS = 4.0
+
+-- The surprise id of hidden hardwood and the replace option id the server stores for it.
+Budget.HARDWOOD = "hardwood"
+Budget.FOUND_OAK = "found_oak"
 
 local function pct(basis: number, percent: number): number
 	return math.floor(basis * percent / 100 + 0.5)
@@ -218,6 +224,25 @@ function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }, zo
 	local out: { Revealed } = {}
 	for _, s in surprises do
 		local base = baseId(s.target)
+		if s.id == Budget.HARDWOOD then
+			-- hidden hardwood shows only on pieces the player replaced with a wood option (the server
+			-- stored them as found_oak). Those were charged the full oak price, so the reveal refunds
+			-- all but a third of it. The drawn cost is not used.
+			local refund = 0
+			local found = false
+			for _, surface in snapshotLike.surfaces do
+				if baseId(surface.id) == base and surface.reno ~= nil and surface.reno.replaced == Budget.FOUND_OAK then
+					found = true
+					local option = Palette.surfaceReplace.floor.byId[Budget.FOUND_OAK]
+					local area = if zone then surfaceArea(zone, surface) else 1
+					refund += math.floor(area * option.rate * (1 - Tuning.foundShare))
+				end
+			end
+			if found then
+				table.insert(out, { id = s.id, target = s.target, cost = -refund })
+			end
+			continue
+		end
 		local total, replaced, found = 0, 0, false
 		for _, surface in snapshotLike.surfaces do
 			if baseId(surface.id) == base then

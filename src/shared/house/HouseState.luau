@@ -15,6 +15,7 @@ local Grid = require("../placement/Grid")
 local Recipe = require("../furniture/Recipe")
 local Ladder = require("../reno/Ladder")
 local Budget = require("../reno/Budget")
+local Palette = require("../reno/Palette")
 local Units = require("../Units")
 local HouseGeo = require("./HouseGeo")
 local CellMap = require("./CellMap")
@@ -943,6 +944,17 @@ function HouseState.remove(self: Internal, id: any): Result
 	return result("ok", id)
 end
 
+-- True when the round drew hidden hardwood under this floor piece (surprises are server side only).
+local function hasHiddenHardwood(self: Internal, surfaceId: string): boolean
+	local base = Budget.baseId(surfaceId)
+	for _, sp in self.surprises do
+		if sp.id == Budget.HARDWOOD and Budget.baseId(sp.target) == base then
+			return true
+		end
+	end
+	return false
+end
+
 -- Checks one renovate target and builds its change. A failed check returns the refusing Result; a
 -- target the tier would leave as it is returns neither (nothing to record). Shared by renovate and
 -- renovateMany, so a batch refuses exactly what a single call refuses.
@@ -984,7 +996,15 @@ local function planRenovate(self: Internal, targetId: any, tier: any, option: an
 		return result(reason, targetId), nil
 	end
 	local after = copySurface(s)
-	after.reno = Ladder.apply(s.reno, tier :: Types.Tier, option)
+	local stored: any = option
+	if tier == "replace" and s.kind == "floor" then
+		-- a wood pick over a floor with hidden hardwood builds the refinished original instead
+		local opt = Palette.surfaceReplace.floor.byId[option]
+		if opt ~= nil and opt.wood == true and hasHiddenHardwood(self, s.id) then
+			stored = Budget.FOUND_OAK
+		end
+	end
+	after.reno = Ladder.apply(s.reno, tier :: Types.Tier, stored)
 	if renoEqual(s.reno, after.reno) then
 		return nil, nil
 	end
@@ -1304,6 +1324,23 @@ function HouseState.snapshot(self: Internal): Snapshot
 		table.insert(surfaces, copySurface(s))
 	end
 	local like: Budget.SnapshotLike = { placements = list, surfaces = surfaces }
+	local revealed = Budget.revealed(like, self.surprises, self.room)
+	-- once the house is locked, the owner learns which hidden hardwood they never found
+	local missed: { string }? = nil
+	if self.locked then
+		missed = {}
+		for _, sp in self.surprises do
+			if sp.id == Budget.HARDWOOD then
+				local shown = false
+				for _, r in revealed do
+					shown = shown or r.id == sp.id
+				end
+				if not shown then
+					table.insert(missed, sp.id)
+				end
+			end
+		end
+	end
 	return {
 		placements = list,
 		surfaces = surfaces,
@@ -1317,7 +1354,8 @@ function HouseState.snapshot(self: Internal): Snapshot
 		),
 		budget = self.room.budget or 0,
 		fixes = Budget.fixStatus(self.room, like, self.edits.removed),
-		revealed = Budget.revealed(like, self.surprises, self.room),
+		revealed = revealed,
+		missed = missed,
 		locked = self.locked,
 		walls = copyEdits(self.edits),
 		startExtra = if self.house

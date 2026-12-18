@@ -111,7 +111,9 @@ return function(t: T.Api)
 						local surface = surfaceOf(zone, e.target) :: Types.Surface
 						surface.reno = { replaced = option.id }
 						local c = Budget.surfaceCost(zone, surface)
-						if c < best then
+						-- hidden hardwood shows only on a wood pick
+						local fits = option.hidden ~= true and (e.id ~= Budget.HARDWOOD or option.wood == true)
+						if fits and c < best then
 							best = c
 							cheapest = option.id
 						end

@@ -239,7 +239,8 @@ local function optionOk(kind: string, tier: string, option: any, upholsteryOk: b
 		if kind == "wall" then
 			return Palette.surfaceReplace.wall.byId[id] ~= nil
 		elseif kind == "floor" then
-			return Palette.surfaceReplace.floor.byId[id] ~= nil
+			local opt = Palette.surfaceReplace.floor.byId[id]
+			return opt ~= nil and opt.hidden ~= true
 		end
 	end
 	return false
@@ -400,7 +401,11 @@ function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: str
 	elseif tier == "replace" and kind == "wall" then
 		ids(Palette.surfaceReplace.wall.list)
 	elseif tier == "replace" and kind == "floor" then
-		ids(Palette.surfaceReplace.floor.list)
+		for _, entry in Palette.surfaceReplace.floor.list do
+			if entry.hidden ~= true then
+				table.insert(out, entry.id)
+			end
+		end
 	end
 	return out
 end

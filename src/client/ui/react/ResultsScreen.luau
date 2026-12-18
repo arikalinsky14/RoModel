@@ -239,10 +239,44 @@ local function ResultRowView(props: {
 	})
 end
 
+-- One plain row for a good find the player never revealed, the same look as a result row.
+local function MissedRow(props: { text: string, order: number, big: boolean })
+	local theme = useTheme()
+	local h = if props.big then 52 else 40
+	return e("Frame", {
+		LayoutOrder = props.order,
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = theme.panelTransparency,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, h),
+	}, {
+		Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+		Stroke = e("UIStroke", {
+			Color = theme.stroke,
+			Thickness = 2,
+			Transparency = theme.strokeTransparency,
+		}),
+		Pad = e("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+		Text = e("TextLabel", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			FontFace = Theme.fontBold,
+			Text = props.text,
+			TextSize = if props.big then 24 else 18,
+			TextColor3 = theme.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		}),
+	})
+end
+
 local function ResultsScreen(props: Props)
 	local theme = useTheme()
 	local round = useUi(function(s)
 		return s.round
+	end)
+	local missed = useUi(function(s)
+		return s.snapshot.missed
 	end)
 	local viewport = useViewport()
 	local edges = useEdges()
@@ -273,6 +307,12 @@ local function ResultsScreen(props: Props)
 			own = props.ownSlot ~= nil and view.slot == props.ownSlot,
 			big = big,
 		})
+	end
+
+	if props.ownSlot ~= nil and missed ~= nil then
+		for i, id in missed do
+			list["Missed" .. id] = e(MissedRow, { text = "Missed: " .. id, order = #model.rows + i, big = big })
+		end
 	end
 
 	return e("Frame", {

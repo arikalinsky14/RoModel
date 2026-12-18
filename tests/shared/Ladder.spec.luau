@@ -203,7 +203,17 @@ return function(t: T.Api)
 
 	t.test("options lists", function()
 		t.eq(#Ladder.options("item", "repaint"), 8)
-		t.eq(Ladder.options("floor", "replace"), { "tile", "plank", "carpet" })
+		t.eq(Ladder.options("floor", "replace"), {
+			"carpet",
+			"carpet_plush",
+			"vinyl_sheet",
+			"vinyl_plank",
+			"laminate",
+			"plank",
+			"tile",
+			"stone",
+			"match",
+		})
 		t.eq(Ladder.options("wall", "replace"), { "drywall" })
 		t.eq(Ladder.options("item", "reface"), { "raised_oak", "shaker_bar", "shaker_knob" })
 		t.eq(#Ladder.options("wall", "refinish"), 5)

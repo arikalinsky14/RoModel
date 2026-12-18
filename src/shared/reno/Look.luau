@@ -242,7 +242,8 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 	if reno.replaced ~= nil then
 		local group = if surface.kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
 		local opt = group.byId[reno.replaced]
-		if opt ~= nil then
+		if opt ~= nil and opt.match ~= true then
+			-- "match" keeps the patch's own start look
 			color, material, materialId = opt.color, opt.material, opt.materialId
 		end
 	end

@@ -216,6 +216,7 @@ export type Snapshot = {
 	budget: number,
 	fixes: { FixStatus },
 	revealed: { Revealed },
+	missed: { string }?, -- locked house only: hidden good finds never revealed (surprise ids)
 	locked: boolean,
 	walls: WallEdits, -- phase 5: the player's wall edits (public: it is the player's own house)
 	-- start looks of surfaces the wall edits created (ids the start house lacks), for the preview
