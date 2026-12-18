@@ -1416,6 +1416,8 @@ for _, item in items do
 	end
 end
 
+table.move(require("./CatalogB1"), 1, #require("./CatalogB1"), #items + 1, items) -- furniture batch 1
+
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do
 	byId[item.id] = item

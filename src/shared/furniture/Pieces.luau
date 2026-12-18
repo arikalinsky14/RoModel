@@ -502,6 +502,8 @@ local list: { PieceDef } = {
 	familyPiece("doors", "door_sixpanel_w09", "frame", v(0.8, 1.94, 0.04), {}, "wood", 250),
 }
 
+table.move(require("./PiecesB1"), 1, #require("./PiecesB1"), #list + 1, list) -- furniture batch 1
+
 local byId: { [string]: PieceDef } = {}
 for _, p in list do
 	byId[p.id] = p
