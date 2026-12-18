@@ -453,4 +453,12 @@ return function(t: T.Api)
 		t.ok(room:FindFirstChild("Wall_t_wall") == nil, "new wall removed")
 		t.eq(HouseBuilder.partCount(room), startCount, "part count")
 	end)
+
+	t.test("update: the edited house stays under the part budget", function()
+		local after = edited()
+		HouseBuilder.update(room, empty, after, surfaceMap())
+		local n = HouseBuilder.partCount(room)
+		HouseBuilder.update(room, after, empty, surfaceMap())
+		t.ok(n < PART_BUDGET, "edited parts: " .. n)
+	end)
 end

@@ -34,6 +34,7 @@ export type Rect = { x0: number, z0: number, x1: number, z1: number } -- metres,
 export type Options = {
 	focus: Types.Vec2?, -- metres: the spot the walk ends facing (biggest change)
 	obstacles: { Rect }?,
+	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
 }
 -- x, z metres; dx, dz the unit look direction; s metres walked
 export type Sample = { x: number, z: number, dx: number, dz: number, s: number }
@@ -58,6 +59,9 @@ type Grid = {
 
 local function hashSeed(seed: number | string): number
 	if type(seed) == "number" then
+		if seed ~= seed or math.abs(seed) == math.huge then
+			return 0 -- NaN or infinite seeds fall back to 0
+		end
 		return math.floor(math.abs(seed)) % 2147483647
 	end
 	local h = 5381
@@ -94,15 +98,63 @@ local function passableAt(g: Grid, x: number, z: number): boolean
 	return g.pass[idxOf(g, cx, cz)]
 end
 
+-- Clearance of passable cell (cx, cz) in metres, worked out on first use and kept: only cells
+-- near the walk are ever asked, so a big house costs no more than the rooms the route touches.
+local function clearOfCell(g: Grid, cx: number, cz: number): number
+	local i = cz * g.w + cx + 1
+	local known = g.clear[i]
+	if known >= 0 then
+		return known
+	end
+	local w, h = g.w, g.h
+	local value = 0
+	if g.pass[i] then
+		local best = 0.8
+		for dz = -RADIUS, RADIUS do
+			for dx = -RADIUS, RADIUS do
+				local nx, nz = cx + dx, cz + dz
+				local blocked
+				if nx < 0 or nz < 0 or nx >= w or nz >= h then
+					blocked = true
+				else
+					local j = nz * w + nx + 1
+					blocked = not g.pass[j] or g.soft[j]
+				end
+				if blocked then
+					local d = math.sqrt(dx * dx + dz * dz) * GRID - GRID * 0.5
+					if d < best then
+						best = d
+					end
+				end
+			end
+		end
+		value = if g.soft[i] then 0 else math.max(best, 0)
+	end
+	g.clear[i] = value
+	return value
+end
+
+local function clearIdx(g: Grid, i: number): number
+	return clearOfCell(g, (i - 1) % g.w, (i - 1) // g.w)
+end
+
 local function clearAt(g: Grid, x: number, z: number): number
 	local cx, cz = cellAt(x, z)
 	if cx < 0 or cz < 0 or cx >= g.w or cz >= g.h then
 		return 0
 	end
-	return g.clear[idxOf(g, cx, cz)]
+	return clearOfCell(g, cx, cz)
 end
 
-local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?): Grid
+local function softAt(g: Grid, x: number, z: number): boolean
+	local cx, cz = cellAt(x, z)
+	if cx < 0 or cz < 0 or cx >= g.w or cz >= g.h then
+		return false
+	end
+	return g.soft[idxOf(g, cx, cz)]
+end
+
+local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?, eager: boolean?): Grid
 	local map = graph.map
 	local w, h = map.w, map.h
 	local pass: { boolean } = table.create(w * h, false)
@@ -122,36 +174,16 @@ local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?): Grid
 			end
 		end
 	end
-	local cap = 0.8
-	local clear: { number } = table.create(w * h, 0)
-	for cz = 0, h - 1 do
-		for cx = 0, w - 1 do
-			local i = cz * w + cx + 1
-			if pass[i] then
-				local best = cap
-				for dz = -RADIUS, RADIUS do
-					for dx = -RADIUS, RADIUS do
-						local nx, nz = cx + dx, cz + dz
-						local blocked
-						if nx < 0 or nz < 0 or nx >= w or nz >= h then
-							blocked = true
-						else
-							local j = nz * w + nx + 1
-							blocked = not pass[j] or soft[j]
-						end
-						if blocked then
-							local d = math.sqrt(dx * dx + dz * dz) * GRID - GRID * 0.5
-							if d < best then
-								best = d
-							end
-						end
-					end
-				end
-				clear[i] = if soft[i] then 0 else math.max(best, 0)
+	local clear: { number } = table.create(w * h, -1) -- -1: not worked out yet
+	local g: Grid = { w = w, h = h, pass = pass, soft = soft, clear = clear, map = map, graph = graph }
+	if eager then
+		for cz = 0, h - 1 do
+			for cx = 0, w - 1 do
+				clearOfCell(g, cx, cz)
 			end
 		end
 	end
-	return { w = w, h = h, pass = pass, soft = soft, clear = clear, map = map, graph = graph }
+	return g
 end
 
 -- Binary min heap of { key, idx }.
@@ -197,7 +229,7 @@ local function heapPop(heap: { { number } }): { number }
 end
 
 local function stepCost(g: Grid, i: number, len: number): number
-	local c = g.clear[i]
+	local c = clearIdx(g, i)
 	local factor = 1
 	if c < TourPath.CLEARANCE then
 		factor += 12 * (TourPath.CLEARANCE - c) / TourPath.CLEARANCE
@@ -274,10 +306,15 @@ local function chordOk(g: Grid, a: Types.Vec2, b: Types.Vec2, need: number): boo
 	local dx, dz = b.x - a.x, b.z - a.z
 	local len = math.sqrt(dx * dx + dz * dz)
 	local n = math.max(1, math.ceil(len / (GRID * 0.5)))
+	-- an item cell on the chord only passes when the chord starts or ends on one
+	local softOk = softAt(g, a.x, a.z) or softAt(g, b.x, b.z)
 	for k = 0, n do
 		local t = k / n
 		local x, z = a.x + dx * t, a.z + dz * t
 		if not passableAt(g, x, z) or clearAt(g, x, z) < need then
+			return false
+		end
+		if not softOk and softAt(g, x, z) then
 			return false
 		end
 	end
@@ -356,7 +393,7 @@ local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?): Typ
 				if g.pass[i] then
 					local x, z = (cx + 0.5) * GRID, (cz + 0.5) * GRID
 					local score = (if g.soft[i] then -1000 else 0)
-						+ math.min(g.clear[i], STAND_CAP) * 100
+						+ math.min(clearIdx(g, i), STAND_CAP) * 100
 						- dist2({ x = x, z = z }, { x = mx, z = mz })
 					if near ~= nil then
 						score -= dist2({ x = x, z = z }, near) * 0.05
@@ -562,8 +599,8 @@ function TourPath.build(
 	seed: number | string,
 	opts: Options?
 ): Path?
-	local options: Options = opts or { focus = nil, obstacles = nil }
-	local g = makeGrid(geo.graph, options.obstacles)
+	local options: Options = opts or { focus = nil, obstacles = nil, eagerClear = nil }
+	local g = makeGrid(geo.graph, options.obstacles, options.eagerClear)
 	local random = rng(seed)
 	local doors = doorList(geo)
 
@@ -711,6 +748,15 @@ function TourPath.build(
 				wp, passed = trial, trialPassed
 				table.insert(skipped, bestRoom)
 			else
+				-- scope rooms the hops passed through count as visited (the focus room keeps its place last)
+				for k = 1, #bestSeq - 1 do
+					local mid = bestSeq[k].to
+					local at = table.find(pending, mid)
+					if at ~= nil and mid ~= focusRoom then
+						table.insert(visited, mid)
+						table.remove(pending, at)
+					end
+				end
 				pos = wp[#wp]
 				cur = bestRoom
 				enterRoom(bestRoom)
@@ -752,7 +798,7 @@ function TourPath.build(
 					if g.pass[i] and not g.soft[i] then
 						local p = { x = (cx + 0.5) * GRID, z = (cz + 0.5) * GRID }
 						local score = math.abs(dist2(p, focus) - 1.8)
-							+ math.max(TourPath.CLEARANCE - g.clear[i], 0) * 20
+							+ math.max(TourPath.CLEARANCE - clearIdx(g, i), 0) * 20
 						if score < bestScore - 1e-9 then
 							bestScore, best = score, p
 						end

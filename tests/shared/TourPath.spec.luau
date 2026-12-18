@@ -311,4 +311,44 @@ return function(t: T.Api)
 		end
 		t.ok(tiny >= 0)
 	end)
+
+	t.test("NaN and infinite seeds fall back to seed 0", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "kitchen")
+		local zero = build(geo, rooms, 0).samples
+		t.eq(build(geo, rooms, 0 / 0).samples, zero, "nan")
+		t.eq(build(geo, rooms, math.huge).samples, zero, "inf")
+		t.eq(build(geo, rooms, -math.huge).samples, zero, "-inf")
+	end)
+
+	t.test("lazy clearance gives the same path as computing every cell", function()
+		local geo = geoWith()
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			for _, seed in { 1, 7, "r3:2" } do
+				local lazy = build(geo, rooms, seed)
+				local eager = build(geo, rooms, seed, { eagerClear = true })
+				t.eq(lazy.samples, eager.samples, id .. " samples " .. tostring(seed))
+				t.eq(lazy.waypoints, eager.waypoints, id .. " waypoints")
+				t.eq(lazy.rooms, eager.rooms, id .. " rooms")
+			end
+		end
+	end)
+
+	t.test("scope rooms crossed on the way count as visited once", function()
+		local geo = geoWith()
+		local all = {}
+		for _, r in geo.graph.rooms do
+			table.insert(all, r.id)
+		end
+		local path = build(geo, all, 9)
+		local seen: { [string]: boolean } = {}
+		for _, id in path.rooms do
+			t.ok(not seen[id], "visited twice: " .. id)
+			seen[id] = true
+		end
+		for _, id in path.skipped do
+			t.ok(not seen[id], "visited and skipped: " .. id)
+		end
+	end)
 end

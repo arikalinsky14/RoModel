@@ -3,6 +3,7 @@
 -- start house stands on the toured plot and the zone's start items are built at their start poses.
 -- While shown, the real Room and Furniture parts are hidden with LocalTransparencyModifier. One clone
 -- at a time, built once per house; hide() keeps it (unparented), destroy() frees it.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
@@ -87,8 +88,13 @@ local function setReal(plot: Model, on: boolean)
 			local root = plot:FindFirstChild(name)
 			if root then
 				for _, d in root:GetDescendants() do
-					-- roof parts belong to RoofGuard (hidden on the toured plot either way)
-					if d:IsA("BasePart") and d:FindFirstAncestor("Roof") == nil then
+					-- roof parts belong to RoofGuard and ceilings to CeilingGuard (each hides them on the
+					-- toured plot on its own); touching their transparency here would show them again
+					if
+						d:IsA("BasePart")
+						and d:FindFirstAncestor("Roof") == nil
+						and not CollectionService:HasTag(d, "Ceiling")
+					then
 						table.insert(hidden, d)
 					end
 				end

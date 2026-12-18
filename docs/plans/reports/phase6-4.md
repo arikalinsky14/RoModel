@@ -29,3 +29,22 @@ The stain Decal is not a part.
 - A stain Decal stretches over the first slab of the piece (the bath ceiling is one rectangle, fine; a large first rect
   would stretch it).
 - Ceiling pieces with no start look (strips) keep the default off-white smooth slab unless the zone supplies a look.
+
+# Round 2
+
+## Changed
+- `src/client/round/BeforeView.luau`: `setReal` skips parts tagged Ceiling (CeilingGuard owns them), like Roof, so the
+  before view no longer shows ceilings again on release.
+- `src/shared/reno/SurfacePainter.luau`: the ceiling stain is a small `Flaw` Part (0.6 m, CanQuery off, tagged Ceiling)
+  just under the slab with the Decal on it, instead of a decal stretched over the slab. A repaint still clears it.
+- `src/client/camera/CeilingGuard.luau`: `shown` has weak keys.
+- `tests/engine/HouseBuilder.engine.luau`: new case asserting the edited house is under PART_BUDGET.
+- `src/shared/round/TourPath.luau` (task 8 review): NaN or infinite seed gives seed 0; clearance is worked out lazily per
+  cell and cached, so only cells near the route and its rooms and doorways are computed (identical results; option
+  `eagerClear` computes all, for the spec); `chordOk` rejects item (soft) cells unless an endpoint is soft; scope rooms
+  crossed by hops are marked visited (the focus room keeps its place last).
+- `tests/shared/TourPath.spec.luau`: specs for NaN/inf seeds, lazy vs eager equality on kitchen, living and bath, and
+  crossed rooms visited once.
+
+## Checks
+check.sh passes except luau-lsp, which fails only on the parallel lighting files (not mine). Engine spec not run here.

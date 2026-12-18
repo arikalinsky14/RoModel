@@ -56,11 +56,25 @@ local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
 		-- a ceiling slab: the water stain is a decal on its underside (named Flaw, so a repaint clears it)
 		local asset = (MaterialAssets :: { [string]: number })[CEILING_STAIN]
 		if wantsStain and asset ~= nil and CollectionService:HasTag(part, "Ceiling") then
+			-- a small Flaw part under the slab carries the decal, so it keeps its size on any slab
+			local flaw = Instance.new("Part")
+			flaw.Name = FLAW_NAME
+			flaw.Size = Vector3.new(0.6, 0.01, 0.6)
+			flaw.Color = Color3.fromHex(STAIN_COLOR)
+			flaw.Material = Enum.Material.SmoothPlastic
+			flaw.Anchored = true
+			flaw.CanTouch = false
+			flaw.CanCollide = false
+			flaw.CanQuery = false
+			flaw.CastShadow = false
+			flaw.CFrame = part.CFrame * CFrame.new(0, -(size.Y / 2 + 0.006), 0)
 			local decal = Instance.new("Decal")
-			decal.Name = FLAW_NAME
+			decal.Name = "Stain"
 			decal.Face = Enum.NormalId.Bottom
 			decal.Texture = "rbxassetid://" .. tostring(asset)
-			decal.Parent = part
+			decal.Parent = flaw
+			CollectionService:AddTag(flaw, "Ceiling")
+			flaw.Parent = part
 		end
 		return
 	end

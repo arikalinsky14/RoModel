@@ -11,7 +11,7 @@ local TAG = "Ceiling"
 
 local CeilingGuard = {}
 
-local shown: { [Instance]: boolean } = {}
+local shown: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local connections: { RBXScriptConnection } = {}
 
 local function isShown(part: Instance): boolean
