@@ -16,7 +16,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 7 rounds and scopes | done (src diff 195 lines, read by controller; rest is spec port) | 40a1468 | 70eaef4 |
 | 8 camera, cutaway, selection | done (Sonnet review APPROVE) | 9d83369 | b587a03 |
 | 9 wall tool UI | done (Sonnet review; round 2 read by controller) | a69aa23 | c241823 |
-| 10 bots | todo | | |
+| 10 bots | done (Opus review x2, round 3 read by controller) | c014cc7 | 22e671c |
 | 11 art: out-of-scope rooms | todo | | |
 | 12 exterior textures | todo | | |
 | 13 engine tests (fresh session) | todo | | |
@@ -46,3 +46,4 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 7 done 70eaef4. Task 8: if the next round draws the same scope, ZoneClient.apply returns false and Cutaway does not restart after the reset (re-scan Wall_ models anyway); port CameraMath/CutawayMath specs off tests/fixtures/TestZone where touched. Grid/PlaceMath specs still use the fixture.
 - Task 8 done b587a03. Folded into task 9: SelectionController Highlight per slab (cap, skip Stub parts, Roblox renders max 31); RoofGuard watch room.ChildAdded always; Cutaway reconcileOnce snaps only newly read walls; cache Cutaway infos list. Task 15 Studio: Highlight on a stub with LocalTransparencyModifier 1 draws no stray outline; selected face outlines while its wall is cut.
 - Task 9 done c241823. Studio (task 15) and phone (task 17): drag feel, door slide, highlight on hidden/moved run, wall button and action row on small screens, HouseGeo rebuild cost while dragging.
+- Task 10 done 22e671c. HouseGeo.shared: one server LRU (cap 24) of frozen Geos for equal edits; WallEdit.firstBlocked memo weak-keyed with an early return when geos are equal (Luau weak keys are not ephemerons). BotService plans one bot per frame; a single plan can still take ~200 ms (watch for renovate-start hitches in task 14).
