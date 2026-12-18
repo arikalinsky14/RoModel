@@ -7,6 +7,7 @@ export type Remotes = {
 	Place: RemoteFunction,
 	Move: RemoteFunction,
 	Renovate: RemoteFunction,
+	RenovateMany: RemoteFunction,
 	Replace: RemoteFunction,
 	Remove: RemoteFunction,
 	Undo: RemoteFunction,
@@ -23,7 +24,8 @@ export type Remotes = {
 local FOLDER_NAME = "Remotes"
 local WAIT_SECONDS = 10
 
-local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo", "EditWall", "GetRound", "Vote" }
+local FUNCTIONS =
+	{ "Place", "Move", "Renovate", "RenovateMany", "Replace", "Remove", "Undo", "Redo", "EditWall", "GetRound", "Vote" }
 local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 
 -- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, face: string?, surface: string?, topSwatch: number?) -> Result
@@ -32,6 +34,8 @@ local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 -- Move(id, cellX, cellZ, rot, wall: string?, face: string?, surface: string?) -> Result
 --   surface is the id of the item a decor piece sits on; nil for everything else
 -- Renovate(targetId: string, tier: Types.Tier, option: string?) -> Result
+-- RenovateMany(targets: {string}, tier: Types.Tier, option: string?) -> Result
+--   1 to 32 distinct target ids, one tier and option; all or nothing, one undo step, one Renovate token
 -- SetTheme(theme: "dark" | "light") client to server, event
 -- RoundState(state: Types.RoundPublic) server to all clients, event
 -- GetRound() -> Types.RoundPublic? (nil when rate limited; retry)

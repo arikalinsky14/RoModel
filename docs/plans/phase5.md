@@ -162,6 +162,9 @@ Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with the
     | idle | tap tool (clean ... remove) | tool armed |
     | idle | open catalog, structure tab, tap the Wall card | wall drawing armed (drawer closes) |
     | idle | tap a wall face | wall selected: one row of its surface tiers plus remove, cut door, move (costs, dimming and pulses as before) |
+    | surface selected (wall face or floor piece) | tap another surface of the same kind | surface selection grows (multi-select; a tap on a selected one takes it out, the last one out gives idle) |
+    | surface selected | tap an item or a surface of the other kind | that target selected alone (a floor tap no longer deselects, decision 22 amended) |
+    | surfaces selected | tier, option, Confirm | one RenovateMany, one undo step, selection stays; the tier stays armed and a tap on it previews again |
     | wall selected (idle) | remove | idle after the edit |
     | wall selected (idle) | move or cut door | the wall tool on that run (the rows below) |
     | wall drawing armed | tap a wall face or doorway | wall tool selected (actions: remove, cut door, close door, move) |

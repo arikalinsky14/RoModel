@@ -15,6 +15,9 @@ export type UiState = {
 	snapshot: Types.Snapshot,
 	mode: Mode,
 	target: string?,
+	-- every selected surface when more than one is selected (target is the first); nil for a single
+	-- selection and for items, which stay single select
+	targets: { string }?,
 	preview: Preview?,
 	-- the belt tier that stays picked between targets (decision F8); nil when disarmed
 	armed: Types.Tier?,

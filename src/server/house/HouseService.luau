@@ -657,6 +657,14 @@ function HouseService.start(remotes: Remotes.Remotes)
 			return state:renovate(targetId, tier, option)
 		end)
 	end
+	-- one tier on up to 32 surfaces or items, all or nothing; it draws from the same bucket as Renovate
+	remotes.RenovateMany.OnServerInvoke = function(player: Player, targets: any, tier: any, option: any)
+		return handle(player, function()
+			return ArgCheck.renovateMany(targets, tier, option)
+		end, function(state)
+			return state:renovateMany(targets, tier, option)
+		end)
+	end
 	remotes.Replace.OnServerInvoke = function(
 		player: Player,
 		oldId: any,

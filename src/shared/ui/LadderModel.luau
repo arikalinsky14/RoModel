@@ -304,4 +304,150 @@ function LadderModel.optionCost(
 	return nil
 end
 
+-- What a tap on a tier button does when `tier` is the armed one: "disarm" puts it down (a live
+-- preview, or a tier that is now locked), "proceed" treats it as a fresh pick. After a confirm the
+-- tier stays armed with no preview up, and a tap on it must preview again (task 16e), not disarm.
+function LadderModel.armedTierTap(armed: Tier?, tier: Tier, mode: string, locked: boolean): "disarm" | "proceed"
+	if armed == tier and (mode == "previewing" or locked) then
+		return "disarm"
+	end
+	return "proceed"
+end
+
+-- Several targets at once (multi-select) ----------------------------------------------------------
+
+-- The surface of an id, nil for items and unknown ids.
+local function surfaceById(snapshot: Budget.SnapshotLike, id: string): Types.Surface?
+	for _, s in snapshot.surfaces do
+		if s.id == id then
+			return s
+		end
+	end
+	return nil
+end
+
+-- The kind shared by every target ("wall" or "floor"), nil when the list is empty, holds an item or
+-- an unknown id, or mixes kinds. Multi-select is for surfaces of one kind only.
+function LadderModel.commonKind(targets: { string }, snapshot: Budget.SnapshotLike): ("wall" | "floor")?
+	local kind: ("wall" | "floor")? = nil
+	for _, id in targets do
+		local s = surfaceById(snapshot, id)
+		if s == nil or (kind ~= nil and kind ~= s.kind) then
+			return nil
+		end
+		kind = s.kind :: "wall" | "floor"
+	end
+	return kind
+end
+
+-- The sum of the options' deltas over all targets, counted together: the floor free rule sees every
+-- target changed at once. For one target it equals optionCost. Nil when a target is unknown.
+function LadderModel.optionCostMany(
+	targets: { string },
+	snapshot: Budget.SnapshotLike,
+	zone: Types.ZoneDef,
+	tier: Tier,
+	option: string?
+): number?
+	if #targets == 1 then
+		return LadderModel.optionCost(targets[1], snapshot, zone, tier, option)
+	end
+	local changed: { [string]: Types.Surface } = {}
+	for _, id in targets do
+		local s = surfaceById(snapshot, id)
+		if s == nil then
+			return nil
+		end
+		local copy = table.clone(s)
+		copy.reno = Ladder.apply(s.reno, tier, option)
+		changed[id] = copy
+	end
+	local after: { Types.Surface } = {}
+	for _, o in snapshot.surfaces do
+		table.insert(after, changed[o.id] or o)
+	end
+	local total = 0
+	for id, copy in changed do
+		total += Budget.surfaceCost(zone, copy, after) - Budget.surfaceCost(
+			zone,
+			surfaceById(snapshot, id) :: Types.Surface,
+			snapshot.surfaces
+		)
+	end
+	return total
+end
+
+-- True when `tier` fits every target.
+function LadderModel.fitsAll(targets: { string }, snapshot: Budget.SnapshotLike, tier: Tier): boolean
+	if #targets == 0 then
+		return false
+	end
+	for _, id in targets do
+		if not LadderModel.fits(id, snapshot, tier) then
+			return false
+		end
+	end
+	return true
+end
+
+-- The belt for several surfaces of one kind: the tiers every target offers, locked when any target
+-- is locked for it, works only when it works for all, cost the sum over all (cheapest option).
+-- Empty when the targets are not surfaces of one kind. One target gives exactly build().
+function LadderModel.buildMany(targets: { string }, snapshot: Budget.SnapshotLike, zone: Types.ZoneDef): Model
+	local empty: Model = { buttons = {}, move = false, rotate = false }
+	if #targets == 0 then
+		return empty
+	end
+	if #targets == 1 then
+		return LadderModel.build(targets[1], snapshot, zone)
+	end
+	local kind = LadderModel.commonKind(targets, snapshot)
+	if kind == nil then
+		return empty
+	end
+	local models: { Model } = {}
+	for _, id in targets do
+		table.insert(models, LadderModel.build(id, snapshot, zone))
+	end
+	local buttons: { Button } = {}
+	for _, first in models[1].buttons do
+		local all: { Button } = {}
+		for _, m in models do
+			for _, b in m.buttons do
+				if b.tier == first.tier then
+					table.insert(all, b)
+				end
+			end
+		end
+		if #all ~= #models then
+			continue -- a tier some target does not list (keep on an untouched surface)
+		end
+		local locked, lockIcon, works = false, nil :: Condition?, true
+		for _, b in all do
+			if b.locked and not locked then
+				locked, lockIcon = true, b.lockIcon
+			end
+			works = works and b.works
+		end
+		local cost: number? = nil
+		local options = Ladder.options(kind, first.tier)
+		local candidates: { any } = if #options > 0 then options else { false }
+		for _, raw in candidates do
+			local c = LadderModel.optionCostMany(targets, snapshot, zone, first.tier, if raw == false then nil else raw)
+			if c ~= nil and (cost == nil or c < cost) then
+				cost = c
+			end
+		end
+		table.insert(buttons, {
+			tier = first.tier,
+			cost = cost,
+			locked = locked,
+			lockIcon = lockIcon,
+			works = works and not locked,
+			fixes = {} :: { number },
+		})
+	end
+	return { buttons = buttons, move = false, rotate = false }
+end
+
 return LadderModel

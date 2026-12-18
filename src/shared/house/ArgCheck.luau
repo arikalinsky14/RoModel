@@ -101,6 +101,38 @@ function ArgCheck.renovate(targetId: any, tier: any, option: any): boolean
 	return ArgCheck.id(targetId) and ArgCheck.tier(tier) and ArgCheck.option(option)
 end
 
+ArgCheck.MAX_MANY = 32
+
+-- RenovateMany(targets, tier, option): a plain array of 1 to 32 distinct valid ids. A dictionary,
+-- a hole, a non-string, a duplicate or more than 32 entries is refused before any state work.
+function ArgCheck.renovateMany(targets: any, tier: any, option: any): boolean
+	if type(targets) ~= "table" or not ArgCheck.tier(tier) or not ArgCheck.option(option) then
+		return false
+	end
+	local count = 0
+	for k in targets do
+		if type(k) ~= "number" then
+			return false
+		end
+		count += 1
+		if count > ArgCheck.MAX_MANY then
+			return false
+		end
+	end
+	if count == 0 then
+		return false
+	end
+	local seen: { [string]: boolean } = {}
+	for i = 1, count do
+		local id = targets[i]
+		if not ArgCheck.id(id) or seen[id] then
+			return false
+		end
+		seen[id] = true
+	end
+	return true
+end
+
 function ArgCheck.replace(
 	oldId: any,
 	itemId: any,

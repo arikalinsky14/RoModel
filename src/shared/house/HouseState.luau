@@ -88,6 +88,7 @@ export type State = {
 	) -> Result,
 	remove: (self: State, id: any) -> Result,
 	renovate: (self: State, targetId: any, tier: any, option: any) -> Result,
+	renovateMany: (self: State, targets: any, tier: any, option: any) -> Result,
 	replace: (
 		self: State,
 		oldId: any,
@@ -942,65 +943,116 @@ function HouseState.remove(self: Internal, id: any): Result
 	return result("ok", id)
 end
 
+-- Checks one renovate target and builds its change. A failed check returns the refusing Result; a
+-- target the tier would leave as it is returns neither (nothing to record). Shared by renovate and
+-- renovateMany, so a batch refuses exactly what a single call refuses.
+local function planRenovate(self: Internal, targetId: any, tier: any, option: any): (Result?, Change?)
+	if type(targetId) ~= "string" or type(tier) ~= "string" then
+		return result("bad_args", nil), nil
+	end
+	local i = indexOf(self, targetId)
+	local si = if i then nil else surfaceIndex(self, targetId)
+	if i == nil and si == nil then
+		return result("not_found", nil), nil
+	end
+	if i ~= nil then
+		-- item replace and remove change placements, so they go through replace and remove
+		if tier == "replace" or tier == "remove" then
+			return result("bad_args", targetId), nil
+		end
+		local p = self.items[i]
+		if not Scope.hasItem(self.room, p) then
+			return result("out_of_scope", targetId), nil
+		end
+		local reason = Ladder.check({ itemId = p.itemId, damage = p.damage, reno = p.reno }, tier, option)
+		if reason ~= "ok" then
+			return result(reason, targetId), nil
+		end
+		local after = copy(p)
+		after.reno = Ladder.apply(p.reno, tier :: Types.Tier, option)
+		if renoEqual(p.reno, after.reno) then
+			return nil, nil
+		end
+		return nil, { kind = "item", id = targetId, before = copy(p), after = copy(after) }
+	end
+	local s = self.surfaces[si :: number]
+	if not Scope.hasSurface(self.room, s.id) then
+		return result("out_of_scope", targetId), nil
+	end
+	local reason = Ladder.check({ kind = s.kind, cond = s.cond, reno = s.reno }, tier, option)
+	if reason ~= "ok" then
+		return result(reason, targetId), nil
+	end
+	local after = copySurface(s)
+	after.reno = Ladder.apply(s.reno, tier :: Types.Tier, option)
+	if renoEqual(s.reno, after.reno) then
+		return nil, nil
+	end
+	return nil, { kind = "surface", id = targetId, before = copySurface(s), after = copySurface(after) }
+end
+
 function HouseState.renovate(self: Internal, targetId: any, tier: any, option: any): Result
 	local lock = lockedResult(self)
 	if lock then
 		return lock
 	end
-	if type(targetId) ~= "string" or type(tier) ~= "string" then
+	local refused, change = planRenovate(self, targetId, tier, option)
+	if refused then
+		return refused
+	end
+	if change then
+		applyChanges(self, { change })
+		record(self, { id = targetId, undoId = targetId, changes = { change } })
+	end
+	return result("ok", targetId)
+end
+
+-- The most targets one RenovateMany may name (ArgCheck enforces the same number).
+HouseState.MAX_MANY = 32
+
+-- One tier and option on several targets, all or nothing: every target is checked with the rules
+-- of renovate, and only when all pass is any of them applied, as one undo step. A target the tier
+-- would not change is skipped. A refusal names the first target that failed.
+function HouseState.renovateMany(self: Internal, targets: any, tier: any, option: any): Result
+	local lock = lockedResult(self)
+	if lock then
+		return lock
+	end
+	if type(targets) ~= "table" or type(tier) ~= "string" then
 		return result("bad_args", nil)
 	end
-	local i = indexOf(self, targetId)
-	local si = if i then nil else surfaceIndex(self, targetId)
-	if i == nil and si == nil then
-		return result("not_found", nil)
+	local list: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local count = 0
+	for _ in targets do
+		count += 1
 	end
-	if i ~= nil then
-		-- item replace and remove change placements, so they go through replace and remove
-		if tier == "replace" or tier == "remove" then
-			return result("bad_args", targetId)
+	for i = 1, count do
+		local id = (targets :: { any })[i]
+		if type(id) ~= "string" or seen[id] then
+			return result("bad_args", nil)
 		end
-		local p = self.items[i]
-		if not Scope.hasItem(self.room, p) then
-			return result("out_of_scope", targetId)
+		seen[id] = true
+		table.insert(list, id)
+	end
+	if #list == 0 or #list > HouseState.MAX_MANY then
+		return result("bad_args", nil)
+	end
+	local changes: { Change } = {}
+	for _, id in list do
+		local refused, change = planRenovate(self, id, tier, option)
+		if refused then
+			return refused
 		end
-		local reason = Ladder.check({ itemId = p.itemId, damage = p.damage, reno = p.reno }, tier, option)
-		if reason ~= "ok" then
-			return result(reason, targetId)
+		if change then
+			table.insert(changes, change)
 		end
-		local after = copy(p)
-		after.reno = Ladder.apply(p.reno, tier :: Types.Tier, option)
-		if renoEqual(p.reno, after.reno) then
-			return result("ok", targetId)
-		end
-		self.items[i] = after
-		record(self, {
-			id = targetId,
-			undoId = targetId,
-			changes = { { kind = "item", id = targetId, before = copy(p), after = copy(after) } },
-		})
-		return result("ok", targetId)
 	end
-	local s = self.surfaces[si :: number]
-	if not Scope.hasSurface(self.room, s.id) then
-		return result("out_of_scope", targetId)
+	if #changes > 0 then
+		applyChanges(self, changes)
+		record(self, { id = list[1], undoId = list[1], changes = changes })
 	end
-	local reason = Ladder.check({ kind = s.kind, cond = s.cond, reno = s.reno }, tier, option)
-	if reason ~= "ok" then
-		return result(reason, targetId)
-	end
-	local after = copySurface(s)
-	after.reno = Ladder.apply(s.reno, tier :: Types.Tier, option)
-	if renoEqual(s.reno, after.reno) then
-		return result("ok", targetId)
-	end
-	self.surfaces[si :: number] = after
-	record(self, {
-		id = targetId,
-		undoId = targetId,
-		changes = { { kind = "surface", id = targetId, before = copySurface(s), after = copySurface(after) } },
-	})
-	return result("ok", targetId)
+	return result("ok", list[1])
 end
 
 function HouseState.replace(

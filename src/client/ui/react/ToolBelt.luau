@@ -93,6 +93,7 @@ local function ToolBelt(props: Props)
 		return {
 			mode = s.mode,
 			target = s.target,
+			targets = s.targets,
 			snapshot = s.snapshot,
 			preview = s.preview,
 			drawerOpen = s.drawerOpen,
@@ -125,8 +126,11 @@ local function ToolBelt(props: Props)
 		if not active then
 			return nil
 		end
+		if ui.targets ~= nil then
+			return LadderModel.buildMany(ui.targets :: { string }, ui.snapshot, ZoneClient.get())
+		end
 		return LadderModel.build(ui.target :: string, ui.snapshot, ZoneClient.get())
-	end, { active, ui.target, ui.snapshot } :: { any })
+	end, { active, ui.target, ui.targets, ui.snapshot } :: { any })
 
 	-- leaving the target or the mode cancels a pending pulse
 	useEffect(function()
@@ -194,6 +198,7 @@ local function ToolBelt(props: Props)
 	end
 	local m = model :: LadderModel.Model
 	local target = ui.target :: string
+	local targets: { string } = ui.targets or { target }
 	local kind: "item" | "wall" | "floor" = "floor"
 	for _, p in ui.snapshot.placements do
 		if p.id == target then
@@ -292,8 +297,9 @@ local function ToolBelt(props: Props)
 
 	local function onTier(b: LadderModel.Button, button: GuiObject)
 		-- tapping the armed tier again puts it down, even when it is now locked for this target
-		-- (a confirmed Clean leaves the target good, so Clean locks while still armed)
-		if ui.armed == b.tier then
+		-- (a confirmed Clean leaves the target good, so Clean locks while still armed). With no
+		-- preview up (after a confirm, the tier stays armed) a tap on the armed tier previews it again.
+		if LadderModel.armedTierTap(ui.armed, b.tier, ui.mode, b.locked) == "disarm" then
 			lockHeld.current = false
 			UiStore.set({ armed = Store.CLEAR })
 			return
@@ -325,7 +331,7 @@ local function ToolBelt(props: Props)
 			startPreview(
 				b.tier,
 				options[1],
-				LadderModel.optionCost(target, ui.snapshot, ZoneClient.get(), b.tier, options[1])
+				LadderModel.optionCostMany(targets, ui.snapshot, ZoneClient.get(), b.tier, options[1])
 			)
 		else
 			startPreview(b.tier, nil, b.cost)
@@ -519,7 +525,7 @@ local function ToolBelt(props: Props)
 	end
 	-- a wall face selected in idle mode: its structural actions follow the surface tiers, one row
 	local wallButtons: { WallModel.Button } = {}
-	if kind == "wall" and ui.mode == "selected" and ui.wallActions ~= nil then
+	if kind == "wall" and ui.mode == "selected" and ui.wallActions ~= nil and ui.targets == nil then
 		wallButtons = (ui.wallActions :: WallModel.Model).buttons
 	end
 	if #wallButtons > 0 then
@@ -645,6 +651,7 @@ local function ToolBelt(props: Props)
 			then e(OptionPicker, {
 				kind = kind,
 				target = target,
+				targets = targets,
 				snapshot = ui.snapshot,
 				preview = ui.preview,
 				size = size,

@@ -254,6 +254,14 @@ Icons.story(player:WaitForChild("PlayerGui"))
 -- Mirror every HUD mode change into the store. A locked snapshot overrides the mode. The
 -- selected target id follows the selection; leaving selected or previewing clears it.
 local baseSetMode = hud.setMode
+-- the whole selection when it holds more than one surface, else nil (cleared in the store)
+local function multiTargets(): any
+	local all = SelectionController.selectedAll()
+	if #all > 1 then
+		return all
+	end
+	return Store.CLEAR
+end
 local hudMode: Hud.Mode = "idle"
 hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
 	hudMode = mode
@@ -266,9 +274,11 @@ hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
 	end
 	if mode == "selected" then
 		patch.target = SelectionController.selected() or Store.CLEAR
+		patch.targets = multiTargets()
 		patch.preview = Store.CLEAR
 	elseif mode ~= "previewing" then
 		patch.target = Store.CLEAR
+		patch.targets = Store.CLEAR
 		patch.preview = Store.CLEAR
 	end
 	-- an armed tier lives only in selected and previewing (decision F8)
@@ -305,6 +315,11 @@ SelectionController.start({
 	roomModel = roomModel,
 	cutaway = Cutaway,
 	isPreviewing = RenovateController.isPreviewing,
+	onSelectionChanged = function()
+		if UiStore.get().mode == "selected" then
+			UiStore.set({ target = SelectionController.selected() or Store.CLEAR, targets = multiTargets() })
+		end
+	end,
 	onHold = function(id: string)
 		-- a mouse hold is already covered by hover; a touch hold shows the card until finger up
 		if tracked[MOUSE_ID] ~= nil then
@@ -636,8 +651,8 @@ local function kindOf(id: string): ("item" | "wall" | "floor")?
 end
 
 -- Sticky tools (decision F8): a still tap while a tier is armed. Returns true when the tap is
--- fully handled here. A tap on a target the tier does not fit (not a floor) disarms and returns
--- false, so the normal selection tap runs.
+-- fully handled here. A tap on a target the tier does not fit disarms (in selected mode) and returns
+-- false, so the normal selection tap runs. Surfaces of the selected kind join or leave the selection.
 local function armedTap(x: number, y: number): boolean
 	local state = UiStore.get()
 	local tier = state.armed
@@ -652,42 +667,65 @@ local function armedTap(x: number, y: number): boolean
 		return true -- empty ground: the preview or selection stays, the tier stays armed
 	end
 	if not LadderModel.fits(id, state.snapshot, tier) then
-		if string.sub(id, 1, 6) == "floor_" or state.mode == "previewing" then
-			return true -- floor and non-fitting taps while previewing do nothing
+		if state.mode == "previewing" then
+			return true -- a tap the tier does not fit leaves a live preview alone
 		end
 		UiStore.set({ armed = Store.CLEAR })
 		return false
-	end
-	if state.mode == "previewing" and id == state.target then
-		return true
 	end
 	local kind = kindOf(id)
 	if kind == nil then
 		return true
 	end
 	-- keep the option picked so far when it applies to this kind of target, else the first one
-	local itemId: string? = nil
-	for _, p in UiStore.get().snapshot.placements do
-		if p.id == id then
-			itemId = p.itemId
+	local function previewOn(ids: { string }, sample: string)
+		local itemId: string? = nil
+		for _, p in UiStore.get().snapshot.placements do
+			if p.id == sample then
+				itemId = p.itemId
+			end
+		end
+		local options = Ladder.options(kind, tier, itemId)
+		local option: string? = options[1]
+		local cur = state.preview
+		if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then
+			option = cur.option
+		end
+		UiStore.set({
+			preview = {
+				tier = tier,
+				option = option,
+				delta = LadderModel.optionCostMany(ids, state.snapshot, ZoneClient.get(), tier, option) or 0,
+			},
+			mode = "previewing",
+		})
+	end
+	-- surfaces of the selected kind: the tap adds the surface to the selection or takes it out, and
+	-- the preview follows the whole selection
+	local chosen = SelectionController.selectedAll()
+	if kind ~= "item" and #chosen > 0 and LadderModel.commonKind(chosen, state.snapshot) == kind then
+		if state.mode == "previewing" and #chosen == 1 and chosen[1] == id then
+			return true -- the lone previewed surface: a tap on it changes nothing
+		end
+		RenovateController.forceRestore()
+		if SelectionController.toggle(id) then
+			local now = SelectionController.selectedAll()
+			if #now > 0 then
+				if LadderModel.fitsAll(now, UiStore.get().snapshot, tier) then
+					previewOn(now, now[1])
+				else
+					UiStore.set({ armed = Store.CLEAR })
+				end
+			end
+			return true
 		end
 	end
-	local options = Ladder.options(kind, tier, itemId)
-	local option: string? = options[1]
-	local cur = state.preview
-	if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then
-		option = cur.option
+	if state.mode == "previewing" and id == state.target then
+		return true
 	end
 	RenovateController.forceRestore()
 	SelectionController.select(id)
-	UiStore.set({
-		preview = {
-			tier = tier,
-			option = option,
-			delta = LadderModel.optionCost(id, state.snapshot, ZoneClient.get(), tier, option) or 0,
-		},
-		mode = "previewing",
-	})
+	previewOn({ id }, id)
 	return true
 end
 
@@ -768,7 +806,7 @@ local function armWallTool()
 	SelectionController.clear()
 	pendingReplace = nil
 	clearInfo()
-	UiStore.set({ armed = Store.CLEAR, preview = Store.CLEAR, target = Store.CLEAR })
+	UiStore.set({ armed = Store.CLEAR, preview = Store.CLEAR, target = Store.CLEAR, targets = Store.CLEAR })
 	WallToolController.enter()
 end
 hud.onWallPick.connect(armWallTool)

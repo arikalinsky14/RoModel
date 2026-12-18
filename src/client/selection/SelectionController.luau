@@ -32,6 +32,8 @@ export type Context = {
 	isPreviewing: () -> boolean,
 	-- a hold landed on this target (the card shows it; Main hides it on finger up)
 	onHold: ((id: string) -> ())?,
+	-- the selection lost some of its surfaces to a rebuild; Main refreshes the store's target list
+	onSelectionChanged: (() -> ())?,
 }
 
 local BLUEPRINT = Theme.world.blueprint
@@ -45,6 +47,7 @@ local SelectionController = {}
 local ctx: Context? = nil
 local conns: { () -> () } = {}
 local selectedId: string? = nil
+local extraIds: { string } = {} -- more selected surfaces of the same kind, in tap order (multi-select)
 local highlights: { Highlight } = {} -- one per part of the selection (a wall face has several slabs)
 local selectedIsSurface = false
 local selectedQuiet = false -- the wall tool owns the HUD mode while this selection stands
@@ -71,6 +74,7 @@ local function deselect(setIdle: boolean)
 	local had = selectedId ~= nil
 	local quiet = selectedQuiet
 	selectedId = nil
+	extraIds = {}
 	selectedIsSurface = false
 	selectedQuiet = false
 	local c = ctx
@@ -111,35 +115,43 @@ local function findSurfaceParts(id: string): { BasePart }
 	return out
 end
 
--- quiet: the caller owns the HUD mode (the wall tool), so the selection does not set it.
-function SelectionController.select(id: string?, quiet: boolean?)
+-- Every selected id, the first one first.
+local function allIds(): { string }
+	local out: { string } = {}
+	if selectedId ~= nil then
+		table.insert(out, selectedId)
+		for _, id in extraIds do
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- Draws one outline per part of the selection: the item's model, or every slab of each selected
+-- surface. Solid slabs take the places first, stubs fill the rest.
+local function outline()
+	for _, hl in highlights do
+		hl:Destroy()
+	end
+	highlights = {}
 	local c = ctx
 	if not c then
 		return
 	end
-	if id == nil then
-		deselect(true)
-		return
-	end
-	if id == selectedId then
-		return
-	end
-	local model: Instance? = c.furniture:FindFirstChild(id)
-	local adornees: { Instance } = {}
-	local isSurface = false
-	if model and model:IsA("Model") then
-		adornees = { model }
-	else
-		adornees = table.clone(findSurfaceParts(id)) :: { Instance }
-		isSurface = #adornees > 0
-		if not isSurface then
-			return
+	local solid: { Instance } = {}
+	local stubs: { Instance } = {}
+	for _, id in allIds() do
+		local model: Instance? = c.furniture:FindFirstChild(id)
+		if model and model:IsA("Model") then
+			table.insert(solid, model)
+		else
+			for _, part in findSurfaceParts(id) do
+				table.insert(if string.sub(part.Name, 1, 4) == "Stub" then stubs else solid, part)
+			end
 		end
 	end
-	deselect(false)
-	selectedIsSurface = isSurface
-	selectedQuiet = quiet == true
-	for i, adornee in adornees do
+	table.move(stubs, 1, #stubs, #solid + 1, solid)
+	for i, adornee in solid do
 		if i > MAX_HIGHLIGHTS then
 			break
 		end
@@ -152,7 +164,34 @@ function SelectionController.select(id: string?, quiet: boolean?)
 		hl.Parent = adornee
 		table.insert(highlights, hl)
 	end
+end
+
+-- quiet: the caller owns the HUD mode (the wall tool), so the selection does not set it.
+function SelectionController.select(id: string?, quiet: boolean?)
+	local c = ctx
+	if not c then
+		return
+	end
+	if id == nil then
+		deselect(true)
+		return
+	end
+	if id == selectedId and #extraIds == 0 then
+		return
+	end
+	local model: Instance? = c.furniture:FindFirstChild(id)
+	local isSurface = false
+	if not (model and model:IsA("Model")) then
+		isSurface = #findSurfaceParts(id) > 0
+		if not isSurface then
+			return
+		end
+	end
+	deselect(false)
+	selectedIsSurface = isSurface
+	selectedQuiet = quiet == true
 	selectedId = id
+	outline()
 	if quiet ~= true then
 		c.hud:setMode("selected")
 	end
@@ -167,6 +206,51 @@ function SelectionController.selected(): string?
 	return selectedId
 end
 
+-- Every selected id, the first first. More than one only for surfaces of one kind.
+function SelectionController.selectedAll(): { string }
+	return allIds()
+end
+
+-- The kind of a surface id by the snapshot, nil for items and unknown ids.
+local function surfaceKind(id: string): string?
+	for _, sf in snapshot.surfaces do
+		if sf.id == id then
+			return sf.kind
+		end
+	end
+	return nil
+end
+
+-- Multi-select: adds a surface of the selection's kind, or takes a selected one out. The last one
+-- out ends the selection. Returns false when the id cannot join (not a surface of the same kind,
+-- or the selection belongs to the wall tool), so the caller selects it alone instead.
+function SelectionController.toggle(id: string): boolean
+	local c = ctx
+	local first = selectedId
+	if not c or first == nil or not selectedIsSurface or selectedQuiet then
+		return false
+	end
+	local kind = surfaceKind(first)
+	if kind == nil or surfaceKind(id) ~= kind or #findSurfaceParts(id) == 0 then
+		return false
+	end
+	local at = table.find(extraIds, id)
+	if at ~= nil then
+		table.remove(extraIds, at)
+	elseif id == first then
+		selectedId = table.remove(extraIds, 1)
+	else
+		table.insert(extraIds, id)
+	end
+	if selectedId == nil then
+		deselect(true)
+		return true
+	end
+	outline()
+	c.hud:setMode("selected")
+	return true
+end
+
 -- The wall face behind a wall surface id: its run (the Wall_<run> model) and side, "a" (the -x or
 -- -z side) or "b". Exterior walls have no side. Nil for items, floors and unknown ids.
 function SelectionController.wallFaceOf(id: string): WallFace.Parsed?
@@ -176,8 +260,8 @@ end
 -- The selected wall face, nil when the selection is not a wall.
 function SelectionController.selectedWall(): WallFace.Parsed?
 	local id = selectedId
-	if id == nil or not selectedIsSurface then
-		return nil
+	if id == nil or not selectedIsSurface or #extraIds > 0 then
+		return nil -- a wall's own actions are for a single face
 	end
 	return WallFace.parse(id, runIds)
 end
@@ -284,11 +368,12 @@ function SelectionController.handleGesture(e: Gestures.Event): boolean
 	end
 	local hit = pick(e.x, e.y)
 	if hit then
-		-- decision 22: a floor tap with something selected deselects
-		if hit.floor and selectedId ~= nil then
-			deselect(true)
-		elseif not snapshot.locked then
-			SelectionController.select(hit.id)
+		-- a tap on a surface of the selected kind adds it (or takes it out); anything else, a floor
+		-- included, selects what was tapped (decision 22 amended: a floor tap no longer deselects)
+		if not snapshot.locked then
+			if not (hit.surface and SelectionController.toggle(hit.id)) then
+				SelectionController.select(hit.id)
+			end
 		end
 		return true
 	end
@@ -306,21 +391,43 @@ function SelectionController.setSnapshot(s: Types.Snapshot)
 	-- that was rebuilt (new parts) is outlined again
 	local sel = selectedId
 	if sel ~= nil and selectedIsSurface then
-		local parts = findSurfaceParts(sel)
-		if #parts == 0 then
+		local wanted = 0
+		local kept: { string } = {}
+		local gone = false
+		local stale = false
+		for _, id in allIds() do
+			local parts = findSurfaceParts(id)
+			if #parts == 0 then
+				gone = true
+			else
+				table.insert(kept, id)
+				wanted += math.min(#parts, MAX_HIGHLIGHTS)
+			end
+		end
+		if #kept == 0 then
 			local c = ctx
 			deselect(not (c and c.placement.isActive()))
 		else
-			local stale = #highlights ~= math.min(#parts, MAX_HIGHLIGHTS)
+			if gone then
+				selectedId = kept[1]
+				extraIds = table.move(kept, 2, #kept, 1, {})
+				stale = true
+			end
+			-- a rebuilt face has new parts: outline it again
+			if #highlights ~= math.min(wanted, MAX_HIGHLIGHTS) then
+				stale = true
+			end
 			for _, hl in highlights do
 				if hl.Adornee == nil or hl.Adornee.Parent == nil then
 					stale = true
 				end
 			end
 			if stale then
-				local quiet = selectedQuiet
-				deselect(false)
-				SelectionController.select(sel, quiet)
+				outline()
+				local c = ctx
+				if gone and c and c.onSelectionChanged then
+					c.onSelectionChanged()
+				end
 			end
 		end
 	end

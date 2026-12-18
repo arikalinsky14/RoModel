@@ -27,6 +27,8 @@ local GAP = 8
 export type Props = {
 	kind: "item" | "wall" | "floor",
 	target: string,
+	-- every selected surface (just the target for a single selection); costs are summed over them
+	targets: { string },
 	snapshot: Types.Snapshot,
 	preview: UiStore.Preview,
 	size: number,
@@ -203,7 +205,7 @@ local function OptionPicker(props: Props)
 	local differ = false
 	local first: number? = nil
 	for _, id in options do
-		local c = LadderModel.optionCost(props.target, props.snapshot, ZoneClient.get(), tier, id) or 0
+		local c = LadderModel.optionCostMany(props.targets, props.snapshot, ZoneClient.get(), tier, id) or 0
 		costs[id] = c
 		if first == nil then
 			first = c

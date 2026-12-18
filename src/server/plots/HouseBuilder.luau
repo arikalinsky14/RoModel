@@ -93,6 +93,9 @@ type State = {
 	runPieces: { [string]: { string } },
 	beamSig: { [string]: string },
 	beamInst: { [string]: Instance },
+	-- exterior walls: the room edge cuts each one was built with, and its model
+	extSig: { [string]: string },
+	extInst: { [string]: Model },
 }
 
 local HouseBuilder = {}
@@ -739,7 +742,21 @@ local function roomCuts(graph: RoomGraph.Graph, wall: Types.Wall, tangent: Vecto
 	return cuts
 end
 
-local function buildExterior(st: State, root: Model, wall: Types.Wall, graph: RoomGraph.Graph)
+-- The room edge cuts of an exterior wall as a string: what its split depends on, so an update can
+-- tell whether rooms changed along it.
+local function exteriorSig(wall: Types.Wall, graph: RoomGraph.Graph): string
+	local dx, dz = wall.b.x - wall.a.x, wall.b.z - wall.a.z
+	local length = math.sqrt(dx * dx + dz * dz)
+	local cuts = roomCuts(graph, wall, Vector3.new(dx / length, 0, dz / length), length)
+	table.sort(cuts)
+	local out: { string } = {}
+	for _, c in cuts do
+		table.insert(out, ("%.3f"):format(c))
+	end
+	return table.concat(out, ",")
+end
+
+local function buildExterior(st: State, root: Model, wall: Types.Wall, graph: RoomGraph.Graph): Model
 	local origin = st.origin
 	local house = st.house
 	local t = house.wallThickness
@@ -891,6 +908,7 @@ local function buildExterior(st: State, root: Model, wall: Types.Wall, graph: Ro
 	wallModel.PrimaryPart = full
 	wallModel.Parent = root
 	paint(surfaceParts, st.surfaces["wall_" .. wall.id], -worldNormal)
+	return wallModel
 end
 
 -- Roof --------------------------------------------------------------------------------------------
@@ -1403,6 +1421,8 @@ function HouseBuilder.build(
 		runPieces = {},
 		beamSig = {},
 		beamInst = {},
+		extSig = {},
+		extInst = {},
 	}
 	states[model] = st
 	local t = house.wallThickness
@@ -1414,7 +1434,8 @@ function HouseBuilder.build(
 	local graph = RoomGraph.build(house, edits)
 	sync(st, model, graph, edits)
 	for _, wall in house.exterior do
-		buildExterior(st, model, wall, graph)
+		st.extInst[wall.id] = buildExterior(st, model, wall, graph)
+		st.extSig[wall.id] = exteriorSig(wall, graph)
 	end
 	local roof = buildRoof(st, model)
 	buildGarageRoof(st, roof)
@@ -1439,7 +1460,23 @@ function HouseBuilder.update(
 	if surfaces ~= nil then
 		st.surfaces = surfaces
 	end
-	return sync(st, model, graph or RoomGraph.build(st.house, newEdits), newEdits)
+	local g = graph or RoomGraph.build(st.house, newEdits)
+	local touched = sync(st, model, g, newEdits)
+	-- exterior walls are split at the edges of the rooms along them: rebuild the ones whose rooms
+	-- changed, so an update equals a fresh build
+	for _, wall in st.house.exterior do
+		local sig = exteriorSig(wall, g)
+		if st.extSig[wall.id] ~= sig then
+			local old = st.extInst[wall.id]
+			if old ~= nil then
+				old:Destroy()
+			end
+			st.extInst[wall.id] = buildExterior(st, model, wall, g)
+			st.extSig[wall.id] = sig
+			touched["wall_" .. wall.id] = true
+		end
+	end
+	return touched
 end
 
 -- Number of BasePart descendants of a built model (the part budget).
