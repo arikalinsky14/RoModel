@@ -33,7 +33,7 @@ function ArgCheck.option(v: any): boolean
 end
 
 -- nil, or a wall id string of at most 32 characters: a run id or an exterior wall id (never a
--- virtual `run/face/room/cell` id, which is longer than any real id and rejected by the state).
+-- virtual `run/face/room/cell` id; the state rejects those, not this length limit).
 function ArgCheck.wall(v: any): boolean
 	return v == nil or (type(v) == "string" and #v >= 1 and #v <= MAX_WALL)
 end

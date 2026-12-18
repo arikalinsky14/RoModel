@@ -72,6 +72,21 @@ return function(t: T.Api)
 		t.eq(count.b, 7)
 	end)
 
+	t.test("run and exterior wall ids are at most 32 characters", function()
+		local def = broken()
+		def.runs[1].id = string.rep("r", 33)
+		expect(t, def, "is longer than 32")
+		local def2 = broken()
+		def2.exterior[1].id = string.rep("e", 33)
+		expect(t, def2, "is longer than 32")
+		for _, r in House.runs do
+			t.ok(#r.id <= 32, r.id)
+		end
+		for _, e in House.exterior do
+			t.ok(#e.id <= 32, e.id)
+		end
+	end)
+
 	t.test("scopes: seeds, fixes, references", function()
 		t.eq(House.scopes.kitchen.seeds, { "kitchen", "dining" })
 		t.eq(House.scopes.living.seeds, { "living", "entry" })

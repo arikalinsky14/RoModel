@@ -13,6 +13,7 @@ local Openings = require("../zones/Openings")
 
 local GRID = 0.15
 local EPS = 1e-6
+local MAX_WALL_ID = 32 -- the remote limit on a wall id (ArgCheck.wall)
 
 local HouseCheck = {}
 
@@ -56,12 +57,20 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 			runLen[r.id] = (r.b.x - r.a.x) + (r.b.z - r.a.z) + 1
 		end
 	end
+	for _, r in def.runs do
+		if #r.id > MAX_WALL_ID then
+			add("run id " .. r.id .. " is longer than " .. MAX_WALL_ID)
+		end
+	end
 	local extIds: { [string]: boolean } = {}
 	for _, e in def.exterior do
 		if extIds[e.id] or runById[e.id] ~= nil then
 			add("duplicate wall id " .. e.id)
 		end
 		extIds[e.id] = true
+		if #e.id > MAX_WALL_ID then
+			add("wall id " .. e.id .. " is longer than " .. MAX_WALL_ID)
+		end
 	end
 	local doorIds: { [string]: boolean } = {}
 	local doorCells: { [string]: boolean } = {}

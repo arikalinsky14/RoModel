@@ -488,6 +488,12 @@ local function faceOk(wall: any, face: any): boolean
 	return wall ~= nil and (face == "a" or face == "b")
 end
 
+-- A Grid verdict that would otherwise leak: an ok or overlap for a candidate outside the scope reads
+-- out_of_scope (no information about another scope's furniture).
+local function outOfScope(self: Internal, reason: string, candidate: Placement): boolean
+	return (reason == "ok" or reason == "overlap") and not Scope.hasItem(self.room, candidate)
+end
+
 -- A wall mount on a house run names the run and a face; a virtual wall id (what Grid resolves to
 -- inside a check) is never a valid stored wall. bad_args for that, ok otherwise.
 local function wallNameOk(self: Internal, p: Placement): boolean
@@ -573,7 +579,7 @@ function HouseState.place(
 		return result("bad_args", nil)
 	end
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, nil, mountOf)
-	if (reason == "ok" or reason == "overlap") and not Scope.hasItem(self.room, candidate) then
+	if outOfScope(self, reason, candidate) then
 		return result("out_of_scope", nil)
 	end
 	if reason ~= "ok" then
@@ -629,7 +635,7 @@ function HouseState.move(
 		return result("bad_args", nil)
 	end
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, id, mountOf)
-	if (reason == "ok" or reason == "overlap") and not Scope.hasItem(self.room, candidate) then
+	if outOfScope(self, reason, candidate) then
 		return result("out_of_scope", id)
 	end
 	if reason ~= "ok" then
@@ -798,7 +804,7 @@ function HouseState.replace(
 		return result("bad_args", nil)
 	end
 	local reason = Grid.check(self.room, Recipe.footprintOf, self.items, candidate, oldId, mountOf)
-	if (reason == "ok" or reason == "overlap") and not Scope.hasItem(self.room, candidate) then
+	if outOfScope(self, reason, candidate) then
 		return result("out_of_scope", nil)
 	end
 	if reason ~= "ok" then

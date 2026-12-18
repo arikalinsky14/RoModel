@@ -156,6 +156,67 @@ return function(t: T.Api)
 		t.ok(CounterJoin.key({ left = 0.075, right = 0, joinedLeft = true, joinedRight = false }) ~= "")
 	end)
 
+	-- a run split in two stretches by a one cell perpendicular wall (T junction): two rooms
+	local split: Types.ZoneDef = {
+		id = "r",
+		zoneId = "kitchen",
+		reference = 0,
+		icon = "",
+		size = { x = 5.4, z = 4.2 },
+		rooms = { { id = "r", name = "R", min = { x = 0, z = 0 }, size = { x = 5.4, z = 4.2 } } },
+		wallHeight = 2.4,
+		wallThickness = 0.12,
+		interiorThickness = 0.15,
+		stubHeight = 0.45,
+		walls = {
+			{
+				id = "R/a/r1/0",
+				a = { x = 0, z = 4.2 },
+				b = { x = 2.4, z = 4.2 },
+				normal = { x = 0, z = 1 },
+				room = "r",
+				run = "R",
+				face = "a",
+			},
+			{
+				id = "R/a/r2/17",
+				a = { x = 2.55, z = 4.2 },
+				b = { x = 5.4, z = 4.2 },
+				normal = { x = 0, z = 1 },
+				room = "r",
+				run = "R",
+				face = "a",
+			},
+		},
+	}
+
+	local function onRun(id: string, cx: number, virtual: string?): Types.Placement
+		local p = pl(id, "c60", cx)
+		p.wall = virtual or "R"
+		p.face = if virtual then nil else "a"
+		return p
+	end
+
+	t.test("counters either side of a T junction wall on one run face do not join", function()
+		-- 1.8 to 2.4 m and 2.55 to 3.15 m: a 0.15 m gap, inside MAX_GAP, but across the wall
+		local r = CounterJoin.compute(split, { onRun("a", 14), onRun("b", 19) }, infoOf)
+		t.eq(r.a, nil)
+		t.eq(r.b, nil)
+		-- the same two counters in one stretch do join (0.15 m gap, half each)
+		local one = CounterJoin.compute(split, { onRun("a", 4), onRun("b", 9) }, infoOf)
+		t.ok(one.a ~= nil and one.a.joinedRight)
+	end)
+
+	t.test("a ghost (virtual wall id) and stored items (run and face) give the same extension", function()
+		local stored = CounterJoin.compute(split, { onRun("a", 4), onRun("b", 9) }, infoOf)
+		local ghost = CounterJoin.compute(split, { onRun("a", 4), onRun("b", 9, "R/a/r1/0") }, infoOf)
+		local both = CounterJoin.compute(split, { onRun("a", 4, "R/a/r1/0"), onRun("b", 9, "R/a/r1/0") }, infoOf)
+		t.ok(stored.a ~= nil)
+		t.eq(CounterJoin.key(ghost.a), CounterJoin.key(stored.a))
+		t.eq(CounterJoin.key(ghost.b), CounterJoin.key(stored.b))
+		t.eq(CounterJoin.key(both.a), CounterJoin.key(stored.a))
+	end)
+
 	t.test("catalog: base cabinets, sinks, dishwashers and vanities count, tables and wall cabinets do not", function()
 		for _, id in { "cab_base60_shaker", "cab_sink90_shaker", "dishwasher_steel", "vanity90_shaker" } do
 			local info = CounterJoin.itemInfo(id)

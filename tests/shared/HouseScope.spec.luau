@@ -76,6 +76,12 @@ return function(t: T.Api)
 		t.eq(s:replace(bathItem.id, ITEM, 1, 75, 44, 0).reason, "out_of_scope")
 		t.eq(s:snapshot().canUndo, false)
 		t.ok(s:get(bathItem.id) ~= nil)
+		-- decor on the bath item is out of scope as well, not bad_args or overlap
+		local vanity = s:get("b2")
+		t.ok(vanity ~= nil)
+		if vanity then
+			t.eq(s:place("plant_pothos", 1, vanity.cellX, vanity.cellZ, 0, nil, nil, "b2").reason, "out_of_scope")
+		end
 		-- the same item from the bath scope is renovated
 		t.eq(stateOf("bath"):renovate(bathItem.id, "clean", nil).reason, "ok")
 		-- and a kitchen item from the kitchen scope

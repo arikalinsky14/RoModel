@@ -204,3 +204,11 @@ Other changes: positional `face` arg in HouseStateMounts, TopSwatch, ZoneContent
 - Client `c.room` is still the static scope view; after wall edits the client needs rebuilt geometry from `snapshot.walls` (tasks 8 and 9) or run+face resolution there breaks.
 - `CounterJoin` keys on `wall .. "|" .. rot`; two stretches of one run face now share a key (before, virtual ids split them by room). Joins still need adjacency, so only a counter row broken by a doorway or a corner on the same face is worth checking.
 - Files outside the brief's list touched: client controllers, `BotPlanner`, `BotVoter`, `UiStore`, `Main.client`, `HouseService`, `Zones`, `Remotes` (all for the face arg or required `walls`).
+
+## 4b round 2
+
+- `CounterJoin.compute` groups on the resolved virtual wall id (`Grid.wallFor(zone, p)`; virtual ids pass through, a placement that resolves to no wall is skipped). A ghost (virtual id) and a stored item (run + face) now share a key, and two counters either side of a T-junction wall on one run face (different virtual stretches, gap within MAX_GAP) no longer join. Specs in `CounterJoin.spec`: the T-junction case and ghost vs stored giving equal extensions. This supersedes the earlier note that stretches of one run face share a key.
+- `ArgCheck.wall` comment: virtual ids are rejected by the state, not by the length limit.
+- `HouseState`: one local helper `outOfScope(self, reason, candidate)` replaces the three repeated scope tests (place, move, replace).
+- `HouseScope.spec`: decor on a bath item from the kitchen scope gives `out_of_scope`.
+- `HouseCheck`: every run id and exterior wall id must be at most 32 characters (the remote limit); spec in `House1994.spec` (broken run, broken exterior wall, and the real house).
