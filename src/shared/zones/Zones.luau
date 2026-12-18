@@ -82,6 +82,17 @@ function Zones.get(id: ZoneId): Types.ZoneDef
 	return def
 end
 
+-- True when `zone` is one of the registered scope views of the one house (same geometry tables),
+-- so wall edits can rebuild it from `Zones.house`. A zone with edited geometry is not one.
+function Zones.isScopeView(zone: Types.ZoneDef): boolean
+	local id = zone.zoneId
+	if id == nil or not Zones.isZoneId(id) then
+		return false
+	end
+	local def = registry[id :: string]
+	return def ~= nil and def.rooms == zone.rooms
+end
+
 -- registered ids, in Zones.ids order
 function Zones.available(): { ZoneId }
 	local out: { ZoneId } = {}

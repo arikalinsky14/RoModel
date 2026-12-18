@@ -311,7 +311,7 @@ local function geoOf(self: Internal): HouseGeo.Geo
 	if cached ~= nil then
 		return cached
 	end
-	local geo = HouseGeo.build(house, self.edits)
+	local geo = HouseGeo.shared(house, self.edits)
 	self.geo = geo
 	return geo
 end
@@ -537,7 +537,7 @@ local function restoreWalls(self: Internal, ws: WallState)
 	self.edits = copyEdits(ws.edits)
 	self.surfaces = surfaces
 	self.room.startSurfaces = starts
-	installGeo(self, HouseGeo.build(self.house :: Types.HouseDef, ws.edits))
+	installGeo(self, HouseGeo.shared(self.house :: Types.HouseDef, ws.edits))
 end
 
 -- Replaces the player's wall edits and rebuilds rooms, walls, keep-clear strips, surface info,
@@ -548,7 +548,7 @@ function HouseState.setEdits(state: State, edits: Types.WallEdits): Result
 	local self = (state :: any) :: Internal
 	local house = self.house
 	assert(house ~= nil, "HouseState.setEdits: the state was made without a house")
-	local geo = HouseGeo.build(house, edits)
+	local geo = HouseGeo.shared(house, edits)
 	local blocked = WallEdit.firstBlocked(self.items, geoOf(self), geo)
 	if blocked ~= nil then
 		return result("occupied", blocked)

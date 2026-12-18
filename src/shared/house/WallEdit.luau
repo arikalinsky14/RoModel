@@ -306,7 +306,48 @@ end
 -- The first placement that stood legally in oldGeo and no longer does in newGeo (a wall mount that
 -- lost its wall or stretch, an item the new geometry covers, or one inside a new keep-clear strip).
 -- Door mounted items are not placed by Grid yet, so they are not checked here.
+local function standsKey(placements: { Types.Placement }): string
+	local parts: { string } = {}
+	for i, p in placements do
+		parts[i] = ("%s,%s,%d,%d,%d,%s,%s,%s"):format(
+			p.id,
+			p.itemId,
+			p.cellX,
+			p.cellZ,
+			p.rot,
+			tostring(p.wall),
+			tostring(p.face),
+			tostring(p.surface)
+		)
+	end
+	return table.concat(parts, ";")
+end
+
+-- Answers by (old geometry, new geometry, placements): bots and replays ask the same question many
+-- times (HouseGeo.shared hands out the same geometry for the same edits).
+local blockedMemo: { [HouseGeo.Geo]: { [HouseGeo.Geo]: { n: number, by: { [string]: string | boolean } } } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
+local MEMO_CAP = 48
+
 function WallEdit.firstBlocked(placements: { Types.Placement }, oldGeo: HouseGeo.Geo, newGeo: HouseGeo.Geo): string?
+	local row = blockedMemo[oldGeo]
+	if row == nil then
+		row = {}
+		blockedMemo[oldGeo] = row
+	end
+	local cell = row[newGeo]
+	if cell == nil then
+		cell = { n = 0, by = {} }
+		row[newGeo] = cell
+	end
+	local key = standsKey(placements)
+	local hit = cell.by[key]
+	if hit ~= nil then
+		return if hit == false then nil else hit :: string
+	end
+	local found: string? = nil
 	for _, p in placements do
 		local info = Recipe.mountInfo(p.itemId)
 		if info == nil or info.mount ~= "doorway" then
@@ -314,12 +355,19 @@ function WallEdit.firstBlocked(placements: { Types.Placement }, oldGeo: HouseGeo
 			if now ~= "ok" then
 				local was = Grid.check(oldGeo.zone, Recipe.footprintOf, placements, p, p.id, Recipe.mountInfo)
 				if was == "ok" then
-					return p.id
+					found = p.id
+					break
 				end
 			end
 		end
 	end
-	return nil
+	if cell.n >= MEMO_CAP then
+		cell.by = {}
+		cell.n = 0
+	end
+	cell.by[key] = if found == nil then false else found
+	cell.n += 1
+	return found
 end
 
 local function finish(
@@ -514,7 +562,7 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 			if bad then
 				return bad
 			end
-			geo = HouseGeo.build(ctx.house, edits)
+			geo = HouseGeo.shared(ctx.house, edits)
 		end
 		local bad, newId = addRun(ctx, edits, geo, a, b)
 		if bad then
@@ -608,7 +656,7 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 		return refuse("bad_args")
 	end
 
-	local newGeo = HouseGeo.build(ctx.house, edits)
+	local newGeo = HouseGeo.shared(ctx.house, edits)
 	local blocked = WallEdit.firstBlocked(ctx.placements, ctx.geo, newGeo)
 	if blocked ~= nil then
 		return refuse("occupied", blocked)

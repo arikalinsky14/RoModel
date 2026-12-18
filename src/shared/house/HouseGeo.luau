@@ -279,6 +279,55 @@ function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
 	return { zone = zone, graph = graph, segs = segs, exterior = exterior }
 end
 
+-- A key for the edits (order independent), so equal edits share one built geometry.
+local function editsKey(e: Types.WallEdits): string
+	local parts: { string } = {}
+	for id in e.removed do
+		table.insert(parts, "r" .. id)
+	end
+	for id in e.closed do
+		table.insert(parts, "c" .. id)
+	end
+	for _, r in e.added do
+		table.insert(parts, ("a%s:%d,%d,%d,%d:%s"):format(r.id, r.a.x, r.a.z, r.b.x, r.b.z, tostring(r.loadBearing)))
+	end
+	for _, d in e.doors do
+		table.insert(parts, ("d%s:%s:%s:%s"):format(d.id, d.run, tostring(d.at), tostring(d.width)))
+	end
+	table.sort(parts)
+	return table.concat(parts, "|")
+end
+
+local SHARED_CAP = 24
+local sharedBy: { [any]: { n: number, byKey: { [string]: Geo } } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Same as `build`, but equal (house, edits) return the same Geo (read only: never edit it). Replays
+-- of the same wall edit (bot planning, voters reading snapshots, undo) skip the build, and the
+-- walls array stays the same table so Grid's per-array caches stay warm.
+function HouseGeo.shared(src: Source, edits: Types.WallEdits?): Geo
+	if edits == nil then
+		return HouseGeo.build(src, nil)
+	end
+	local key = editsKey(edits)
+	local slot = sharedBy[src]
+	if slot == nil then
+		slot = { n = 0, byKey = {} }
+		sharedBy[src] = slot
+	end
+	local hit = slot.byKey[key]
+	if hit ~= nil then
+		return hit
+	end
+	if slot.n >= SHARED_CAP then
+		slot.byKey = {}
+		slot.n = 0
+	end
+	local geo = HouseGeo.build(src, edits)
+	slot.byKey[key] = geo
+	slot.n += 1
+	return geo
+end
+
 -- Area (m2) and room of every surface piece of the house with its edits: floor pieces by their
 -- cells, wall pieces by their wall cells (doorway cells are openings) times the wall height,
 -- exterior walls by length times height. A new table per call, keyed by piece id.

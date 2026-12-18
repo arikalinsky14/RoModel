@@ -6,6 +6,8 @@ local Zones = require("../../src/shared/zones/Zones")
 local Kitchen = Zones.get("kitchen")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Types = require("../../src/shared/Types")
+local Grid = require("../../src/shared/placement/Grid")
+local Units = require("../../src/shared/Units")
 local Palette = require("../../src/shared/reno/Palette")
 
 local function lcg(seed: number): BotPlanner.Rng
@@ -276,7 +278,7 @@ return function(t: T.Api)
 		t.ok(false, "no kitchen seed opened the plan")
 	end)
 
-	t.test("bath rounds only edit runs the scope may edit, and some cut a doorway", function()
+	t.test("bath rounds only edit the bath to hall run and never remove a run", function()
 		local doors, edits = 0, 0
 		for seed = 1, 300 do
 			local zone, plan = planFor("bath", seed)
@@ -299,18 +301,79 @@ return function(t: T.Api)
 		print(("bath: %d wall edits, %d doorways over 300 seeds"):format(edits, doors))
 	end)
 
-	t.test("plans after an open plan stand in the merged room", function()
-		local checked = 0
+	t.test("kitchen and living bots cut doorways at a rate near the intended chance", function()
+		for _, scope in { "kitchen", "living" } do
+			local doors = 0
+			local zone = Zones.get(scope :: Types.ZoneId)
+			for seed = 1, 300 do
+				local rng = lcg(seed * 7919 + 13)
+				local p = BotPlanner.personality(rng)
+				local plan = BotPlanner.wallActions(zone, p, rng, RENOVATE, zone.reference)
+				for _, a in plan do
+					if a.op == "editWall" and a.args[1] == "door" then
+						doors += 1
+					end
+				end
+			end
+			print(("%s: %d doorways over 300 seeds"):format(scope, doors))
+			t.ok(doors > 0, scope .. " cuts no doorway")
+			-- DOOR_CHANCE is 0.3 (about 90 of 300); budget and items refuse some
+			t.ok(doors >= 40 and doors <= 120, scope .. " doorways " .. doors)
+		end
+	end)
+
+	t.test("after an open plan, bought items stand in the merged room or where the run was", function()
+		local checked, inMerged = 0, 0
 		for seed = 1, 100 do
 			local zone, plan = planFor("kitchen", seed)
 			local state = replay(zone, plan)
-			if state:snapshot().walls.removed.w_dining_kitchen == true then
+			local snap = state:snapshot()
+			if snap.walls.removed.w_dining_kitchen == true then
 				checked += 1
-				for _, pl in state:snapshot().placements do
-					t.ok(state:get(pl.id) ~= nil)
+				local live = state:zone()
+				local function roomAtSeed(id: string): Types.RoomRect?
+					for _, sd in Zones.house.seeds do
+						if sd.id == id then
+							local x, z = Units.cellCentre(sd.cell.x, sd.cell.z)
+							return Grid.roomAt(live, { x = x, z = z })
+						end
+					end
+					return nil
+				end
+				local kitchen, dining = roomAtSeed("kitchen"), roomAtSeed("dining")
+				t.ok(kitchen ~= nil and dining ~= nil and kitchen.id == dining.id, "one merged room")
+				for _, pl in snap.placements do
+					local fp = Recipe.footprintOf(pl.itemId)
+					if pl.start ~= true and pl.replaces == nil and fp ~= nil then
+						local c = Grid.center(pl, fp, live)
+						local room = if c then Grid.roomAt(live, c) else nil
+						if room ~= nil and kitchen ~= nil and room.id == kitchen.id then
+							-- the dining side of the merged room, which the old plan never reached from the kitchen scope
+							local old = if c then Grid.roomAt(Zones.get("kitchen"), c) else nil
+							if old ~= nil and old.id == "dining" then
+								inMerged += 1
+							end
+						end
+					end
 				end
 			end
 		end
 		t.ok(checked > 0)
+		print(("open kitchens: %d of 100, %d bought items on the dining side"):format(checked, inMerged))
+		t.ok(inMerged > 0, "no bought item stands on the merged dining side")
+	end)
+
+	t.test("planning 50 kitchen seeds stays near the old cost", function()
+		-- before wall edits, 50 kitchen plans took about 2.0 s under Lune; allow three times that
+		local zone = Zones.get("kitchen")
+		local t0 = os.clock()
+		for seed = 1, 50 do
+			local rng = lcg(seed * 7919)
+			local p = BotPlanner.personality(rng)
+			BotPlanner.plan(zone, p, rng, RENOVATE)
+		end
+		local took = os.clock() - t0
+		print(("50 kitchen plans: %.0f ms"):format(took * 1000))
+		t.ok(took < 6, "50 kitchen plans took " .. took .. " s")
 	end)
 end

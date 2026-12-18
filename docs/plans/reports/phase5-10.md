@@ -50,3 +50,43 @@ Status: done. `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/ch
   at 1.30 of budget with no wall edit).
 - `BotService` and the HouseBuilder path were not run in engine tests (the engine suite is
   unchanged and passes in check.sh).
+
+## Round 2
+
+Review found bots far slower after task 10 (kitchen plan 37 ms before, 166 ms mean and 1344 ms
+worst after; 11 voters x 12 living houses 10.8 ms before, 3380 ms after). Fixed:
+
+- Cause of the planner cost: every rollback replayed the wall edit, and each replay ran
+  `WallEdit.firstBlocked` (a `Grid.check` of every placement against old and new geometry, 6 to 8
+  ms) plus a new `HouseGeo.build`. `HouseGeo.shared(src, edits)` (new, in `HouseGeo.luau`) returns
+  the same read only Geo for equal edits (24 per house, weak keyed), used by `HouseState`,
+  `WallEdit.apply` and `BotVoter`. `firstBlocked` memoizes by (old geo, new geo, placements).
+  Replayed wall edits now cost about 1 ms.
+- `attempt` returns the refusal reason and id; `probe` is gone, `openRun` reads the reason from
+  the attempt (no second probe, no rebuild on a refusal).
+- `BotVoter.liveZone` reads the shared geometry, so a ballot builds each house's live zone once
+  per distinct edits (a cache lookup after that). `content` computes it once for open plan and
+  room fit.
+- `BotService.beginRenovate` plans one bot per frame in a `task.spawn` thread with its own
+  `Random` seeded from the round rng. A `planRun` counter drops stale work when renovate ends or
+  the round resets. A bot whose plan is late does nothing.
+- Open plan (voter): `BotVoter.openPlan(snapshot, zone)` reads the live geometry (kitchen and
+  dining seed cells, or living and entry, in one room), not the removed flag.
+- Doorways: `doorSpots` lists (run, start) where the run's faces are in scope, six cells are
+  plain wall and no doorway touches either end; `cutDoor` picks among those. Kitchen 48 and
+  living 47 doorways over 300 seeds (about 16 percent against the 30 percent drawn, the rest are
+  refused by crossing runs, items or the cap); bath still 0.
+- `Zones.isScopeView(zone)` replaces the duplicated scope-view identity check (planner, voter).
+  `wallActions` comment corrected.
+
+Timings (Lune, this container):
+
+| | before task 10 | task 10 | round 2 |
+|---|---|---|---|
+| 50 kitchen plans, mean per bot | 39 ms (worst 130) | 86 to 166 ms (worst 580 to 1344) | 36 ms (worst 159) |
+| 11 voters x 12 living houses | 4.9 ms | seconds (reviewer: 3380 ms) | 4.3 ms |
+
+Tests: timing spec (50 kitchen plans under 6 s, about 3x the old 2 s total; runs in about 1.7 s),
+doorway rate over 300 seeds (doors > 0 and 40 to 120 for kitchen and living), a test that a bought
+item stands on the dining side of the merged kitchen (27 items over 38 open kitchens), and the
+misleading bath test renamed.

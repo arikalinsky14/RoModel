@@ -4,8 +4,8 @@
 --   stars = clamp(round(1.5 + 2.0 * fixesDone / fixesTotal + 1.5 * min(1, changed / 8) + content + noise), 1, 5)
 -- content (phase 4 task 19) is a small term from room fit (bought items that belong in the room
 -- they stand in), paint harmony (painted walls and items drawn from one palette group) and an open
--- plan (phase 5 decision 15: the run between kitchen and dining, or living and entry, is gone, read
--- from the house's own WallEdits in its snapshot, +0.15). It is 0 for a house with nothing bought,
+-- plan (phase 5 decision 15: kitchen and dining, or living and entry, are one room in the house's
+-- live geometry, built from the WallEdits in its snapshot, +0.15). It is 0 for a house with nothing bought,
 -- fewer than two paints and walls as they were, and stays within [-0.35, 0.65].
 -- noise is uniform in [-0.75, 0.75]. The rng is passed in. No Roblox globals.
 
@@ -17,6 +17,7 @@ local Palette = require("../reno/Palette")
 local RoomFit = require("./RoomFit")
 local HouseGeo = require("../house/HouseGeo")
 local Zones = require("../zones/Zones")
+local Units = require("../Units")
 
 type Snapshot = Types.Snapshot
 type ZoneDef = Types.ZoneDef
@@ -89,15 +90,14 @@ end
 -- The geometry the house actually has: a voter reads the house's WallEdits from its snapshot, so
 -- an item in a merged room is judged against the merged room. Scope views of the one house only.
 local function liveZone(snapshot: Snapshot, zone: ZoneDef): ZoneDef
-	if hasEdits(snapshot.walls) and Zones.isZoneId(zone.zoneId) and Zones.get(zone.zoneId).rooms == zone.rooms then
-		return HouseGeo.build(Zones.house, snapshot.walls).zone
+	if hasEdits(snapshot.walls) and Zones.isScopeView(zone) then
+		return HouseGeo.shared(Zones.house, snapshot.walls).zone
 	end
 	return zone
 end
 
 -- Share of bought items that belong in the room they stand in, or nil when nothing was bought.
-function BotVoter.roomFit(snapshot: Snapshot, baseZone: ZoneDef): number?
-	local zone = liveZone(snapshot, baseZone)
+local function roomFitIn(snapshot: Snapshot, zone: ZoneDef): number?
 	local total, fit = 0, 0
 	for _, p in snapshot.placements do
 		local item = Catalog.byId[p.itemId]
@@ -115,6 +115,10 @@ function BotVoter.roomFit(snapshot: Snapshot, baseZone: ZoneDef): number?
 		return nil
 	end
 	return fit / total
+end
+
+function BotVoter.roomFit(snapshot: Snapshot, baseZone: ZoneDef): number?
+	return roomFitIn(snapshot, liveZone(snapshot, baseZone))
 end
 
 -- Share of painted walls and items that use the most common palette group, or nil when fewer than
@@ -146,24 +150,42 @@ function BotVoter.paintHarmony(snapshot: Snapshot): number?
 end
 
 local OPEN_PLUS = 0.15
-local OPEN_RUNS = { "w_dining_kitchen", "w_living_entry" }
+-- Seed pairs whose rooms an open plan joins: kitchen with dining, living with entry.
+local OPEN_PAIRS = { { "kitchen", "dining" }, { "living", "entry" } }
 
--- True when the house opened the kitchen to the dining room or the living room to the entry.
-function BotVoter.openPlan(snapshot: Snapshot): boolean
-	for _, id in OPEN_RUNS do
-		if snapshot.walls.removed[id] == true then
+local function roomOfSeed(zone: ZoneDef, id: string): Types.RoomRect?
+	for _, seed in Zones.house.seeds do
+		if seed.id == id then
+			local x, z = Units.cellCentre(seed.cell.x, seed.cell.z)
+			return Grid.roomAt(zone, { x = x, z = z })
+		end
+	end
+	return nil
+end
+
+local function openPlanIn(zone: ZoneDef): boolean
+	for _, pair in OPEN_PAIRS do
+		local a, b = roomOfSeed(zone, pair[1]), roomOfSeed(zone, pair[2])
+		if a ~= nil and b ~= nil and a.id == b.id then
 			return true
 		end
 	end
 	return false
 end
 
+-- True when the house's live geometry has the kitchen and dining rooms, or the living room and
+-- entry, in one room (an open plan). Read from the geometry, not from which run was removed.
+function BotVoter.openPlan(snapshot: Snapshot, zone: ZoneDef): boolean
+	return openPlanIn(liveZone(snapshot, zone))
+end
+
 function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
+	local live = liveZone(snapshot, zone)
 	local x = 0
-	if BotVoter.openPlan(snapshot) then
+	if openPlanIn(live) then
 		x += OPEN_PLUS
 	end
-	local fit = BotVoter.roomFit(snapshot, zone)
+	local fit = roomFitIn(snapshot, live)
 	if fit ~= nil then
 		x += 0.6 * (fit - 0.5)
 	end

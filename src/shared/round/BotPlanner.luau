@@ -23,6 +23,9 @@ local Grid = require("../placement/Grid")
 local PlaceMath = require("../placement/PlaceMath")
 local Scope = require("../zones/Scope")
 local Zones = require("../zones/Zones")
+local HouseGeo = require("../house/HouseGeo")
+local CellMap = require("../house/CellMap")
+local WallEdit = require("../house/WallEdit")
 
 type ZoneDef = Types.ZoneDef
 type Vec2 = Types.Vec2
@@ -137,8 +140,13 @@ local function rebuild(ctx: Ctx)
 end
 
 -- Apply the whole sequence to the scratch house. Any rejection, or `accept` returning false,
--- rolls the scratch back (by replay) and drops the sequence. Returns the ids the sequence made.
-local function attempt(ctx: Ctx, seq: { Raw }, accept: ((Types.Snapshot) -> boolean)?): (boolean, { string })
+-- rolls the scratch back (by replay) and drops the sequence. Returns whether it stuck, the ids the
+-- sequence made, and the reason and id of the refusal (reason "ok" when `accept` said no).
+local function attempt(
+	ctx: Ctx,
+	seq: { Raw },
+	accept: ((Types.Snapshot) -> boolean)?
+): (boolean, { string }, Types.Reason, string?)
 	local ids: { string } = {}
 	for i, raw in seq do
 		local res = applyRaw(ctx.scratch, raw)
@@ -147,18 +155,18 @@ local function attempt(ctx: Ctx, seq: { Raw }, accept: ((Types.Snapshot) -> bool
 			if i > 1 then
 				rebuild(ctx)
 			end
-			return false, ids
+			return false, ids, res.reason, res.id
 		end
 		table.insert(ids, res.id or "")
 	end
 	if accept and not accept(ctx.scratch:snapshot()) then
 		rebuild(ctx)
-		return false, ids
+		return false, ids, "ok", nil
 	end
 	for _, raw in seq do
 		table.insert(ctx.accepted, raw)
 	end
-	return true, ids
+	return true, ids, "ok", nil
 end
 
 local function spentNow(ctx: Ctx): number
@@ -643,13 +651,6 @@ local function editRaw(action: string, ...: any): Raw
 	return { op = "editWall", args = { action, ... } }
 end
 
--- Apply on the scratch house, then put it back (replay). Returns the result.
-local function probe(ctx: Ctx, raw: Raw): Types.Result
-	local res = applyRaw(ctx.scratch, raw)
-	rebuild(ctx)
-	return res
-end
-
 -- Remove one run. When an item stands on the run the bot takes it down first (a start item it
 -- owns), like a person clearing the wall. Every step goes through HouseState on the scratch house.
 local function openRun(ctx: Ctx, runId: string): boolean
@@ -657,40 +658,89 @@ local function openRun(ctx: Ctx, runId: string): boolean
 	local within = function(snap: Types.Snapshot): boolean
 		return snap.spent <= ctx.cap
 	end
-	if attempt(ctx, { cut }, within) then
+	local ok, _, reason, id = attempt(ctx, { cut }, within)
+	if ok then
 		return true
 	end
-	local res = probe(ctx, cut)
-	if res.reason == "occupied" and res.id ~= nil then
-		local clear: Raw = { op = "remove", args = { res.id } }
-		local ok = attempt(ctx, { clear, cut }, within)
-		return ok
+	if reason == "occupied" and id ~= nil then
+		local clear: Raw = { op = "remove", args = { id } }
+		local cleared = attempt(ctx, { clear, cut }, within)
+		return cleared
 	end
 	return false
 end
 
--- Cut a six cell doorway into a random interior run at a random spot. Most tries are refused (an
--- exterior wall, out of scope, too short, a doorway already there) and cost nothing.
-local function cutDoor(ctx: Ctx)
+local function facesInScope(geo: HouseGeo.Geo, runId: string, scope: { [string]: boolean }): boolean
+	for _, side in { "a", "b" } do
+		local face = geo.graph.faces["wall_" .. runId .. "_" .. side]
+		if face == nil or #face.rooms == 0 then
+			return false
+		end
+		for _, room in face.rooms do
+			if not scope[room] then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Every (run, start cell) where a doorway could be cut on the scratch house's live geometry: the
+-- run's faces are in scope, the six cells are plain wall and no doorway touches either end.
+local function doorSpots(ctx: Ctx): { { run: string, at: number } }
+	local out: { { run: string, at: number } } = {}
 	local house = ctx.house
-	if house == nil then
+	local geo = ctx.scratch:geometry()
+	local scope = if house ~= nil and ctx.zone.zoneId ~= nil then house.scopes[ctx.zone.zoneId] else nil
+	if house == nil or geo == nil or scope == nil then
+		return out
+	end
+	local inScope: { [string]: boolean } = {}
+	for _, id in HouseGeo.scopeRooms(geo, scope.seeds) do
+		inScope[id] = true
+	end
+	local map = geo.graph.map
+	local width = WallEdit.DOOR_WIDTH
+	for _, run in map.runs do
+		if facesInScope(geo, run.id, inScope) then
+			local len = CellMap.runLength(run)
+			local function kind(i: number): string?
+				if run.horizontal then
+					return CellMap.kindAt(map, run.x0 + i, run.z0)
+				end
+				return CellMap.kindAt(map, run.x0, run.z0 + i)
+			end
+			-- walk the run keeping the length of the plain wall stretch ending at i
+			local stretch = 0
+			for i = 0, len - 1 do
+				stretch = if kind(i) == "wall" then stretch + 1 else 0
+				local at = i - width + 1
+				if stretch >= width and at >= 1 and at + width <= len - 1 then
+					if kind(at - 1) ~= "door" and kind(at + width) ~= "door" then
+						table.insert(out, { run = run.id, at = at })
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Cut a six cell doorway into a random run at a random spot where one can go (faces in scope, six
+-- plain wall cells, clear of other doorways). A few tries may still be refused (a crossing run,
+-- an item, the budget) and cost nothing.
+local function cutDoor(ctx: Ctx)
+	local spots = doorSpots(ctx)
+	if #spots == 0 then
 		return
 	end
-	local runs: { Types.RunDef } = {}
-	for _, r in house.runs do
-		table.insert(runs, r)
-	end
 	for _ = 1, DOOR_TRIES do
-		local r = pick(ctx.rng, runs)
-		local len = math.abs(r.b.x - r.a.x) + math.abs(r.b.z - r.a.z) + 1
-		if len >= 8 then
-			local at = ctx.rng:NextInteger(1, len - 7)
-			local raw = editRaw("door", r.id, at)
-			if attempt(ctx, { raw }, function(snap)
-				return snap.spent <= ctx.cap
-			end) then
-				return
-			end
+		local spot = pick(ctx.rng, spots)
+		local raw = editRaw("door", spot.run, spot.at)
+		if attempt(ctx, { raw }, function(snap)
+			return snap.spent <= ctx.cap
+		end) then
+			return
 		end
 	end
 end
@@ -743,7 +793,7 @@ local function newCtx(zone: ZoneDef, p: Personality, rng: Rng, roundBudget: numb
 		end
 	end
 	local house: Types.HouseDef? = nil
-	if zone.zoneId ~= nil and Zones.isZoneId(zone.zoneId) and Zones.get(zone.zoneId).rooms == zone.rooms then
+	if Zones.isScopeView(zone) then
 		house = Zones.house
 	end
 	return {
@@ -774,7 +824,8 @@ local function wallPhase(ctx: Ctx)
 end
 
 -- Only the wall edits a plan would start with (the first part of `plan`, same draws), for specs
--- that count how often bots open the plan. The actions carry the times `plan` would give them.
+-- that count how often bots open the plan or cut doorways. Their times differ from `plan`'s:
+-- the schedule here spreads only these actions over the phase.
 function BotPlanner.wallActions(
 	zone: ZoneDef,
 	p: Personality,
