@@ -11,7 +11,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 2 CellMap + RoomGraph | done (Opus review x2, round 3 read by controller) | ee1a07a | 42fc901 |
 | 3 House1994 + HouseCheck | done (3a to 3d, Opus review x2, 3d read by controller) | 882f515 | e960c62 |
 | 4 HouseState | done (4a, 4b + round 2; Opus review each) | 12dddfb | c58bb2f |
-| 5 wall edits (server) | done, awaiting review | c58bb2f | see git log |
+| 5 wall edits (server) | done (Opus review) | c58bb2f | 5a2aee2 |
 | 6 HouseBuilder + engine spec | done (Opus review; round 2 read by controller) | e44d5cf | 7a56bab |
 | 7 rounds and scopes | done (src diff 195 lines, read by controller; rest is spec port) | 40a1468 | 70eaef4 |
 | 8 camera, cutaway, selection | done (Sonnet review APPROVE) | 9d83369 | b587a03 |
@@ -19,10 +19,10 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 10 bots | done (Opus review x2, round 3 read by controller) | c014cc7 | 22e671c |
 | 11 art: out-of-scope rooms + doors | done (renders checked by controller) | c6f3347 | 98f2d18 |
 | 12 exterior textures | done (sheet checked by controller) | 0858e8d | 7929ca3 |
-| 13 engine tests + uploads | done: engine 83/83 pass (place v8), 31 pieces + 9 maps uploaded under the group | dab97c5 | (this commit) |
+| 13 engine tests + uploads | done: engine 83/83 pass (place v8), 31 pieces + 9 maps uploaded under the group | dab97c5 | 9c3bfda |
 | 14 performance pass (needs-ari) | todo | | |
 | 15 Studio pass | todo | | |
-| 16 fixes | todo | | |
+| 16 fixes | 16a done (whole-branch Opus review fixes, engine 83/83 place v9); 16b after tasks 14/15 | 9c3bfda | ec6008f |
 | 17 phone check + Gate B (needs-ari) | todo | | |
 
 ## Follow-ups
@@ -51,3 +51,5 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 12 done 7929ca3 (7 maps + 2 normals in art/out/materials, not uploaded). Materials.luau mat() rows needed before upload_materials.py sees them; check grain direction on real parts.
 - Task 11b done 0a92092 (Opus APPROVE). Should-fixes going into 11c: wall tool cost label includes door removal/refund; doorKind hinged on door items (half open per round still a follow-up); BotPlanner budget spec asserts cap-crossing actions are required fixes (not 1.16); door pick snaps to nearest free in-scope doorway; Cutaway hides door items in cut runs; exterior cladding parts so siding shows on the house; nits (Doors.spec exact spend, ZoneView mount filter, ArgCheck/HouseState comments, shared CASING, DOOR_WIDTH constant).
 - Task 11c done d3a5126 (should-fixes from 11b, exterior siding skins, 504 parts). This session HAS the Roblox key (engine tests and uploads work here).
+- Whole-branch Opus review (main..9c3bfda): CHANGES, server sound. Task 16a ec6008f fixed: showcase roof (RoofGuard hides the toured plot's roof), before view clones ReplicatedStorage.StartHouse (roofless template built from Zones.house), per-plot WallEdits attribute (EditsCodec) for the tour zone, StartLooks for new ids, one geometry build per edit, WallToolController.setRoom removed, Budget.revealed scales good-surprise refunds by replaced share of base area. None of 16a's client code has run in Studio.
+- Task 15 Studio checklist: showcase with edited houses (roof, before view, cutaway on others); renovate preview on strips and @room pieces; edit/undo/redo shell consistency, flaw marks on Full_n; round reset same and different scope; door items (place, slide, replace, hide with cut run, refund on close, undo); server MicroProfiler (bot planning ~200 ms/bot, applyPlans at renovate end, ~21 ms per EditWall); client cost per edit; snapshot ~18 KB per action; highlights on stubs; action row on small screens; time-up mid-draw; beam, strip and merged floor cost.
