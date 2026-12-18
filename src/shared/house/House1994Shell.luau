@@ -75,7 +75,7 @@ local doors: { Types.DoorDef } = {
 	{ id = "d_living_entry", run = "w_living_entry", at = 10, width = 8 }, -- 1.2 m cased opening, as phase 4
 	{ id = "d_entry_hall_main", run = "w_entry_laundry", at = 21, width = 5 }, -- near the north end
 	{ id = "d_dining_kitchen", run = "w_dining_kitchen", at = 11, width = 6 }, -- 0.9 m, as phase 4
-	{ id = "d_living_dining", run = "w_ridge_dl", at = 11, width = 5 },
+	{ id = "d_living_dining", run = "w_ridge_dl", at = 21, width = 5 }, -- cells 51-55, east end
 	{ id = "d_hall_main_kitchen", run = "w_laundry_kitchen", at = 4, width = 5 },
 	{ id = "d_hall_main_laundry", run = "w_hall_south", at = 4, width = 5 }, -- cells 86-90
 	{ id = "d_hall_main_closet", run = "w_hall_south", at = 16, width = 5 }, -- cells 98-102
@@ -96,7 +96,7 @@ local seeds: { Types.RoomSeed } = {
 	{ id = "bed_2", name = "Bedroom 2", cell = c(14, 10) },
 	{ id = "bed_3", name = "Bedroom 3", cell = c(14, 46) },
 	{ id = "laundry", name = "Laundry", cell = c(88, 10) },
-	{ id = "hall_main", name = "Hall", cell = c(100, 24) },
+	{ id = "hall_main", name = "Main hall", cell = c(100, 24) },
 }
 
 -- Exterior walls: inner face segments covering each side of the grid from cell boundary c0 to c1.
@@ -167,8 +167,8 @@ side("ex_w_bed_3", "bed_3", "w", 36, 57, { window(46.5, 36, 1.2, 0.9, 1.2) })
 -- and the main wing, the deck is behind the dining room.
 local lot: Types.LotDef = {
 	width = 30,
-	depth = 28,
-	frontYard = 8,
+	depth = 34,
+	frontYard = 12,
 	houseX = 5.85,
 	garage = { x = 82 * GRID, z = -6.0, w = 6.0, d = 6.0 },
 	deck = { x = 30 * GRID, z = H * GRID, w = 8.4, d = 3.0 },

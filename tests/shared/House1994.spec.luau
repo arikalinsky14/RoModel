@@ -151,7 +151,7 @@ return function(t: T.Api)
 
 	t.test("a wall item on the wrong face is caught", function()
 		local d = broken()
-		item(d, "l1").face = "a"
+		item(d, "l1").face = "b"
 		expect(t, d, "start item l1")
 		item(d, "l1").face = nil
 		expect(t, d, "start item l1 is not on an exposed face")
@@ -267,5 +267,123 @@ return function(t: T.Api)
 		d = broken()
 		d.doors[1].run = "w_nothing"
 		expect(t, d, "unknown run")
+	end)
+
+	local function ext(def: Types.HouseDef, id: string): Types.Wall
+		for _, w in def.exterior do
+			if w.id == id then
+				return w
+			end
+		end
+		error("no exterior wall " .. id)
+	end
+
+	local function door(def: Types.HouseDef, id: string): Types.DoorDef
+		for _, d in def.doors do
+			if d.id == id then
+				return d
+			end
+		end
+		error("no door " .. id)
+	end
+
+	t.test("exterior walls: gaps, overlaps, bad normals and wrong rooms are caught", function()
+		local d = broken()
+		ext(d, "ex_s_living").b.x -= 0.3
+		expect(t, d, "has a gap before wall ex_s_entry")
+		d = broken()
+		ext(d, "ex_s_living").b.x += 0.3
+		expect(t, d, "overlapping the wall before it")
+		d = broken()
+		ext(d, "ex_n_dining").a.x += 0.3
+		expect(t, d, "gap")
+		d = broken()
+		ext(d, "ex_w_bed_3").b.z -= 0.3
+		expect(t, d, "has a gap at its end")
+		d = broken()
+		ext(d, "ex_s_living").normal = { x = 0, z = 1 }
+		expect(t, d, "is not on a grid edge facing outward")
+		d = broken()
+		ext(d, "ex_s_living").room = "kitchen"
+		expect(t, d, "exterior wall ex_s_living names room kitchen")
+		d = broken()
+		ext(d, "ex_s_living").a.x += 0.01
+		expect(t, d, "does not end on cell boundaries")
+	end)
+
+	t.test("exterior openings: each ZoneCheck rule is caught", function()
+		local d = broken()
+		ext(d, "ex_s_living").openings[1].kind = "hatch" :: any
+		expect(t, d, "unknown kind")
+		d = broken()
+		ext(d, "ex_s_living").openings[1].width = 0
+		expect(t, d, "bad size")
+		d = broken()
+		ext(d, "ex_s_entry").openings[1].sill = 0.1
+		expect(t, d, "is a door with a sill")
+		d = broken()
+		ext(d, "ex_s_living").openings[1].along = 0.1
+		expect(t, d, "runs past the wall ends")
+		d = broken()
+		ext(d, "ex_s_living").openings[1].along = 1.07
+		expect(t, d, "leaves too little wall beside it")
+		d = broken()
+		ext(d, "ex_s_living").openings[1].height = 2
+		expect(t, d, "is taller than the wall")
+		d = broken()
+		local dining = ext(d, "ex_n_dining")
+		dining.openings[2].along = dining.openings[1].along + 0.2
+		expect(t, d, "overlaps the opening before it")
+		d = broken()
+		local close = ext(d, "ex_n_dining")
+		close.openings[2].along = close.openings[1].along + 0.6 + 0.9 + 0.01
+		expect(t, d, "leaves too little wall beside it")
+	end)
+
+	t.test("doors: overlap, run end gap, id clashes and one room sides are caught", function()
+		local d = broken()
+		door(d, "d_hall_main_closet").at = door(d, "d_hall_main_laundry").at + 2
+		expect(t, d, "overlaps another door")
+		d = broken()
+		door(d, "d_bath_hall").at = 0
+		expect(t, d, "within one cell of the run end")
+		d = broken()
+		local dh = door(d, "d_living_dining")
+		dh.at = 23
+		expect(t, d, "within one cell of the run end")
+		d = broken()
+		door(d, "d_bath_hall").id = "w_bath_hall"
+		expect(t, d, "shares its id with a wall")
+		d = broken()
+		door(d, "d_bath_hall").id = "ex_s_living"
+		expect(t, d, "shares its id with a wall")
+		d = broken()
+		-- cell (95, 19) has the east run's wall below it, so this doorway has no room on one side
+		d.doors[1] = { id = "d_x", run = "w_hall_south", at = 13, width = 2 }
+		expect(t, d, "door d_x does not join two distinct rooms")
+	end)
+
+	t.test("fixes: item and surface targets must sit in the scope, parts must be damaged", function()
+		local d = broken()
+		d.scopes.kitchen.fixes[1].target = "b2"
+		expect(t, d, "targets an item outside the scope: b2")
+		d = broken()
+		d.scopes.bath.fixes[2].target = "wall_ex_s_living"
+		expect(t, d, "targets a surface outside the scope: wall_ex_s_living")
+		d = broken()
+		d.scopes.kitchen.fixes[3].target = "floor_bath"
+		expect(t, d, "targets a surface outside the scope: floor_bath")
+		d = broken()
+		d.scopes.kitchen.fixes[1].part = 6
+		expect(t, d, "that is not damaged on k3")
+		d = broken()
+		d.scopes.kitchen.fixes[4].part = 1
+		expect(t, d, "names a part of a surface")
+	end)
+
+	t.test("lot driveway is at least 6 m", function()
+		local garage = House.lot.garage
+		t.ok(garage ~= nil)
+		t.ok(House.lot.frontYard + garage.z >= 6, "driveway length")
 	end)
 end

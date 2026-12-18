@@ -211,7 +211,7 @@ def main():
                 for q in (p0, p1):
                     d.line([px(*q), px(q[0] + nx * t, q[1] + nz * t)], fill=col, width=1)
             elif w["room"] == "dining":  # sliding glass door
-                for f, shift in ((0.3, 0.0), (0.7, 0.0)):
+                for f in (0.3, 0.7):
                     half0 = (p0[0] + nx * t * f, p0[1] + nz * t * f)
                     mid = (cx + nx * t * f, cz + nz * t * f)
                     end = (p1[0] + nx * t * f, p1[1] + nz * t * f)
@@ -229,9 +229,7 @@ def main():
                 else:
                     d.arc([hx - L, hy - L, hx + L, hy + L], a_o, a_c, fill="#7A5A2A", width=1)
                 if w["room"] == "entry":
-                    d.text((cx and px(cx, cz)[0], px(cx, cz)[1] + 18), "Front door", font=font(12), fill="#333333", anchor="mm")
-                elif w["room"] == "laundry":
-                    pass
+                    d.text((px(cx, cz)[0], px(cx, cz)[1] + 18), "Front door", font=font(12), fill="#333333", anchor="mm")
 
     # labels
     for r in data["rooms"]:
@@ -251,7 +249,6 @@ def main():
         d.multiline_text((cx, cy + 8 + 7 * nl), size, font=font(fs - 1), fill="#3A3A3A", anchor="ma", align="center")
 
     # street label and yard hints
-    sx, sy = px(W * G / 2 - 3.5, garage["z"] - 0.45)
     d.text((px(W * G * 0.25, 0)[0], px(0, garage["z"] - 0.45)[1]), "STREET", font=font(18, True), fill="#777777", anchor="mm")
     d.line([px(0, garage["z"] - 0.75), px(W * G, garage["z"] - 0.75)], fill="#999999", width=2)
 

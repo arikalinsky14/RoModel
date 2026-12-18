@@ -5,8 +5,21 @@ local Units = require("../../src/shared/Units")
 local CellMap = require("../../src/shared/house/CellMap")
 local RoomGraph = require("../../src/shared/house/RoomGraph")
 local Shell = require("../../src/shared/house/House1994Shell")
+local House = require("../../src/shared/house/House1994")
+local HouseCheck = require("../../src/shared/house/HouseCheck")
 
 local GRID = Units.GRID
+
+local function copy(v: any): any
+	if type(v) ~= "table" then
+		return v
+	end
+	local out = {}
+	for k, x in v do
+		out[k] = copy(x)
+	end
+	return out
+end
 
 local function build(): (CellMap.Map, RoomGraph.Graph)
 	local edits = CellMap.noEdits()
@@ -71,25 +84,14 @@ return function(t: T.Api)
 		end
 	end)
 
-	t.test("doors sit at least one cell from run ends and do not overlap", function()
-		local byId: { [string]: Types.RunDef } = {}
-		for _, r in Shell.runs do
-			byId[r.id] = r
-		end
-		local used: { [string]: boolean } = {}
+	t.test("doors are sized and pass HouseCheck's door rules", function()
 		for _, d in Shell.doors do
-			local r = byId[d.run]
-			t.ok(r ~= nil, "run of " .. d.id)
-			local len = (r.b.x - r.a.x) + (r.b.z - r.a.z) + 1
-			t.ok(d.at >= 1, "start gap " .. d.id)
-			t.ok(d.at + d.width <= len - 1, "end gap " .. d.id)
 			t.ok(d.width == 5 or d.width == 6 or d.width == 8, "width " .. d.id)
-			for i = d.at, d.at + d.width - 1 do
-				t.ok(not used[d.run .. i], "overlap " .. d.id)
-				used[d.run .. i] = true
-			end
-			t.ok(not used[d.id], "unique door " .. d.id)
-			used[d.id] = true
+		end
+		-- overlap, run end gap, id clashes and two-room rules live in HouseCheck
+		local def = copy(House) :: Types.HouseDef
+		for _, p in HouseCheck.problems(def) do
+			t.ok(string.find(p, "door", 1, true) == nil, p)
 		end
 	end)
 

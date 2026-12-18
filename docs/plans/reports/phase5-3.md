@@ -101,3 +101,12 @@ All new targets exist in House1994.startSurfaces. Item ids changed too (s<n> to 
 
 ### Tests
 `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix`: ALL CHECKS PASSED. House1994.spec: clean house has no problems; every phase 4 item present; scope data; each scope edits exactly one run; carried finishes; and each HouseCheck rule trips on a broken copy (overlap, outside rooms, missing wall, wrong face, off the wall stretch, run a after b, off grid, not axis aligned, duplicate run/door/seed/item/surface ids, two seeds in one room, no seed, reserved prefixes, unknown scope seed, fix to nothing, missing floor/face/exterior surface, unknown surface, door off its run).
+
+## 3c (review fixes)
+
+- HouseCheck now validates exterior walls: each grid edge is tiled with no gap or overlap, normals point outward, segment ends sit on cell boundaries, and each segment's room is the room of the floor cells beside it (cells under an interior run end are wall cells and are skipped). The ZoneCheck opening rules are ported as `HouseCheck.openingProblems` (kind, size, door sill, inside the wall, overlap, minimum pier, not taller than the wall).
+- HouseCheck door rules: no overlap on a run, at least 1 cell from each run end, door ids must not clash with run or exterior wall ids, each start door joins two distinct rooms. The Shell spec door test now asserts through HouseCheck.
+- Fix rules: an item target must sit in a room of the scope (wall mounts use the wall's room, decor its host's), a surface target must touch a room of the scope, and `part` must be a damaged part of the target item (and is rejected on surfaces). Specs on broken copies for every rule.
+- d_living_dining moved to at = 21 (cells 51-55, x 7.65 to 8.4). Living arrangement restored: l1 sofa and l7 print on w_ridge_dl face a at x 6.1, l2 recliner on ex_s_living at x 5.2 (south-west corner, clear of the window), l3 coffee table rot 0, l5 lamp on w_living_kitchen face a at x 9.15 (9.3 overlapped the armoire l4). Dining chairs and table are over 1 m from the moved doorway.
+- k14 lamp now on w_wing_c face b at z 8.0. Lot: frontYard 12 and depth 34, driveway is 6 m (spec added). hall_main is "Main hall". House1994 asserts with the door or seed id when a floor or threshold entry is missing. house_sheet.py dead code removed, sheet regenerated.
+- Not touched: decision 7a work and HouseGeo (task 4).

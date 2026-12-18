@@ -76,21 +76,21 @@ add(free("k10", "chair_spindle", 7.05, 7.2, 0, nil))
 add(free("k11", "chair_spindle", 6.15, 7.2, 0, { dmg(3, "broken", "loose") }))
 add(free("k12", "chair_spindle", 7.05, 5.7, 12, nil))
 add(free("k13", "chair_spindle", 6.15, 5.7, 12, nil))
--- The dining north wall now holds a window and the sliding door, so the lamp stands in the
--- north west corner just off the wall instead of flush to it.
-add(free("k14", "floor_lamp_brass", 4.8, 8.25, 0, nil))
+-- The dining north wall holds a window and the sliding door, so the lamp hangs on the wing wall
+-- in the north west corner, clear of the window keep-clear strip.
+add(wall("k14", "floor_lamp_brass", "w_wing_c", "b", 8.0, nil))
 add(wall("k15", "cab_wall60_oak", "ex_n_kitchen", nil, 12.75, { dmg(1, "worn", "grime") }))
 add(wall("k16", "cab_wall60_oak", "ex_n_kitchen", nil, 10.35, { dmg(1, "worn", "grime"), dmg(2, "worn", "scuff") }))
 
--- Living scope (phase 4 LivingZone). x = 4.5 + xLocal. The north wall has the dining doorway
--- in its middle, so the sofa and its print moved to the west wall and the recliner east.
-add(wall("l1", "sofa_floral", "w_wing_a", "b", 1.95, { dmg(2, "broken", "crack") }))
-add(wall("l2", "recliner_oak", "ex_s_living", nil, 9.15, { dmg(1, "worn", "grime"), dmg(2, "worn", "grime") }))
-add(free("l3", "coffee_oak", 6.6, 2.1, 6, nil))
+-- Living scope (phase 4 LivingZone). x = 4.5 + xLocal. The dining doorway sits at the east end of
+-- the north wall, so the sofa and its print keep the wall west of it.
+add(wall("l1", "sofa_floral", "w_ridge_dl", "a", 6.1, { dmg(2, "broken", "crack") }))
+add(wall("l2", "recliner_oak", "ex_s_living", nil, 5.2, { dmg(1, "worn", "grime"), dmg(2, "worn", "grime") }))
+add(free("l3", "coffee_oak", 6.6, 2.1, 0, nil))
 add(wall("l4", "armoire_oak", "w_living_entry", "a", 3.45, { dmg(1, "worn", "grime") }))
-add(wall("l5", "floor_lamp_brass", "w_ridge_dl", "a", 8.4, { dmg(1, "worn", "scuff") }))
+add(wall("l5", "floor_lamp_brass", "w_living_kitchen", "a", 9.15, { dmg(1, "worn", "scuff") }))
 add(wall("l6", "plant_silk", "w_entry_kitchen", "a", 11.7, { dmg(1, "worn", "grime") }))
-add(wall("l7", "print_brass", "w_wing_a", "b", 1.95, { dmg(1, "worn", "grime") }))
+add(wall("l7", "print_brass", "w_ridge_dl", "a", 6.1, { dmg(1, "worn", "grime") }))
 
 -- Bath scope (phase 4 BathZone). x = xLocal, z = 3.15 + zLocal. The hall has doorways on all
 -- four sides, so the linen closet moved from its north wall to the north half of its east wall.
@@ -218,10 +218,15 @@ local function surface(id: string, kind: "wall" | "floor", ref: string, f: Finis
 end
 
 for _, seed in Shell.seeds do
-	surface("floor_" .. seed.id, "floor", seed.id, floors[seed.id])
+	local f = floors[seed.id]
+	assert(f ~= nil, "House1994: no floor finish for seed " .. seed.id)
+	surface("floor_" .. seed.id, "floor", seed.id, f)
 end
 for _, door in Shell.doors do
-	local f = floors[thresholdOf[door.id]]
+	local neighbour = thresholdOf[door.id]
+	assert(neighbour ~= nil, "House1994: no threshold room for door " .. door.id)
+	local f = floors[neighbour]
+	assert(f ~= nil, "House1994: no floor finish for threshold room " .. neighbour)
 	surface("floor_door_" .. door.id, "floor", door.id, fin(f.color, f.material, "good", nil))
 end
 
