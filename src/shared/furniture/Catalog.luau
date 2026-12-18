@@ -907,8 +907,12 @@ local decorItems: { CatalogItem } = {
 		id = "floor_lamp_arc",
 		category = "light",
 		name = "Arc lamp",
+		-- the arm and dome reach about 1 m to one side of the base, so the whole lamp spans x from
+		-- -0.17 to 1.005 m around the base. The base sits at -0.4175 so the item origin is the centre
+		-- of that span, and the footprint (centred on the origin) covers pole, arm and dome.
+		footprint = { x = 1.18, z = 0.36 },
 		parts = {
-			{ piece = "base_arc" },
+			{ piece = "base_arc", at = { x = -0.4175, y = 0, z = 0 } },
 			{ piece = "stem_arc", to = 1, socket = "ArcSocket" },
 			{ piece = "shade_arc_dome", to = 2, socket = "ShadeSocket" },
 		},

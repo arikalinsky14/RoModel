@@ -13,6 +13,7 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local ZoneClient = require("./round/ZoneClient")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -682,6 +683,21 @@ local function armedTap(x: number, y: number): boolean
 	end
 	local kind = kindOf(id)
 	if kind == nil then
+		return true
+	end
+	-- a target outside the scope is never added or previewed (the server would refuse it anyway)
+	local zone = ZoneClient.get()
+	if kind == "item" then
+		local inScope = false
+		for _, p in state.snapshot.placements do
+			if p.id == id then
+				inScope = Scope.hasItem(zone, p)
+			end
+		end
+		if not inScope then
+			return true
+		end
+	elseif not Scope.hasSurface(zone, id) then
 		return true
 	end
 	-- keep the option picked so far when it applies to this kind of target, else the first one

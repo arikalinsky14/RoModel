@@ -111,7 +111,7 @@ add(wall("b7", "towel_bar_brass", "w_bath_hall", "a", 4.65, { dmg(1, "broken", "
 -- headboard there), a nightstand either side, the dresser under the south window.
 add(free("bed2_1", "rug_rect", 2.1, 1.5, 0, nil))
 add(wall("bed2_2", "bookshelf_open", "w_wing_a", "a", 1.3, nil))
-add(free("bed2_3", "floor_lamp_arc", 0.45, 0.45, 0, nil))
+add(free("bed2_3", "floor_lamp_arc", 0.9, 0.45, 0, nil))
 add(wall("bed2_4", "bed_twin_oak", "w_bed2_baths", "a", 1.2, nil))
 add(wall("bed2_5", "nightstand_oak", "w_bed2_baths", "a", 0.3, nil))
 local bed2Table = add(wall("bed2_6", "nightstand_oak", "w_bed2_baths", "a", 2.1, nil))
@@ -147,7 +147,7 @@ add(wall("hm_3", "print_brass", "w_main_suite", "a", 17.4, nil))
 -- the south wall east of the doorway strip.
 add(free("bm_1", "rug_rect", 16.35, 6.45, 0, nil))
 add(wall("bm_2", "bookshelf_open", "ex_e_bed_main", nil, 7.5, nil))
-add(free("bm_3", "floor_lamp_arc", 14.7, 8.25, 0, nil))
+add(free("bm_3", "floor_lamp_arc", 15.15, 8.25, 0, nil))
 add(free("bm_4", "plant_fiddle", 17.85, 8.1, 0, nil))
 add(wall("bm_5", "bed_queen_oak", "w_east_b", "b", 6.45, nil))
 add(wall("bm_6", "nightstand_oak", "w_east_b", "b", 5.25, nil))

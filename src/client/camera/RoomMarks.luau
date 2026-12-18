@@ -15,14 +15,14 @@ local Theme = require("../ui/Theme")
 
 local G = Units.GRID
 local FOLDER_NAME = "RoomMarks"
-local LINE_WIDTH = 0.06 -- meters
+local LINE_WIDTH = 0.12 -- meters
 -- The floor top sits exactly at the plot origin (HouseBuilder invariant). A sliver a hundredth of a
 -- stud above it z-fights away at dollhouse distance, so the line is a clear 0.12 stud slab that starts
 -- 0.06 stud above the floor top. Both are in studs; they are not scaled.
 local LINE_HEIGHT_STUDS = 0.12
 local LIFT_STUDS = 0.06
 local INSET = 0.03
-local TRANSPARENCY = 0.15
+local TRANSPARENCY = 0
 
 local RoomMarks = {}
 
@@ -44,7 +44,7 @@ local function line(parent: Instance, name: string, origin: CFrame, cx: number, 
 	p.Size = Vector3.new(Units.toStuds(sx), LINE_HEIGHT_STUDS, Units.toStuds(sz))
 	p.CFrame = origin * CFrame.new(Units.toStuds(cx), LIFT_STUDS + LINE_HEIGHT_STUDS / 2, Units.toStuds(cz))
 	p.Color = Theme.world.outline
-	p.Material = Enum.Material.SmoothPlastic
+	p.Material = Enum.Material.Neon
 	p.Transparency = TRANSPARENCY
 	flat(p)
 	p.Parent = parent
@@ -88,29 +88,9 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame)
 	-- One outline goes round the whole scope: the walls and doorways between scope rooms count as
 	-- inside, so a pair like living and entry reads as one area.
 	local rects = if zone.scopeRooms ~= nil then Scope.rooms(zone) else zone.rooms
-	local cells: CellOutline.Cells = {}
-	for _, room in rects do
-		local x0, z0 = math.floor(room.min.x / G + 0.5), math.floor(room.min.z / G + 0.5)
-		local x1 = math.floor((room.min.x + room.size.x) / G + 0.5) - 1
-		local z1 = math.floor((room.min.z + room.size.z) / G + 0.5) - 1
-		CellOutline.addRect(cells, x0, z0, x1, z1)
-	end
-	-- rooms outside the scope stay outside: a wall between them and the scope is not filled
-	local blocked: CellOutline.Cells = {}
-	for _, room in zone.rooms do
-		local x0, z0 = math.floor(room.min.x / G + 0.5), math.floor(room.min.z / G + 0.5)
-		local x1 = math.floor((room.min.x + room.size.x) / G + 0.5) - 1
-		local z1 = math.floor((room.min.z + room.size.z) / G + 0.5) - 1
-		for z = z0, z1 do
-			for x = x0, x1 do
-				if not CellOutline.has(cells, x, z) then
-					CellOutline.add(blocked, x, z)
-				end
-			end
-		end
-	end
+	local cells = CellOutline.scopeCells(rects, zone.rooms, G)
 	local grow = LINE_WIDTH / 2 + INSET
-	for i, s in CellOutline.segments(CellOutline.close(cells, 1, blocked)) do
+	for i, s in CellOutline.segments(cells) do
 		-- the loop runs clockwise, so the room is on the right of the travel direction
 		local dx, dz = s.x1 - s.x0, s.z1 - s.z0
 		local len = math.abs(dx) + math.abs(dz)

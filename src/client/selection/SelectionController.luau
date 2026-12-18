@@ -10,7 +10,9 @@ local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
 local WallFace = require(ReplicatedStorage.Shared.zones.WallFace)
 local Zones = require(ReplicatedStorage.Shared.zones.Zones)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Haptics = require("../ui/Haptics")
+local ZoneClient = require("../round/ZoneClient")
 local Hud = require("../ui/Hud")
 local Theme = require("../ui/Theme")
 local InputActions = require("../input/InputActions")
@@ -232,6 +234,9 @@ function SelectionController.toggle(id: string): boolean
 	end
 	local kind = surfaceKind(first)
 	if kind == nil or surfaceKind(id) ~= kind or #findSurfaceParts(id) == 0 then
+		return false
+	end
+	if not Scope.hasSurface(ZoneClient.get(), id) then
 		return false
 	end
 	local at = table.find(extraIds, id)

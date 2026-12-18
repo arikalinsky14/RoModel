@@ -60,8 +60,8 @@ local function SettingsSheet(props: {
 		end
 	end, {} :: { any })
 	local showDebug = debugAllowed and props.onDebug ~= nil
-	local debugH = math.floor(size * 0.6)
-	local debugW = size
+	local debugH = math.max(44, math.floor(size * 0.6)) -- never under touch size
+	local debugW = math.max(44, size)
 	local drawerOpen = useUi(function(s)
 		return s.drawerOpen
 	end)
@@ -136,7 +136,7 @@ local function SettingsSheet(props: {
 			Name = "DebugRow" .. index,
 			LayoutOrder = 1 + index,
 			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(size * 2 + GAP, debugH),
+			Size = UDim2.fromOffset(debugW * 2 + GAP, debugH),
 		}, buttons)
 	end
 
@@ -238,7 +238,7 @@ local function SettingsSheet(props: {
 				then e("Frame", {
 					Name = "Sheet",
 					Position = UDim2.fromOffset(0, size + GAP),
-					Size = UDim2.fromOffset(size * 2 + GAP * 3, sheetHeight),
+					Size = UDim2.fromOffset((if showDebug then debugW else size) * 2 + GAP * 3, sheetHeight),
 					BackgroundColor3 = theme.panel,
 					BackgroundTransparency = theme.panelTransparency,
 					BorderSizePixel = 0,

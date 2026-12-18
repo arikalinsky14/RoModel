@@ -176,6 +176,36 @@ function CellOutline.loops(cells: Cells): { { Corner } }
 	return loops
 end
 
+export type Rect = { min: { x: number, z: number }, size: { x: number, z: number } }
+
+-- The cells of a room rect in grid cells of `grid` metres.
+local function rectCells(cells: Cells, r: Rect, grid: number)
+	local x0, z0 = math.floor(r.min.x / grid + 0.5), math.floor(r.min.z / grid + 0.5)
+	local x1 = math.floor((r.min.x + r.size.x) / grid + 0.5) - 1
+	local z1 = math.floor((r.min.z + r.size.z) / grid + 0.5) - 1
+	CellOutline.addRect(cells, x0, z0, x1, z1)
+end
+
+-- The cells a scope outline goes round: the scope rooms plus the walls and doorways between them
+-- (so the scope is one area), never a room outside the scope. Returned closed, not a bounding box.
+function CellOutline.scopeCells(scope: { Rect }, all: { Rect }, grid: number): Cells
+	local cells: Cells = {}
+	for _, r in scope do
+		rectCells(cells, r, grid)
+	end
+	local blocked: Cells = {}
+	for _, r in all do
+		local one: Cells = {}
+		rectCells(one, r, grid)
+		for k in one do
+			if not cells[k] then
+				blocked[k] = true
+			end
+		end
+	end
+	return CellOutline.close(cells, 1, blocked)
+end
+
 -- The boundary of the set as merged segments (one per straight stretch).
 function CellOutline.segments(cells: Cells): { Segment }
 	local out: { Segment } = {}
