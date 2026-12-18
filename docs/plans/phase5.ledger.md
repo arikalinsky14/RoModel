@@ -22,7 +22,7 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 | 13 engine tests + uploads | done: engine 83/83 pass (place v8), 31 pieces + 9 maps uploaded under the group | dab97c5 | 9c3bfda |
 | 14 performance pass (needs-ari) | todo | | |
 | 15 Studio pass | todo | | |
-| 16 fixes | 16a done (whole-branch Opus review fixes, engine 83/83 place v9); 16b after tasks 14/15 | 9c3bfda | ec6008f |
+| 16 fixes | 16a to 16g done (Ari's Studio notes 2026-12-18: cutaway per room, one outline, fix list fold, hover names, wall rule, invisible wall, Structure tab, first-try paint, multi-select + RenovateMany, floor choices + hidden hardwood, art fixes; Opus review CHANGES fixed in 16g; engine 83/83 v11). Was: 16a done (whole-branch Opus review fixes, engine 83/83 place v9); 16b after tasks 14/15 | 9c3bfda | ec6008f |
 | 17 phone check + Gate B (needs-ari) | todo | | |
 
 ## Follow-ups
@@ -53,3 +53,4 @@ Plan written on Claude's recommended answers to Ari's four questions (decisions 
 - Task 11c done d3a5126 (should-fixes from 11b, exterior siding skins, 504 parts). This session HAS the Roblox key (engine tests and uploads work here).
 - Whole-branch Opus review (main..9c3bfda): CHANGES, server sound. Task 16a ec6008f fixed: showcase roof (RoofGuard hides the toured plot's roof), before view clones ReplicatedStorage.StartHouse (roofless template built from Zones.house), per-plot WallEdits attribute (EditsCodec) for the tour zone, StartLooks for new ids, one geometry build per edit, WallToolController.setRoom removed, Budget.revealed scales good-surprise refunds by replaced share of base area. None of 16a's client code has run in Studio.
 - Task 15 Studio checklist: showcase with edited houses (roof, before view, cutaway on others); renovate preview on strips and @room pieces; edit/undo/redo shell consistency, flaw marks on Full_n; round reset same and different scope; door items (place, slide, replace, hide with cut run, refund on close, undo); server MicroProfiler (bot planning ~200 ms/bot, applyPlans at renovate end, ~21 ms per EditWall); client cost per edit; snapshot ~18 KB per action; highlights on stubs; action row on small screens; time-up mid-draw; beam, strip and merged floor cost.
+- 16b to 16g (2026-12-18): briefs and reports in docs/plans/reports/phase5-16{b..g}*.md. Open: arc lamp mesh written x-mirrored on the theory that Roblox FBX import mirrors x (unconfirmed, Ari to check); syncIdle subscription kept across stop(); no spec for decor on a freed floor host; L-shaped focused rooms may over-cut.
