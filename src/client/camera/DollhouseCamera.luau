@@ -155,8 +155,7 @@ local function tryEnterEye()
 	if eyeTarget or not t or not z then
 		return
 	end
-	local rect = CameraMath.scopeRoomAt(z, t.focus.x, t.focus.z)
-	local e = if rect then CameraMath.enterEye(t, rect) else nil
+	local e = CameraMath.enterEyeNear(t, z) -- the nearest scope room when the focus is outside all
 	if e then
 		eyeTarget, eyeCurrent = e, e
 		applyPose()
@@ -220,6 +219,27 @@ local function orbitPixels(dx: number, dy: number)
 	end
 end
 
+-- First time eye mode is within reach: a short gentle zoom in and back (no text, hard rule 3).
+-- About 0.5 m over 0.4 s, once per session. It stays above EYE_ENTER and gives way to the player.
+local NUDGE_METERS = 0.5
+local NUDGE_SECONDS = 0.4
+local function nudge()
+	local t = target
+	if not t or eyeTarget then
+		return
+	end
+	local start = t
+	local inward = table.clone(t)
+	inward.distance = math.max(t.distance - NUDGE_METERS, CameraMath.EYE_ENTER + 0.05)
+	setTarget(inward)
+	task.delay(NUDGE_SECONDS / 2, function()
+		-- the player zoomed meanwhile: leave their pose alone
+		if target == inward and not eyeTarget then
+			setTarget(start)
+		end
+	end)
+end
+
 local function zoomFactor(factor: number)
 	local e = eyeTarget
 	if e then
@@ -230,13 +250,14 @@ local function zoomFactor(factor: number)
 	if t then
 		local zoomed = CameraMath.zoom(t, factor)
 		setTarget(zoomed)
-		if factor < 1 and room ~= nil and CameraMath.scopeRoomAt(room, zoomed.focus.x, zoomed.focus.z) ~= nil then
+		if factor < 1 and room ~= nil and CameraMath.nearestScopeRoom(room, zoomed.focus.x, zoomed.focus.z) ~= nil then
 			if zoomed.distance < CameraMath.EYE_ENTER then
 				-- the dollhouse pose is where the zoom ends, so leaving returns to a sensible view
 				current = zoomed
 				tryEnterEye()
 			elseif not hinted and zoomed.distance < EYE_HINT_DISTANCE then
 				hinted = true
+				nudge()
 				for _, fn in hintListeners do
 					fn()
 				end

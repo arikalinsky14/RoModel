@@ -46,7 +46,7 @@ type Vec2 = Types.Vec2
 export type Context = {
 	hud: Hud.Hud,
 	remotes: Remotes.Remotes,
-	camera: { screenToRoom: (x: number, y: number) -> Vec2? },
+	camera: { screenToRoom: (x: number, y: number) -> Vec2?, isEye: (() -> boolean)? },
 	origin: CFrame,
 	furniture: Folder,
 	selection: {
@@ -417,6 +417,23 @@ local function pointToCell(x: number, y: number): (number?, number?)
 		return nil, nil
 	end
 	return cx, cz
+end
+
+-- In eye mode a wall drag starts only on floor within arm's reach of the eye; farther floor,
+-- empty space and the sky leave the one finger drag to the look gesture.
+local EYE_DRAW_REACH = 5 -- meters
+local function eyeReaches(x: number, y: number): boolean
+	local c, cam = ctx, workspace.CurrentCamera
+	if c == nil or cam == nil or c.camera.isEye == nil or not c.camera.isEye() then
+		return true
+	end
+	local p = c.camera.screenToRoom(x, y)
+	if p == nil then
+		return false
+	end
+	local eye = c.origin:PointToObjectSpace(cam.CFrame.Position)
+	local dx, dz = p.x - Units.toMeters(eye.X), p.z - Units.toMeters(eye.Z)
+	return math.sqrt(dx * dx + dz * dz) <= EYE_DRAW_REACH
 end
 
 -- The point a screen position reads on the plane planeY metres above the floor.
@@ -813,8 +830,8 @@ end
 
 local function beginDraw(e: { x: number, y: number, dx: number, dy: number }): boolean
 	local cx, cz = pointToCell(e.x - e.dx, e.y - e.dy)
-	if cx == nil or cz == nil then
-		return false -- the press was off the house: the camera may pan
+	if cx == nil or cz == nil or not eyeReaches(e.x - e.dx, e.y - e.dy) then
+		return false -- the press was off the house (or out of reach in eye mode): the camera may pan or look
 	end
 	if mode.mode ~= "drawing" then
 		applyMode(WallMode.draw(mode))

@@ -49,6 +49,15 @@ return function(t: T.Api)
 		t.eq(#LightPick.pick({}, origin), 0)
 	end)
 
+	t.test("a lit light stays unless beaten by the margin", function()
+		local list = { c("a", 1.0, 0), c("b", 0.8, 0) }
+		t.eq(LightPick.pick(list, origin, 1)[1], "b")
+		t.eq(LightPick.pick(list, origin, 1, { "a" }, 0.5)[1], "a")
+		local far = { c("a", 2.0, 0), c("b", 0.8, 0) }
+		t.eq(LightPick.pick(far, origin, 1, { "a" }, 0.5)[1], "b")
+		t.eq(LightPick.pick(list, origin, 1, { "a" }, 0)[1], "b")
+	end)
+
 	t.test("focus point meets the floor plane", function()
 		local f = LightPick.focusPoint(0, 10, 0, 0, -1, 1, 0)
 		t.eq(f.y, 0)

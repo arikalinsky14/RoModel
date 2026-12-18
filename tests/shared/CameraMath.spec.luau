@@ -343,17 +343,43 @@ return function(t: T.Api)
 		t.near(up.y - eye.y, math.sin(math.rad(45)))
 	end)
 
+	t.test("eye: a zoom with the focus outside the scope rooms enters the nearest room", function()
+		local zone = { rooms = { kRoom }, scopeRooms = { kRoom.id } } :: any
+		local s = near(kRoom, 3)
+		local far: CameraMath.State =
+			{ yaw = s.yaw, pitch = s.pitch, distance = 3, focus = { x = kRoom.min.x - 20, z = kRoom.min.z - 20 } }
+		t.eq(CameraMath.enterEye(far, kRoom), nil)
+		local e = CameraMath.enterEyeNear(far, zone)
+		t.ok(e ~= nil, "enters")
+		t.eq((e :: CameraMath.Eye).roomId, kRoom.id)
+		t.ok((e :: CameraMath.Eye).pos.x >= kRoom.min.x, "stands inside")
+		t.eq(CameraMath.enterEyeNear(near(kRoom, 5), zone), nil, "still needs the close zoom")
+	end)
+
+	t.test("eye: no flicker around 4 m", function()
+		local e = CameraMath.enterEye(near(kRoom, 3.9), kRoom) :: CameraMath.Eye
+		for _, f in { 1.02, 1.02, 0.98, 1.03, 0.97 } do
+			e = CameraMath.eyeZoom(e, f)
+			t.eq(CameraMath.eyeLeaves(e), false)
+		end
+		-- a leave lands above EYE_ENTER, so a small zoom in does not re-enter by itself
+		local back = CameraMath.leaveEye(CameraMath.eyeZoom(e, 1.6))
+		t.eq(CameraMath.enterEye(CameraMath.zoom(back, 0.95), kRoom), nil)
+	end)
+
 	t.test("eye: leaves past EYE_ENTER and returns to the dollhouse at the last yaw", function()
 		local e = CameraMath.enterEye(near(kRoom, 3.5), kRoom) :: CameraMath.Eye
 		t.eq(CameraMath.eyeLeaves(e), false)
 		local turned = CameraMath.eyeLook(e, 30, 20)
 		t.eq(CameraMath.eyeLeaves(CameraMath.eyeZoom(turned, 1 / 0.9)), false, "3.9 stays")
-		local out = CameraMath.eyeZoom(turned, 1.2)
-		t.eq(CameraMath.eyeLeaves(out), true, "4.2 leaves")
+		t.eq(CameraMath.eyeLeaves(CameraMath.eyeZoom(turned, 1.2)), false, "4.2 stays (hysteresis)")
+		local out = CameraMath.eyeZoom(turned, 1.8)
+		t.eq(CameraMath.eyeLeaves(out), true, "6.3 leaves")
 		local back = CameraMath.leaveEye(out)
 		t.eq(back.yaw, 150)
 		t.eq(back.pitch, 40, "dollhouse pitch kept")
 		t.near(back.distance, out.zoom)
+		t.eq(back.distance > CameraMath.EYE_ENTER, true, "leaving lands above EYE_ENTER")
 		t.near(back.focus.x, out.pos.x)
 		-- zooming in stops at MIN_DISTANCE
 		t.eq(CameraMath.eyeZoom(e, 0.01).zoom, CameraMath.MIN_DISTANCE)

@@ -66,6 +66,7 @@ local function build(plot: Model, origin: CFrame): Built?
 		if ok then
 			local m = model :: Model
 			m.Name = p.id
+			m:SetAttribute("ItemId", p.itemId) -- LightController finds light items by this
 			m:PivotTo(World.placementCFrame(origin, p, fp, zone, Grid.elevation(p, Recipe.mountInfo, starts)))
 			m.Parent = furniture
 		else

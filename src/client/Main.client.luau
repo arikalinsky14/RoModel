@@ -151,7 +151,12 @@ CeilingGuard.start()
 -- Eye mode (phase 6 decision 4): ceilings of the own house show, the cutaway rests, the roof stays
 -- hidden. Leaving (zoom out, new zone, idle spin) puts all three back.
 DollhouseCamera.onEyeChanged(function(on: boolean)
-	CeilingGuard.setShown(plot, on)
+	-- while the showcase owns the guard (ShowcaseTour active, the toured house shows its ceilings)
+	-- a late eye leave must not hide the own plot's ceilings under it: only enter or leave
+	-- outside the showcase touches the guard
+	if not ShowcaseTour.isActive() then
+		CeilingGuard.setShown(plot, on)
+	end
 	Cutaway.setSuspended(on)
 	LightController.setEye(on)
 	PlacementController.setEye(on)
@@ -194,16 +199,7 @@ do
 	player:GetAttributeChangedSignal("Theme"):Connect(applyTheme)
 end
 local hud = Hud.new()
--- the zoom control pulses the first time eye mode is within reach (no text, hard rule 3)
-do
-	local disconnectHint: (() -> ())? = nil
-	disconnectHint = DollhouseCamera.onEyeHint(function()
-		hud:pulse("zoom")
-		if disconnectHint then
-			disconnectHint()
-		end
-	end)
-end
+-- the first time eye mode is within reach the camera itself nudges toward the room (DollhouseCamera)
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
@@ -364,7 +360,12 @@ SelectionController.start({
 WallToolController.start({
 	hud = hud,
 	remotes = remotes,
-	camera = DollhouseCamera,
+	camera = {
+		screenToRoom = DollhouseCamera.screenToRoom,
+		isEye = function(): boolean
+			return DollhouseCamera.isEye()
+		end,
+	},
 	origin = origin,
 	furniture = furniture,
 	selection = SelectionController,
@@ -565,6 +566,10 @@ local function applyPhase(phase: Types.RoundPhase?)
 		return
 	end
 	if phase == "showcase" then
+		-- leave eye mode first, while the tour is not yet active: the eye leave hides the own
+		-- plot's ceilings, and once the tour runs the showcase owns CeilingGuard (see the eye
+		-- listener), so a leave after this point would be skipped and leave them shown
+		DollhouseCamera.orbit(true)
 		-- the tour camera and the before view take over (task 11)
 		local st = RoundClient.state()
 		if st and st.show then

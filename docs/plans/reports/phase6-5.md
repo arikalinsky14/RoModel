@@ -14,3 +14,14 @@ Status: done. Checks pass (`SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 ba
 - Not verified in Studio (no engine pass run). Range assumed in studs, as in task 3.
 - Focus uses the camera look ray on the floor plane, not a room id (the controller has no room per item; LightPick supports `room` when a caller has it).
 - Own plot stays lit in results and lobby too.
+
+## Round 2
+- `LightController.add`: the Attachment is parented before `WorldPosition` is set (world space needs the part).
+- `BeforeView`: clone models now carry the `ItemId` attribute, so the before view gets lights.
+- Candidate cache: `known` is filled once from the viewed root and kept current by `DescendantAdded` and
+  `DescendantRemoving`; the 0.25 s timer only re-ranks (no `GetDescendants` walk per tick). Connections are dropped in
+  `stopLoop`.
+- Hysteresis: `LightPick.pick(candidates, focus, cap, lit, margin)`; a lit light counts `margin` closer
+  (`LightPick.MARGIN` = 0.5 m). Spec "a lit light stays unless beaten by the margin".
+- Checks: check.sh (selene cloud config, SKIP_ART) all pass. Not run in Studio. Concern: a model whose `ItemId`
+  attribute arrives after it is parented would not be cached until re-viewed (HouseService sets it before parenting).

@@ -19,7 +19,15 @@ end
 
 -- Ids to light. Candidates in the focus room (when both name a room) come before all others.
 -- Candidates with a non finite position are never lit.
-function LightPick.pick(candidates: { Candidate }, focus: Focus, cap: number?): { string }
+-- `lit` and `margin` add hysteresis: a light already lit counts `margin` closer, so a candidate
+-- must beat it by more than that to take its slot (no flicker when two lights are equally near).
+function LightPick.pick(
+	candidates: { Candidate },
+	focus: Focus,
+	cap: number?,
+	lit: { string }?,
+	margin: number?
+): { string }
 	local limit = math.max(0, math.floor(cap or CAP))
 	local pool: { Candidate } = {}
 	for _, c in candidates do
@@ -32,6 +40,19 @@ function LightPick.pick(candidates: { Candidate }, focus: Focus, cap: number?): 
 			and finite(focus.z)
 		then focus
 		else { x = 0, y = 0, z = 0, room = focus.room }
+	local sticky: { [string]: boolean } = {}
+	for _, id in lit or {} do
+		sticky[id] = true
+	end
+	local m = if margin ~= nil and finite(margin) then math.max(0, margin) else 0
+	local function eff(c: Candidate): number
+		local d2 = dist2(c, fx)
+		if m > 0 and sticky[c.id] then
+			local d = math.max(0, math.sqrt(d2) - m)
+			return d * d
+		end
+		return d2
+	end
 	local function inRoom(c: Candidate): boolean
 		return fx.room ~= nil and c.room == fx.room
 	end
@@ -40,7 +61,7 @@ function LightPick.pick(candidates: { Candidate }, focus: Focus, cap: number?): 
 		if ra ~= rb then
 			return ra
 		end
-		local da, db = dist2(a, fx), dist2(b, fx)
+		local da, db = eff(a), eff(b)
 		if da ~= db then
 			return da < db
 		end
@@ -76,5 +97,6 @@ function LightPick.focusPoint(
 end
 
 LightPick.CAP = CAP
+LightPick.MARGIN = 0.5
 
 return LightPick

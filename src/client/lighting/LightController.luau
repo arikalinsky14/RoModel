@@ -25,6 +25,8 @@ local root: Instance? = nil
 local eye = false
 local lit: { [string]: Lit } = {} -- by the model's Instance full name key (see keyOf)
 local conn: RBXScriptConnection? = nil
+local watch: { RBXScriptConnection } = {}
+local known: { [Model]: { def: Types.LightDef, mount: string? } } = {}
 local sinceScan = 0
 
 local function color(hex: string): Color3
@@ -80,8 +82,8 @@ local function add(key: string, model: Model, def: Types.LightDef, mount: string
 	end
 	local attachment = Instance.new("Attachment")
 	attachment.Name = ATTACH_NAME
-	attachment.WorldPosition = lightPosition(model, mount)
 	attachment.Parent = part
+	attachment.WorldPosition = lightPosition(model, mount) -- after parenting: world space needs the part
 	local light: Light
 	if def.kind == "spot" then
 		local s = Instance.new("SpotLight")
@@ -100,6 +102,19 @@ local function add(key: string, model: Model, def: Types.LightDef, mount: string
 	lit[key] = { model = model, attachment = attachment, light = light, def = def }
 end
 
+-- Light candidates are cached and kept current by DescendantAdded / DescendantRemoving on the
+-- viewed root, so the 0.25 s timer only re-ranks and never walks the whole plot.
+local function consider(inst: Instance)
+	if not inst:IsA("Model") then
+		return
+	end
+	local itemId = inst:GetAttribute("ItemId")
+	local item = if type(itemId) == "string" then Catalog.byId[itemId] else nil
+	if item ~= nil and item.light ~= nil then
+		known[inst] = { def = item.light, mount = item.mount }
+	end
+end
+
 local function scan()
 	local r = root
 	if r == nil or r.Parent == nil then
@@ -108,16 +123,14 @@ local function scan()
 	end
 	local candidates: { LightPick.Candidate } = {}
 	local found: { [string]: { model: Model, def: Types.LightDef, mount: string? } } = {}
-	for _, inst in r:GetDescendants() do
-		if inst:IsA("Model") then
-			local itemId = inst:GetAttribute("ItemId")
-			local item = if type(itemId) == "string" then Catalog.byId[itemId] else nil
-			if item ~= nil and item.light ~= nil then
-				local key = keyOf(inst)
-				local pos = lightPosition(inst, item.mount)
-				found[key] = { model = inst, def = item.light, mount = item.mount }
-				table.insert(candidates, { id = key, x = pos.X, y = pos.Y, z = pos.Z })
-			end
+	for model, info in known do
+		if model:IsDescendantOf(r) then
+			local key = keyOf(model)
+			local pos = lightPosition(model, info.mount)
+			found[key] = { model = model, def = info.def, mount = info.mount }
+			table.insert(candidates, { id = key, x = pos.X, y = pos.Y, z = pos.Z })
+		else
+			known[model] = nil
 		end
 	end
 	local cam = workspace.CurrentCamera
@@ -126,8 +139,12 @@ local function scan()
 		local p, look = cam.CFrame.Position, cam.CFrame.LookVector
 		focus = LightPick.focusPoint(p.X, p.Y, p.Z, look.X, look.Y, look.Z, FLOOR_Y)
 	end
+	local current: { string } = {}
+	for key in lit do
+		table.insert(current, key)
+	end
 	local want: { [string]: boolean } = {}
-	for _, key in LightPick.pick(candidates, focus, LightPick.CAP) do
+	for _, key in LightPick.pick(candidates, focus, LightPick.CAP, current, LightPick.MARGIN) do
 		want[key] = true
 	end
 	for key, l in lit do
@@ -148,6 +165,11 @@ local function stopLoop()
 		conn:Disconnect()
 		conn = nil
 	end
+	for _, c in watch do
+		c:Disconnect()
+	end
+	table.clear(watch)
+	table.clear(known)
 end
 
 -- The house on view: a plot model, the before-view clone, or nil for none.
@@ -162,6 +184,18 @@ function LightController.setViewed(viewed: Instance?)
 		return
 	end
 	sinceScan = 0
+	for _, d in viewed:GetDescendants() do
+		consider(d)
+	end
+	table.insert(watch, viewed.DescendantAdded:Connect(consider))
+	table.insert(
+		watch,
+		viewed.DescendantRemoving:Connect(function(inst: Instance)
+			if inst:IsA("Model") then
+				known[inst] = nil
+			end
+		end)
+	)
 	scan()
 	conn = RunService.Heartbeat:Connect(function(dt: number)
 		sinceScan += dt
