@@ -96,6 +96,12 @@ Answered 2026-12-17 23:49 UTC (Ari agreed with the recommended answers, with the
    not editable (decision 2). Finishes are never persisted by floor piece id (room ids change
    as walls move); they key on patch plus room membership. Run and door ids must be unique
    across start data and edits (server rejects duplicates, task 5).
+7a. **Face pieces** (after task 3). A face that borders more than one room is one wall surface
+    per room span, id `wall_<runId>_<side>@<roomId>`, the same way floor pieces split
+    (decision 5a); a face bordering one room keeps `wall_<runId>_<side>`. So painting the
+    living side of a run never paints its dining stretch, and the scope rule checks each
+    span's room. Doorway thresholds (`floor_door_<doorId>`) are not player surfaces: they
+    follow the finish of the larger neighbouring room.
 7. **Wall faces.** A wall run has two faces, one per side. Surfaces are per face:
    `wall_<runId>_<side>` where side is `a` (the -x or -z side) or `b`. Paint and wallpaper act
    on one face; the "apply to room" toggle paints every face that borders the room. Costs use
