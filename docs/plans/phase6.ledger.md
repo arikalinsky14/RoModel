@@ -6,7 +6,7 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 
 | Task | Status | Base | Commit |
 |---|---|---|---|
-| 1 contracts | todo | | |
+| 1 contracts | done (read by controller) | 4411669 | 0240a74 |
 | 2 ceiling geometry and rules | todo | | |
 | 3 ceiling items | todo | | |
 | 4 HouseBuilder ceilings | todo | | |
@@ -24,3 +24,4 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 | 16 taste check + Gate B (needs-ari) | todo | | |
 
 ## Follow-ups
+- Task 1: SurfaceInfo has no kind field (nothing to change). Task 2: remove the HouseState planRenovate ceiling guard; Budget.surfaceCost and StartLooks need ceilings; no ceiling surface over door thresholds (floor_door_*): the header covers them; ceiling textures greybox until task 12.
