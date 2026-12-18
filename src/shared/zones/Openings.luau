@@ -8,6 +8,7 @@ type Vec2 = Types.Vec2
 type Opening = Types.Opening
 
 local EPS = 1e-6
+local MIN_PIER = 0.05 -- wall left between two openings, meters
 
 -- How far in front of a door the floor stays clear (the swing), and how deep a window's
 -- keep-clear strip is (items that touch the wall; free items farther out are fine).
@@ -84,6 +85,41 @@ end
 
 function Openings.depthOf(o: Opening): number
 	return if o.kind == "door" then DOOR_DEPTH else WINDOW_DEPTH
+end
+
+-- Opening rules ported from ZoneCheck: kind, size, inside the wall, clear of each other and
+-- the wall ends, not taller than the wall.
+function Openings.problems(w: Types.Wall, wallHeight: number, add: (string) -> ())
+	if w.openings == nil then
+		return
+	end
+	local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	local prevHi = 0
+	for i, o in Openings.sorted(w.openings) do
+		local tag = ("wall %s opening %d"):format(w.id, i)
+		local lo, hi = o.along - o.width / 2, o.along + o.width / 2
+		if o.kind ~= "window" and o.kind ~= "door" then
+			add(tag .. " has an unknown kind")
+		end
+		if not (o.width > 0 and o.height > 0 and o.sill >= 0) then
+			add(tag .. " has a bad size")
+		end
+		if o.kind == "door" and o.sill ~= 0 then
+			add(tag .. " is a door with a sill")
+		end
+		if lo < -EPS or hi > len + EPS then
+			add(tag .. " runs past the wall ends")
+		elseif i > 1 and lo < prevHi - EPS then
+			add(tag .. " overlaps the opening before it")
+		elseif lo < prevHi + MIN_PIER - EPS or hi > len - MIN_PIER + EPS then
+			add(tag .. " leaves too little wall beside it")
+		end
+		if o.sill + o.height > wallHeight + EPS then
+			add(tag .. " is taller than the wall")
+		end
+		prevHi = hi
+	end
 end
 
 return Openings

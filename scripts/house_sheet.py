@@ -250,7 +250,7 @@ def main():
 
     # street label and yard hints
     d.text((px(W * G * 0.25, 0)[0], px(0, garage["z"] - 0.45)[1]), "STREET", font=font(18, True), fill="#777777", anchor="mm")
-    d.line([px(0, garage["z"] - 0.75), px(W * G, garage["z"] - 0.75)], fill="#999999", width=2)
+    d.line([px(0, -lot["frontYard"]), px(W * G, -lot["frontYard"])], fill="#999999", width=2)
 
     # title
     gross = W * G * H * G

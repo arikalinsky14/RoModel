@@ -361,6 +361,10 @@ return function(t: T.Api)
 		-- cell (95, 19) has the east run's wall below it, so this doorway has no room on one side
 		d.doors[1] = { id = "d_x", run = "w_hall_south", at = 13, width = 2 }
 		expect(t, d, "door d_x does not join two distinct rooms")
+		d = broken()
+		-- cells 93-97: the first cells sit under one pair of rooms, but w_east_a ends at cell 95
+		table.insert(d.doors, { id = "d_t", run = "w_hall_south", at = 11, width = 5 })
+		expect(t, d, "door d_t does not join two distinct rooms")
 	end)
 
 	t.test("fixes: item and surface targets must sit in the scope, parts must be damaged", function()

@@ -110,3 +110,12 @@ All new targets exist in House1994.startSurfaces. Item ids changed too (s<n> to 
 - d_living_dining moved to at = 21 (cells 51-55, x 7.65 to 8.4). Living arrangement restored: l1 sofa and l7 print on w_ridge_dl face a at x 6.1, l2 recliner on ex_s_living at x 5.2 (south-west corner, clear of the window), l3 coffee table rot 0, l5 lamp on w_living_kitchen face a at x 9.15 (9.3 overlapped the armoire l4). Dining chairs and table are over 1 m from the moved doorway.
 - k14 lamp now on w_wing_c face b at z 8.0. Lot: frontYard 12 and depth 34, driveway is 6 m (spec added). hall_main is "Main hall". House1994 asserts with the door or seed id when a floor or threshold entry is missing. house_sheet.py dead code removed, sheet regenerated.
 - Not touched: decision 7a work and HouseGeo (task 4).
+
+## 3d (review fixes)
+
+- HouseCheck "start door joins two distinct rooms" now samples every cell of the doorway (at to at + width - 1) and requires the same (roomA, roomB) pair on each. Spec: a copy of House1994 with `d_t` on w_hall_south at 11, width 5 (cells 93-97, crossing where w_east_a ends) is reported.
+- `openingProblems` moved to `Openings.problems` in src/shared/zones/Openings.luau (MIN_PIER moved with it); HouseCheck and ZoneCheck both call it, so one copy exists and there is no require cycle.
+- HouseCheck reports "starts before the grid" for an exterior segment that begins below cell 0; grid width and height locals renamed gridW and gridH.
+- scripts/house_sheet.py draws the street line at z = -lot.frontYard so the 6 m driveway shows; /mnt/project-files/phase5/house-layout.png regenerated.
+- Files touched beyond HouseCheck, house_sheet.py and the spec: src/shared/zones/Openings.luau and src/shared/zones/ZoneCheck.luau (for the shared opening rules).
+- Tests: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix`: ALL CHECKS PASSED.

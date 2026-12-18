@@ -13,7 +13,6 @@ local Openings = require("../zones/Openings")
 
 local GRID = 0.15
 local EPS = 1e-6
-local MIN_PIER = 0.05 -- wall left between two openings, meters
 
 local HouseCheck = {}
 
@@ -25,49 +24,14 @@ local function cellOk(c: any, w: number, h: number): boolean
 	return type(c) == "table" and isInt(c.x) and isInt(c.z) and c.x >= 0 and c.z >= 0 and c.x < w and c.z < h
 end
 
--- Opening rules ported from ZoneCheck: kind, size, inside the wall, clear of each other and
--- the wall ends, not taller than the wall.
-function HouseCheck.openingProblems(w: Types.Wall, wallHeight: number, add: (string) -> ())
-	if w.openings == nil then
-		return
-	end
-	local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
-	local len = math.sqrt(dx * dx + dz * dz)
-	local prevHi = 0
-	for i, o in Openings.sorted(w.openings) do
-		local tag = ("wall %s opening %d"):format(w.id, i)
-		local lo, hi = o.along - o.width / 2, o.along + o.width / 2
-		if o.kind ~= "window" and o.kind ~= "door" then
-			add(tag .. " has an unknown kind")
-		end
-		if not (o.width > 0 and o.height > 0 and o.sill >= 0) then
-			add(tag .. " has a bad size")
-		end
-		if o.kind == "door" and o.sill ~= 0 then
-			add(tag .. " is a door with a sill")
-		end
-		if lo < -EPS or hi > len + EPS then
-			add(tag .. " runs past the wall ends")
-		elseif i > 1 and lo < prevHi - EPS then
-			add(tag .. " overlaps the opening before it")
-		elseif lo < prevHi + MIN_PIER - EPS or hi > len - MIN_PIER + EPS then
-			add(tag .. " leaves too little wall beside it")
-		end
-		if o.sill + o.height > wallHeight + EPS then
-			add(tag .. " is taller than the wall")
-		end
-		prevHi = hi
-	end
-end
-
 function HouseCheck.problems(def: Types.HouseDef): { string }
 	local out: { string } = {}
 	local function add(msg: string)
 		table.insert(out, def.id .. ": " .. msg)
 	end
 
-	local w, h = def.cells.x, def.cells.z
-	if not (isInt(w) and isInt(h) and w > 0 and h > 0) then
+	local gridW, gridH = def.cells.x, def.cells.z
+	if not (isInt(gridW) and isInt(gridH) and gridW > 0 and gridH > 0) then
 		add("grid size is not positive whole cells")
 		return out
 	end
@@ -82,7 +46,7 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 			add("duplicate run " .. r.id)
 		end
 		runById[r.id] = r
-		if not (cellOk(r.a, w, h) and cellOk(r.b, w, h)) then
+		if not (cellOk(r.a, gridW, gridH) and cellOk(r.b, gridW, gridH)) then
 			add("run " .. r.id .. " is off the grid")
 		elseif r.a.x ~= r.b.x and r.a.z ~= r.b.z then
 			add("run " .. r.id .. " is not axis aligned")
@@ -141,12 +105,12 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 				add("seed " .. s.id .. " uses the reserved prefix " .. prefix)
 			end
 		end
-		if not cellOk(s.cell, w, h) then
+		if not cellOk(s.cell, gridW, gridH) then
 			add("seed " .. s.id .. " is off the grid")
 		end
 	end
 	for _, e in def.exterior do
-		HouseCheck.openingProblems(e, def.wallHeight, add)
+		Openings.problems(e, def.wallHeight, add)
 	end
 	if #out > structural then
 		return out
@@ -183,22 +147,36 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 	for _, d in def.doors do
 		local r = runById[d.run]
 		local horizontal = r.a.z == r.b.z
-		local x = if horizontal then r.a.x + d.at else r.a.x
-		local z = if horizontal then r.a.z else r.a.z + d.at
-		local ra: string?, rb: string?
-		if horizontal then
-			ra, rb = RoomGraph.roomAt(graph, x, z - 1), RoomGraph.roomAt(graph, x, z + 1)
-		else
-			ra, rb = RoomGraph.roomAt(graph, x - 1, z), RoomGraph.roomAt(graph, x + 1, z)
+		local pairA: string?, pairB: string?
+		local ok = true
+		for i = d.at, d.at + d.width - 1 do
+			local x = if horizontal then r.a.x + i else r.a.x
+			local z = if horizontal then r.a.z else r.a.z + i
+			local ra: string?, rb: string?
+			if horizontal then
+				ra, rb = RoomGraph.roomAt(graph, x, z - 1), RoomGraph.roomAt(graph, x, z + 1)
+			else
+				ra, rb = RoomGraph.roomAt(graph, x - 1, z), RoomGraph.roomAt(graph, x + 1, z)
+			end
+			if ra == nil or rb == nil or ra == rb then
+				ok = false
+				break
+			end
+			if i == d.at then
+				pairA, pairB = ra, rb
+			elseif ra ~= pairA or rb ~= pairB then
+				ok = false
+				break
+			end
 		end
-		if ra == nil or rb == nil or ra == rb then
+		if not ok then
 			add("door " .. d.id .. " does not join two distinct rooms")
 		end
 	end
 
 	-- exterior walls tile every grid edge, face outward and name the room beside them
 	local edges: { [string]: { { lo: number, hi: number, wall: Types.Wall } } } = { s = {}, n = {}, e = {}, w = {} }
-	local edgeLen: { [string]: number } = { s = w, n = w, e = h, w = h }
+	local edgeLen: { [string]: number } = { s = gridW, n = gridW, e = gridH, w = gridH }
 	for _, e in def.exterior do
 		local horizontal = e.a.z == e.b.z
 		local vertical = e.a.x == e.b.x
@@ -207,13 +185,13 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 		if horizontal and not vertical then
 			if nz == -1 and nx == 0 and e.a.z == 0 then
 				edge = "s"
-			elseif nz == 1 and nx == 0 and math.abs(e.a.z - h * GRID) < EPS then
+			elseif nz == 1 and nx == 0 and math.abs(e.a.z - gridH * GRID) < EPS then
 				edge = "n"
 			end
 		elseif vertical and not horizontal then
 			if nx == -1 and nz == 0 and e.a.x == 0 then
 				edge = "w"
-			elseif nx == 1 and nz == 0 and math.abs(e.a.x - w * GRID) < EPS then
+			elseif nx == 1 and nz == 0 and math.abs(e.a.x - gridW * GRID) < EPS then
 				edge = "e"
 			end
 		end
@@ -232,6 +210,10 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 			add("exterior wall " .. e.id .. " has a after b")
 			continue
 		end
+		if lo < 0 then
+			add("exterior wall " .. e.id .. " starts before the grid")
+			continue
+		end
 		table.insert(edges[edge], { lo = lo, hi = hi, wall = e })
 		local floorSeen = false
 		for i = lo, hi - 1 do
@@ -239,11 +221,11 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 			if edge == "s" then
 				cx, cz = i, 0
 			elseif edge == "n" then
-				cx, cz = i, h - 1
+				cx, cz = i, gridH - 1
 			elseif edge == "w" then
 				cx, cz = 0, i
 			else
-				cx, cz = w - 1, i
+				cx, cz = gridW - 1, i
 			end
 			local room = RoomGraph.roomAt(graph, cx, cz)
 			-- cells under an interior run end are wall cells and have no room
