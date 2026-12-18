@@ -59,6 +59,10 @@ local HouseService = {}
 local sessions: { [number]: Session } = {}
 local slotOfPlayer: { [Player]: number } = {}
 local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
+-- Wall edits rebuild the whole house geometry: 2 per second, burst 5.
+local EDIT_WALL_BURST = 5
+local EDIT_WALL_PER_SECOND = 2
+local editLimiter = RateLimit.new(EDIT_WALL_BURST, EDIT_WALL_PER_SECOND, os.clock)
 local remotesRef: Remotes.Remotes? = nil
 local started = false
 
@@ -313,9 +317,14 @@ end
 -- Shared handler body: rate limit first, then argument shape, plot lookup and the state call.
 -- The room is the session's zone, set by attach and beginRound.
 -- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
-local function handle(player: Player, valid: () -> boolean, run: (state: HouseState.State) -> Result): Result
+local function handle(
+	player: Player,
+	valid: () -> boolean,
+	run: (state: HouseState.State) -> Result,
+	bucket: typeof(limiter)?
+): Result
 	local ok, found = pcall(function(): Session | Result
-		if not limiter:take(player) then
+		if not (bucket or limiter):take(player) then
 			return fail("rate_limited")
 		end
 		if not valid() then
@@ -638,17 +647,12 @@ function HouseService.start(remotes: Remotes.Remotes)
 		p5: any,
 		...: any
 	)
-		local extra = 0
-		for _, v in { ... } do
-			if v ~= nil then
-				extra += 1
-			end
-		end
+		local extra = select("#", ...)
 		return handle(player, function()
 			return ArgCheck.editWall(action, p1, p2, p3, p4, p5, extra)
 		end, function(state)
 			return state:editWall(action, p1, p2, p3, p4, p5)
-		end)
+		end, editLimiter)
 	end
 
 	-- One check per second, not per frame (decision 16).
@@ -669,6 +673,7 @@ function HouseService.start(remotes: Remotes.Remotes)
 
 	Players.PlayerRemoving:Connect(function(player)
 		limiter:forget(player)
+		editLimiter:forget(player)
 		-- the house is detached by PlotService (onDetach), the only detach path
 	end)
 end

@@ -34,3 +34,26 @@ Outside the brief's list: HouseGeo (exterior wall room, needed for item re-check
 - Item footprints on door cells and rugs under a new wall also read `occupied` (rugs included, by design: all footprints).
 - Build cost per edit is 2 to 3 HouseGeo builds (about 10 ms each at 150 x 100); no per-placement rebuilds. Not measured on a phone.
 - Client still builds geometry from the static scope view (task 8 and 9 must rebuild from `snapshot.walls`); `HouseService` surfaces for new piece ids have no parts until task 6.
+
+## Round 2
+
+Opus review fixes, all in one commit. `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh` passes.
+
+Must-fix
+- M1 `Budget`: fixes and surprises match on the base id (text before `@`, all pieces of that base). A surface fix is done when every piece of the base is good, or, with no pieces left, only when its run (`wall_<run>_<side>`) is in `edits.removed` (new optional third argument of `Budget.fixStatus`, passed by `HouseState.snapshot`; `SnapshotLike` is unchanged because widening it broke the client call sites under luau-lsp). A surprise reveals when any piece of its base is replaced. Specs: bath repro (remove b7, remove w_bath_hall: mildew stays open until the renamed piece is replaced), fixStatus with and without the run removed, surprise through a renamed piece.
+- M2 `HouseState`: `WallState` no longer has `geo`; undo and redo rebuild it with `HouseGeo.build(house, edits)`. Spec checks the undo stack holds no geo and that undo and redo still restore rooms.
+- M3 `HouseGeo`: `surfaceInfo` takes the exterior wall's room from `geo.exterior` (the re-homed wall). Specs: kitchen scope after removing w_dining_kitchen and living scope after removing w_living_entry (l4 removed first) can clean `wall_ex_n_dining` and `wall_ex_s_entry`; undo restores the dining room.
+- M4 `tests/scratch.luau` deleted.
+
+Should-fix
+- S1 `HouseService`: EditWall has its own limiter (burst 5, 2 per second) via an optional bucket argument of `handle`; forgotten on PlayerRemoving.
+- S2 `WallEdit.sealedRooms` now floods from rooms holding an exterior door through doorway cells; a room not reached is sealed. Compared with the old geometry as before, so a house that starts with an unreachable room is not a new refusal. Spec builds a nook cut in two, joined only to each other, and refuses closing either link (`sealed`).
+- S3 Removing a run or closing a doorway no longer refuses for door items: any placement whose `wall` is one of the doorway ids is removed in the same undo step (with items hosted on it), refunded as a normal remove. `Outcome.removeItems` lists them. Specs: fake placement through `WallEdit.apply`, and a state test that injects a fake door item and undoes it back.
+- S4 Merged face pieces take the worst effective condition among the old pieces they overlap (ties: same room, then largest overlap). Spec splits the kitchen side of w_dining_kitchen with a new wall, replaces one half, removes the wall again and expects the worn state.
+- S5 Closing a doorway cut this round drops the cut from `edits.doors` (no closed flag, no $830). Test updated.
+- S6 Exterior walls keep `w.room` while that room still has a cell beside the wall, else the midpoint room. Spec: every exterior wall has a live room after a split.
+- Nits: `select("#", ...)` for extra remote args, `WALL_PREFIX_LEN` constant in HouseState, `firstBlocked` now runs for every action (remove and close too).
+
+Notes
+- The earlier "closing a doorway you cut this round keeps both" decision in this report is reversed by S5.
+- ext.luau passed `("keep", "clean")` to renovate, which is bad_args for any wall; the spec uses `renovate(id, "clean")`.

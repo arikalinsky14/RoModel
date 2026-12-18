@@ -194,11 +194,26 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface, all: { Surface }?):
 	return total
 end
 
+-- The id of a surface patch or face without its room suffix: text before `@`.
+local function baseId(id: string): string
+	local at = string.find(id, "@", 1, true)
+	return if at then string.sub(id, 1, at - 1) else id
+end
+
+-- The start run a face piece id (`wall_<run>_<a|b>[@room]`) belongs to, nil for other ids.
+local function runOfFace(id: string): string?
+	local base = baseId(id)
+	if string.sub(base, 1, 5) ~= "wall_" or string.sub(base, -2, -2) ~= "_" then
+		return nil
+	end
+	return string.sub(base, 6, -3)
+end
+
 function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }): { Revealed }
 	local out: { Revealed } = {}
 	for _, s in surprises do
 		for _, surface in snapshotLike.surfaces do
-			if surface.id == s.target and surface.reno ~= nil and surface.reno.replaced ~= nil then
+			if baseId(surface.id) == baseId(s.target) and surface.reno ~= nil and surface.reno.replaced ~= nil then
 				table.insert(out, { id = s.id, target = s.target, cost = s.cost })
 				break
 			end
@@ -263,7 +278,9 @@ function Budget.spent(zone: ZoneDef, snapshotLike: SnapshotLike, surprises: { Su
 	return total
 end
 
-function Budget.fixStatus(zone: ZoneDef, snapshotLike: SnapshotLike): { FixStatus }
+-- `removed` is the set of start run ids the player took down (WallEdits.removed): a wall surface
+-- fix whose pieces are gone counts as done only when its run is in it.
+function Budget.fixStatus(zone: ZoneDef, snapshotLike: SnapshotLike, removed: { [string]: boolean }?): { FixStatus }
 	local out: { FixStatus } = {}
 	for _, fix in zone.fixes or {} do
 		local done = false
@@ -286,18 +303,25 @@ function Budget.fixStatus(zone: ZoneDef, snapshotLike: SnapshotLike): { FixStatu
 				done = state ~= nil and state.cond == "good"
 			end
 		else
-			-- a wall edit can split the target into `<target>@<room>` pieces: all of them must be
-			-- good. A target whose wall the player took down is gone, so there is nothing left to fix.
+			-- a wall edit can split, merge or rename the pieces of the target (`@room` suffix): every
+			-- piece of the same base must be good. A target counts as gone only when the player took
+			-- its run down.
 			local found, allGood = false, true
+			local base = baseId(fix.target)
 			for _, surface in snapshotLike.surfaces do
-				if surface.id == fix.target or string.sub(surface.id, 1, #fix.target + 1) == fix.target .. "@" then
+				if baseId(surface.id) == base then
 					found = true
 					if Ladder.surfaceEffective(surface.cond, surface.reno) ~= "good" then
 						allGood = false
 					end
 				end
 			end
-			done = not found or allGood
+			if found then
+				done = allGood
+			else
+				local run = runOfFace(fix.target)
+				done = run ~= nil and removed ~= nil and removed[run] == true
+			end
 		end
 		table.insert(out, { id = fix.id, done = done })
 	end

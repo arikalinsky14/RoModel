@@ -40,12 +40,12 @@ export type Content = {
 }
 
 -- Everything a wall edit changes: the edits, the surface list (piece ids change with the walls)
--- and the start look of each piece. geo is shared, never mutated.
+-- and the start look of each piece. History keeps no geometry (it is big): undo and redo rebuild
+-- it from the edits.
 type WallState = {
 	edits: Types.WallEdits,
 	surfaces: { Surface },
 	startSurfaces: { Types.StartSurface },
-	geo: HouseGeo.Geo,
 }
 
 -- before = nil means the change created the target; after = nil means it removed it. A "walls"
@@ -350,6 +350,10 @@ local function spanOverlap(a: { RoomGraph.Span }, b: { RoomGraph.Span }): number
 	return n
 end
 
+-- Surface ids of walls are `wall_<face id>`; the face id is what follows the prefix.
+local WALL_PREFIX_LEN = #"wall_"
+local COND_RANK: { [string]: number } = { broken = 1, damaged = 2, worn = 3, good = 4 }
+
 -- Bare subfloor left by a removed wall, and the default look of a new wall face.
 local STRIP_LOOK = { color = "#8F8672", material = "Concrete" }
 local NEW_WALL_LOOK = { color = "#D9C9A3", material = "SmoothPlastic" }
@@ -444,16 +448,26 @@ local function rebuildSurfaces(
 	for id, piece in RoomGraph.allFacePieces(newGeo.graph) do
 		local from: string? = nil
 		local best = -1
+		-- a merged piece takes the worst effective condition among the old pieces it covers (ties:
+		-- the same room, then the largest overlap); with no overlap, the same room or biggest span
+		local worst = math.huge
 		for _, c in oldFaces[piece.face] or {} do
-			local score = if c.room == piece.room then math.huge else spanOverlap(c.spans, piece.spans)
-			if score > best then
+			local overlap = spanOverlap(c.spans, piece.spans)
+			local score = if c.room == piece.room then math.huge else overlap
+			if overlap > 0 then
+				local old = byId[c.id]
+				local rank = if old then COND_RANK[(Ladder.surfaceEffective(old.cond, old.reno))] or 4 else 4
+				if rank < worst or (rank == worst and score > best) then
+					worst, best, from = rank, score, c.id
+				end
+			elseif worst == math.huge and score > best then
 				best, from = score, c.id
 			end
 		end
-		emit(id, "wall", string.sub(id, 6), from, {
+		emit(id, "wall", string.sub(id, WALL_PREFIX_LEN + 1), from, {
 			id = id,
 			kind = "wall",
-			ref = string.sub(id, 6),
+			ref = string.sub(id, WALL_PREFIX_LEN + 1),
 			color = NEW_WALL_LOOK.color,
 			material = NEW_WALL_LOOK.material,
 			cond = "good",
@@ -506,7 +520,7 @@ local function wallStateOf(self: Internal): WallState
 	for _, s in self.room.startSurfaces or {} do
 		table.insert(starts, table.clone(s))
 	end
-	return { edits = copyEdits(self.edits), surfaces = surfaces, startSurfaces = starts, geo = geoOf(self) }
+	return { edits = copyEdits(self.edits), surfaces = surfaces, startSurfaces = starts }
 end
 
 local function restoreWalls(self: Internal, ws: WallState)
@@ -521,7 +535,7 @@ local function restoreWalls(self: Internal, ws: WallState)
 	self.edits = copyEdits(ws.edits)
 	self.surfaces = surfaces
 	self.room.startSurfaces = starts
-	installGeo(self, ws.geo)
+	installGeo(self, HouseGeo.build(self.house :: Types.HouseDef, ws.edits))
 end
 
 -- Replaces the player's wall edits and rebuilds rooms, walls, keep-clear strips, surface info,
@@ -1109,11 +1123,32 @@ function HouseState.editWall(self: Internal, action: any, p1: any, p2: any, p3: 
 	applyEdits(self, out.edits :: Types.WallEdits, out.geo :: HouseGeo.Geo)
 	local after = wallStateOf(self)
 	local id = out.id or "walls"
-	record(self, {
-		id = id,
-		undoId = id,
-		changes = { { kind = "walls", id = "walls", wallsBefore = before, wallsAfter = after } },
-	})
+	-- door items in a removed or closed doorway go with it (refunded like a remove), same step
+	local changes: { Change } = {}
+	local seen: { [string]: boolean } = {}
+	for _, itemId in out.removeItems or {} do
+		local i = indexOf(self, itemId)
+		if i ~= nil and not seen[itemId] then
+			seen[itemId] = true
+			local ch: Change = { kind = "item", id = itemId, before = copy(self.items[i]), after = nil }
+			table.insert(changes, ch)
+			for _, d in dependents(self, itemId) do
+				if not seen[d.id] then
+					seen[d.id] = true
+					local dch: Change = { kind = "item", id = d.id, before = copy(d), after = nil }
+					table.insert(changes, dch)
+				end
+			end
+		end
+	end
+	local wallChange: Change = { kind = "walls", id = "walls", wallsBefore = before, wallsAfter = after }
+	table.insert(changes, wallChange)
+	for _, ch in changes do
+		if ch.kind == "item" then
+			applyTo(self, "item", ch.id, nil)
+		end
+	end
+	record(self, { id = id, undoId = id, changes = changes })
 	return result("ok", out.id)
 end
 
@@ -1190,7 +1225,7 @@ function HouseState.snapshot(self: Internal): Snapshot
 			if self.house then Budget.wallCost(self.house.runs, self.edits) else 0
 		),
 		budget = self.room.budget or 0,
-		fixes = Budget.fixStatus(self.room, like),
+		fixes = Budget.fixStatus(self.room, like, self.edits.removed),
 		revealed = Budget.revealed(like, self.surprises),
 		locked = self.locked,
 		walls = copyEdits(self.edits),

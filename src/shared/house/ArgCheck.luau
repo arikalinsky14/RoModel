@@ -127,7 +127,7 @@ end
 
 -- EditWall(action, ...): the action name, then exactly its arguments (extra arguments are refused).
 --   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
--- `extra` is the count of arguments past the fifth the remote received that are not nil.
+-- `extra` is the count of arguments past the fifth the remote received (select("#", ...)).
 function ArgCheck.editWall(action: any, p1: any, p2: any, p3: any, p4: any, p5: any, extra: number?): boolean
 	if extra ~= nil and extra > 0 then
 		return false

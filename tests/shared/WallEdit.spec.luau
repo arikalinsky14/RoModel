@@ -162,7 +162,7 @@ return function(t: T.Api)
 		t.eq(edit(s, "remove", "w_bath_hall").reason, "ok")
 	end)
 
-	t.test("remove is refused while a door item hangs in one of the run's doorways", function()
+	t.test("a door item goes with its doorway when the run goes or the doorway closes", function()
 		local house = Zones.house
 		local geo = HouseGeo.build(house)
 		local seeds = (house.scopes.bath :: Types.ScopeDef).seeds
@@ -175,31 +175,76 @@ return function(t: T.Api)
 			seeds = seeds,
 			placements = { door },
 		}, { kind = "remove", runId = "w_bath_hall" } :: any)
-		t.eq(out.reason, "occupied")
-		t.eq(out.blocking, "dr1")
-		local closeOut = WallEdit.apply({
-			house = house,
-			edits = CellMap.noEdits(),
-			geo = geo,
-			seeds = seeds,
-			placements = { door },
-		}, { kind = "close", doorId = "d_bath_hall" } :: any)
-		t.eq(closeOut.reason, "occupied")
-		-- the bath's only way in is that doorway: with no door item the close is still refused (sealed)
+		t.eq(out.reason, "ok")
+		t.eq(out.removeItems, { "dr1" })
+		-- the bath's only way in is that doorway: closing it is refused (sealed)
 		local sealed = WallEdit.apply(
 			{ house = house, edits = CellMap.noEdits(), geo = geo, seeds = seeds, placements = {} },
 			{ kind = "close", doorId = "d_bath_hall" } :: any
 		)
 		t.eq(sealed.reason, "sealed")
 		-- the kitchen and dining room each have another way in, so their doorway closes
+		local inKitchen: Types.Placement =
+			{ id = "dr2", itemId = "door_x", swatch = 1, cellX = 0, cellZ = 0, rot = 0, wall = "d_dining_kitchen" }
 		local free = WallEdit.apply({
 			house = house,
 			edits = CellMap.noEdits(),
 			geo = geo,
 			seeds = (house.scopes.kitchen :: Types.ScopeDef).seeds,
-			placements = {},
+			placements = { inKitchen },
 		}, { kind = "close", doorId = "d_dining_kitchen" } :: any)
 		t.eq(free.reason, "ok")
+		t.eq(free.removeItems, { "dr2" })
+	end)
+
+	t.test("the state removes a door item with its doorway, refunds it and undoes both together", function()
+		local s = fresh()
+		local base = s:get("k1") :: Types.Placement
+		local door = table.clone(base)
+		door.id = "dr9"
+		door.wall = "d_dining_kitchen"
+		door.start = nil
+		local internal: any = s
+		table.insert(internal.items, door)
+		local before = s:snapshot().spent
+		t.eq(edit(s, "close", "d_dining_kitchen").reason, "ok")
+		t.eq(s:get("dr9"), nil, "the door item is gone")
+		t.eq(s:undo().ok, true)
+		t.ok(s:get("dr9") ~= nil, "undo brings it back with the doorway")
+		t.eq(s:snapshot().spent, before)
+		t.eq(s:snapshot().walls.closed.d_dining_kitchen, nil)
+	end)
+
+	t.test("a pair of rooms joined only to each other is sealed", function()
+		-- edits as the rules would have built them: a nook off the dining room cut in two, the
+		-- inner half reached only through the outer one
+		local house = Zones.house
+		local edits = CellMap.noEdits()
+		table.insert(edits.added, { id = "w_add_1", a = { x = 30, z = 50 }, b = { x = 40, z = 50 } })
+		table.insert(edits.added, { id = "w_add_2", a = { x = 40, z = 51 }, b = { x = 40, z = 56 } })
+		table.insert(edits.added, { id = "w_add_3", a = { x = 30, z = 55 }, b = { x = 38, z = 55 } })
+		table.insert(edits.added, { id = "w_add_4", a = { x = 39, z = 55 }, b = { x = 39, z = 56 } })
+		table.insert(edits.doors, { id = "d_cut_1", run = "w_add_1", at = 2, width = 6 })
+		table.insert(edits.doors, { id = "d_cut_2", run = "w_add_3", at = 1, width = 6 })
+		local geo = HouseGeo.build(house, edits)
+		local nook = 0
+		for _, r in geo.zone.rooms do
+			if string.sub(r.id, 1, 5) == "room_" then
+				nook += 1
+			end
+		end
+		t.eq(nook, 2, "two new rooms")
+		local seeds = (house.scopes.kitchen :: Types.ScopeDef).seeds
+		local out = WallEdit.apply(
+			{ house = house, edits = edits, geo = geo, seeds = seeds, placements = {} },
+			{ kind = "close", doorId = "d_cut_1" } :: any
+		)
+		t.eq(out.reason, "sealed", "both nook rooms still have a doorway, but none leads out")
+		local inner = WallEdit.apply(
+			{ house = house, edits = edits, geo = geo, seeds = seeds, placements = {} },
+			{ kind = "close", doorId = "d_cut_2" } :: any
+		)
+		t.eq(inner.reason, "sealed", "the inner room alone would be cut off")
 	end)
 
 	t.test("a doorway keeps one cell from the run ends and from other doorways", function()
@@ -537,14 +582,18 @@ return function(t: T.Api)
 			clear = clear or c.id == "clear/d_cut_1/a"
 		end
 		t.ok(clear)
+		-- closing a doorway cut this round just takes the cut back: no $450, no $380
 		t.eq(edit(s, "close", "d_cut_1").reason, "ok")
-		t.eq(s:snapshot().spent, 450 + 380)
-		t.eq(edit(s, "close", "d_cut_1").reason, "not_found", "already closed")
-		-- the start doorway closes too, then the run has no way through
+		t.eq(s:snapshot().spent, 0)
+		t.eq(#s:snapshot().walls.doors, 0)
+		t.eq(s:snapshot().walls.closed.d_cut_1, nil)
+		t.eq(edit(s, "close", "d_cut_1").reason, "not_found", "already gone")
+		-- the start doorway closes for $380
 		t.eq(edit(s, "close", "d_dining_kitchen").reason, "ok")
-		t.eq(s:snapshot().spent, 450 + 380 * 2)
+		t.eq(s:snapshot().spent, 380)
 		t.eq(s:undo().ok, true)
 		t.eq(s:undo().ok, true)
+		t.eq(s:snapshot().spent, 450)
 		t.eq(s:undo().ok, true)
 		t.eq(s:snapshot().spent, 0)
 	end)
@@ -610,5 +659,150 @@ return function(t: T.Api)
 		t.eq(done("floor"), true)
 		edit(s, "remove", "w_dining_kitchen")
 		t.eq(done("floor"), true, "the floor patch keeps its id and finish through a merge")
+	end)
+
+	-- a kitchen wall split by a new wall into two rooms, then merged again
+	local function splitKitchen(): HouseState.State
+		local s = fresh()
+		t.eq(edit(s, "add", 59, 36, 90, 36).reason, "ok")
+		t.eq(edit(s, "door", "w_add_1", 1).reason, "ok")
+		t.eq(edit(s, "add", 91, 36, 94, 36).reason, "ok")
+		return s
+	end
+
+	t.test("a merged wall piece takes the worst condition among the pieces it covers", function()
+		local s = splitKitchen()
+		local halves: { string } = {}
+		for _, id in surfaceIds(s) do
+			if string.sub(id, 1, 24) == "wall_w_dining_kitchen_b@" then
+				table.insert(halves, id)
+			end
+		end
+		t.eq(#halves, 2, "the wall face split in two")
+		-- replace the finish of the half that keeps the kitchen id; the other stays worn
+		local kitchenHalf = "wall_w_dining_kitchen_b@kitchen"
+		t.ok(has(halves, kitchenHalf))
+		local WALL_NEW = (Ladder.options("wall", "replace"))[1]
+		t.eq(s:renovate(kitchenHalf, "replace", WALL_NEW).reason, "ok")
+		t.eq(edit(s, "remove", "w_add_1").reason, "ok")
+		local merged = surface(s, "wall_w_dining_kitchen_b")
+		t.ok(merged ~= nil, "one piece again")
+		local m = merged :: Types.Surface
+		t.eq(m.cond, "worn")
+		t.eq(m.reno.replaced, nil, "the replaced half does not hide the worn one")
+	end)
+
+	t.test("wall history entries hold no geometry", function()
+		local s = splitKitchen()
+		local internal: any = s
+		local n = 0
+		for _, entry in internal.undoStack do
+			for _, ch in entry.changes do
+				if ch.kind == "walls" then
+					n += 1
+					t.eq(ch.wallsBefore.geo, nil)
+					t.eq(ch.wallsAfter.geo, nil)
+				end
+			end
+		end
+		t.eq(n, 3)
+		-- undo and redo still rebuild the live geometry
+		local rooms = #(s:zone().rooms :: { Types.RoomRect })
+		t.eq(s:undo().ok, true)
+		t.ok(#(s:zone().rooms :: { Types.RoomRect }) ~= rooms)
+		t.eq(s:redo().ok, true)
+		t.eq(#(s:zone().rooms :: { Types.RoomRect }), rooms)
+		t.eq(s:undo().ok, true)
+		t.eq(s:undo().ok, true)
+		t.eq(s:undo().ok, true)
+		t.eq(#s:snapshot().walls.added, 0)
+		t.eq(s:zone().surfaceInfo ~= nil, true)
+	end)
+
+	t.test("fixes follow the base of their target: removed towel, removed wall, mildew still damaged", function()
+		local s = fresh("bath")
+		local function done(id: string): boolean
+			for _, f in s:snapshot().fixes do
+				if f.id == id then
+					return f.done
+				end
+			end
+			return false
+		end
+		t.eq(s:remove("b7").reason, "ok")
+		t.eq(edit(s, "remove", "w_bath_hall").reason, "ok")
+		t.ok(surface(s, "wall_w_baths_bed3_a") ~= nil, "the face piece lost its @room suffix")
+		t.eq(done("mildew"), false, "the mildew wall is still there, still damaged")
+		t.eq(done("towel"), true)
+		-- clean the renamed piece and the fix is done
+		t.eq(s:renovate("wall_w_baths_bed3_a", "replace", (Ladder.options("wall", "replace"))[1]).reason, "ok")
+		t.eq(done("mildew"), true)
+	end)
+
+	t.test("a fix whose wall the player took down is done only when that run was removed", function()
+		local zone: Types.ZoneDef = {
+			id = "z",
+			zoneId = "bath",
+			reference = 0,
+			icon = "",
+			size = { x = 1, z = 1 },
+			rooms = {},
+			walls = {},
+			wallHeight = 2,
+			wallThickness = 0.1,
+			fixes = { { id = "m", target = "wall_w_x_a@bath", icon = "stain" } },
+		} :: any
+		local like = { placements = {}, surfaces = {} }
+		t.eq(Budget.fixStatus(zone, like)[1].done, false, "no pieces and no removal")
+		t.eq(Budget.fixStatus(zone, like, {})[1].done, false)
+		t.eq(Budget.fixStatus(zone, like, { w_y = true })[1].done, false, "another run")
+		t.eq(Budget.fixStatus(zone, like, { w_x = true })[1].done, true)
+	end)
+
+	t.test("a surprise on a face reveals through the renamed piece", function()
+		local like = {
+			placements = {},
+			surfaces = {
+				{
+					id = "wall_w_baths_bed3_a",
+					kind = "wall",
+					ref = "w_baths_bed3_a",
+					cond = "damaged",
+					flaw = "water",
+					reno = { replaced = (Ladder.options("wall", "replace"))[1] },
+				},
+			},
+		}
+		local drawn = { { id = "sx", target = "wall_w_baths_bed3_a@bath", cost = 100 } }
+		t.eq(#Budget.revealed(like :: any, drawn), 1)
+	end)
+
+	t.test("exterior walls follow their room through a merge", function()
+		local k = fresh("kitchen")
+		t.eq(edit(k, "remove", "w_dining_kitchen").reason, "ok")
+		local info = (k:zone().surfaceInfo :: any)["wall_ex_n_dining"]
+		t.ok(table.find(k:zone().scopeRooms :: { string }, info.room) ~= nil, "a live room in scope")
+		t.ok(k:renovate("wall_ex_n_dining", "clean", nil).reason ~= "out_of_scope")
+		local l = fresh("living")
+		t.eq(l:remove("l4").reason, "ok") -- a wall mount on the run
+		t.eq(edit(l, "remove", "w_living_entry").reason, "ok")
+		t.ok(l:renovate("wall_ex_s_entry", "clean", nil).reason ~= "out_of_scope")
+		-- and back again after undo
+		t.eq(k:undo().ok, true)
+		t.eq(((k:zone().surfaceInfo :: any)["wall_ex_n_dining"]).room, "dining")
+	end)
+
+	t.test("after a split an exterior wall keeps its room while that room still borders it", function()
+		local s = splitKitchen()
+		local live: { [string]: boolean } = {}
+		for _, r in s:zone().rooms :: { Types.RoomRect } do
+			live[r.id] = true
+		end
+		for id, info in s:zone().surfaceInfo :: { [string]: Types.SurfaceInfo } do
+			if string.sub(id, 1, 8) == "wall_ex_" then
+				t.ok(live[info.room], id .. " has a live room")
+			end
+		end
+		t.eq((s:zone().surfaceInfo :: any)["wall_ex_n_dining"].room, "dining", "untouched room keeps its wall")
 	end)
 end

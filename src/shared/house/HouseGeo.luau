@@ -129,12 +129,28 @@ function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
 
 	local walls: { Types.Wall } = {}
 	local exterior: { [string]: Types.Wall } = {}
-	-- An exterior wall belongs to the room beside its midpoint now: wall edits merge and split
-	-- rooms, so the start room's id may be gone (Grid wants the wall's room to be the item's room).
+	-- An exterior wall keeps its start room while that room still borders it; otherwise (a merge
+	-- or split took the room away) it belongs to the room beside its midpoint. Wall edits merge and
+	-- split rooms, and Grid wants the wall's room to be the item's room.
 	for _, w in src.exterior do
-		local mx, mz = (w.a.x + w.b.x) / 2 - w.normal.x * GRID / 2, (w.a.z + w.b.z) / 2 - w.normal.z * GRID / 2
-		local cx, cz = Units.cellAt(mx, mz)
-		local room = RoomGraph.roomAt(graph, cx, cz)
+		local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
+		local len = math.sqrt(dx * dx + dz * dz)
+		local cellsAlong = math.max(1, math.floor(len / GRID + 0.5))
+		local room: string? = nil
+		local borders = false
+		for i = 0, cellsAlong - 1 do
+			local t = (i + 0.5) * GRID / len
+			local cx, cz = Units.cellAt(w.a.x + dx * t - w.normal.x * GRID / 2, w.a.z + dz * t - w.normal.z * GRID / 2)
+			if RoomGraph.roomAt(graph, cx, cz) == w.room then
+				borders = true
+				break
+			end
+		end
+		if not borders then
+			local mx, mz = (w.a.x + w.b.x) / 2 - w.normal.x * GRID / 2, (w.a.z + w.b.z) / 2 - w.normal.z * GRID / 2
+			local cx, cz = Units.cellAt(mx, mz)
+			room = RoomGraph.roomAt(graph, cx, cz)
+		end
 		local wall = w
 		if room ~= nil and room ~= w.room then
 			wall = table.clone(w)
@@ -253,7 +269,8 @@ function HouseGeo.surfaceInfo(src: Source, geo: Geo): { [string]: Types.SurfaceI
 	end
 	for _, w in src.exterior do
 		local len = math.sqrt((w.b.x - w.a.x) ^ 2 + (w.b.z - w.a.z) ^ 2)
-		out["wall_" .. w.id] = { room = w.room, area = len * src.wallHeight }
+		local placed = geo.exterior[w.id]
+		out["wall_" .. w.id] = { room = if placed then placed.room else w.room, area = len * src.wallHeight }
 	end
 	return out
 end

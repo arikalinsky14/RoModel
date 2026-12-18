@@ -57,6 +57,7 @@ export type Outcome = {
 	reason: Types.Reason,
 	id: string?, -- the run or doorway the action made or acted on
 	blocking: string?, -- the placement in the way (occupied)
+	removeItems: { string }?, -- door items in doorways the action removed or closed (they go with it)
 	edits: Types.WallEdits?,
 	geo: HouseGeo.Geo?,
 	cost: number?, -- what the action adds to the spend (negative when it refunds)
@@ -216,19 +217,39 @@ local function cornersOf(zone: Types.ZoneDef, p: Types.Placement): { Types.Vec2 
 	return Grid.corners(c, fp, p.rot)
 end
 
--- Rooms with no way in: no doorway cell beside one of their cells and no exterior door cell.
+-- Rooms that cannot be reached from outside: flood from the rooms that hold an exterior door
+-- through doorway cells (a doorway joins the rooms beside it). A closed-off pair joined only to
+-- each other is sealed, though each has a doorway.
 local function sealedRooms(house: Types.HouseDef, geo: HouseGeo.Geo): { [string]: boolean }
 	local graph = geo.graph
 	local map = graph.map
-	local open: { [string]: boolean } = {}
+	local links: { [string]: { string } } = {}
+	local function link(a: string, b: string)
+		links[a] = links[a] or {}
+		links[b] = links[b] or {}
+		table.insert(links[a], b)
+		table.insert(links[b], a)
+	end
 	for idx in map.doorOf do
 		local f = idx - 1
 		local x, z = f % map.w, f // map.w
+		local beside: { string } = {}
 		for _, d in { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } } do
 			local room = RoomGraph.roomAt(graph, x + d[1], z + d[2])
 			if room ~= nil then
-				open[room] = true
+				table.insert(beside, room)
 			end
+		end
+		for i = 2, #beside do
+			link(beside[1], beside[i])
+		end
+	end
+	local reached: { [string]: boolean } = {}
+	local queue: { string } = {}
+	local function reach(room: string)
+		if not reached[room] then
+			reached[room] = true
+			table.insert(queue, room)
 		end
 	end
 	for _, w in house.exterior do
@@ -248,15 +269,23 @@ local function sealedRooms(house: Types.HouseDef, geo: HouseGeo.Geo): { [string]
 					end
 					local room = RoomGraph.roomAt(graph, x, z)
 					if room ~= nil then
-						open[room] = true
+						reach(room)
 					end
 				end
 			end
 		end
 	end
+	local head = 1
+	while head <= #queue do
+		local room = queue[head]
+		head += 1
+		for _, other in links[room] or {} do
+			reach(other)
+		end
+	end
 	local out: { [string]: boolean } = {}
 	for _, room in graph.rooms do
-		if not open[room.id] then
+		if not reached[room.id] then
 			out[room.id] = true
 		end
 	end
@@ -293,7 +322,13 @@ function WallEdit.firstBlocked(placements: { Types.Placement }, oldGeo: HouseGeo
 	return nil
 end
 
-local function finish(ctx: Context, edits: Types.WallEdits, geo: HouseGeo.Geo, id: string?): Outcome
+local function finish(
+	ctx: Context,
+	edits: Types.WallEdits,
+	geo: HouseGeo.Geo,
+	id: string?,
+	removeItems: { string }
+): Outcome
 	return {
 		ok = true,
 		reason = "ok",
@@ -301,6 +336,7 @@ local function finish(ctx: Context, edits: Types.WallEdits, geo: HouseGeo.Geo, i
 		edits = edits,
 		geo = geo,
 		cost = Budget.wallCost(ctx.house.runs, edits) - Budget.wallCost(ctx.house.runs, ctx.edits),
+		removeItems = removeItems,
 	}
 end
 
@@ -308,8 +344,25 @@ local function scopeOf(ctx: Context, geo: HouseGeo.Geo): { [string]: boolean }
 	return setOf(HouseGeo.scopeRooms(geo, ctx.seeds))
 end
 
--- Remove one run from `edits` (a copy). Returns the refusal or nil.
-local function removeRun(ctx: Context, edits: Types.WallEdits, geo: HouseGeo.Geo, runId: string): Outcome?
+-- Door items standing in these doorways (placements whose `wall` names the doorway: mount
+-- "doorway"). They go with the doorway, so their ids are added to `gone`.
+local function itemsInDoorways(ctx: Context, doorIds: { [string]: boolean }, gone: { string })
+	for _, p in ctx.placements do
+		if p.wall ~= nil and doorIds[p.wall] then
+			table.insert(gone, p.id)
+		end
+	end
+end
+
+-- Remove one run from `edits` (a copy). Returns the refusal or nil. Door items in its doorways
+-- are added to `gone`.
+local function removeRun(
+	ctx: Context,
+	edits: Types.WallEdits,
+	geo: HouseGeo.Geo,
+	runId: string,
+	gone: { string }
+): Outcome?
 	if isExterior(ctx.house, runId) then
 		return refuse("out_of_scope")
 	end
@@ -325,10 +378,11 @@ local function removeRun(ctx: Context, edits: Types.WallEdits, geo: HouseGeo.Geo
 		doorIds[d.id] = true
 	end
 	for _, p in ctx.placements do
-		if p.wall ~= nil and (p.wall == runId or doorIds[p.wall]) then
+		if p.wall ~= nil and p.wall == runId then
 			return refuse("occupied", p.id)
 		end
 	end
+	itemsInDoorways(ctx, doorIds, gone)
 	local added = false
 	for i, r in edits.added do
 		if r.id == runId then
@@ -434,11 +488,12 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 	local edits = WallEdit.copyEdits(ctx.edits)
 	local geo = ctx.geo
 	local id: string? = nil
+	local gone: { string } = {}
 	if kind == "remove" then
 		if type(action.runId) ~= "string" then
 			return refuse("bad_args")
 		end
-		local bad = removeRun(ctx, edits, geo, action.runId)
+		local bad = removeRun(ctx, edits, geo, action.runId, gone)
 		if bad then
 			return bad
 		end
@@ -455,7 +510,7 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 			if type(action.runId) ~= "string" then
 				return refuse("bad_args")
 			end
-			local bad = removeRun(ctx, edits, geo, action.runId)
+			local bad = removeRun(ctx, edits, geo, action.runId, gone)
 			if bad then
 				return bad
 			end
@@ -535,28 +590,33 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 		if not facesInScope(geo, def.run, scopeOf(ctx, geo)) then
 			return refuse("out_of_scope")
 		end
-		for _, p in ctx.placements do
-			if p.wall == doorId then
-				return refuse("occupied", p.id)
+		itemsInDoorways(ctx, { [doorId] = true }, gone)
+		-- a doorway cut this round just goes away again: no cut fee, no close fee
+		local cutIndex: number? = nil
+		for i, d in edits.doors do
+			if d.id == doorId then
+				cutIndex = i
 			end
 		end
-		edits.closed[doorId] = true
+		if cutIndex ~= nil then
+			table.remove(edits.doors, cutIndex)
+		else
+			edits.closed[doorId] = true
+		end
 		id = doorId
 	else
 		return refuse("bad_args")
 	end
 
 	local newGeo = HouseGeo.build(ctx.house, edits)
-	if kind == "add" or kind == "move" or kind == "door" then
-		local blocked = WallEdit.firstBlocked(ctx.placements, ctx.geo, newGeo)
-		if blocked ~= nil then
-			return refuse("occupied", blocked)
-		end
+	local blocked = WallEdit.firstBlocked(ctx.placements, ctx.geo, newGeo)
+	if blocked ~= nil then
+		return refuse("occupied", blocked)
 	end
 	if seals(ctx.house, ctx.geo, newGeo) then
 		return refuse("sealed")
 	end
-	return finish(ctx, edits, newGeo, id)
+	return finish(ctx, edits, newGeo, id, gone)
 end
 
 return WallEdit
