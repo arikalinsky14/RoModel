@@ -584,6 +584,9 @@ end
 --     are wall ends), fits under the wall height, overlaps only wall items whose height range
 --     also overlaps, and floor items and decor whose height range overlaps (a wall cabinet hangs
 --     over a base cabinet, never into a fridge). The check is symmetric.
+--   ceiling: no wall, face or surface; footprint grown by the clearance (CEILING_CLEAR, or
+--     FAN_CLEAR for a fan) inside one room; overlaps only other ceiling items, never wall,
+--     floor, rug, surface or doorway items.
 --   every item: must not block an opening (see Grid.blockingOpenings); reported as "overlap" with "opening".
 --   surface: needs `surface`, the id of a placed floor or wall item with a top; every corner
 --     inside that top; overlaps only decor on the same surface.
@@ -703,7 +706,9 @@ function Grid.check(
 			local byHeight = false
 			-- Decor and its own host never conflict by height.
 			local own = other.id == surfaceId or other.surface == candidate.id
-			if own then
+			-- A ceiling item overlaps only other ceiling items.
+			local ceilingMix = (ok == "ceiling" or mount == "ceiling") and ok ~= mount
+			if own or ceilingMix then
 				check = false
 			elseif ok == "rug" or mount == "rug" then
 				check = ok == mount

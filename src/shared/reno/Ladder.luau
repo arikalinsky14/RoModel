@@ -356,6 +356,7 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 	out.finish = src.finish
 	out.front = src.front
 	out.replaced = src.replaced
+	out.pick = src.pick
 	if tier == "clean" then
 		out.cleaned = true
 	elseif tier == "repaint" then
@@ -367,6 +368,7 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 		out.front = option
 	elseif tier == "replace" then
 		out.replaced = option
+		out.pick = nil
 		out.paint = nil
 		out.finish = nil
 		out.cleaned = nil

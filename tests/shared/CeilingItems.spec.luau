@@ -19,7 +19,7 @@ local Zones = require("../../src/shared/zones/Zones")
 local KITCHEN = Zones.get("kitchen")
 local CZ = 43 -- a row near the middle of the dining room
 local DRUM = "flush_drum" -- 0.44 m square, not a fan
-local CHANDELIER = "chandelier_brass" -- 0.7 m square, not a fan
+local PENDANT = "pendant_glass" -- buyable ceiling item for the wall edit cases
 local IDS = { "flush_brass", "fan_oak_brass", "flush_drum", "pendant_glass", "can_trim", "chandelier_brass" }
 
 local function fresh(): HouseState.State
@@ -142,6 +142,25 @@ return function(t: T.Api)
 		t.eq(check({ cand(DRUM, 44, CZ, "c") }, table6), "ok")
 	end)
 
+	t.test("a wall item at ceiling height never conflicts with a ceiling item, in either order", function()
+		local infos: { [string]: Types.MountInfo } = {
+			ceil = { mount = "ceiling", mountHeight = 2.2, height = 0.2, top = nil },
+			wallhi = { mount = "wall", mountHeight = 2.0, height = 0.4, top = nil },
+		}
+		local function fp(_: string): Types.Vec2?
+			return { x = 0.3, z = 0.3 }
+		end
+		local function mountOf(id: string): Types.MountInfo?
+			return infos[id]
+		end
+		local c = cand("ceil", 44, CZ, "c")
+		local w: Types.Placement = cand("wallhi", 44, CZ, "w")
+		w.wall = "w_dining_kitchen"
+		t.eq((Grid.check(KITCHEN, fp, { w }, c, nil, mountOf)), "ok")
+		local reason = Grid.check(KITCHEN, fp, { c }, w, nil, mountOf)
+		t.ok(reason ~= "overlap", "the wall candidate is not blocked by the ceiling item")
+	end)
+
 	t.test("a ceiling item takes no wall, face or surface", function()
 		local c = cand(DRUM, 44, CZ)
 		c.wall = "w_dining_kitchen"
@@ -247,39 +266,39 @@ return function(t: T.Api)
 	-- Wall edits. A vertical run at cell column X spans x = X * 0.15 to (X + 1) * 0.15.
 	t.test("adding a wall across a ceiling item is occupied, near it is fine", function()
 		local s = fresh()
-		-- chandelier 0.7 m at cell 44 (x 6.6): spans x 6.25 to 6.95
-		local placed = s:place(CHANDELIER, 1, 44, CZ, 0, nil)
+		-- pendant 0.34 m at cell 44 (x 6.6): spans x 6.43 to 6.77, z 6.28 to 6.62
+		local placed = s:place(PENDANT, 1, 44, CZ, 0, nil)
 		t.eq(placed.reason, "ok")
 		-- the run at column 44 (x 6.6 to 6.75) cuts through it
-		local across = s:editWall("add", 44, 31, 44, 40)
+		local across = s:editWall("add", 44, 31, 44, 43)
 		t.eq(across.reason, "occupied")
 		t.eq(across.id, placed.id)
-		-- column 46 (x 6.9 to 7.05) touches the footprint edge region: 6.95 is inside the wall cell
-		t.eq(s:editWall("add", 46, 31, 46, 40).reason, "occupied")
-		-- column 47 (x 7.05 to 7.2) is 0.1 m from the footprint, inside the 0.3 m clearance: allowed
-		local near = s:editWall("add", 47, 31, 47, 40)
+		-- column 45 (x 6.75 to 6.9) reaches the footprint edge at 6.77
+		t.eq(s:editWall("add", 45, 31, 45, 43).reason, "occupied")
+		-- column 46 (x 6.9 to 7.05) is 0.13 m from the footprint, inside the 0.3 m clearance: allowed
+		local near = s:editWall("add", 46, 31, 46, 43)
 		t.eq(near.reason, "ok")
 		-- the item stands where it was
 		t.eq((s:get(placed.id) :: Types.Placement).cellX, 44)
 		-- and a wall well away is fine too
-		t.eq(s:editWall("add", 50, 31, 50, 40).reason, "ok")
+		t.eq(s:editWall("add", 50, 31, 50, 43).reason, "ok")
 	end)
 
 	t.test("a wall beside a ceiling fixture on a horizontal run follows the same rule", function()
 		local s = fresh()
-		local placed = s:place(CHANDELIER, 1, 44, CZ, 0, nil)
-		-- row 43 (z 6.45 to 6.6) runs through the footprint z 6.1 to 6.8
+		local placed = s:place(PENDANT, 1, 44, CZ, 0, nil)
+		-- row 43 (z 6.45 to 6.6) runs through the footprint z 6.28 to 6.62
 		local across = s:editWall("add", 38, CZ, 50, CZ)
 		t.eq(across.reason, "occupied")
 		t.eq(across.id, placed.id)
-		t.eq(s:editWall("add", 38, 47, 50, 47).reason, "ok") -- z 7.05, 0.25 m off the footprint
+		t.eq(s:editWall("add", 38, 47, 50, 47).reason, "ok") -- z 7.05, 0.43 m off the footprint
 	end)
 
 	t.test("removing a wall never blocks on a ceiling item", function()
 		local s = fresh()
-		local a = s:place(CHANDELIER, 1, 44, CZ, 0, nil)
+		local a = s:place(PENDANT, 1, 44, CZ, 0, nil)
 		-- the dining room's east side, hard against the dining and kitchen wall
-		local b = s:place(CHANDELIER, 1, 52, CZ, 0, nil)
+		local b = s:place(PENDANT, 1, 52, CZ, 0, nil)
 		t.eq(a.reason, "ok")
 		t.eq(b.reason, "ok")
 		local r = s:editWall("remove", "w_dining_kitchen")

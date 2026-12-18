@@ -189,7 +189,8 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface, all: { Surface }?):
 			then replace.wall
 			elseif surface.kind == "ceiling" then replace.ceiling
 			else replace.floor
-		local option = list.byId[reno.replaced]
+		-- hardwood found under the floor charges the option the player picked (reno.pick)
+		local option = list.byId[(reno.pick and reno.replaced == Budget.FOUND_OAK and reno.pick) or reno.replaced]
 		if option ~= nil then
 			total += pct(surfaceArea(zone, surface) * option.rate, 100)
 		end
@@ -245,8 +246,8 @@ function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }, zo
 		local base = baseId(s.target)
 		if s.id == Budget.HARDWOOD then
 			-- hidden hardwood shows only on pieces the player replaced with a wood option (the server
-			-- stored them as found_oak). Those were charged the full oak price, so the reveal refunds
-			-- all but a third of it. The drawn cost is not used.
+			-- stored them as found_oak, with the picked option in reno.pick). Those were charged the picked
+			-- option's price, so the reveal refunds all but a third of the oak price. The drawn cost is not used.
 			local refund = 0
 			local found = false
 			for _, surface in snapshotLike.surfaces do
@@ -254,7 +255,13 @@ function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }, zo
 					found = true
 					local option = Palette.surfaceReplace.floor.byId[Budget.FOUND_OAK]
 					local area = if zone then surfaceArea(zone, surface) else 1
-					refund += math.floor(area * option.rate * (1 - Tuning.foundShare))
+					-- the player was charged the picked option (the oak price without a pick), so the
+					-- refund leaves exactly a third of the oak price for the area
+					local pickedOption = if surface.reno.pick
+						then Palette.surfaceReplace.floor.byId[surface.reno.pick]
+						else nil
+					local paid = if pickedOption then pickedOption.rate else option.rate
+					refund += math.max(0, math.floor(area * (paid - option.rate * Tuning.foundShare)))
 				end
 			end
 			if found then

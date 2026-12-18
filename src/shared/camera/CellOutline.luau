@@ -3,6 +3,7 @@
 -- collinear edges merged. Cells are integer (x, z); corners are the cell corners, so a cell (x, z)
 -- spans corners (x, z) to (x + 1, z + 1). No Roblox globals, so Lune tests cover it.
 
+local Types = require("../Types")
 export type Cells = { [string]: boolean }
 export type Corner = { x: number, z: number }
 export type Segment = { x0: number, z0: number, x1: number, z1: number }
@@ -188,7 +189,7 @@ end
 
 -- The cells a scope outline goes round: the scope rooms plus the walls and doorways between them
 -- (so the scope is one area), never a room outside the scope. Returned closed, not a bounding box.
-function CellOutline.scopeCells(scope: { Rect }, all: { Rect }, grid: number): Cells
+function CellOutline.scopeCells(scope: { Types.RoomRect }, all: { Types.RoomRect }, grid: number): Cells
 	local cells: Cells = {}
 	for _, r in scope do
 		rectCells(cells, r, grid)

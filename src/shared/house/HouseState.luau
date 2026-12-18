@@ -143,7 +143,14 @@ local function copyReno(r: Reno?): Reno?
 	if r == nil then
 		return nil
 	end
-	return { cleaned = r.cleaned, paint = r.paint, finish = r.finish, front = r.front, replaced = r.replaced }
+	return {
+		cleaned = r.cleaned,
+		paint = r.paint,
+		finish = r.finish,
+		front = r.front,
+		replaced = r.replaced,
+		pick = r.pick,
+	}
 end
 
 local function copyDamage(d: { Types.PieceDamage }?): { Types.PieceDamage }?
@@ -195,6 +202,7 @@ local function renoEqual(a: Reno?, b: Reno?): boolean
 		and x.finish == y.finish
 		and x.front == y.front
 		and x.replaced == y.replaced
+		and x.pick == y.pick
 end
 
 local function result(reason: Reason, id: string?): Result
@@ -1031,6 +1039,10 @@ local function planRenovate(self: Internal, targetId: any, tier: any, option: an
 		end
 	end
 	after.reno = Ladder.apply(s.reno, tier :: Types.Tier, stored)
+	if stored == Budget.FOUND_OAK then
+		-- the look is the found oak, the charge is the picked option (Budget.surfaceCost, revealed)
+		after.reno.pick = option
+	end
 	if renoEqual(s.reno, after.reno) then
 		return nil, nil
 	end
@@ -1372,9 +1384,16 @@ function HouseState.snapshot(self: Internal): Snapshot
 			end
 		end
 	end
+	-- the picked wood option behind found_oak stays on the server
+	local shownSurfaces: { Surface } = {}
+	for _, s in surfaces do
+		local c = copySurface(s)
+		c.reno.pick = nil
+		table.insert(shownSurfaces, c)
+	end
 	return {
 		placements = list,
-		surfaces = surfaces,
+		surfaces = shownSurfaces,
 		canUndo = #self.undoStack > 0,
 		canRedo = #self.redoStack > 0,
 		spent = Budget.spent(

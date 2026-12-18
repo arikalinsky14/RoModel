@@ -363,7 +363,7 @@ function Recipe.mountInfo(itemId: string): Types.MountInfo?
 	end
 	local lift = item.mountHeight or 0
 	if item.mount == "ceiling" then
-		lift = Units.WALL_HEIGHT - r.height -- hangs from the ceiling plane
+		lift = Units.WALL_HEIGHT - r.height -- the item bottom, so its top meets the ceiling at WALL_HEIGHT
 	end
 	local top: Types.TopRect? = nil
 	if item.hostsDecor == true then

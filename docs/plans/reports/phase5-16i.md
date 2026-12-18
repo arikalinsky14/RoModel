@@ -9,3 +9,11 @@ Fixes for the "Still failing or new" list in phase5-15c.md.
 5. Debug buttons are at least 44 x 44 (debugH and debugW floor at 44, sheet width follows).
 
 Checks: all pass except luau-lsp, which flags a DeprecatedApi warning in src/server/round/DebugService.luau (GetRankInGroupAsync). That file is untouched here; the failure is pre-existing.
+
+## Follow-up: hardwood notice amount (item 3) and lint
+
+- The wood pick over hidden hardwood is now stored with the reveal. The look stays `found_oak` (`reno.replaced`); the picked option id goes in the new server-only `Reno.pick` (set in `HouseState.planRenovate`, kept by `Ladder.apply` until another replace, compared by `renoEqual`, and stripped from every snapshot, so clients never see it and still cannot send `found_oak`, which the replace check refuses).
+- `Budget.surfaceCost` charges the picked option's price (the same as its preview). `Budget.revealed` refunds `area * (picked rate - oak rate / 3)` (never below 0), so the net is one third of the oak price for the area and the notice equals the preview price minus the net, the real saving. An oak pick behaves as before (refund two thirds of oak). Before, a laminate pick was charged oak and the notice showed 1,134 while the bar moved 567.
+- Specs in `FloorChoices.spec`: laminate and plank picks (net near a third of oak, notice near preview minus net, stored look found_oak, `pick` absent from the snapshot) and undo, redo and a repeat pick restoring the charge.
+- Lint: `DebugService` reads the rank with `GroupService:GetRolesInGroupAsync(userId, groupId)` (the highest Rank among the returned roles, 0 for a non-member or a failed lookup after the existing retry), since `Player:GetRankInGroupAsync` is deprecated in the current type definitions. The roles value is typed `any` there, so the code accepts a list of roles or a single role table. Not exercised against the live API.
+- luau-lsp also flagged `RoomMarks` passing `{ RoomRect }` to `CellOutline.scopeCells`; its parameters are now typed `{ Types.RoomRect }`.

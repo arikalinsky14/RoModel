@@ -236,6 +236,7 @@ local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): s
 			item.id ~= avoid
 			and item.dated ~= true
 			and item.mount ~= "doorway"
+			and item.mount ~= "ceiling" -- bots cannot place ceiling items until task 10 routes them
 			and (cats == nil or table.find(cats, item.category) ~= nil)
 		then
 			table.insert(ids, item.id)

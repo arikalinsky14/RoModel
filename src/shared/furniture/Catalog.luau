@@ -1022,6 +1022,7 @@ local decorItems: { CatalogItem } = {
 		id = "chandelier_brass",
 		category = "light",
 		name = "Chandelier",
+		dated = true,
 		mount = "ceiling",
 		footprint = { x = 0.7, z = 0.7 },
 		parts = {
