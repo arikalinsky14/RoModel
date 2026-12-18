@@ -22,6 +22,7 @@ local RoomFit = require("./RoomFit")
 local Grid = require("../placement/Grid")
 local PlaceMath = require("../placement/PlaceMath")
 local Scope = require("../zones/Scope")
+local Zones = require("../zones/Zones")
 
 type ZoneDef = Types.ZoneDef
 type Vec2 = Types.Vec2
@@ -42,7 +43,7 @@ export type Personality = {
 	order: { string }, -- which kind of work comes first
 }
 
-export type Op = "renovate" | "place" | "remove" | "replace" | "undo"
+export type Op = "renovate" | "place" | "remove" | "replace" | "undo" | "editWall"
 export type Action = { at: number, op: Op, args: { any } }
 
 type Raw = { op: Op, args: { any }, quick: boolean? }
@@ -109,6 +110,7 @@ end
 
 type Ctx = {
 	zone: ZoneDef,
+	house: Types.HouseDef?, -- the house the zone views; wall edits need it
 	rng: Rng,
 	p: Personality,
 	target: number,
@@ -127,7 +129,7 @@ local function applyRaw(state: HouseState.State, raw: Raw): Types.Result
 end
 
 local function rebuild(ctx: Ctx)
-	local s = HouseState.new(ctx.zone, ctx.zone)
+	local s = HouseState.new(ctx.zone, ctx.zone, nil, ctx.house)
 	for _, raw in ctx.accepted do
 		applyRaw(s, raw)
 	end
@@ -138,10 +140,13 @@ end
 -- rolls the scratch back (by replay) and drops the sequence. Returns the ids the sequence made.
 local function attempt(ctx: Ctx, seq: { Raw }, accept: ((Types.Snapshot) -> boolean)?): (boolean, { string })
 	local ids: { string } = {}
-	for _, raw in seq do
+	for i, raw in seq do
 		local res = applyRaw(ctx.scratch, raw)
 		if not res.ok then
-			rebuild(ctx)
+			-- a refused action changes nothing, so only a sequence that got further needs the replay
+			if i > 1 then
+				rebuild(ctx)
+			end
 			return false, ids
 		end
 		table.insert(ids, res.id or "")
@@ -434,7 +439,7 @@ local function wallCandidate(
 	room: Types.RoomRect,
 	itemId: string
 ): (number?, number?, number?, string?, ("a" | "b")?)
-	local zone = ctx.zone
+	local zone = ctx.scratch:zone()
 	local rng = ctx.rng
 	local faces: { Types.Wall } = {}
 	for _, w in zone.walls do
@@ -513,6 +518,7 @@ local function surfaceCandidate(
 	swatch: number,
 	room: Types.RoomRect?
 ): (number?, number?, string?)
+	local zoneNow = ctx.scratch:zone()
 	local placements = ctx.scratch:snapshot().placements
 	local hosts: { Types.Placement } = {}
 	for _, pl in placements do
@@ -521,7 +527,7 @@ local function surfaceCandidate(
 			info ~= nil
 			and info.top ~= nil
 			and (info.mount == "floor" or info.mount == "wall")
-			and Scope.hasItem(ctx.zone, pl)
+			and Scope.hasItem(zoneNow, pl)
 		then
 			table.insert(hosts, pl)
 		end
@@ -531,8 +537,8 @@ local function surfaceCandidate(
 		local inRoom: { Types.Placement } = {}
 		for _, pl in hosts do
 			local hf = Recipe.footprintOf(pl.itemId)
-			local c = if hf then Grid.center(pl, hf, ctx.zone) else nil
-			local there = if c then Grid.roomAt(ctx.zone, c) else nil
+			local c = if hf then Grid.center(pl, hf, zoneNow) else nil
+			local there = if c then Grid.roomAt(zoneNow, c) else nil
 			if there ~= nil and there.id == room.id then
 				table.insert(inRoom, pl)
 			end
@@ -551,7 +557,7 @@ local function surfaceCandidate(
 	if hfp == nil or top == nil then
 		return nil, nil, nil
 	end
-	local centre = Grid.topOf(ctx.zone, host, hfp, info)
+	local centre = Grid.topOf(zoneNow, host, hfp, info)
 	if centre == nil then
 		return nil, nil, nil
 	end
@@ -559,7 +565,7 @@ local function surfaceCandidate(
 	local o = Grid.rotate(l, host.rot)
 	local decor: Types.Placement = { id = "bot", itemId = itemId, swatch = swatch, cellX = 0, cellZ = 0, rot = 0 }
 	return PlaceMath.surfaceTarget(
-		ctx.zone,
+		zoneNow,
 		Recipe.footprintOf,
 		Recipe.mountInfo,
 		placements,
@@ -572,7 +578,7 @@ end
 -- stands against a wall (wall items hang on it). The server (here the scratch house) decides where
 -- it fits. Never free-standing in open floor, except rugs.
 local function buy(ctx: Ctx): boolean
-	local room = pick(ctx.rng, Scope.rooms(ctx.zone))
+	local room = pick(ctx.rng, Scope.rooms(ctx.scratch:zone()))
 	local itemId = chooseForRoom(ctx, room)
 	local fp = Recipe.footprintOf(itemId)
 	if fp == nil then
@@ -625,6 +631,70 @@ local function buy(ctx: Ctx): boolean
 	return false
 end
 
+-- Wall edits (phase 5 decision 15) -----------------------------------------------------------
+
+-- The run an open plan removes, by scope: kitchen to dining, living to entry.
+local OPEN_RUN: { [string]: string } = { kitchen = "w_dining_kitchen", living = "w_living_entry" }
+local OPEN_CHANCE = 0.36 -- of kitchen and living rounds
+local DOOR_CHANCE = 0.3
+local DOOR_TRIES = 12
+
+local function editRaw(action: string, ...: any): Raw
+	return { op = "editWall", args = { action, ... } }
+end
+
+-- Apply on the scratch house, then put it back (replay). Returns the result.
+local function probe(ctx: Ctx, raw: Raw): Types.Result
+	local res = applyRaw(ctx.scratch, raw)
+	rebuild(ctx)
+	return res
+end
+
+-- Remove one run. When an item stands on the run the bot takes it down first (a start item it
+-- owns), like a person clearing the wall. Every step goes through HouseState on the scratch house.
+local function openRun(ctx: Ctx, runId: string): boolean
+	local cut = editRaw("remove", runId)
+	local within = function(snap: Types.Snapshot): boolean
+		return snap.spent <= ctx.cap
+	end
+	if attempt(ctx, { cut }, within) then
+		return true
+	end
+	local res = probe(ctx, cut)
+	if res.reason == "occupied" and res.id ~= nil then
+		local clear: Raw = { op = "remove", args = { res.id } }
+		local ok = attempt(ctx, { clear, cut }, within)
+		return ok
+	end
+	return false
+end
+
+-- Cut a six cell doorway into a random interior run at a random spot. Most tries are refused (an
+-- exterior wall, out of scope, too short, a doorway already there) and cost nothing.
+local function cutDoor(ctx: Ctx)
+	local house = ctx.house
+	if house == nil then
+		return
+	end
+	local runs: { Types.RunDef } = {}
+	for _, r in house.runs do
+		table.insert(runs, r)
+	end
+	for _ = 1, DOOR_TRIES do
+		local r = pick(ctx.rng, runs)
+		local len = math.abs(r.b.x - r.a.x) + math.abs(r.b.z - r.a.z) + 1
+		if len >= 8 then
+			local at = ctx.rng:NextInteger(1, len - 7)
+			local raw = editRaw("door", r.id, at)
+			if attempt(ctx, { raw }, function(snap)
+				return snap.spent <= ctx.cap
+			end) then
+				return
+			end
+		end
+	end
+end
+
 -- Timing ---------------------------------------------------------------------------------------
 
 local function schedule(plan: { Raw }, p: Personality, rng: Rng, renovateSeconds: number): { Action }
@@ -657,14 +727,7 @@ end
 
 type Intent = { cat: string, run: () -> () }
 
--- `roundBudget` is the budget the round drew; without it the zone's own budget is used.
-function BotPlanner.plan(
-	zone: ZoneDef,
-	p: Personality,
-	rng: Rng,
-	renovateSeconds: number,
-	roundBudget: number?
-): { Action }
+local function newCtx(zone: ZoneDef, p: Personality, rng: Rng, roundBudget: number?): Ctx
 	local budget = roundBudget or zone.budget or zone.reference
 	-- thrifty bots stop near two thirds of the budget, lavish ones go a little over
 	local target = budget * (1.1 - 0.45 * p.thrift) * (1 + (rng:NextNumber() * 0.1 - 0.05))
@@ -679,19 +742,62 @@ function BotPlanner.plan(
 			table.insert(paints, paint.id)
 		end
 	end
-	local ctx: Ctx = {
+	local house: Types.HouseDef? = nil
+	if zone.zoneId ~= nil and Zones.isZoneId(zone.zoneId) and Zones.get(zone.zoneId).rooms == zone.rooms then
+		house = Zones.house
+	end
+	return {
 		zone = zone,
+		house = house,
 		rng = rng,
 		p = p,
 		target = target,
 		cap = math.min(target * OVERSHOOT, budget * MAX_OVER),
-		scratch = HouseState.new(zone, zone),
+		scratch = HouseState.new(zone, zone, nil, house),
 		accepted = {},
 		paints = paints,
 		wallPaint = pick(rng, paints),
 		itemPaint = pick(rng, paints),
 		bought = 0,
 	}
+end
+
+-- Wall edits come first in a plan: the rest is planned on the geometry they leave.
+local function wallPhase(ctx: Ctx)
+	local openId = if ctx.zone.zoneId ~= nil then OPEN_RUN[ctx.zone.zoneId] else nil
+	if ctx.house ~= nil and openId ~= nil and chance(ctx.rng, OPEN_CHANCE) then
+		openRun(ctx, openId)
+	end
+	if ctx.house ~= nil and chance(ctx.rng, DOOR_CHANCE) then
+		cutDoor(ctx)
+	end
+end
+
+-- Only the wall edits a plan would start with (the first part of `plan`, same draws), for specs
+-- that count how often bots open the plan. The actions carry the times `plan` would give them.
+function BotPlanner.wallActions(
+	zone: ZoneDef,
+	p: Personality,
+	rng: Rng,
+	renovateSeconds: number,
+	roundBudget: number?
+): { Action }
+	local ctx = newCtx(zone, p, rng, roundBudget)
+	wallPhase(ctx)
+	return schedule(ctx.accepted, p, rng, renovateSeconds)
+end
+
+-- `roundBudget` is the budget the round drew; without it the zone's own budget is used.
+function BotPlanner.plan(
+	zone: ZoneDef,
+	p: Personality,
+	rng: Rng,
+	renovateSeconds: number,
+	roundBudget: number?
+): { Action }
+	local ctx = newCtx(zone, p, rng, roundBudget)
+	wallPhase(ctx)
+	zone = ctx.scratch:zone()
 
 	-- which required fixes this bot notices
 	local mustByTarget: { [string]: { string } } = {}
@@ -726,7 +832,7 @@ function BotPlanner.plan(
 	end
 	-- a scope view holds the whole house; bots only work on what their scope may touch
 	for _, item in zone.startItems or {} do
-		if Scope.hasItem(zone, item) then
+		if Scope.hasItem(zone, item) and ctx.scratch:get(item.id) ~= nil then
 			targetIntent(item.id, "item", 0.3 + 0.4 * (1 - p.thrift) + (if item.damage then 0.2 else 0))
 		end
 	end

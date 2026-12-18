@@ -3,7 +3,8 @@ local T = require("../T")
 local BotVoter = require("../../src/shared/round/BotVoter")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
 local HouseState = require("../../src/shared/house/HouseState")
-local Kitchen = require("../../src/shared/zones/Zones").get("kitchen")
+local Zones = require("../../src/shared/zones/Zones")
+local Kitchen = Zones.get("kitchen")
 
 local function lcg(seed: number): BotVoter.Rng
 	local s = seed
@@ -129,5 +130,30 @@ return function(t: T.Api)
 	t.test("ballot of one rival is fine", function()
 		local b = BotVoter.ballot({ [1] = fresh() }, 2, { 1, 2 }, Kitchen, lcg(1))
 		t.ok(b[1] ~= nil and b[2] == nil)
+	end)
+
+	t.test("an open plan scores slightly higher and nothing else changes", function()
+		local zone = Kitchen
+		local closed = fresh()
+		local open = HouseState.new(zone, zone, nil, Zones.house)
+		open:unlock()
+		t.eq(open:editWall("remove", "w_dining_kitchen").ok, true)
+		local snap = open:snapshot()
+		t.eq(BotVoter.openPlan(closed), false)
+		t.eq(BotVoter.openPlan(snap), true)
+		local gain = BotVoter.content(snap, zone) - BotVoter.content(closed, zone)
+		t.ok(gain > 0 and gain <= 0.2, "gain " .. gain)
+		t.ok(BotVoter.starsFor(snap, zone, 0.3) >= BotVoter.starsFor(closed, zone, 0.3))
+		-- over many noises the open house never rates lower and sometimes rates higher
+		local higher = 0
+		for i = 0, 40 do
+			local noise = -0.75 + 1.5 * i / 40
+			local a, b = BotVoter.starsFor(snap, zone, noise), BotVoter.starsFor(closed, zone, noise)
+			t.ok(a >= b)
+			if a > b then
+				higher += 1
+			end
+		end
+		t.ok(higher > 0)
 	end)
 end

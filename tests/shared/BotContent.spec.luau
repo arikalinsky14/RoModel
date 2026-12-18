@@ -48,7 +48,7 @@ local function build(zone: Types.ZoneDef, seed: number): Result
 	local budget = (zone.budget or zone.reference) * (0.75 + 0.5 * rng:NextNumber())
 	local p = BotPlanner.personality(rng)
 	local plan = BotPlanner.plan(zone, p, rng, RENOVATE, budget)
-	local state = HouseState.new(zone, zone)
+	local state = HouseState.new(zone, zone, nil, Zones.house)
 	local ok = BotPlanner.run(state, plan, 0, 1e9)
 	return { seed = seed, budget = budget, plan = plan, state = state, ok = ok }
 end
@@ -144,8 +144,9 @@ return function(t: T.Api)
 						local item = Catalog.byId[pl.itemId]
 						local fp = Recipe.footprintOf(pl.itemId)
 						if pl.start ~= true and pl.replaces == nil and item ~= nil and fp ~= nil then
-							local c = Grid.center(pl, fp, zone)
-							local room = if c then Grid.roomAt(zone, c) else nil
+							local live = r.state:zone()
+							local c = Grid.center(pl, fp, live)
+							local room = if c then Grid.roomAt(live, c) else nil
 							if room ~= nil then
 								bought += 1
 								if RoomFit.fits(item.category, room) then

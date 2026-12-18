@@ -191,7 +191,7 @@ return function(t: T.Api)
 				local rng = lcg(seed + 100)
 				local p = BotPlanner.personality(rng)
 				local plan = BotPlanner.plan(zone, p, rng, 480, zone.reference)
-				local state = HouseState.new(zone, zone, nil)
+				local state = HouseState.new(zone, zone, nil, Zones.house)
 				BotPlanner.run(state, plan, 0, 1e9)
 				local snap = state:snapshot()
 				local start: { [string]: Types.Placement } = {}
@@ -215,7 +215,7 @@ return function(t: T.Api)
 				end
 				for _, s in snap.surfaces do
 					if next(s.reno) ~= nil then
-						t.ok(Scope.hasSurface(zone, s.id), ("%s seed %d: renovated %s"):format(id, seed, s.id))
+						t.ok(Scope.hasSurface(state:zone(), s.id), ("%s seed %d: renovated %s"):format(id, seed, s.id))
 					end
 				end
 			end

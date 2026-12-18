@@ -3,8 +3,10 @@
 -- how many required fixes are done and how much differs from the start.
 --   stars = clamp(round(1.5 + 2.0 * fixesDone / fixesTotal + 1.5 * min(1, changed / 8) + content + noise), 1, 5)
 -- content (phase 4 task 19) is a small term from room fit (bought items that belong in the room
--- they stand in) and paint harmony (painted walls and items drawn from one palette group). It is 0
--- for a house with nothing bought and fewer than two paints, and stays within [-0.35, 0.5].
+-- they stand in), paint harmony (painted walls and items drawn from one palette group) and an open
+-- plan (phase 5 decision 15: the run between kitchen and dining, or living and entry, is gone, read
+-- from the house's own WallEdits in its snapshot, +0.15). It is 0 for a house with nothing bought,
+-- fewer than two paints and walls as they were, and stays within [-0.35, 0.65].
 -- noise is uniform in [-0.75, 0.75]. The rng is passed in. No Roblox globals.
 
 local Types = require("../Types")
@@ -13,6 +15,8 @@ local Recipe = require("../furniture/Recipe")
 local Grid = require("../placement/Grid")
 local Palette = require("../reno/Palette")
 local RoomFit = require("./RoomFit")
+local HouseGeo = require("../house/HouseGeo")
+local Zones = require("../zones/Zones")
 
 type Snapshot = Types.Snapshot
 type ZoneDef = Types.ZoneDef
@@ -78,8 +82,22 @@ function BotVoter.noise(rng: Rng): number
 	return (rng:NextNumber() * 2 - 1) * NOISE
 end
 
+local function hasEdits(w: Types.WallEdits): boolean
+	return next(w.removed) ~= nil or #w.added > 0 or #w.doors > 0 or next(w.closed) ~= nil
+end
+
+-- The geometry the house actually has: a voter reads the house's WallEdits from its snapshot, so
+-- an item in a merged room is judged against the merged room. Scope views of the one house only.
+local function liveZone(snapshot: Snapshot, zone: ZoneDef): ZoneDef
+	if hasEdits(snapshot.walls) and Zones.isZoneId(zone.zoneId) and Zones.get(zone.zoneId).rooms == zone.rooms then
+		return HouseGeo.build(Zones.house, snapshot.walls).zone
+	end
+	return zone
+end
+
 -- Share of bought items that belong in the room they stand in, or nil when nothing was bought.
-function BotVoter.roomFit(snapshot: Snapshot, zone: ZoneDef): number?
+function BotVoter.roomFit(snapshot: Snapshot, baseZone: ZoneDef): number?
+	local zone = liveZone(snapshot, baseZone)
 	local total, fit = 0, 0
 	for _, p in snapshot.placements do
 		local item = Catalog.byId[p.itemId]
@@ -127,8 +145,24 @@ function BotVoter.paintHarmony(snapshot: Snapshot): number?
 	return best / total
 end
 
+local OPEN_PLUS = 0.15
+local OPEN_RUNS = { "w_dining_kitchen", "w_living_entry" }
+
+-- True when the house opened the kitchen to the dining room or the living room to the entry.
+function BotVoter.openPlan(snapshot: Snapshot): boolean
+	for _, id in OPEN_RUNS do
+		if snapshot.walls.removed[id] == true then
+			return true
+		end
+	end
+	return false
+end
+
 function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
 	local x = 0
+	if BotVoter.openPlan(snapshot) then
+		x += OPEN_PLUS
+	end
 	local fit = BotVoter.roomFit(snapshot, zone)
 	if fit ~= nil then
 		x += 0.6 * (fit - 0.5)
@@ -137,7 +171,7 @@ function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
 	if harmony ~= nil then
 		x += 0.5 * (harmony - 0.6)
 	end
-	return math.max(-0.35, math.min(0.5, x))
+	return math.max(-0.35, math.min(0.65, x))
 end
 
 -- Stars for a given noise (and bias), so callers can re-roll.

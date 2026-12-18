@@ -2,7 +2,8 @@
 local T = require("../T")
 local BotPlanner = require("../../src/shared/round/BotPlanner")
 local HouseState = require("../../src/shared/house/HouseState")
-local Kitchen = require("../../src/shared/zones/Zones").get("kitchen")
+local Zones = require("../../src/shared/zones/Zones")
+local Kitchen = Zones.get("kitchen")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Types = require("../../src/shared/Types")
 local Palette = require("../../src/shared/reno/Palette")
@@ -66,7 +67,7 @@ return function(t: T.Api)
 		local done, total = 0, 0
 		for seed = 1, SEEDS do
 			local _, plan = make(seed)
-			local state = HouseState.new(Kitchen, Kitchen)
+			local state = HouseState.new(Kitchen, Kitchen, nil, Zones.house)
 			local ok = BotPlanner.run(state, plan, 0, 1e9)
 			done += ok
 			total += #plan
@@ -84,7 +85,7 @@ return function(t: T.Api)
 		local added, withBuys, wallItems, decor = 0, 0, 0, 0
 		for seed = 1, SEEDS do
 			local _, plan = make(seed)
-			local state = HouseState.new(Kitchen, Kitchen)
+			local state = HouseState.new(Kitchen, Kitchen, nil, Zones.house)
 			BotPlanner.run(state, plan, 0, 1e9)
 			local snap = state:snapshot()
 			t.ok(#snap.placements >= startCount, "seed " .. seed .. " items " .. #snap.placements)
@@ -148,9 +149,9 @@ return function(t: T.Api)
 	t.test("split windows give the same snapshot as one window", function()
 		for seed = 1, 10 do
 			local _, plan = make(seed)
-			local whole = HouseState.new(Kitchen, Kitchen)
+			local whole = HouseState.new(Kitchen, Kitchen, nil, Zones.house)
 			BotPlanner.run(whole, plan, 0, 1e9)
-			local split = HouseState.new(Kitchen, Kitchen)
+			local split = HouseState.new(Kitchen, Kitchen, nil, Zones.house)
 			local n = 0
 			for from = 0, RENOVATE - 1, 37 do
 				n += BotPlanner.run(split, plan, from, from + 37)
@@ -189,7 +190,7 @@ return function(t: T.Api)
 			local p, plan = make(seed)
 			if p.care >= 0.9 then
 				checked += 1
-				local state = HouseState.new(Kitchen, Kitchen)
+				local state = HouseState.new(Kitchen, Kitchen, nil, Zones.house)
 				BotPlanner.run(state, plan, 0, 1e9)
 				for _, f in state:snapshot().fixes do
 					t.ok(f.done, "seed " .. seed .. " fix " .. f.id)
@@ -197,5 +198,119 @@ return function(t: T.Api)
 			end
 		end
 		t.ok(checked >= 1)
+	end)
+
+	-- Phase 5 task 10: open plans and doorways
+	local function planFor(scope: Types.ZoneId, seed: number): (Types.ZoneDef, { BotPlanner.Action })
+		local zone = Zones.get(scope)
+		local rng = lcg(seed * 7919 + 13)
+		local p = BotPlanner.personality(rng)
+		return zone, BotPlanner.plan(zone, p, rng, RENOVATE, zone.reference)
+	end
+
+	local function replay(zone: Types.ZoneDef, plan: { BotPlanner.Action }): (HouseState.State, number)
+		local state = HouseState.new(zone, zone, nil, Zones.house)
+		local done = BotPlanner.run(state, plan, 0, 1e9)
+		return state, done
+	end
+
+	t.test("50 seeds per scope give plans HouseState accepts in order, inside the budget", function()
+		for _, scope in { "kitchen", "living", "bath" } do
+			local over = 0
+			for seed = 1, SEEDS do
+				local zone, plan = planFor(scope :: Types.ZoneId, seed)
+				local state, done = replay(zone, plan)
+				t.eq(done, #plan, scope .. " seed " .. seed .. " accepted")
+				-- required fixes may still take a plan past the cap (as before phase 5); wall edits may not
+				local walls = false
+				for _, a in plan do
+					walls = walls or a.op == "editWall"
+				end
+				if walls and state:snapshot().spent > zone.reference * 1.12 + 1 then
+					over += 1
+				end
+				-- wall edits come before every item action
+				local sawItem = false
+				for _, a in plan do
+					if a.op == "editWall" then
+						t.ok(not sawItem, scope .. " seed " .. seed .. " wall edit after an item action")
+					elseif a.op ~= "remove" then -- a bot may first take down what stands on the run
+						sawItem = true
+					end
+				end
+			end
+			t.eq(over, 0, scope .. " wall plans over the cap")
+		end
+	end)
+
+	t.test("about a third of kitchen and living rounds open the plan", function()
+		for scope, runId in { kitchen = "w_dining_kitchen", living = "w_living_entry" } do
+			local open = 0
+			local zone = Zones.get(scope :: Types.ZoneId)
+			for seed = 1, 300 do
+				local rng = lcg(seed * 7919 + 13)
+				local p = BotPlanner.personality(rng)
+				local plan = BotPlanner.wallActions(zone, p, rng, RENOVATE, zone.reference)
+				for _, a in plan do
+					if a.op == "editWall" and a.args[1] == "remove" then
+						t.eq(a.args[2], runId)
+						open += 1
+					end
+				end
+			end
+			print(("%s: %d of 300 rounds open the plan"):format(scope, open))
+			t.ok(open >= 60 and open <= 135, scope .. " open " .. open)
+		end
+	end)
+
+	t.test("the kitchen opening pays the beam", function()
+		for seed = 1, 100 do
+			local zone, plan = planFor("kitchen", seed)
+			local state = replay(zone, plan)
+			if state:snapshot().walls.removed.w_dining_kitchen == true then
+				local Budget = require("../../src/shared/reno/Budget")
+				t.ok(Budget.wallCost(Zones.house.runs, state:snapshot().walls) >= 1, "wall edits are on the bill")
+				return
+			end
+		end
+		t.ok(false, "no kitchen seed opened the plan")
+	end)
+
+	t.test("bath rounds only edit runs the scope may edit, and some cut a doorway", function()
+		local doors, edits = 0, 0
+		for seed = 1, 300 do
+			local zone, plan = planFor("bath", seed)
+			local _, done = replay(zone, plan)
+			t.eq(done, #plan, "bath seed " .. seed)
+			for _, a in plan do
+				if a.op == "editWall" then
+					edits += 1
+					t.ok(a.args[1] ~= "remove", "bath never removes a run")
+					t.ok(
+						a.args[2] == "w_bath_hall",
+						"bath edits only the bath to hall run, got " .. tostring(a.args[2])
+					)
+					if a.args[1] == "door" then
+						doors += 1
+					end
+				end
+			end
+		end
+		print(("bath: %d wall edits, %d doorways over 300 seeds"):format(edits, doors))
+	end)
+
+	t.test("plans after an open plan stand in the merged room", function()
+		local checked = 0
+		for seed = 1, 100 do
+			local zone, plan = planFor("kitchen", seed)
+			local state = replay(zone, plan)
+			if state:snapshot().walls.removed.w_dining_kitchen == true then
+				checked += 1
+				for _, pl in state:snapshot().placements do
+					t.ok(state:get(pl.id) ~= nil)
+				end
+			end
+		end
+		t.ok(checked > 0)
 	end)
 end

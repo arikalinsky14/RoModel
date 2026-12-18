@@ -150,7 +150,7 @@ return function(t: T.Api)
 				local rng = lcg(seed)
 				local p = BotPlanner.personality(rng)
 				local plan = BotPlanner.plan(zone, p, rng, 480, zone.reference)
-				local state = HouseState.new(zone, zone, nil)
+				local state = HouseState.new(zone, zone, nil, Zones.house)
 				BotPlanner.run(state, plan, 0, 1e9)
 				ran += 1
 				t.ok(state:snapshot().spent >= 0)
