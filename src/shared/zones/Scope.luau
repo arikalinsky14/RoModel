@@ -58,6 +58,16 @@ function Scope.itemRoom(zone: Types.ZoneDef, p: Types.Placement): string?
 		return nil
 	end
 	if p.wall ~= nil then
+		local doorway = Grid.doorwayOf(zone, p)
+		if doorway ~= nil then
+			-- a door item stands between two rooms: the one in scope when there is one
+			for _, id in doorway.rooms do
+				if Scope.hasRoom(zone, id) then
+					return id
+				end
+			end
+			return doorway.rooms[1]
+		end
 		local w = Grid.wallFor(zone, p)
 		return if w then w.room else nil
 	end

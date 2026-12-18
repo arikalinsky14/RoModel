@@ -107,20 +107,29 @@ add(wall("b6", "light_bar", "w_bed2_baths", "b", 1.5, { dmg(1, "worn", "scuff") 
 add(wall("b7", "towel_bar_brass", "w_bath_hall", "a", 4.65, { dmg(1, "broken", "loose") }))
 
 -- Out of scope rooms: light furnishing from existing catalog items.
--- Bedroom 2 (needs bed, dresser, nightstand)
+-- Bedroom 2: twin bed with its head on the north wall (the west and south windows rule out a tall
+-- headboard there), a nightstand either side, the dresser under the south window.
 add(free("bed2_1", "rug_rect", 2.1, 1.5, 0, nil))
-add(wall("bed2_2", "bookshelf_open", "w_bed2_baths", "a", 1.05, nil))
+add(wall("bed2_2", "bookshelf_open", "w_wing_a", "a", 1.3, nil))
 add(free("bed2_3", "floor_lamp_arc", 0.45, 0.45, 0, nil))
-local bed2Table = add(free("bed2_4", "side_table", 3.9, 0.45, 0, nil))
-add(HouseGeo.onTop("bed2_5", "table_lamp", bed2Table, nil))
--- Bedroom 3 (needs bed, dresser, nightstand)
+add(wall("bed2_4", "bed_twin_oak", "w_bed2_baths", "a", 1.2, nil))
+add(wall("bed2_5", "nightstand_oak", "w_bed2_baths", "a", 0.3, nil))
+local bed2Table = add(wall("bed2_6", "nightstand_oak", "w_bed2_baths", "a", 2.1, nil))
+add(HouseGeo.onTop("bed2_7", "table_lamp", bed2Table, nil))
+add(wall("bed2_8", "dresser_6_oak", "ex_s_bed_2", nil, 3.3, nil))
+-- Bedroom 3: the same, mirrored onto the south wall (its north window is the tall one).
 add(free("bed3_1", "rug_rect", 2.1, 7.05, 0, nil))
 add(wall("bed3_2", "bookshelf_open", "w_wing_c", "a", 7.5, nil))
 add(free("bed3_3", "plant_fiddle", 0.45, 8.25, 0, nil))
-local bed3Table = add(free("bed3_4", "side_table", 3.9, 8.25, 0, nil))
-add(HouseGeo.onTop("bed3_5", "table_lamp", bed3Table, nil))
--- Laundry (needs washer, dryer)
-add(wall("lau_1", "cab_base60_oak", "w_east_a", "a", 1.5, nil))
+add(wall("bed3_4", "bed_twin_oak", "w_baths_bed3", "b", 1.2, nil))
+add(wall("bed3_5", "nightstand_oak", "w_baths_bed3", "b", 0.3, nil))
+local bed3Table = add(wall("bed3_6", "nightstand_oak", "w_baths_bed3", "b", 2.1, nil))
+add(HouseGeo.onTop("bed3_7", "table_lamp", bed3Table, nil))
+add(wall("bed3_8", "dresser_6_oak", "ex_n_bed_3", nil, 3.3, nil))
+-- Laundry: washer and dryer face each other across the aisle, between the garage door strip and the
+-- hall doorway strip.
+add(wall("lau_1", "washer_almond", "w_east_a", "a", 1.3, nil))
+add(wall("lau_4", "dryer_almond", "w_entry_laundry", "b", 1.3, nil))
 add(free("lau_2", "plant_snake", 12.6, 2.55, 0, nil))
 add(free("lau_3", "rug_round", 13.2, 1.65, 0, nil))
 -- Ensuite (the garden tub is the dated almond tub; no new art needed)
@@ -134,14 +143,28 @@ add(wall("ens_6", "towel_bar_brass", "ex_e_ensuite", nil, 0.6, nil))
 local hallTable = add(free("hm_1", "side_table", 17.85, 3.6, 0, nil))
 add(HouseGeo.onTop("hm_2", "table_lamp", hallTable, nil))
 add(wall("hm_3", "print_brass", "w_main_suite", "a", 17.4, nil))
--- Main bedroom (needs bed, dresser, nightstand)
+-- Main bedroom: queen bed with its head on the west wall, a nightstand either side, the dresser on
+-- the south wall east of the doorway strip.
 add(free("bm_1", "rug_rect", 16.35, 6.45, 0, nil))
-add(wall("bm_2", "bookshelf_open", "w_east_b", "b", 7.5, nil))
+add(wall("bm_2", "bookshelf_open", "ex_e_bed_main", nil, 7.5, nil))
 add(free("bm_3", "floor_lamp_arc", 14.7, 8.25, 0, nil))
 add(free("bm_4", "plant_fiddle", 17.85, 8.1, 0, nil))
-local bmTable = add(free("bm_5", "side_table", 17.85, 4.65, 0, nil))
-add(HouseGeo.onTop("bm_6", "table_lamp", bmTable, nil))
--- The walk-in closet stays empty until the wire shelf exists.
+add(wall("bm_5", "bed_queen_oak", "w_east_b", "b", 6.45, nil))
+add(wall("bm_6", "nightstand_oak", "w_east_b", "b", 5.25, nil))
+local bmTable = add(wall("bm_7", "nightstand_oak", "w_east_b", "b", 7.65, nil))
+add(HouseGeo.onTop("bm_8", "table_lamp", bmTable, nil))
+add(wall("bm_9", "dresser_6_oak", "w_main_suite", "b", 16.8, nil))
+-- The walk-in closet: a wire shelf with a rod on its south wall.
+add(wall("clo_1", "closet_shelf_rod", "ex_s_closet", nil, 15.15, nil))
+-- Hollow core doors in every start doorway except the 1.2 m cased opening between living and entry.
+for _, d in Shell.doors do
+	if d.id ~= "d_living_entry" then
+		table.insert(
+			items,
+			HouseGeo.onDoor(geo, "dr_" .. d.id, if d.width == 6 then "door_hollow_09" else "door_hollow_075", d.id)
+		)
+	end
+end
 
 -- Floor finishes per start room. Doorway thresholds are not player surfaces: they follow the
 -- floor of the larger neighbouring room (RoomGraph.thresholdPiece, decision 7a).

@@ -112,7 +112,8 @@ return function(t: T.Api)
 		assert(view, "view")
 		for _, p in house.startItems do
 			local before = Scope.itemRoom(Zones.get("kitchen"), p)
-			if before == "dining" then
+			-- a door item goes with its doorway when the wall does, so only furniture is followed
+			if before == "dining" and string.sub(p.id, 1, 3) ~= "dr_" then
 				t.eq(Scope.itemRoom(view, p), "kitchen", p.id)
 				t.ok(Scope.hasItem(view, p), p.id)
 			end

@@ -6,6 +6,7 @@ local HouseCheck = require("../../src/shared/house/HouseCheck")
 local RoomGraph = require("../../src/shared/house/RoomGraph")
 local CellMap = require("../../src/shared/house/CellMap")
 local HouseGeo = require("../../src/shared/house/HouseGeo")
+local Catalog = require("../../src/shared/furniture/Catalog")
 
 local function copy(v: any): any
 	if type(v) ~= "table" then
@@ -489,5 +490,48 @@ return function(t: T.Api)
 		local garage = House.lot.garage
 		t.ok(garage ~= nil)
 		t.ok(House.lot.frontYard + garage.z >= 6, "driveway length")
+	end)
+
+	t.test("every doorway has a hollow core start door except the cased opening", function()
+		local byWall: { [string]: Types.Placement } = {}
+		for _, p in House.startItems do
+			if p.wall ~= nil and string.sub(p.id, 1, 3) == "dr_" then
+				t.ok(byWall[p.wall] == nil, "two doors in " .. p.wall)
+				byWall[p.wall] = p
+			end
+		end
+		for _, d in House.doors do
+			local p = byWall[d.id]
+			if d.id == "d_living_entry" then
+				t.eq(p, nil, "the cased opening stays open")
+			else
+				t.ok(p ~= nil, "no door in " .. d.id)
+				t.eq((p :: Types.Placement).itemId, if d.width == 6 then "door_hollow_09" else "door_hollow_075", d.id)
+				t.eq((p :: Types.Placement).start, true)
+			end
+		end
+	end)
+
+	t.test("bedrooms, laundry and closet carry their dated start furniture", function()
+		local geo = HouseGeo.build(House)
+		local inRoom: { [string]: { [string]: number } } = {}
+		for _, p in House.startItems do
+			local ci = Catalog.byId[p.itemId]
+			if ci ~= nil and (ci.category == "bedroom" or ci.category == "laundry" or ci.category == "closet") then
+				local room = (HouseGeo.localise(geo, p))
+				local rooms = inRoom[ci.category] or {}
+				inRoom[ci.category] = rooms
+				rooms[p.itemId] = (rooms[p.itemId] or 0) + 1
+				t.eq(ci.dated, true, p.itemId)
+				t.ok(room ~= nil, p.id)
+			end
+		end
+		local bedroom = inRoom.bedroom
+		t.eq(bedroom.bed_queen_oak, 1, "main bedroom bed")
+		t.eq(bedroom.bed_twin_oak, 2, "bedrooms 2 and 3")
+		t.eq(bedroom.dresser_6_oak, 3)
+		t.eq(bedroom.nightstand_oak, 6)
+		t.eq(inRoom.laundry, { washer_almond = 1, dryer_almond = 1 })
+		t.eq(inRoom.closet, { closet_shelf_rod = 1 })
 	end)
 end

@@ -231,7 +231,13 @@ end
 local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): string
 	local ids: { string } = {}
 	for _, item in Catalog.items do
-		if item.id ~= avoid and item.dated ~= true and (cats == nil or table.find(cats, item.category) ~= nil) then
+		-- a door only goes where a doorway is (bots reach it by swapping a start door), never as a buy
+		if
+			item.id ~= avoid
+			and item.dated ~= true
+			and item.mount ~= "doorway"
+			and (cats == nil or table.find(cats, item.category) ~= nil)
+		then
 			table.insert(ids, item.id)
 		end
 	end

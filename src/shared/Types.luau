@@ -6,7 +6,17 @@ export type Vec3 = { x: number, y: number, z: number }
 -- meters, floor plane
 export type Vec2 = { x: number, z: number }
 export type ZoneId = "kitchen" | "living" | "bath"
-export type Category = "kitchen" | "dining" | "living" | "bath" | "light" | "decor" | "door"
+export type Category =
+	"kitchen"
+	| "dining"
+	| "living"
+	| "bath"
+	| "light"
+	| "decor"
+	| "door"
+	| "bedroom"
+	| "laundry"
+	| "closet"
 export type Mount = "floor" | "wall" | "surface" | "rug" | "doorway" -- doorway: sits in a door cut (phase 5)
 export type PieceKind =
 	"frame"
@@ -28,11 +38,13 @@ export type PieceDef = {
 	kind: PieceKind,
 	size: Vec3, -- bounding box, meters
 	sockets: { [string]: Vec3 }, -- offsets from this piece's origin (base centre)
-	slot: string, -- "paint" | "wood" | "metal" | "stone" | "fabric" | "glass" | "steel" | "porcelain"
+	slot: string, -- "paint" | "wood" | "metal" | "stone" | "fabric" | "linen" | "glass" | "steel" | "porcelain"
 	price: number, -- dollars
 }
--- parts[1] is the root (no to/socket); others attach their origin to parts[to].sockets[socket]
-export type RecipePart = { piece: string, to: number?, socket: string? }
+-- parts[1] is the root (no to/socket); others attach their origin to parts[to].sockets[socket].
+-- `at` (phase 5) places the piece base centre at that item-frame offset instead: it replaces to and
+-- socket on any part, and the root may carry it too (beds, doors: pieces drawn at their own spots).
+export type RecipePart = { piece: string, to: number?, socket: string?, at: Vec3? }
 -- color is hex "#RRGGBB", material is an Enum.Material name
 -- materialId (optional) names a Materials entry that adds a texture when its MaterialVariant exists
 export type Finish = { color: string, material: string, materialId: string? }
@@ -49,6 +61,7 @@ export type CatalogItem = {
 	dated: boolean?, -- true for start-house originals: hidden from the drawer, refused by place and replace
 	mountHeight: number?, -- metres, floor to item bottom; wall mounts only
 	hostsDecor: boolean?, -- true when surface decor may sit on the item's top (task 5, see Recipe.mountInfo)
+	footprint: Vec2?, -- metres; replaces the root piece's x and z when the root is not the whole item (beds, doors)
 }
 -- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
 -- the base centre; y is the top's height above the floor (mountHeight included).
@@ -109,6 +122,10 @@ export type Wall = {
 	run: string?,
 	face: ("a" | "b")?,
 }
+-- An open doorway (start or cut): where a door item stands. center is the middle of the doorway on
+-- the run's mid plane, room metres; horizontal runs lie along x. width is the opening in metres
+-- (casing included); rooms are the rooms on its two sides (nil sides left out).
+export type Doorway = { id: string, center: Vec2, horizontal: boolean, width: number, rooms: { string } }
 -- A floor region that stays free in front of an interior doorway (HouseGeo), room metres.
 export type Clearance = { id: string, poly: { Vec2 } }
 -- What a scope view knows about one surface: the room it belongs to (one per face piece or floor
@@ -145,6 +162,7 @@ export type ZoneDef = {
 	scopeRooms: { string }?,
 	surfaceInfo: { [string]: SurfaceInfo }?,
 	clearances: { Clearance }?, -- keep-clear strips in front of interior doorways
+	doorways: { [string]: Doorway }?, -- open doorways by door id (HouseGeo), what door items stand in
 }
 export type Reason =
 	"ok"

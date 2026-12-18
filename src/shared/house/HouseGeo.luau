@@ -88,8 +88,15 @@ function HouseGeo.supports(src: Source, edits: Types.WallEdits, map: CellMap.Map
 	return out
 end
 
--- Keep-clear strips in front of every doorway cell group, on both sides of its run.
-local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map): { Types.Clearance }
+-- The open doorways of a cell map: id order, the along range of each in cells, and the effective run.
+type Spans = {
+	order: { string },
+	lo: { [string]: number },
+	hi: { [string]: number },
+	runOf: { [string]: CellMap.EffRun },
+}
+
+local function doorSpans(src: Source, edits: Types.WallEdits, map: CellMap.Map): Spans
 	local runOfDoor: { [string]: string } = {}
 	for _, d in src.doors do
 		runOfDoor[d.id] = d.run
@@ -101,9 +108,9 @@ local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map)
 	for _, r in map.runs do
 		runById[r.id] = r
 	end
-	-- along range per door, in cells
 	local lo: { [string]: number } = {}
 	local hi: { [string]: number } = {}
+	local runOf: { [string]: CellMap.EffRun } = {}
 	local order: { string } = {}
 	for idx, id in map.doorOf do
 		local run = runById[runOfDoor[id]]
@@ -114,12 +121,20 @@ local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map)
 			if lo[id] == nil then
 				table.insert(order, id)
 				lo[id], hi[id] = along, along
+				runOf[id] = run
 			else
 				lo[id], hi[id] = math.min(lo[id], along), math.max(hi[id], along)
 			end
 		end
 	end
 	table.sort(order)
+	return { order = order, lo = lo, hi = hi, runOf = runOf }
+end
+
+-- Keep-clear strips in front of every doorway cell group, on both sides of its run.
+local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map): { Types.Clearance }
+	local spans = doorSpans(src, edits, map)
+	local lo, hi, order = spans.lo, spans.hi, spans.order
 	local out: { Types.Clearance } = {}
 	for _, sp in HouseGeo.supports(src, edits, map) do
 		local x0, z0, x1, z1 = sp.x * GRID, sp.z * GRID, (sp.x + 1) * GRID, (sp.z + 1) * GRID
@@ -130,7 +145,7 @@ local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map)
 	end
 	local depth = Openings.DOOR_DEPTH
 	for _, id in order do
-		local run = runById[runOfDoor[id]]
+		local run = spans.runOf[id]
 		local a, b = lo[id] * GRID, (hi[id] + 1) * GRID
 		for _, side in { "a", "b" } do
 			local poly: { Types.Vec2 }
@@ -145,6 +160,41 @@ local function clearances(src: Source, edits: Types.WallEdits, map: CellMap.Map)
 			end
 			table.insert(out, { id = ("clear/%s/%s"):format(id, side), poly = poly })
 		end
+	end
+	return out
+end
+
+-- Every open doorway (start or cut) as a Doorway: its middle on the run's mid plane, its width and
+-- the rooms on its two sides. Door items stand in these.
+local function doorwaysOf(
+	src: Source,
+	edits: Types.WallEdits,
+	map: CellMap.Map,
+	graph: RoomGraph.Graph
+): { [string]: Types.Doorway }
+	local spans = doorSpans(src, edits, map)
+	local out: { [string]: Types.Doorway } = {}
+	for _, id in spans.order do
+		local run = spans.runOf[id]
+		local a, b = spans.lo[id], spans.hi[id]
+		local mid = (a + b + 1) / 2 * GRID
+		local center: Types.Vec2
+		if run.horizontal then
+			center = { x = mid, z = (run.z0 + 0.5) * GRID }
+		else
+			center = { x = (run.x0 + 0.5) * GRID, z = mid }
+		end
+		local rooms: { string } = {}
+		local along = (a + b) // 2
+		for _, d in { -1, 1 } do
+			local cx = if run.horizontal then along else run.x0 + d
+			local cz = if run.horizontal then run.z0 + d else along
+			local room = RoomGraph.roomAt(graph, cx, cz)
+			if room ~= nil and not table.find(rooms, room) then
+				table.insert(rooms, room)
+			end
+		end
+		out[id] = { id = id, center = center, horizontal = run.horizontal, width = (b - a + 1) * GRID, rooms = rooms }
 	end
 	return out
 end
@@ -275,6 +325,7 @@ function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
 		interiorThickness = src.interiorThickness,
 		stubHeight = src.stubHeight,
 		clearances = clearances(src, appliedEdits, map),
+		doorways = doorwaysOf(src, appliedEdits, map, graph),
 	}
 	return { zone = zone, graph = graph, segs = segs, exterior = exterior }
 end
@@ -311,6 +362,9 @@ local sharedSrc: any = nil
 local function freezeGeo(geo: Geo)
 	table.freeze(geo.zone.walls)
 	table.freeze(geo.zone.rooms)
+	if geo.zone.doorways ~= nil then
+		table.freeze(geo.zone.doorways)
+	end
 	table.freeze(geo.zone)
 	table.freeze(geo.segs)
 	table.freeze(geo.exterior)
@@ -439,6 +493,10 @@ function HouseGeo.localise(geo: Geo, p: Types.Placement): Types.Placement?
 	if geo.exterior[p.wall] ~= nil then
 		return p
 	end
+	local doorways = geo.zone.doorways
+	if doorways ~= nil and doorways[p.wall] ~= nil then
+		return p -- a door item names its doorway, which Grid resolves itself
+	end
 	local seg = HouseGeo.segmentFor(geo, p)
 	if seg == nil then
 		return nil
@@ -447,6 +505,26 @@ function HouseGeo.localise(geo: Geo, p: Types.Placement): Types.Placement?
 	out.wall = seg.id
 	out.face = nil
 	return out
+end
+
+-- A start door item standing in the open doorway `doorId`, hinge on the low side of the run (rot 0
+-- on a run along x, 6 on a run along z), cell on the doorway centre. Errors when the doorway is not
+-- open, which is a data bug.
+function HouseGeo.onDoor(geo: Geo, id: string, itemId: string, doorId: string): Types.Placement
+	local doorways = geo.zone.doorways
+	local doorway = if doorways ~= nil then doorways[doorId] else nil
+	assert(doorway ~= nil, "HouseGeo: no open doorway " .. doorId)
+	local cx, cz = Grid.snap(doorway.center)
+	return {
+		id = id,
+		itemId = itemId,
+		swatch = 1,
+		cellX = cx,
+		cellZ = cz,
+		rot = if doorway.horizontal then 0 else 6,
+		wall = doorId,
+		start = true,
+	}
 end
 
 -- A start item with its back flush to a run face (`face` "a" or "b") or an exterior wall

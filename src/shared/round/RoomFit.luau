@@ -12,9 +12,10 @@ function RoomFit.lightRoom(room: Types.RoomRect): boolean
 	return room.category == nil or room.category == "decor"
 end
 
--- True when an item of this category fits the room: its own category, or light and decor anywhere.
+-- True when an item of this category fits the room: its own category, or light, decor and doors
+-- anywhere (a door stands in a doorway between rooms, so it fits whichever room is looked at).
 function RoomFit.fits(category: Types.Category, room: Types.RoomRect): boolean
-	if category == "light" or category == "decor" then
+	if category == "light" or category == "decor" or category == "door" then
 		return true
 	end
 	return not RoomFit.lightRoom(room) and room.category == category

@@ -461,6 +461,45 @@ local list: { PieceDef } = {
 	decor("book_accent", "decor", v(0.26, 0.032, 0.208), {}, "accent", 10),
 	decor("books_pages", "decor", v(0.29, 0.094, 0.206), {}, "pages", 10),
 	decor("vase_neutral", "decor", v(0.136, 0.29, 0.136), {}, "vase", 30),
+
+	-- Phase 5 task 11b: bedroom family (art/bedroom/pieces.py). Recipes place parts by `at`, so no sockets.
+	familyPiece("bedroom", "bed_head_queen", "frame", v(1.754, 1.317, 0.084), {}, "wood", 180),
+	familyPiece("bedroom", "bed_foot_queen", "frame", v(1.754, 0.717, 0.084), {}, "wood", 90),
+	familyPiece("bedroom", "bed_rails_queen", "frame", v(1.71, 0.16, 2.05), {}, "wood", 120),
+	familyPiece("bedroom", "bed_bedding_queen", "cushion", v(1.6, 0.388, 2.035), {}, "fabric", 260),
+	familyPiece("bedroom", "bed_head_twin", "frame", v(1.224, 1.317, 0.084), {}, "wood", 130),
+	familyPiece("bedroom", "bed_foot_twin", "frame", v(1.224, 0.717, 0.084), {}, "wood", 70),
+	familyPiece("bedroom", "bed_rails_twin", "frame", v(1.18, 0.16, 2.05), {}, "wood", 90),
+	familyPiece("bedroom", "bed_bedding_twin", "cushion", v(1.07, 0.388, 2.035), {}, "fabric", 190),
+	familyPiece("bedroom", "bed_pillow", "cushion", v(0.68, 0.13, 0.4814), {}, "linen", 35),
+	familyPiece("bedroom", "dresser_case", "frame", v(1.53, 0.85, 0.51), {}, "wood", 260),
+	familyPiece("bedroom", "dresser_drawers", "frame", v(1.44, 0.689, 0.032), {}, "wood", 140),
+	familyPiece("bedroom", "dresser_pulls", "fixture", v(0.848, 0.501, 0.028), {}, "metal", 60),
+	familyPiece("bedroom", "night_case", "frame", v(0.52, 0.62, 0.42), {}, "wood", 120),
+	familyPiece("bedroom", "night_drawer", "frame", v(0.45, 0.145, 0.031), {}, "wood", 50),
+	familyPiece("bedroom", "night_pull", "fixture", v(0.122, 0.032, 0.028), {}, "metal", 15),
+
+	-- Phase 5 task 11b: laundry family (art/laundry/pieces.py). Recipes place parts by `at`, so no sockets.
+	familyPiece("laundry", "laundry_cabinet", "body", v(0.686, 0.92, 0.7), {}, "paint", 420),
+	familyPiece("laundry", "washer_lid", "body", v(0.596, 0.03, 0.5), {}, "paint", 60),
+	familyPiece("laundry", "washer_console", "body", v(0.686, 0.14, 0.1), {}, "paint", 50),
+	familyPiece("laundry", "washer_dials", "fixture", v(0.59, 0.06, 0.03), {}, "metal", 20),
+	familyPiece("laundry", "dryer_console", "body", v(0.686, 0.14, 0.1), {}, "paint", 50),
+	familyPiece("laundry", "dryer_dials", "fixture", v(0.51, 0.084, 0.03), {}, "metal", 20),
+	familyPiece("laundry", "dryer_door", "body", v(0.54, 0.54, 0.059), {}, "paint", 70),
+	familyPiece("laundry", "dryer_window", "fixture", v(0.37, 0.37, 0.012), {}, "glass", 10),
+
+	-- Phase 5 task 11b: closet family (art/closet/pieces.py). Recipes place parts by `at`, so no sockets.
+	familyPiece("closet", "closet_wire_shelf", "frame", v(1.2, 0.2495, 0.305), {}, "paint", 45),
+	familyPiece("closet", "closet_rod", "fixture", v(1.172, 0.025, 0.025), {}, "steel", 15),
+
+	-- Phase 5 task 11b: doors family (art/doors/pieces.py). Recipes place parts by `at`, so no sockets.
+	familyPiece("doors", "door_hinges_brass", "fixture", v(0.04, 1.53, 0.014), {}, "metal", 30),
+	familyPiece("doors", "door_knob_brass", "fixture", v(0.064, 0.064, 0.1847), {}, "metal", 40),
+	familyPiece("doors", "door_hollow_w075", "frame", v(0.65, 1.94, 0.04), {}, "wood", 60),
+	familyPiece("doors", "door_sixpanel_w075", "frame", v(0.65, 1.94, 0.04), {}, "wood", 220),
+	familyPiece("doors", "door_hollow_w09", "frame", v(0.8, 1.94, 0.04), {}, "wood", 70),
+	familyPiece("doors", "door_sixpanel_w09", "frame", v(0.8, 1.94, 0.04), {}, "wood", 250),
 }
 
 local byId: { [string]: PieceDef } = {}

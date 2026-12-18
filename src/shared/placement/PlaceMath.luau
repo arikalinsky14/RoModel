@@ -311,6 +311,37 @@ function PlaceMath.wallTarget(
 	return cx, cz, r, w
 end
 
+local DOORWAY_REACH = 1.5
+
+-- The open doorway a door item goes in for the point p: the nearest one (within 1.5 m) whose width
+-- fits the slab (Grid.DOOR_CASING each side). Returns cellX, cellZ, rot and the door id, or nil.
+-- rot keeps its hinge side and swing when it is legal for the doorway's run (0 or 12 along x, 6 or
+-- 18 along z) and otherwise takes the run's first legal value.
+function PlaceMath.doorwayTarget(
+	zone: ZoneDef,
+	p: Vec2,
+	footprint: Vec2,
+	rot: number
+): (number?, number?, number?, string?)
+	local best: Types.Doorway? = nil
+	local bestD = DOORWAY_REACH
+	for _, d in zone.doorways or {} do
+		if math.abs(d.width - 2 * Grid.DOOR_CASING - footprint.x) < 1e-4 then
+			local dist = math.sqrt((d.center.x - p.x) ^ 2 + (d.center.z - p.z) ^ 2)
+			if dist < bestD or (dist == bestD and best ~= nil and d.id < best.id) then
+				best, bestD = d, dist
+			end
+		end
+	end
+	if best == nil then
+		return nil, nil, nil, nil
+	end
+	local base = if best.horizontal then 0 else 6
+	local r = if rot == base or rot == base + 12 then rot else base
+	local cx, cz = Grid.snap(best.center)
+	return cx, cz, r, best.id
+end
+
 local SURFACE_REACH = 0.3
 
 -- The surface a decor piece goes on for the point p: the placed floor or wall item with a top

@@ -53,6 +53,9 @@ local function scopeHas(s: HouseState.State, room: string): boolean
 	return table.find(s:zone().scopeRooms :: { string }, room) ~= nil
 end
 
+-- the start hollow core door in the dining to kitchen doorway comes out with it: 5% of $140
+local DOOR = 7
+
 return function(t: T.Api)
 	t.test("add length: 1 and 61 cells are refused, 2 and 60 are fine", function()
 		t.eq(edit(fresh(), "add", 33, 31, 33, 31).reason, "bad_args", "1 cell")
@@ -167,7 +170,7 @@ return function(t: T.Api)
 		local geo = HouseGeo.build(house)
 		local seeds = (house.scopes.bath :: Types.ScopeDef).seeds
 		local door: Types.Placement =
-			{ id = "dr1", itemId = "door_x", swatch = 1, cellX = 0, cellZ = 0, rot = 0, wall = "d_bath_hall" }
+			{ id = "dr1", itemId = "door_hollow_075", swatch = 1, cellX = 0, cellZ = 0, rot = 0, wall = "d_bath_hall" }
 		local out = WallEdit.apply({
 			house = house,
 			edits = CellMap.noEdits(),
@@ -184,8 +187,15 @@ return function(t: T.Api)
 		)
 		t.eq(sealed.reason, "sealed")
 		-- the kitchen and dining room each have another way in, so their doorway closes
-		local inKitchen: Types.Placement =
-			{ id = "dr2", itemId = "door_x", swatch = 1, cellX = 0, cellZ = 0, rot = 0, wall = "d_dining_kitchen" }
+		local inKitchen: Types.Placement = {
+			id = "dr2",
+			itemId = "door_hollow_09",
+			swatch = 1,
+			cellX = 0,
+			cellZ = 0,
+			rot = 0,
+			wall = "d_dining_kitchen",
+		}
 		local free = WallEdit.apply({
 			house = house,
 			edits = CellMap.noEdits(),
@@ -199,18 +209,14 @@ return function(t: T.Api)
 
 	t.test("the state removes a door item with its doorway, refunds it and undoes both together", function()
 		local s = fresh()
-		local base = s:get("k1") :: Types.Placement
-		local door = table.clone(base)
-		door.id = "dr9"
-		door.wall = "d_dining_kitchen"
-		door.start = nil
-		local internal: any = s
-		table.insert(internal.items, door)
+		-- the start hollow core door stands in the dining to kitchen doorway
+		t.ok(s:get("dr_d_dining_kitchen") ~= nil, "start door")
 		local before = s:snapshot().spent
 		t.eq(edit(s, "close", "d_dining_kitchen").reason, "ok")
-		t.eq(s:get("dr9"), nil, "the door item is gone")
+		t.eq(s:get("dr_d_dining_kitchen"), nil, "the door item is gone")
+		t.eq(s:snapshot().spent, before + 380 + DOOR, "close fee plus the door coming out")
 		t.eq(s:undo().ok, true)
-		t.ok(s:get("dr9") ~= nil, "undo brings it back with the doorway")
+		t.ok(s:get("dr_d_dining_kitchen") ~= nil, "undo brings it back with the doorway")
 		t.eq(s:snapshot().spent, before)
 		t.eq(s:snapshot().walls.closed.d_dining_kitchen, nil)
 	end)
@@ -373,19 +379,19 @@ return function(t: T.Api)
 		local s = fresh()
 		t.eq(s:snapshot().spent, 0)
 		t.eq(edit(s, "remove", "w_dining_kitchen").cost, nil)
-		t.eq(s:snapshot().spent, 2304)
+		t.eq(s:snapshot().spent, 2304 + DOOR)
 		t.eq(edit(s, "add", 33, 35, 40, 35).reason, "ok")
-		t.eq(s:snapshot().spent, 2304 + 264, "8 cells = 1.2 m")
+		t.eq(s:snapshot().spent, 2304 + DOOR + 264, "8 cells = 1.2 m")
 		t.eq(edit(s, "add", 33, 31, 33, 32).reason, "ok")
-		t.eq(s:snapshot().spent, 2304 + 264 + 66)
+		t.eq(s:snapshot().spent, 2304 + DOOR + 264 + 66)
 		t.eq(s:undo().ok, true)
-		t.eq(s:snapshot().spent, 2304 + 264)
+		t.eq(s:snapshot().spent, 2304 + DOOR + 264)
 		t.eq(s:undo().ok, true)
-		t.eq(s:snapshot().spent, 2304)
+		t.eq(s:snapshot().spent, 2304 + DOOR)
 		t.eq(s:undo().ok, true)
 		t.eq(s:snapshot().spent, 0)
 		t.eq(s:redo().ok, true)
-		t.eq(s:snapshot().spent, 2304)
+		t.eq(s:snapshot().spent, 2304 + DOOR)
 		-- the edit's own cost line comes from WallEdit
 		local house = Zones.house
 		local geo = HouseGeo.build(house)
@@ -551,7 +557,7 @@ return function(t: T.Api)
 		local w = m:snapshot().walls
 		t.eq(w.removed.w_dining_kitchen, true)
 		t.eq(#w.added, 1)
-		t.eq(m:snapshot().spent, base + 2304 + 924, "demolition and beam, then 28 cells at $220 per metre")
+		t.eq(m:snapshot().spent, base + 2304 + DOOR + 924, "demolition and beam, then 28 cells at $220 per metre")
 		t.eq(m:undo().ok, true)
 		t.eq(m:snapshot().spent, base)
 		t.eq(m:snapshot().canUndo, false)
@@ -590,7 +596,7 @@ return function(t: T.Api)
 		t.eq(edit(s, "close", "d_cut_1").reason, "not_found", "already gone")
 		-- the start doorway closes for $380
 		t.eq(edit(s, "close", "d_dining_kitchen").reason, "ok")
-		t.eq(s:snapshot().spent, 380)
+		t.eq(s:snapshot().spent, 380 + DOOR)
 		t.eq(s:undo().ok, true)
 		t.eq(s:undo().ok, true)
 		t.eq(s:snapshot().spent, 450)
@@ -606,7 +612,7 @@ return function(t: T.Api)
 		local w = s:snapshot().walls
 		t.eq(#w.doors, 0)
 		t.eq(w.closed.d_dining_kitchen, nil)
-		t.eq(s:snapshot().spent, 2304)
+		t.eq(s:snapshot().spent, 2304 + DOOR)
 		-- removing a run the player added just drops it
 		local a = fresh()
 		edit(a, "add", 33, 31, 33, 40)

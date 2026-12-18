@@ -13,7 +13,12 @@ type RoomRect = Types.RoomRect
 type Reason = Types.Reason
 
 -- The part of a zone wall-flush maths reads, so zone data can use it while still being built.
-export type WallGeo = { rooms: { RoomRect }, walls: { Types.Wall }, interiorThickness: number }
+export type WallGeo = {
+	rooms: { RoomRect },
+	walls: { Types.Wall },
+	interiorThickness: number,
+	doorways: { [string]: Types.Doorway }?,
+}
 
 -- Wall lookups per walls array (a house has about a hundred virtual walls, and every check reads
 -- them): by id, and by run and face for placements that name `wall = <runId>` plus `face`.
@@ -352,6 +357,19 @@ function Grid.spanInFace(center: Vec2, footprint: Vec2, a: Vec2, b: Vec2, n: Vec
 	return along - footprint.x / 2 >= lo - EPS and along + footprint.x / 2 <= hi + EPS
 end
 
+-- The open doorway a door item names with `wall = <doorId>`, nil when the zone has none by that id.
+function Grid.doorwayOf(zone: WallGeo, p: Placement): Types.Doorway?
+	local doorways = zone.doorways
+	local id: any = p.wall
+	if doorways == nil or type(id) ~= "string" then
+		return nil
+	end
+	return doorways[id]
+end
+
+-- Slab width (the doorway minus its casing on both sides) a door item has to match, metres.
+Grid.DOOR_CASING = 0.05
+
 -- Resolves a wall-flush placement: centre, face segment and normal; or the failing reason.
 local function resolveWall(p: Placement, fp: Vec2, zone: WallGeo): (Reason, Vec2?, Vec2?, Vec2?, Vec2?)
 	local wall = Grid.wallFor(zone, p)
@@ -381,6 +399,10 @@ end
 function Grid.center(p: Placement, footprint: Vec2, zone: WallGeo): Vec2?
 	if p.wall == nil then
 		return Grid.cellCenter(p.cellX, p.cellZ)
+	end
+	local doorway = Grid.doorwayOf(zone, p)
+	if doorway ~= nil then
+		return doorway.center
 	end
 	local reason, c = resolveWall(p, footprint, zone)
 	if reason ~= "ok" then
@@ -502,6 +524,48 @@ function Grid.blockingOpenings(
 	return out
 end
 
+-- A door item (mount "doorway"): `wall` names an open doorway of the zone, the slab is the doorway
+-- minus its casing wide, rot turns it along the run (hinge side and swing come with the facing:
+-- 0 or 12 on a run along x, 6 or 18 on a run along z), and a doorway holds one door. The cell is
+-- not read (HouseState normalises it to the doorway centre). Items never overlap a door: it
+-- stands in the wall plane, clear of floor and wall items by the keep-clear strips.
+local function checkDoorway(
+	zone: ZoneDef,
+	placements: { Placement },
+	candidate: Placement,
+	ignoreId: string?,
+	fp: Vec2,
+	mountOf: MountOf?
+): (Reason, string?)
+	if candidate.face ~= nil or candidate.wall == nil or candidate.surface ~= nil then
+		return "bad_args", nil
+	end
+	local doorway = Grid.doorwayOf(zone, candidate)
+	if doorway == nil then
+		return "bad_args", nil
+	end
+	if math.abs(doorway.width - Grid.DOOR_CASING * 2 - fp.x) > EPS then
+		return "bad_args", nil
+	end
+	local rot = candidate.rot
+	if doorway.horizontal then
+		if rot ~= 0 and rot ~= 12 then
+			return "bad_args", nil
+		end
+	elseif rot ~= 6 and rot ~= 18 then
+		return "bad_args", nil
+	end
+	for _, other in placements do
+		if other.id ~= ignoreId and other.wall == candidate.wall then
+			local oi: MountInfo? = if mountOf then mountOf(other.itemId) else nil
+			if oi ~= nil and oi.mount == "doorway" then
+				return "overlap", other.id
+			end
+		end
+	end
+	return "ok", nil
+end
+
 -- Checks a placement against the zone and what is placed. Rules by mount (mountOf nil means every
 -- item is a floor item):
 --   floor: overlaps only other floor items.
@@ -536,8 +600,7 @@ function Grid.check(
 		return "bad_args", nil
 	end
 	if mount == "doorway" then
-		-- No door item exists yet; doorway placement arrives with the door tasks.
-		return "bad_args", nil
+		return checkDoorway(zone, placements, candidate, ignoreId, fp, mountOf)
 	end
 	if mount == "surface" and (type(surfaceId) ~= "string" or candidate.wall ~= nil) then
 		return "bad_args", nil

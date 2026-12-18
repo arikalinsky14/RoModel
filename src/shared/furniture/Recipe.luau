@@ -139,11 +139,14 @@ function Recipe.validate(item: any, pieces: PieceMap?): { string }
 			usedSlots[def.slot] = true
 		end
 
+		if part.at ~= nil and not vecOk(part.at, false) then
+			add(label .. ": at is not a finite vector")
+		end
 		if i == 1 then
 			if part.to ~= nil or part.socket ~= nil then
 				add(label .. ": root must not have to or socket")
 			end
-		else
+		elseif part.at == nil then
 			local to = part.to
 			local parentDef: any = nil
 			if not isInt(to) then
@@ -164,6 +167,17 @@ function Recipe.validate(item: any, pieces: PieceMap?): { string }
 					add(label .. ": socket " .. part.socket .. " missing on parent")
 				end
 			end
+		end
+	end
+
+	local footprint: any = item.footprint
+	if footprint ~= nil then
+		local x, z = nil, nil
+		if type(footprint) == "table" then
+			x, z = footprint.x, footprint.z
+		end
+		if not finite(x) or not finite(z) or x <= 0 or z <= 0 then
+			add("footprint is not two finite positive numbers")
 		end
 	end
 
@@ -222,7 +236,9 @@ function Recipe.resolve(item: CatalogItem, pieces: PieceMap?): Resolved
 	for i, part in item.parts do
 		local def = defs[part.piece]
 		local offset: Types.Vec3 = { x = 0, y = 0, z = 0 }
-		if i > 1 then
+		if part.at ~= nil then
+			offset = { x = part.at.x, y = part.at.y, z = part.at.z }
+		elseif i > 1 then
 			local to = part.to :: number
 			local parentDef = defs[item.parts[to].piece]
 			local s = parentDef.sockets[part.socket :: string]
@@ -242,7 +258,9 @@ function Recipe.resolve(item: CatalogItem, pieces: PieceMap?): Resolved
 	local root = defs[item.parts[1].piece]
 	return {
 		parts = out,
-		footprint = { x = root.size.x, z = root.size.z },
+		footprint = if item.footprint ~= nil
+			then { x = item.footprint.x, z = item.footprint.z }
+			else { x = root.size.x, z = root.size.z },
 		height = height,
 		price = price,
 	}
@@ -319,7 +337,7 @@ function Recipe.applyFront(item: CatalogItem, frontId: string): CatalogItem?
 		elseif def ~= nil and def.kind == "handle" then
 			piece = front.handle
 		end
-		table.insert(parts, { piece = piece, to = part.to, socket = part.socket })
+		table.insert(parts, { piece = piece, to = part.to, socket = part.socket, at = part.at })
 	end
 	local copy: CatalogItem = table.clone(item)
 	copy.parts = parts

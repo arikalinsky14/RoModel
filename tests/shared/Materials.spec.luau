@@ -21,11 +21,14 @@ local BASES = {
 	Marble = true,
 	Granite = true,
 	Fabric = true,
+	Grass = true,
+	Concrete = true,
+	Asphalt = true,
 }
 
 return function(t: T.Api)
 	t.test("every material has a unique id, a known base and a positive tile size", function()
-		t.eq(#Materials.list, 16)
+		t.eq(#Materials.list, 23)
 		local seen: { [string]: boolean } = {}
 		for _, m in Materials.list do
 			t.ok(not seen[m.id], "duplicate " .. m.id)

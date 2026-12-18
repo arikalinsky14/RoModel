@@ -59,6 +59,7 @@ function ZoneView.build(scopeId: Types.ZoneId, edits: Types.WallEdits): Types.Zo
 	view.rooms = g.zone.rooms
 	view.walls = g.zone.walls
 	view.clearances = g.zone.clearances
+	view.doorways = g.zone.doorways
 	view.surfaceInfo = HouseGeo.surfaceInfo(house, g)
 	view.scopeRooms = HouseGeo.scopeRooms(g, scope.seeds)
 	return view

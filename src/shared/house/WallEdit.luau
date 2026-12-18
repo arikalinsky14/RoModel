@@ -20,6 +20,7 @@ local Types = require("../Types")
 local Units = require("../Units")
 local Grid = require("../placement/Grid")
 local Recipe = require("../furniture/Recipe")
+local Scope = require("../zones/Scope")
 local Budget = require("../reno/Budget")
 local CellMap = require("./CellMap")
 local RoomGraph = require("./RoomGraph")
@@ -396,13 +397,30 @@ local function scopeOf(ctx: Context, geo: HouseGeo.Geo): { [string]: boolean }
 end
 
 -- Door items standing in these doorways (placements whose `wall` names the doorway: mount
--- "doorway"). They go with the doorway, so their ids are added to `gone`.
-local function itemsInDoorways(ctx: Context, doorIds: { [string]: boolean }, gone: { string })
+-- "doorway"). They go with the doorway, so their ids are added to `gone`. A door counts only when
+-- Scope.hasItem says its doorway borders a scope room; one that does not (the edit's own faces are
+-- in scope, so this is a second lock) refuses the edit as out_of_scope, naming the door.
+local function itemsInDoorways(
+	ctx: Context,
+	geo: HouseGeo.Geo,
+	doorIds: { [string]: boolean },
+	gone: { string }
+): Outcome?
+	local view: Types.ZoneDef? = nil
 	for _, p in ctx.placements do
 		if p.wall ~= nil and doorIds[p.wall] then
+			local zone: Types.ZoneDef = view or table.clone(geo.zone)
+			if view == nil then
+				zone.scopeRooms = HouseGeo.scopeRooms(geo, ctx.seeds)
+				view = zone
+			end
+			if not Scope.hasItem(zone, p) then
+				return refuse("out_of_scope", p.id)
+			end
 			table.insert(gone, p.id)
 		end
 	end
+	return nil
 end
 
 -- Remove one run from `edits` (a copy). Returns the refusal or nil. Door items in its doorways
@@ -433,7 +451,10 @@ local function removeRun(
 			return refuse("occupied", p.id)
 		end
 	end
-	itemsInDoorways(ctx, doorIds, gone)
+	local locked = itemsInDoorways(ctx, geo, doorIds, gone)
+	if locked ~= nil then
+		return locked
+	end
 	local added = false
 	for i, r in edits.added do
 		if r.id == runId then
@@ -641,7 +662,10 @@ function WallEdit.apply(ctx: Context, action: Action): Outcome
 		if not facesInScope(geo, def.run, scopeOf(ctx, geo)) then
 			return refuse("out_of_scope")
 		end
-		itemsInDoorways(ctx, { [doorId] = true }, gone)
+		local locked = itemsInDoorways(ctx, geo, { [doorId] = true }, gone)
+		if locked ~= nil then
+			return locked
+		end
 		-- a doorway cut this round just goes away again: no cut fee, no close fee
 		local cutIndex: number? = nil
 		for i, d in edits.doors do

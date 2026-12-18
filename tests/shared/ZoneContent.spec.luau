@@ -66,7 +66,11 @@ return function(t: T.Api)
 				t.eq((Grid.check(zone, Recipe.footprintOf, others, p, nil, Recipe.mountInfo)), "ok", p.id)
 				local fp = Recipe.footprintOf(p.itemId) :: any
 				local c = Grid.center(p, fp, zone) :: any
-				t.ok(Grid.roomAt(zone, c) ~= nil, p.id .. " centre in a room")
+				if item.mount == "doorway" then
+					t.ok(Grid.doorwayOf(zone, p) ~= nil, p.id .. " stands in an open doorway")
+				else
+					t.ok(Grid.roomAt(zone, c) ~= nil, p.id .. " centre in a room")
+				end
 				for _, d in p.damage or {} do
 					t.ok(d.part >= 1 and d.part <= #item.parts, p.id .. " damage part")
 				end

@@ -48,6 +48,14 @@ local list: { Material } = {
 	mat("wood_grain", "Wood", 8),
 	mat("fabric_weave", "Fabric", 4),
 	mat("porcelain", "SmoothPlastic", 6),
+	-- Phase 5 task 12: exterior maps, tile sizes in studs from docs/plans/reports/phase5-12.md.
+	mat("siding_vinyl", "SmoothPlastic", 6), -- 16 laps, 1.68 m
+	mat("shingle_asphalt", "SmoothPlastic", 6), -- 8 courses, 1.68 m
+	mat("lawn_grass", "Grass", 8), -- 2.24 m
+	mat("concrete_drive", "Concrete", 10), -- one slab, 2.8 m
+	mat("asphalt_street", "Asphalt", 12), -- 3.36 m
+	mat("fence_cedar", "WoodPlanks", 8), -- 16 vertical boards, 2.24 m
+	mat("deck_boards", "WoodPlanks", 8), -- 16 boards along x, 2.24 m
 }
 
 local byId: { [string]: Material } = {}

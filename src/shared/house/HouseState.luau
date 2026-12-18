@@ -288,6 +288,7 @@ function HouseState.new(
 			scopeRooms = zone.scopeRooms,
 			surfaceInfo = zone.surfaceInfo,
 			clearances = zone.clearances,
+			doorways = zone.doorways,
 			budget = c.budget,
 			startItems = startItems,
 			startSurfaces = startSurfaces,
@@ -326,6 +327,7 @@ local function installGeo(self: Internal, geo: HouseGeo.Geo)
 	room.rooms = geo.zone.rooms
 	room.walls = geo.zone.walls
 	room.clearances = geo.zone.clearances
+	room.doorways = geo.zone.doorways
 	room.surfaceInfo = HouseGeo.surfaceInfo(house, geo)
 	room.scopeRooms = HouseGeo.scopeRooms(geo, scope.seeds)
 	self.geo = geo

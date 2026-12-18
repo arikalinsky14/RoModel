@@ -1670,6 +1670,11 @@
               "color": "#E6DCC6",
               "material": "SmoothPlastic"
             },
+            "porcelain": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
             "stone": {
               "color": "#E6DCC6",
               "material": "SmoothPlastic"
@@ -1712,6 +1717,11 @@
               "color": "#F4F4F1",
               "material": "SmoothPlastic"
             },
+            "porcelain": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
             "stone": {
               "color": "#F4F4F1",
               "material": "SmoothPlastic"
@@ -1733,6 +1743,11 @@
               "color": "#E9E4D6",
               "material": "SmoothPlastic"
             },
+            "porcelain": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
             "stone": {
               "color": "#E9E4D6",
               "material": "SmoothPlastic"
@@ -1753,6 +1768,11 @@
             "paint": {
               "color": "#D5D8DA",
               "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
             },
             "stone": {
               "color": "#D5D8DA",
@@ -1792,6 +1812,11 @@
               "color": "#E6DCC6",
               "material": "SmoothPlastic"
             },
+            "porcelain": {
+              "color": "#E6DCC6",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
             "stone": {
               "color": "#E6DCC6",
               "material": "SmoothPlastic"
@@ -1829,6 +1854,11 @@
               "color": "#F4F4F1",
               "material": "SmoothPlastic"
             },
+            "porcelain": {
+              "color": "#F4F4F1",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
             "stone": {
               "color": "#F4F4F1",
               "material": "SmoothPlastic"
@@ -1850,6 +1880,11 @@
               "color": "#E9E4D6",
               "material": "SmoothPlastic"
             },
+            "porcelain": {
+              "color": "#E9E4D6",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
             "stone": {
               "color": "#E9E4D6",
               "material": "SmoothPlastic"
@@ -1870,6 +1905,11 @@
             "paint": {
               "color": "#D5D8DA",
               "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#D5D8DA",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
             },
             "stone": {
               "color": "#D5D8DA",
@@ -4335,6 +4375,852 @@
           "name": "Clay"
         }
       ]
+    },
+    {
+      "category": "bedroom",
+      "dated": true,
+      "footprint": {
+        "x": 1.754,
+        "z": 2.204
+      },
+      "id": "bed_queen_oak",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 1.06
+          },
+          "piece": "bed_head_queen"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": -1.06
+          },
+          "piece": "bed_foot_queen"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.2,
+            "z": 0
+          },
+          "piece": "bed_rails_queen"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.28,
+            "z": -0.0025
+          },
+          "piece": "bed_bedding_queen"
+        },
+        {
+          "at": {
+            "x": -0.37,
+            "y": 0.605,
+            "z": 0.83
+          },
+          "piece": "bed_pillow"
+        },
+        {
+          "at": {
+            "x": 0.37,
+            "y": 0.605,
+            "z": 0.83
+          },
+          "piece": "bed_pillow"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Floral rose"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2F5A40",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Hunter green"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#B79AA0",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Mauve"
+        }
+      ]
+    },
+    {
+      "category": "bedroom",
+      "dated": true,
+      "footprint": {
+        "x": 1.224,
+        "z": 2.204
+      },
+      "id": "bed_twin_oak",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 1.06
+          },
+          "piece": "bed_head_twin"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": -1.06
+          },
+          "piece": "bed_foot_twin"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.2,
+            "z": 0
+          },
+          "piece": "bed_rails_twin"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.28,
+            "z": -0.0025
+          },
+          "piece": "bed_bedding_twin"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.605,
+            "z": 0.83
+          },
+          "piece": "bed_pillow"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C99A9A",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Floral rose"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2F5A40",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Hunter green"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#B79AA0",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Mauve"
+        }
+      ]
+    },
+    {
+      "category": "bedroom",
+      "dated": true,
+      "id": "dresser_6_oak",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0.005
+          },
+          "piece": "dresser_case"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.085,
+            "z": -0.2445
+          },
+          "piece": "dresser_drawers"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.194,
+            "z": -0.2745
+          },
+          "piece": "dresser_pulls"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#EDE6D6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Whitewash"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#6B4528",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        }
+      ]
+    },
+    {
+      "category": "bedroom",
+      "dated": true,
+      "id": "nightstand_oak",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "night_case"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.4125,
+            "z": -0.1775
+          },
+          "piece": "night_drawer"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.469,
+            "z": -0.207
+          },
+          "piece": "night_pull"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#EDE6D6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Whitewash"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#6B4528",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        }
+      ]
+    },
+    {
+      "category": "laundry",
+      "dated": true,
+      "id": "washer_almond",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "laundry_cabinet"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.92,
+            "z": 0.3
+          },
+          "piece": "washer_console"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.92,
+            "z": -0.07
+          },
+          "piece": "washer_lid"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.965,
+            "z": 0.255
+          },
+          "piece": "washer_dials"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#2A2F33",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#2A2F33",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#D8D8D4",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFEEEA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#2A2F33",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C4B491",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D8C7A5",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bisque"
+        }
+      ]
+    },
+    {
+      "category": "laundry",
+      "dated": true,
+      "id": "dryer_almond",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "laundry_cabinet"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.92,
+            "z": 0.3
+          },
+          "piece": "dryer_console"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.2,
+            "z": -0.3665
+          },
+          "piece": "dryer_door"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.285,
+            "z": -0.398
+          },
+          "piece": "dryer_window"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.953,
+            "z": 0.248
+          },
+          "piece": "dryer_dials"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#2A2F33",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#D9CFB8",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Almond"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#2A2F33",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#D8D8D4",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFEEEA",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#2A2F33",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C4B491",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D8C7A5",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Bisque"
+        }
+      ]
+    },
+    {
+      "category": "closet",
+      "dated": true,
+      "id": "closet_shelf_rod",
+      "mount": "wall",
+      "mountHeight": 1.52,
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "closet_wire_shelf"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "closet_rod"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "paint": {
+              "color": "#F2F0EA",
+              "material": "SmoothPlastic"
+            },
+            "steel": {
+              "color": "#C9CCCE",
+              "material": "Metal"
+            }
+          },
+          "name": "White wire"
+        }
+      ]
+    },
+    {
+      "category": "door",
+      "dated": true,
+      "footprint": {
+        "x": 0.65,
+        "z": 0.1847
+      },
+      "id": "door_hollow_075",
+      "mount": "doorway",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.01,
+            "z": 0
+          },
+          "piece": "door_hollow_w075"
+        },
+        {
+          "at": {
+            "x": -0.305,
+            "y": 0.215,
+            "z": -0.027
+          },
+          "piece": "door_hinges_brass"
+        },
+        {
+          "at": {
+            "x": 0.26,
+            "y": 0.878,
+            "z": 0
+          },
+          "piece": "door_knob_brass"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#EDEAE0",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "door",
+      "footprint": {
+        "x": 0.65,
+        "z": 0.1847
+      },
+      "id": "door_sixpanel_075",
+      "mount": "doorway",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.01,
+            "z": 0
+          },
+          "piece": "door_sixpanel_w075"
+        },
+        {
+          "at": {
+            "x": -0.305,
+            "y": 0.215,
+            "z": -0.027
+          },
+          "piece": "door_hinges_brass"
+        },
+        {
+          "at": {
+            "x": 0.26,
+            "y": 0.878,
+            "z": 0
+          },
+          "piece": "door_knob_brass"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#EDEAE0",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "door",
+      "dated": true,
+      "footprint": {
+        "x": 0.8,
+        "z": 0.1847
+      },
+      "id": "door_hollow_09",
+      "mount": "doorway",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.01,
+            "z": 0
+          },
+          "piece": "door_hollow_w09"
+        },
+        {
+          "at": {
+            "x": -0.38,
+            "y": 0.215,
+            "z": -0.027
+          },
+          "piece": "door_hinges_brass"
+        },
+        {
+          "at": {
+            "x": 0.335,
+            "y": 0.878,
+            "z": 0
+          },
+          "piece": "door_knob_brass"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#EDEAE0",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
+    },
+    {
+      "category": "door",
+      "footprint": {
+        "x": 0.8,
+        "z": 0.1847
+      },
+      "id": "door_sixpanel_09",
+      "mount": "doorway",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.01,
+            "z": 0
+          },
+          "piece": "door_sixpanel_w09"
+        },
+        {
+          "at": {
+            "x": -0.38,
+            "y": 0.215,
+            "z": -0.027
+          },
+          "piece": "door_hinges_brass"
+        },
+        {
+          "at": {
+            "x": 0.335,
+            "y": 0.878,
+            "z": 0
+          },
+          "piece": "door_knob_brass"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#C98E4B",
+              "material": "Wood"
+            }
+          },
+          "name": "Honey oak"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#EDEAE0",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        }
+      ]
     }
   ],
   "pieces": [
@@ -5151,7 +6037,7 @@
         "y": 0.78,
         "z": 0.69
       },
-      "slot": "paint",
+      "slot": "porcelain",
       "sockets": {
         "LeverSocket": {
           "x": -0.11,
@@ -5174,7 +6060,7 @@
         "y": 0.78,
         "z": 0.72
       },
-      "slot": "paint",
+      "slot": "porcelain",
       "sockets": {
         "LeverSocket": {
           "x": -0.1,
@@ -5233,7 +6119,7 @@
         "y": 0.42,
         "z": 0.76
       },
-      "slot": "paint",
+      "slot": "porcelain",
       "sockets": {
         "TapSocket": {
           "x": -0.45,
@@ -6637,6 +7523,378 @@
         "z": 0.136
       },
       "slot": "vase",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_head_queen",
+      "kind": "frame",
+      "size": {
+        "x": 1.754,
+        "y": 1.317,
+        "z": 0.084
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_foot_queen",
+      "kind": "frame",
+      "size": {
+        "x": 1.754,
+        "y": 0.717,
+        "z": 0.084
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_rails_queen",
+      "kind": "frame",
+      "size": {
+        "x": 1.71,
+        "y": 0.16,
+        "z": 2.05
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_bedding_queen",
+      "kind": "cushion",
+      "size": {
+        "x": 1.6,
+        "y": 0.388,
+        "z": 2.035
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_head_twin",
+      "kind": "frame",
+      "size": {
+        "x": 1.224,
+        "y": 1.317,
+        "z": 0.084
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_foot_twin",
+      "kind": "frame",
+      "size": {
+        "x": 1.224,
+        "y": 0.717,
+        "z": 0.084
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_rails_twin",
+      "kind": "frame",
+      "size": {
+        "x": 1.18,
+        "y": 0.16,
+        "z": 2.05
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_bedding_twin",
+      "kind": "cushion",
+      "size": {
+        "x": 1.07,
+        "y": 0.388,
+        "z": 2.035
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "bed_pillow",
+      "kind": "cushion",
+      "size": {
+        "x": 0.68,
+        "y": 0.13,
+        "z": 0.4814
+      },
+      "slot": "linen",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "dresser_case",
+      "kind": "frame",
+      "size": {
+        "x": 1.53,
+        "y": 0.85,
+        "z": 0.51
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "dresser_drawers",
+      "kind": "frame",
+      "size": {
+        "x": 1.44,
+        "y": 0.689,
+        "z": 0.032
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "dresser_pulls",
+      "kind": "fixture",
+      "size": {
+        "x": 0.848,
+        "y": 0.501,
+        "z": 0.028
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "night_case",
+      "kind": "frame",
+      "size": {
+        "x": 0.52,
+        "y": 0.62,
+        "z": 0.42
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "night_drawer",
+      "kind": "frame",
+      "size": {
+        "x": 0.45,
+        "y": 0.145,
+        "z": 0.031
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "bedroom",
+      "id": "night_pull",
+      "kind": "fixture",
+      "size": {
+        "x": 0.122,
+        "y": 0.032,
+        "z": 0.028
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "laundry_cabinet",
+      "kind": "body",
+      "size": {
+        "x": 0.686,
+        "y": 0.92,
+        "z": 0.7
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "washer_lid",
+      "kind": "body",
+      "size": {
+        "x": 0.596,
+        "y": 0.03,
+        "z": 0.5
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "washer_console",
+      "kind": "body",
+      "size": {
+        "x": 0.686,
+        "y": 0.14,
+        "z": 0.1
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "washer_dials",
+      "kind": "fixture",
+      "size": {
+        "x": 0.59,
+        "y": 0.06,
+        "z": 0.03
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "dryer_console",
+      "kind": "body",
+      "size": {
+        "x": 0.686,
+        "y": 0.14,
+        "z": 0.1
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "dryer_dials",
+      "kind": "fixture",
+      "size": {
+        "x": 0.51,
+        "y": 0.084,
+        "z": 0.03
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "dryer_door",
+      "kind": "body",
+      "size": {
+        "x": 0.54,
+        "y": 0.54,
+        "z": 0.059
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "laundry",
+      "id": "dryer_window",
+      "kind": "fixture",
+      "size": {
+        "x": 0.37,
+        "y": 0.37,
+        "z": 0.012
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "closet",
+      "id": "closet_wire_shelf",
+      "kind": "frame",
+      "size": {
+        "x": 1.2,
+        "y": 0.2495,
+        "z": 0.305
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "closet",
+      "id": "closet_rod",
+      "kind": "fixture",
+      "size": {
+        "x": 1.172,
+        "y": 0.025,
+        "z": 0.025
+      },
+      "slot": "steel",
+      "sockets": {}
+    },
+    {
+      "family": "doors",
+      "id": "door_hinges_brass",
+      "kind": "fixture",
+      "size": {
+        "x": 0.04,
+        "y": 1.53,
+        "z": 0.014
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "doors",
+      "id": "door_knob_brass",
+      "kind": "fixture",
+      "size": {
+        "x": 0.064,
+        "y": 0.064,
+        "z": 0.1847
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "doors",
+      "id": "door_hollow_w075",
+      "kind": "frame",
+      "size": {
+        "x": 0.65,
+        "y": 1.94,
+        "z": 0.04
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "doors",
+      "id": "door_sixpanel_w075",
+      "kind": "frame",
+      "size": {
+        "x": 0.65,
+        "y": 1.94,
+        "z": 0.04
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "doors",
+      "id": "door_hollow_w09",
+      "kind": "frame",
+      "size": {
+        "x": 0.8,
+        "y": 1.94,
+        "z": 0.04
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "doors",
+      "id": "door_sixpanel_w09",
+      "kind": "frame",
+      "size": {
+        "x": 0.8,
+        "y": 1.94,
+        "z": 0.04
+      },
+      "slot": "wood",
       "sockets": {}
     }
   ]

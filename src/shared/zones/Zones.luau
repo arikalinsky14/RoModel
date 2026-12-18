@@ -42,6 +42,7 @@ local function viewOf(scope: Types.ScopeDef): Types.ZoneDef
 		scopeRooms = scopeRooms,
 		surfaceInfo = info,
 		clearances = base.clearances,
+		doorways = base.doorways,
 	}
 end
 

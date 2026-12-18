@@ -8,7 +8,7 @@ type Category = Types.Category
 local CatalogTabs = {}
 
 -- Fixed tab order, left to right.
-CatalogTabs.ORDER = { "kitchen", "dining", "living", "bath", "light", "decor" } :: { Category }
+CatalogTabs.ORDER = { "kitchen", "dining", "living", "bath", "light", "decor", "door" } :: { Category }
 
 type Item = { category: Category, dated: boolean? }
 type Room = { id: string, category: Category? }

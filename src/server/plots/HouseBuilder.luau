@@ -32,6 +32,7 @@ local RoomGraph = require(Shared.house.RoomGraph)
 local HouseGeo = require(Shared.house.HouseGeo)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
+local Materials = require(Shared.reno.Materials)
 
 local G = Units.GRID
 
@@ -112,6 +113,33 @@ local function makePart(name: string, size: Vector3, cf: CFrame, color: Color3, 
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	return p
+end
+
+-- Puts an exterior texture on a part (phase 5 task 12 maps). Only when the map is uploaded (it has a
+-- colour map in MaterialAssets); until then the part keeps its plain colour and base material.
+-- The variant's base material is the part's material for every id used here.
+local function texture(part: BasePart, materialId: string): BasePart
+	local variant = Materials.variantName(materialId)
+	if variant ~= nil then
+		part.MaterialVariant = variant
+	end
+	return part
+end
+
+-- Which exterior map a lot part takes, by name; nil keeps the plain colour.
+local function lotTexture(name: string): string?
+	if name == "Lawn" then
+		return "lawn_grass"
+	elseif name == "Sidewalk" or name == "Path" or name == "Driveway" then
+		return "concrete_drive"
+	elseif name == "Street" then
+		return "asphalt_street"
+	elseif string.sub(name, 1, 5) == "Fence" then
+		return "fence_cedar"
+	elseif name == "Deck" then
+		return "deck_boards"
+	end
+	return nil
 end
 
 -- An axis aligned box from room-local metre bounds.
@@ -709,13 +737,16 @@ local function buildExterior(st: State, root: Model, wall: Types.Wall)
 	end
 	local function place(name: string, piece: Openings.Piece): Part
 		local y0 = if piece.y0 <= 1e-6 then -PLINTH else piece.y0
-		return makePart(
-			name,
-			Vector3.new(studs(piece.x1 - piece.x0), studs(piece.y1 - y0), thickStuds),
-			origin * basis * CFrame.new(studs((piece.x0 + piece.x1) / 2 - centreU), studs((y0 + piece.y1) / 2), 0),
-			SIDING,
-			Enum.Material.SmoothPlastic
-		)
+		return texture(
+			makePart(
+				name,
+				Vector3.new(studs(piece.x1 - piece.x0), studs(piece.y1 - y0), thickStuds),
+				origin * basis * CFrame.new(studs((piece.x0 + piece.x1) / 2 - centreU), studs((y0 + piece.y1) / 2), 0),
+				SIDING,
+				Enum.Material.SmoothPlastic
+			),
+			"siding_vinyl"
+		) :: Part
 	end
 	local full: Part? = nil
 	local n = 1
@@ -847,6 +878,7 @@ local function roofRect(
 		ROOF_COLOR,
 		Enum.Material.SmoothPlastic
 	)
+	texture(p, "shingle_asphalt")
 	p.Parent = parent
 end
 
@@ -876,6 +908,7 @@ local function roofTri(
 	w.CFrame = origin * CFrame.fromMatrix(toStuds3(pos), n, v, -u)
 	w.Color = ROOF_COLOR
 	w.Material = Enum.Material.SmoothPlastic
+	texture(w, "shingle_asphalt")
 	w.Parent = parent
 end
 
@@ -947,7 +980,12 @@ local function buildLot(st: State, root: Model)
 		color: Color3,
 		material: Enum.Material
 	): Part
-		return box(folder, origin, name, ax0, ax1, y0, y1, az0, az1, color, material)
+		local part = box(folder, origin, name, ax0, ax1, y0, y1, az0, az1, color, material)
+		local id = lotTexture(name)
+		if id ~= nil then
+			texture(part, id)
+		end
+		return part
 	end
 	lb("Lawn", x0, x1, LAWN_TOP - 0.3, LAWN_TOP, zFront, zBack, LAWN_COLOR, Enum.Material.Grass)
 	-- street and sidewalk past the front yard
@@ -1029,7 +1067,10 @@ local function buildLot(st: State, root: Model)
 			az1: number,
 			color: Color3
 		)
-			box(gm, origin, name, ax0, ax1, y0, y1, az0, az1, color, Enum.Material.SmoothPlastic)
+			local part = box(gm, origin, name, ax0, ax1, y0, y1, az0, az1, color, Enum.Material.SmoothPlastic)
+			if color == SIDING then
+				texture(part, "siding_vinyl")
+			end
 		end
 		local top = house.wallHeight
 		gp("WallW", gx0, gx0 + t, -PLINTH, top, gz0, gz1, SIDING)
@@ -1140,6 +1181,7 @@ local function buildGarageRoof(st: State, roof: Model)
 		Enum.Material.SmoothPlastic
 	)
 	p.Name = "GarageRoof"
+	texture(p, "shingle_asphalt")
 end
 
 -- Build and update ----------------------------------------------------------------------------------

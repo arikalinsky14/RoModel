@@ -403,6 +403,13 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 			setCell(cx, cz, r, w, nil)
 		end
 		return
+	elseif mount == "doorway" then
+		-- always in a doorway of the right width: the nearest one within 1.5 m of the point
+		local cx, cz, r, w = PlaceMath.doorwayTarget(c.room, p, fp, rot)
+		if cx and cz and r and w then
+			setCell(cx, cz, r, w, nil)
+		end
+		return
 	elseif mount == "surface" then
 		local decor = candidateAt(cellX, cellZ, rot, nil, nil)
 		decor.id = movingId or "ghost"
@@ -517,6 +524,10 @@ local function rotateBy(delta: number)
 	local mount = mountKind()
 	if mount == "wall" then
 		return -- a wall item faces away from its wall and stays that way
+	elseif mount == "doorway" then
+		-- a half turn swaps hinge side and swing together
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, 12), wall, nil)
+		return
 	elseif mount == "surface" then
 		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil, surface)
 		return
@@ -555,6 +566,9 @@ local function nudge(dx: number, dz: number)
 		return
 	end
 	local mount = mountKind()
+	if mount == "doorway" then
+		return -- a door stays in its doorway; drag or tap to pick another
+	end
 	if surface then
 		setCell(cellX + ax, cellZ + az, rot, nil, surface) -- the server refuses a step off the top
 		return
@@ -803,6 +817,12 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 		local wx, wz, wr, ww = PlaceMath.wallTarget(c.room, Grid.cellCenter(cx, cz), fp, nil)
 		if wx and wz and wr and ww then
 			startSession(id, sw, wx, wz, wr, nil, ww, nil, nil, ts)
+			return
+		end
+	elseif info ~= nil and info.mount == "doorway" then
+		local dx, dz, dr, dw = PlaceMath.doorwayTarget(c.room, Grid.cellCenter(cx, cz), fp, 0)
+		if dx and dz and dr and dw then
+			startSession(id, sw, dx, dz, dr, nil, dw, nil, nil, ts)
 			return
 		end
 	elseif info ~= nil and info.mount == "surface" then
