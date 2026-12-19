@@ -77,9 +77,10 @@ def write_luau(table: dict[str, dict]) -> None:
             if not ent.get("assetId"):
                 continue
             if suffix == "decal":
-                # the Decal asset id of a colour map (Decal.Texture wants it, not the Image id)
-                if not key.endswith("_n") and ent.get("decalId"):
-                    entries.append(f"\t{key} = {int(ent['decalId'])},")
+                # the Image id of a colour map: Decal.Texture needs the Image asset ("assetId"), the
+                # Decal asset the upload created ("decalId") fails with "Asset type does not match"
+                if not key.endswith("_n"):
+                    entries.append(f"\t{key} = {int(ent['assetId'])},")
                 continue
             if suffix == "" and not key.endswith("_n"):
                 entries.append(f"\t{key} = {int(ent['assetId'])},")
@@ -101,7 +102,7 @@ def write_luau(table: dict[str, dict]) -> None:
 
     gen(COLOR_LUAU, "", "colour map")
     gen(NORMAL_LUAU, "_n", "normal map")
-    gen(DECAL_LUAU, "decal", "colour map Decal")
+    gen(DECAL_LUAU, "decal", "colour map")
 
 
 def resolve_images(table: dict[str, dict]) -> int:

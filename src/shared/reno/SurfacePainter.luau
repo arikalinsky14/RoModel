@@ -13,9 +13,9 @@ local Materials = require("./Materials")
 local STAIN_COLOR = "#2E2620"
 local FLAW_NAME = "Flaw"
 local CEILING_STAIN = "ceiling_stain"
--- Decal.Texture wants the Decal asset the upload created (MaterialDecalAssets, generated from
--- art/out/uploads.json decalId), not the Image id MaterialAssets holds for MaterialVariant maps;
--- the Image id fails to load as a Decal texture.
+-- Decal.Texture wants the Image id (MaterialDecalAssets, generated from art/out/uploads.json
+-- assetId, the same Image id MaterialVariant maps use); the Decal asset id the upload created
+-- fails with "Asset type does not match requested type".
 local CEILING_STAIN_SIZE = 1.2 -- metres, one patch per ceiling piece
 
 local SurfacePainter = {}
