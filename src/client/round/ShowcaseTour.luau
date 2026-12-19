@@ -139,15 +139,16 @@ local function buildPath(
 	seed: number,
 	obstacles: { TourPath.Rect },
 	walk: number,
-	index: number
+	index: number,
+	deckRenovated: boolean
 ): TourPath.Path | false
 	local def = Zones.house.scopes[scope]
 	if def == nil then
 		return false
 	end
 	local scoped = HouseGeo.scopeRooms(geo, def.seeds)
-	-- the deck joins the walk only when something stands on it (the sliding door then opens the way)
-	local rooms = TourShot.walkRooms(geo.zone.rooms, scoped, obstacles, geo.zone.size.z)
+	-- the deck joins the walk only when something stands on it or its floor was renovated
+	local rooms = TourShot.walkRooms(geo.zone.rooms, scoped, obstacles, geo.zone.size.z, deckRenovated)
 	local focus = TourShot.focusPoint(geo.zone.rooms, rooms)
 	-- 0.7 m/s over the walk: a short route lingers, a long one drops its farthest rooms (not faster);
 	-- only a route that cannot shrink further (one room, or the focus room) walks above 0.7, up to 1.2
@@ -214,7 +215,7 @@ local function pathOf(
 			bg = { scope = scope, geo = HouseGeo.build(Zones.house, nil) }
 			beforeGeo = bg
 		end
-		made = buildPath((bg :: any).geo, scope, seed, startRects(Zones.get(scope)), walk, index)
+		made = buildPath((bg :: any).geo, scope, seed, startRects(Zones.get(scope)), walk, index, false)
 		mine.before = made
 	else
 		local room = plot:FindFirstChild("Room")
@@ -228,7 +229,8 @@ local function pathOf(
 				seed,
 				floorRects(origin, plot:FindFirstChild("Furniture")),
 				walk,
-				index
+				index,
+				if room then room:GetAttribute("DeckRenovated") == true else false
 			)
 		else
 			made = false

@@ -62,7 +62,7 @@ local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 -- Undo() and Redo(): a step that holds a wall edit draws from the EditWall rate limit (2 per second,
 --   burst 5), the rest from the normal one.
 -- Debug(action: string, arg: any) -> Result  (alpha debug menu, docs/debug-menu.md)
---   skip | addTime(seconds 10..600) | setRenovate(seconds 10..900) | fast(boolean). Refused with
+--   skip | addTime(seconds 10..600) | setRenovate(seconds 10..900) | fast(boolean) | clear. Refused with
 --   "forbidden" unless DebugAccess allows the player; rate limited to 2 per second.
 -- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, face: string?, surface: string?, topSwatch: number?)
 --   -> Result

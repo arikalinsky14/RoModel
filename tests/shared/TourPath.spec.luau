@@ -689,6 +689,15 @@ return function(t: T.Api)
 		end
 	end)
 
+	t.test("a walk onto the deck lists the sliding door as a gate, one without the deck lists none", function()
+		local geo = geoWith()
+		local out = build(geo, deckRooms(geo), 3)
+		t.ok(#out.gates >= 1, "a gate")
+		t.ok(table.find(out.doors, out.gates[1].id) ~= nil, "the gate is a door passed")
+		local indoor = build(geo, { "kitchen" }, 3)
+		t.eq(#indoor.gates, 0)
+	end)
+
 	t.test("the deck walk is deterministic and the same scope without the deck is unchanged", function()
 		local geo = geoWith()
 		local a, b = build(geo, deckRooms(geo), 7), build(geo, deckRooms(geo), 7)
@@ -704,7 +713,7 @@ return function(t: T.Api)
 		end
 	end)
 
-	t.test("a lone deck is a route of its own and a deck beside an unreachable door is skipped", function()
+	t.test("a lone deck is a route of its own", function()
 		local geo = geoWith()
 		local path = build(geo, { "deck" }, 3)
 		t.eq(path.rooms, { "deck" })

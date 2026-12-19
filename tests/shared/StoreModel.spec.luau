@@ -27,11 +27,11 @@ return function(t: T.Api)
 		t.eq(StoreModel.cardsHeight(cs), 2 * 8 + 44 + 8 + 88)
 	end)
 
-	t.test("the rail has two columns and 8 tabs fit the tile rows", function()
+	t.test("the rail has three columns and 9 tabs fit the tile rows", function()
 		for _, small in { false, true } do
 			local g = StoreModel.gridMetrics(small, math.huge)
-			t.eq(g.rail, 2 * g.railButton + g.railGap)
-			t.ok(4 * g.railButton + 3 * g.railGap <= StoreModel.gridHeight(g) - 2 * g.pad)
+			t.eq(g.rail, 3 * g.railButton + 2 * g.railGap)
+			t.ok(3 * g.railButton + 2 * g.railGap <= StoreModel.gridHeight(g) - 2 * g.pad)
 		end
 		t.eq(StoreModel.cardMetrics(true, math.huge).footer, 32)
 	end)

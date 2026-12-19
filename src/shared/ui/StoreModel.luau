@@ -63,14 +63,16 @@ function StoreModel.cardsHeight(m: CardMetrics): number
 	return 2 * m.pad + m.header + m.gap + m.cardH
 end
 
+StoreModel.RAIL_COLUMNS = 3
+
 function StoreModel.gridMetrics(small: boolean, maxH: number): GridMetrics
-	-- two columns of tabs; 4 rows of 8 tabs fit the two tile rows
+	-- three columns of tabs; 3 rows of 9 tabs fit the two tile rows (a longer rail scrolls)
 	local railButton = if small then 28 else 36
 	local railGap = 4
 	local m: GridMetrics = {
 		pad = 8,
 		gap = 6,
-		rail = 2 * railButton + railGap,
+		rail = StoreModel.RAIL_COLUMNS * railButton + (StoreModel.RAIL_COLUMNS - 1) * railGap,
 		railButton = railButton,
 		railGap = railGap,
 		tile = if small then 60 else 76,

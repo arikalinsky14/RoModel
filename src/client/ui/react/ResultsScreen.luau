@@ -311,7 +311,8 @@ local function ResultsScreen(props: Props)
 
 	if props.ownSlot ~= nil and missed ~= nil then
 		for i, id in missed do
-			list["Missed" .. id] = e(MissedRow, { text = "Missed: " .. id, order = #model.rows + i, big = big })
+			list["Missed" .. id] =
+				e(MissedRow, { text = ResultsModel.missedLabel(id), order = #model.rows + i, big = big })
 		end
 	end
 

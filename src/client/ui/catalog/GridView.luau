@@ -65,7 +65,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 	local railList = Instance.new("UIGridLayout")
 	railList.SortOrder = Enum.SortOrder.LayoutOrder
 	railList.FillDirection = Enum.FillDirection.Horizontal
-	railList.FillDirectionMaxCells = 2
+	railList.FillDirectionMaxCells = StoreModel.RAIL_COLUMNS
 	railList.Parent = rail
 	rail.Parent = root
 
@@ -476,7 +476,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		if index == nil then
 			return
 		end
-		local row = math.ceil(index / 2) - 1
+		local row = math.ceil(index / StoreModel.RAIL_COLUMNS) - 1
 		local top = row * (metrics.railButton + metrics.railGap)
 		local bottom = top + metrics.railButton
 		local cur = rail.CanvasPosition.Y

@@ -255,6 +255,15 @@ local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 				replaced = sf.reno.replaced,
 			}
 		end
+		if sf.id == "floor_deck" then
+			-- the tour walks the deck when its floor was renovated, not only when an item stands on it
+			local r = sf.reno
+			local done = r.cleaned == true or r.paint ~= nil or r.finish ~= nil or r.replaced ~= nil
+			local room = session.plot:FindFirstChild("Room")
+			if room ~= nil and room:GetAttribute("DeckRenovated") ~= done then
+				room:SetAttribute("DeckRenovated", done)
+			end
+		end
 	end
 end
 
@@ -479,6 +488,11 @@ function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: 
 		warned = {},
 	}
 	sessions[slot] = session
+	if room ~= nil then
+		-- houses without wall edits still publish the no-edits value, so the tour builds their path ahead
+		room:SetAttribute("WallEdits", EditsCodec.encode(CellMap.noEdits()))
+		room:SetAttribute("DeckRenovated", false)
+	end
 	if player ~= nil then
 		slotOfPlayer[player] = slot
 	end

@@ -57,6 +57,7 @@ export type Path = {
 	length: number,
 	rooms: { string }, -- scope rooms in visiting order
 	doors: { string }, -- doorway ids passed, in order
+	gates: { Types.Doorway }, -- the doorways onto an outdoor room the walk passes (the sliding door)
 	skipped: { string }, -- scope rooms no route reaches
 	turn: number, -- 1 or -1 (seeded): which way the look-around at the route's end turns
 }
@@ -224,7 +225,7 @@ local function makeGrid(
 	local w, mapH = map.w, map.h
 	local h = mapH
 	for _, room in graph.rooms do
-		if room.outdoor == true then
+		if room.outdoor == true and #gates > 0 then
 			for _, r in room.rects do
 				h = math.max(h, r.z1 + 1)
 			end
@@ -1130,6 +1131,12 @@ local function buildOnce(
 		end
 	end
 	local pts = if #clean >= 2 then densify(g, clean) else clean
+	local passedGates: { Types.Doorway } = {}
+	for _, dw in gates do
+		if table.find(passed, dw.id) ~= nil then
+			table.insert(passedGates, dw)
+		end
+	end
 	local samples, total = makeSamples(pts, focus, viewFor(seed, if opts then opts.viewIndex else nil))
 	return {
 		samples = samples,
@@ -1137,6 +1144,7 @@ local function buildOnce(
 		length = total,
 		rooms = visited,
 		doors = passed,
+		gates = passedGates,
 		skipped = skipped,
 		turn = if random() < 0.5 then -1 else 1,
 	}

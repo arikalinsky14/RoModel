@@ -95,5 +95,7 @@ return function(t: T.Api)
 		t.eq(TourShot.walkRooms(rooms, scope, { { x0 = 1, z0 = 2, x1 = 2, z1 = 3 } }, 8.55), { "kitchen" })
 		t.eq(TourShot.walkRooms(rooms, scope, { { x0 = 1, z0 = 9, x1 = 2, z1 = 9.5 } }, 8.55), { "kitchen", "deck" })
 		t.eq(TourShot.walkRooms(rooms, { "kitchen" }, { { x0 = 1, z0 = 9, x1 = 2, z1 = 9.5 } }, 8.55), { "kitchen" })
+		t.eq(TourShot.walkRooms(rooms, scope, {}, 8.55, true), { "kitchen", "deck" })
+		t.eq(TourShot.walkRooms(rooms, scope, {}, 8.55, false), { "kitchen" })
 	end)
 end

@@ -114,6 +114,14 @@ local function add(key: string, model: Model, def: Types.LightDef, mount: string
 	light.Brightness = brightnessOf(def)
 	-- an outdoor flame casts shadows so the dining wall stops it (no leak into the house); other lights stay off
 	light.Shadows = outdoor == true
+	if outdoor == true then
+		-- the flame and its ring sit around the light: they must not shadow it
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and (string.find(d.Name, "_flame") ~= nil or string.find(d.Name, "_ring") ~= nil) then
+				d.CastShadow = false
+			end
+		end
+	end
 	light.Parent = attachment
 	lit[key] = { model = model, attachment = attachment, light = light, def = def }
 end

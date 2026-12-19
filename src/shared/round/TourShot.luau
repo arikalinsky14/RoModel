@@ -61,14 +61,16 @@ function TourShot.obstacle(cx: number, cz: number, fx: number, fz: number, yaw: 
 end
 
 -- The rooms the walk visits: the scope rooms, outdoor rooms (the deck) only when something stands on
--- one. `obstacles` are the item footprints (metres); `gridDepth` is where the outdoor rooms begin.
+-- one or its floor was renovated. `obstacles` are the item footprints (metres); `gridDepth` is where
+-- the outdoor rooms begin.
 function TourShot.walkRooms(
 	rooms: { Types.RoomRect },
 	scopeRooms: { string },
 	obstacles: { Rect },
-	gridDepth: number
+	gridDepth: number,
+	deckRenovated: boolean?
 ): { string }
-	local used = false
+	local used = deckRenovated == true
 	for _, o in obstacles do
 		if math.max(o.z0, o.z1) > gridDepth then
 			used = true

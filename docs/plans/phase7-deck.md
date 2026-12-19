@@ -56,7 +56,7 @@ Reports: docs/plans/reports/phase7-deck-<n>.md. Checks: `SELENE_CONFIG=.cache/se
 |---|---|---|---|
 | 1 | done (round 1 b744d4c, round 2 see report) | 082f757 | b744d4c |
 | 2 | done (see report phase7-deck-2) | 2fca1ae | see git log |
-| 3 | done (see report phase7-deck-3) | 4e23454 | see git log |
+| 3 | done (see reports phase7-deck-3, phase7-deck-3r) | 4e23454 | see git log |
 | 4 | todo | | |
 | 5 | todo | | |
 
@@ -64,4 +64,5 @@ Notes:
 - Tasks 2 and 3 must land before any kitchen playtest: until then the deck floor ladder and the `floor_deck` build do not exist, so the kitchen scope lists a fix and a surface nobody can finish or see built.
 - Decision 1 addendum (Opus, round 2): the deck rect stays as is (30 to 85 by 57 to 76, matching the lot, 25.2 m2). Task 2 insets the house-side edge by wallThickness for placement.
 - Task 2 done: outdoor rooms take only items with `CatalogItem.outdoor`; bots place 0 to 2 patio items. The tour focus and wall adds still ignore the deck (task 3 for the tour).
+- Task 3 round 2 (review fixes): WallEdits and DeckRenovated Room attributes set at attach, tour walks the deck after a floor-only renovation, the sliding door slab is taken out locally during the walk, engine spec scoped for outdoor rooms (140 passed), rail has 3 columns, fire pit pieces do not shadow their light, results show "Missed: Hardwood".
 - Task 3 done: deck floor and rail built, tour routes through the sliding door when an item stands on the deck, Patio tab, deck ladder on the client, fire pit light with shadows. Deck placement is inset by the rail on three sides (Units.DECK_RAIL). Patio buys count toward the bots' bought limit (accepted).
