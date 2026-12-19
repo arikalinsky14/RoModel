@@ -478,6 +478,16 @@ function RoundService.start(remotes: Remotes.Remotes)
 	assert(not started, "RoundService.start called twice")
 	started = true
 	remotesRef = remotes
+	-- A place saved from Studio can carry RoundFast or RenovateSeconds; clear them so it never ships
+	-- fast rounds. A Studio test sets KeepDebugAttributes = true to keep them.
+	local keep = RunService:IsStudio() and workspace:GetAttribute(RoundTuning.KEEP_FLAG) == true
+	for _, name in
+		RoundTuning.staleDebugAttributes(function(n: string): boolean
+			return workspace:GetAttribute(n) ~= nil
+		end, RunService:IsStudio(), keep)
+	do
+		workspace:SetAttribute(name, nil)
+	end
 	machine = RoundMachine.new(currentLengths(), now)
 	phaseStartedAt = now()
 	for _, player in Players:GetPlayers() do

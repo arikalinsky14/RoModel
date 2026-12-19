@@ -91,4 +91,22 @@ return function(t: T.Api)
 		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("renovate"), false), false)
 		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("renovate"), true), false)
 	end)
+
+	t.test("stale debug attributes are cleared unless a Studio test flag keeps them", function()
+		local set = { RoundFast = true, RenovateSeconds = true }
+		local function has(name: string): boolean
+			return set[name] == true
+		end
+		t.eq(RoundTuning.staleDebugAttributes(has, false, false), { "RoundFast", "RenovateSeconds" })
+		t.eq(RoundTuning.staleDebugAttributes(has, true, false), { "RoundFast", "RenovateSeconds" })
+		t.eq(RoundTuning.staleDebugAttributes(has, true, true), {})
+		-- a live server ignores the flag
+		t.eq(RoundTuning.staleDebugAttributes(has, false, true), { "RoundFast", "RenovateSeconds" })
+		t.eq(
+			RoundTuning.staleDebugAttributes(function()
+				return false
+			end, false, false),
+			{}
+		)
+	end)
 end
