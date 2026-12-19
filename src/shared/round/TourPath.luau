@@ -46,9 +46,9 @@ export type Options = {
 	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
 	maxLength: number?, -- metres: a longer route is rebuilt with fewer rooms (the focus room stays)
 	minLength: number?, -- metres: a shorter route lingers, walking back through its rooms by other lines
-	viewIndex: number?,
+	viewIndex: number?, -- the slot's place in the tour (same on every client): spreads the start facings; default from the seed
 	required: { string }?, -- rooms the length cap never drops (the deck after it changed): others go first
-	hardMax: number?, -- metres: a route that would collapse to under half of maxLength keeps its rooms if it fits this -- the slot's place in the tour (same on every client): spreads the start facings; default from the seed
+	hardMax: number?, -- metres: a route that would collapse to under half of maxLength keeps its rooms if it fits this
 	tick: (() -> ())?, -- called often while building (never changes the result): a caller may yield here to spread the work over frames
 }
 -- x, z metres; dx, dz the unit look direction; s metres walked; pitch radians up (0 level)
