@@ -161,9 +161,11 @@ local function broadcast()
 	end
 end
 
-local function humanCount(): number
+local function defaultHumans(): number
 	return #Players:GetPlayers()
 end
+
+local humanCount: () -> number = defaultHumans -- set by start; server code only
 
 local function clearLobbyBots()
 	table.clear(lobbyJoins)
@@ -429,16 +431,11 @@ local function clearDebugOverrides()
 	machine:setLengths(currentLengths())
 end
 
--- Debug remote (alpha menu). Access is decided here on every call, never by the client.
-local function debugAction(player: Player, action: any, arg: any): Types.Result
+-- Debug effects shared by the Debug remote and server code (tests). The remote handler does the
+-- rate limit and the access check first; `who` is only for the log line.
+function RoundService.debug(action: any, arg: any, who: string): Types.Result
 	local function result(ok: boolean, reason: Types.Reason): Types.Result
 		return { ok = ok, reason = reason, id = nil }
-	end
-	if not debugLimiter:take(player) then
-		return result(false, "rate_limited") -- before the access check: no rank lookup spam
-	end
-	if not DebugService.allowed(player) then
-		return result(false, "forbidden")
 	end
 	local parsed = DebugArgs.parse(action, arg)
 	if parsed == nil then
@@ -457,26 +454,54 @@ local function debugAction(player: Player, action: any, arg: any): Types.Result
 			renovateEndsAt = machine:endsAt()
 			HouseService.moveDeadline(renovateEndsAt)
 		end
-		print(string.format("RoundService: debug %s by %s", parsed.action, player.Name))
+		print(string.format("RoundService: debug %s by %s", parsed.action, who))
 		broadcast() -- the clients take the new end from the round state
 	elseif parsed.action == "setRenovate" then
 		debugRenovate = parsed.seconds
 		machine:setLengths(currentLengths())
-		print(string.format("RoundService: debug setRenovate %d by %s", parsed.seconds, player.Name))
+		print(string.format("RoundService: debug setRenovate %d by %s", parsed.seconds, who))
 	elseif parsed.action == "fast" then
 		debugFast = parsed.on
 		machine:setLengths(currentLengths())
-		print(string.format("RoundService: debug fast %s by %s", tostring(parsed.on), player.Name))
+		print(string.format("RoundService: debug fast %s by %s", tostring(parsed.on), who))
 	else
 		clearDebugOverrides()
-		print(string.format("RoundService: debug clear by %s", player.Name))
+		print(string.format("RoundService: debug clear by %s", who))
 	end
 	return result(true, "ok")
 end
 
-function RoundService.start(remotes: Remotes.Remotes)
+-- Debug remote (alpha menu). Access is decided here on every call, never by the client.
+local function debugAction(player: Player, action: any, arg: any): Types.Result
+	if not debugLimiter:take(player) then
+		return { ok = false, reason = "rate_limited", id = nil } -- before the access check: no rank lookup spam
+	end
+	if not DebugService.allowed(player) then
+		return { ok = false, reason = "forbidden", id = nil }
+	end
+	return RoundService.debug(action, arg, player.Name)
+end
+
+-- Latest broadcast state, for tests and logs.
+function RoundService.public(): Types.RoundPublic
+	return latest
+end
+
+-- Playing slots, sorted. For tests and logs.
+function RoundService.participants(): { number }
+	local out: { number } = {}
+	for slot in participants do
+		table.insert(out, slot)
+	end
+	table.sort(out)
+	return out
+end
+
+function RoundService.start(remotes: Remotes.Remotes, options: { humans: (() -> number)? }?)
 	assert(not started, "RoundService.start called twice")
 	started = true
+	local provider = if options then options.humans else nil
+	humanCount = provider or defaultHumans
 	remotesRef = remotes
 	machine = RoundMachine.new(currentLengths(), now)
 	phaseStartedAt = now()
