@@ -6,7 +6,7 @@ Cloud tools: release zips in ~/.local/bin; `.cache/robloxish.yml` std (luau + Ro
 
 | Task | Status | Base | Commit |
 |---|---|---|---|
-| 1 boot and seams | todo | | |
+| 1 boot and seams | done (controller read: APPROVE) | f47fa04 | 512da85 |
 | 2 RoundProbe | todo | | |
 | 3 FullRound engine spec | todo | | |
 | 4 Studio AutoPlay + runbook | todo | | |
