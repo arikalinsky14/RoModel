@@ -44,3 +44,19 @@ left, and the tour visited all four houses. Suggested change: set `StreamOutBeha
 Its step 4 PASS was wrong evidence. The plot count fell to 1 in the lobby because the bot plots
 were removed there, not because anything streamed out. Its step 1 sample was from round 1, before
 the other plots had ever reached the client. Neither showed that stream-out works.
+
+## Recheck 2 (commit 9b00134)
+
+**Result: PASS on all six.** Built from a separate worktree; one human client plus bots (4 houses),
+debug menu `fast` on. `workspace.StreamOutBehavior` read `Opportunistic` in the running client.
+
+| Step | Result |
+|---|---|
+| 1. Renovate: client holds only its own plot | PASS. Round 2, bots present: only Plot_0 at every sample from 44 s to 26 s left. Round 1 (30 s renovate) showed only Plot_0 at 27 s left. |
+| 2. Last 25 s: other plots arrive | PASS. Round 1: all 4 at the 25 s sample. Round 2: all 4 by about 21 s left. |
+| 3. Tour visits every house from the first step | PASS. Round 1: Plot_3, 1, 2, 0. Round 2: Plot_2, 0, 1, 3. Stars were dimmed only for about a second at the start of a house (before unlock); no house stayed inactive. |
+| 4. Next renovate drops other plots again | PASS. Round 2 as in step 1, and round 4 also held only Plot_0 with 4 houses in the round. |
+| 5. Own plot placing and camera | PASS. Round 4 kitchen cabinet `Place` succeeded (+6 descendants), dollhouse camera and HUD normal. |
+| 6. PlotService warnings | PASS. None in Output; only unrelated asset content load errors. |
+
+Not covered: a second real human client, and memory numbers on a phone.
