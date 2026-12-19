@@ -140,3 +140,16 @@ Rokit may be missing in a cloud container. Then install rojo from its GitHub rel
 | HTTP 403 | The key lacks a scope, or is limited to another experience. |
 | `task FAILED: SCRIPT_ERROR` | `task.luau` itself broke (a spec error is a FAIL line instead). |
 | `DEADLINE_EXCEEDED` | The run took over 5 minutes; split specs with `--filter`. |
+
+## Studio sync without clicking
+
+Connecting the Rojo plugin needs clicks in Studio. Without them, build the place and open it:
+
+```powershell
+rojo build default.project.json -o $env:TEMP\romodel-storecheck.rbxlx
+Start-Process "$env:LOCALAPPDATA\Roblox\Versions\<version>\RobloxStudioBeta.exe" -ArgumentList $env:TEMP\romodel-storecheck.rbxlx
+```
+
+It worked on 2026-12-19: a second Studio window opened about 40 seconds later and showed up in `list_roblox_studios`, and Play ran with
+furniture and the store working. Never build over `RoModel.rbxlx`. Close the extra window without saving. Coordinate mouse clicks
+through the MCP were offset from screenshot pixels, so click by `instance_path`.

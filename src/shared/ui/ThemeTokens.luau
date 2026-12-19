@@ -19,6 +19,12 @@ export type Set = {
 	trackTransparency: number,
 	tagBg: string,
 	tagInk: string,
+	-- Belt tier tiles (icons plan decision 3): same in both themes so colour means the same thing.
+	tierCare: string,
+	tierRefresh: string,
+	tierCostly: string,
+	tierLocked: string,
+	tileInk: string,
 }
 
 local light: Set = {
@@ -38,6 +44,11 @@ local light: Set = {
 	trackTransparency = 0,
 	tagBg = "#2F5A8C",
 	tagInk = "#FFFFFF",
+	tierCare = "#2F5A8C",
+	tierRefresh = "#3C4D5E",
+	tierCostly = "#B0443A",
+	tierLocked = "#4A5560",
+	tileInk = "#F2E8D8",
 }
 
 local dark: Set = {
@@ -57,6 +68,11 @@ local dark: Set = {
 	trackTransparency = 0.84,
 	tagBg = "#F2E8D8",
 	tagInk = "#1E2832",
+	tierCare = "#2F5A8C",
+	tierRefresh = "#3C4D5E",
+	tierCostly = "#B0443A",
+	tierLocked = "#4A5560",
+	tileInk = "#F2E8D8",
 }
 
 return { light = light, dark = dark }

@@ -1,7 +1,10 @@
 --!strict
 -- Placeholder icons drawn from Frames and UIStroke in the ink family style, one stroke
 -- weight. Each function returns a square Frame that fills its parent. No glyphs, no images.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require("./Theme")
+local IconAssets = require(ReplicatedStorage.Shared.ui.IconAssets)
+local IconNames = require(ReplicatedStorage.Shared.ui.IconNames)
 
 local W = Theme.iconStroke
 
@@ -15,6 +18,37 @@ local function root(): Frame
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.Parent = f
+	return f
+end
+
+-- Image icon (icons plan decision 1): the same root Frame as the drawn icons, holding two white-mask
+-- ImageLabels tinted by ink and accent. Accent nil draws both layers in ink. Nil when no asset exists for the key.
+Icons.IMAGE_GLYPH_FRACTION = 0.72
+
+function Icons.image(key: string, ink: Color3, accent: Color3?): Frame?
+	local entry = IconAssets[key]
+	if entry == nil then
+		return nil
+	end
+	local f = root()
+	-- Hosts size glyph holders for drawn icons (60% of the button); hosts widen to IMAGE_GLYPH_SCALE for these.
+	f:SetAttribute("ImageGlyph", true)
+	local function layer(name: string, id: string, color: Color3, order: number)
+		local img = Instance.new("ImageLabel")
+		img.Name = name
+		img.BackgroundTransparency = 1
+		img.BorderSizePixel = 0
+		img.Size = UDim2.fromScale(1, 1)
+		img.Image = id
+		img.ImageColor3 = color
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = order
+		img.Parent = f
+	end
+	layer("Ink", entry.ink, ink, 1)
+	if entry.accent ~= nil then
+		layer("Accent", entry.accent, accent or ink, 2)
+	end
 	return f
 end
 
@@ -468,6 +502,18 @@ function Icons.living(color: Color3?): Frame
 	return f
 end
 
+-- Bed: headboard, mattress, pillow and two legs.
+function Icons.bedroom(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	box(f, 0.1, 0.24, 0.12, 0.5, c)
+	box(f, 0.22, 0.5, 0.68, 0.18, c)
+	box(f, 0.26, 0.4, 0.2, 0.1, c)
+	line(f, 0.16, 0.74, 0.16, 0.86, c)
+	line(f, 0.86, 0.68, 0.86, 0.86, c)
+	return f
+end
+
 -- Bathtub: rim line, rounded body, two feet.
 function Icons.bath(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
@@ -614,9 +660,11 @@ function Icons.star(color: Color3?): Frame
 end
 
 -- Star filled: the outline with spokes to every point, so the shape reads as solid.
+local drawnStar = Icons.star
+
 function Icons.starFilled(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
-	local f = Icons.star(c)
+	local f = drawnStar(c)
 	for i = 0, 9 do
 		local r = if i % 2 == 0 then 0.4 else 0.17
 		local a = math.rad(-90 + i * 36)
@@ -758,6 +806,22 @@ function Icons.story(parent: Instance): ScreenGui?
 	end
 	gui.Parent = parent
 	return gui
+end
+
+-- Mapped icons try the uploaded image first and fall back to the drawing above (decision 6).
+for fnName, key in IconNames.hud do
+	local drawn = (Icons :: any)[fnName] :: (Color3?) -> Frame
+	(Icons :: any)[fnName] = function(color: Color3?): Frame
+		local tokens = Theme.tokens()
+		local ink = color or tokens.ink
+		-- On an accent background the caller passes accentInk; the accent layer would vanish, so match it.
+		local accent = if ink == tokens.accentInk then ink else tokens.accent
+		local img = Icons.image(key, ink, accent)
+		if img ~= nil then
+			return img
+		end
+		return drawn(color)
+	end
 end
 
 return Icons
