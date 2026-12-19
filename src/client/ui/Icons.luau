@@ -526,6 +526,19 @@ function Icons.bath(color: Color3?): Frame
 	return f
 end
 
+-- Patio: deck boards under a rail with two posts.
+function Icons.deck(color: Color3?): Frame
+	local c = color or Theme.tokens().ink
+	local f = root()
+	line(f, 0.1, 0.34, 0.9, 0.34, c)
+	line(f, 0.2, 0.34, 0.2, 0.62, c)
+	line(f, 0.8, 0.34, 0.8, 0.62, c)
+	box(f, 0.1, 0.62, 0.8, 0.1, c)
+	line(f, 0.24, 0.72, 0.24, 0.86, c)
+	line(f, 0.76, 0.72, 0.76, 0.86, c)
+	return f
+end
+
 -- Table lamp: shade, stem, base.
 function Icons.light(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
@@ -756,6 +769,7 @@ local STORY_NAMES = {
 	"bath",
 	"light",
 	"decor",
+	"deck",
 	"floor",
 	"ceiling",
 	"room",

@@ -44,6 +44,7 @@ StoreModel.CATEGORY_NAME = {
 	bath = "Bath",
 	light = "Lighting",
 	decor = "Decor",
+	deck = "Patio",
 	structure = "Structure",
 } :: { [string]: string }
 

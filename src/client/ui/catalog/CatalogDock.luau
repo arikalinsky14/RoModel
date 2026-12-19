@@ -8,12 +8,14 @@ local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local StoreModel = require(ReplicatedStorage.Shared.ui.StoreModel)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
 local Theme = require("../Theme")
 local CardsView = require("./CardsView")
 local GridView = require("./GridView")
 local Parts = require("./Parts")
+local ZoneClient = require("../../round/ZoneClient")
 
 local CatalogDock = {}
 
@@ -54,7 +56,13 @@ function CatalogDock.new(props: Props): Dock
 	end)
 	frame.Parent = props.gui
 
-	local tabs = CatalogTabs.tabs(Catalog.items)
+	-- the Patio tab shows only while the round's scope has an outdoor room (checked at each open)
+	local function currentTabs(): { string }
+		local zone = ZoneClient.get()
+		local rooms = if zone.scopeRooms ~= nil then Scope.rooms(zone) else zone.rooms
+		return CatalogTabs.tabs(Catalog.items, CatalogTabs.hasOutdoor(rooms))
+	end
+	local tabs = currentTabs()
 	local choice = Parts.newChoice()
 	local thumbs = Parts.thumbs()
 	local focusCategory: (() -> Types.Category?)? = nil
@@ -155,6 +163,11 @@ function CatalogDock.new(props: Props): Dock
 			props.onClosed()
 		end
 		if want and not was then
+			local fresh = currentTabs()
+			if table.concat(fresh, ",") ~= table.concat(tabs, ",") then
+				tabs = fresh
+				buildView()
+			end
 			local cat = if tab ~= nil and table.find(tabs, tab)
 				then tab
 				else CatalogTabs.defaultTab(tabs, if focusCategory then focusCategory() else nil, lastTab)

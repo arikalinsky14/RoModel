@@ -84,11 +84,16 @@ local function rectDistance(p: Vec2, r: RoomRect): number
 	return math.sqrt(dx * dx + dz * dz)
 end
 
--- The room under p, or the nearest room rect when p is in a wall, the gap or outside.
-function PlaceMath.pickRoom(zone: ZoneDef, p: Vec2): RoomRect?
+-- The room under p, or the nearest room rect when p is in a wall, the gap or outside. Outdoor rooms
+-- (the deck) count only for items with `outdoor`; items with "only" pick only outdoor rooms.
+function PlaceMath.pickRoom(zone: ZoneDef, p: Vec2, outdoor: ("only" | "also")?): RoomRect?
 	local best: RoomRect? = nil
 	local bestDist = math.huge
 	for _, r in zone.rooms do
+		local isOut = r.outdoor == true
+		if (isOut and outdoor == nil) or (not isOut and outdoor == "only") then
+			continue
+		end
 		local d = rectDistance(p, r)
 		if d < bestDist then
 			best, bestDist = r, d
@@ -179,11 +184,13 @@ local function frontAgainstWall(zone: ZoneDef, room: RoomRect, ctr: Vec2, footpr
 end
 
 -- The cell nearest p whose rotated footprint stays inside the rect, rounded inward.
-local function rectCell(room: RoomRect, p: Vec2, footprint: Vec2, rot: number): (number, number)
+local function rectCell(zone: ZoneDef, room: RoomRect, p: Vec2, footprint: Vec2, rot: number): (number, number)
 	local ang = Grid.angle(rot)
 	local c, s = math.abs(math.cos(ang)), math.abs(math.sin(ang))
 	local hx = c * footprint.x / 2 + s * footprint.z / 2
 	local hz = s * footprint.x / 2 + c * footprint.z / 2
+	-- the deck clamps to its inset rect (house wall and rail kept clear), as Grid.inBounds tests it
+	room = Grid.placeRect(room, zone)
 	local x0, x1 = room.min.x + hx, room.min.x + room.size.x - hx
 	local z0, z1 = room.min.z + hz, room.min.z + room.size.z - hz
 	-- The middle fallback cannot occur with the current rooms (all fit any catalog footprint).
@@ -206,14 +213,18 @@ local function freeCell(
 	local sx, sz = Grid.snap(p)
 	local at = Grid.cellCenter(sx, sz)
 	local inRoom = Grid.roomAt(zone, at)
-	if inRoom ~= nil and inRoom.id == room.id and Grid.inBounds(Grid.corners(at, footprint, rot), zone) then
+	if
+		inRoom ~= nil
+		and inRoom.id == room.id
+		and Grid.inBounds(Grid.corners(at, footprint, rot), zone, room.outdoor)
+	then
 		return sx, sz, rot, nil
 	end
-	local bx, bz = rectCell(room, p, footprint, rot)
+	local bx, bz = rectCell(zone, room, p, footprint, rot)
 	local bestD = math.huge
 	for _, r in zone.rooms do
 		if r.id == room.id then
-			local cx, cz = rectCell(r, p, footprint, rot)
+			local cx, cz = rectCell(zone, r, p, footprint, rot)
 			local cc = Grid.cellCenter(cx, cz)
 			local d = (cc.x - p.x) ^ 2 + (cc.z - p.z) ^ 2
 			if d < bestD then
@@ -235,9 +246,11 @@ local function dragCore(
 	rot: number,
 	allowSnap: boolean,
 	currentWall: string?,
-	reach: number?
+	reach: number?,
+	outdoor: ("only" | "also")?,
+	mountOf: Grid.MountOf?
 ): (number, number, number, string?)
-	local room = PlaceMath.pickRoom(zone, p)
+	local room = PlaceMath.pickRoom(zone, p, outdoor)
 	if not room then
 		local cx, cz = Grid.snap(p)
 		return cx, cz, rot, nil
@@ -252,7 +265,7 @@ local function dragCore(
 			if cx and cz and r then
 				local cand: Types.Placement =
 					{ id = "drag", itemId = "drag", swatch = 1, cellX = cx, cellZ = cz, rot = r, wall = w.id }
-				local reason = Grid.check(zone, fixedFootprint(footprint), {}, cand, nil)
+				local reason = Grid.check(zone, fixedFootprint(footprint), {}, cand, nil, mountOf)
 				if reason == "ok" and w.id == currentWall then
 					curFound, cx0, cz0, cr0, curScore = true, cx, cz, r, score
 				end
@@ -278,14 +291,16 @@ function PlaceMath.dragTarget(
 	footprint: Vec2,
 	rot: number,
 	allowSnap: boolean,
-	currentWall: string?
+	currentWall: string?,
+	outdoor: ("only" | "also")?,
+	mountOf: Grid.MountOf?
 ): (number, number, number, string?)
-	local cx, cz, r, w = dragCore(zone, p, footprint, rot, allowSnap, currentWall)
+	local cx, cz, r, w = dragCore(zone, p, footprint, rot, allowSnap, currentWall, nil, outdoor, mountOf)
 	if not allowSnap and w == nil then
 		-- a free result may not stand with its front against a wall face: snap as if allowed
 		local room = Grid.roomAt(zone, Grid.cellCenter(cx, cz))
 		if room and frontAgainstWall(zone, room, Grid.cellCenter(cx, cz), footprint, r) then
-			local sx, sz, sr, sw = dragCore(zone, p, footprint, rot, true, currentWall)
+			local sx, sz, sr, sw = dragCore(zone, p, footprint, rot, true, currentWall, nil, outdoor, mountOf)
 			if sw ~= nil then
 				return sx, sz, sr, sw
 			end
@@ -304,19 +319,20 @@ function PlaceMath.ceilingTarget(
 	p: Vec2,
 	footprint: Vec2,
 	rot: number,
-	clearance: number
+	clearance: number,
+	outdoor: ("only" | "also")?
 ): (number?, number?)
 	if p.x ~= p.x or p.z ~= p.z or math.abs(p.x) == math.huge or math.abs(p.z) == math.huge then
 		return nil, nil
 	end
-	local room = PlaceMath.pickRoom(zone, p)
+	local room = PlaceMath.pickRoom(zone, p, outdoor)
 	if not room then
 		return nil, nil
 	end
 	local grown = { x = footprint.x + clearance * 2, z = footprint.z + clearance * 2 }
 	local cx, cz = freeCell(zone, room, p, grown, rot)
 	local cand = Grid.cellCenter(cx, cz)
-	if not Grid.inBounds(Grid.corners(cand, grown, rot), zone) then
+	if not Grid.inBounds(Grid.corners(cand, grown, rot), zone, room.outdoor) then
 		return nil, nil
 	end
 	return cx, cz
@@ -601,7 +617,13 @@ local MAX_FREE_STEPS = 6
 -- edge (local -Z) is parallel to, facing and within 0.1 m of a wall face of its room, the cell
 -- steps away from that face (opposite its normal) until the front gap is at least 0.45 m, up to 6
 -- cells, keeping the box inside the room. If no step fits, returns the plain in-place rotation.
-function PlaceMath.rotateFree(zone: ZoneDef, p: Types.Placement, footprint: Vec2, delta: number): Types.Placement
+function PlaceMath.rotateFree(
+	zone: ZoneDef,
+	p: Types.Placement,
+	footprint: Vec2,
+	delta: number,
+	mountOf: Grid.MountOf?
+): Types.Placement
 	local rot = PlaceMath.stepRot(p.rot, delta)
 	local plain: Types.Placement = {
 		id = p.id,
@@ -632,7 +654,7 @@ function PlaceMath.rotateFree(zone: ZoneDef, p: Types.Placement, footprint: Vec2
 					rot = rot,
 					wall = nil,
 				}
-				if (Grid.check(zone, fpOf, {}, cand, nil)) == "ok" then
+				if (Grid.check(zone, fpOf, {}, cand, nil, mountOf)) == "ok" then
 					return cand
 				end
 			end
