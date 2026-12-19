@@ -70,6 +70,7 @@ local previewHighlight: Highlight? = nil
 local hidden: { [BasePart]: number } = {}
 -- surfaces: server Flaw parts hidden locally, and the client-owned holder of preview marks
 local flawHidden: { [BasePart]: number } = {}
+local decalHidden: { [Instance]: number } = {} -- decals and textures on those marks, same restore
 local markHolders: { Folder } = {}
 local markFollows: { RBXScriptConnection } = {}
 local builtKey = ""
@@ -252,6 +253,12 @@ local function unhideFlaws()
 		end
 	end
 	flawHidden = {}
+	for deco, prev in decalHidden do
+		if deco.Parent then
+			(deco :: any).LocalTransparencyModifier = prev
+		end
+	end
+	decalHidden = {}
 end
 
 local function clearMarks()
@@ -302,6 +309,13 @@ local function paintOne(id: string, reno: Types.Reno, marks: boolean)
 				flawHidden[child] = child.LocalTransparencyModifier
 				child:SetAttribute("PreviewHidden", true)
 				child.LocalTransparencyModifier = 1
+				-- a ceiling stain is a decal; it does not follow its part's modifier
+				for _, deco in child:GetDescendants() do
+					if deco:IsA("Decal") or deco:IsA("Texture") then
+						decalHidden[deco] = (deco :: any).LocalTransparencyModifier;
+						(deco :: any).LocalTransparencyModifier = 1
+					end
+				end
 			end
 		end
 	end
