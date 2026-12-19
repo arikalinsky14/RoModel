@@ -8,7 +8,7 @@ Root cause not provable without Studio. What the code showed: the first house wa
 Change: `DoorSwing.apply` now returns the item count and remembers the swung pivot; new `DoorSwing.stale(furniture, count)` says whether a swung leaf was moved back or the item count changed. `ShowcaseTour.syncWalk` runs every frame while walking: it takes the path of the house on show (cache), points the camera at it, and swings again when the path, the house shown (clone or real) or the items changed, or every 0.5 s when stale. This applies to every slot, the first included. No pure part changed, so no new Lune spec; `TourDoors` (pure) is unchanged and already covered.
 Recheck needed: first house of a showcase, `swung` should be 2 from about 3 s in.
 
-## Fix 2: frame hitches (commit below the doors one, see git log)
+## Fix 2: frame hitches (commit 28a69e4, made after the doors commit 5d609f3)
 
 Sliced to about 4 ms a frame (os.clock checks, coroutine yield, or `task.wait()`), or cached. Expected cost per frame after the change is estimated, not measured.
 
@@ -48,3 +48,22 @@ New pure `src/shared/ui/ChipLook.luau` (spec `tests/shared/ChipLook.spec.luau`):
 - Fix 1 root cause is inferred; the new sync covers the candidate causes (nil path at the switch, late items, re-posed leaves) rather than one proven one.
 - `LightController.setViewed(clone)` is called with the clone's Room, not the container, so the before view probably lights nothing (furniture sits in the container's Furniture). Left as is (not in scope, "do not change what is shown").
 - Files outside the brief list touched: `scripts/upload_materials.py`, `docs/plans/phase6.md`, `src/client/camera/Cutaway.luau`, `src/client/lighting/LightController.luau`, `src/client/round/BeforeView.luau`, `src/client/round/DoorSwing.luau`, `src/client/Main.client.luau`, `src/shared/ui/ChipLook.luau`, plus the specs listed above.
+
+## Round 2 (Opus review changes)
+
+Commits: 92de1ee (items 1 to 5, 7, 8 and nits), aeba1df (item 6, the LightController bug, on its own).
+
+1. `Cutaway`: the first reconcile after `start` reads every wall in one go (`firstRead` flag set in `start`, consumed by `reconcileOnce`), so no frame shows unread walls at a house start. Later reconciles still slice. This replaces the "walls not yet read stand for 1 to 3 frames" side effect noted under Fix 2. The cost is that the first wall read of a house is again one frame (not measured).
+2. `ShowcaseTour.reconcile`: when `wantBefore` is already true at the cut, the real room's `setViewed` and `cutawayOn` are skipped (the before block sets up the clone instead).
+3. One per-frame deadline: `frameEnd = os.clock() + SLICE` is set once at the top of `reconcile`; `runSlice`, `pathSliced`, `BeforeView.prepare(plot, origin, deadline)` and `LightController.warm` (remaining time) all use it, about 4 ms in total. A step whose time is already spent still advances to its next yield point, so nothing stalls.
+4. `PRELOAD_TAIL` 4 to 8 s.
+5. `BeforeView`: a `Watch` per clone (DescendantAdded on the real Room and Furniture, connected before the part list is collected) marks the cached list dirty; `show()` collects again when dirty or when child counts differ. Disconnected on release and discard.
+6. LightController bug: `setViewed` now gets the clone container (`cloneRoot`), where the start items live, not the clone's Room. `BeforeView.containerOf(plot)` is new; `prepareNext` has a step 6 that `LightController.warm`s the staged container, and `clearTour` forgets it with the plot's entry (`lightsOf` now holds a list per slot).
+7. Bath variety spec now also requires two slots' start points at least 0.3 m apart. It already passes with the current `TourPath` (no change needed there).
+8. `DoorSwing`: door candidates per Furniture folder are cached (ChildAdded and ChildRemoved mark dirty; a child without ItemId keeps it dirty), `DoorSwing.warm` lists them in `prepareNext` step 5, `apply` only reads the list. Weak keys, so a destroyed folder frees its entry.
+
+Nits: local `after` renamed `paths`; `liveJobs` is `{ [string]: Job }` with `type Job = { job: thread? }` (`runSlice` takes a Job); the always-true `entered` is folded into an if/else in `TourPath`; the commit-order sentence under Fix 2 is corrected.
+
+Design decision (Opus): the cut at the before to after switch 1 s into the walk is accepted as the intended compare cut and left as is.
+
+Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix` passes (941 unit tests). Nothing was run in Studio; the 14b style recheck (frame log at house changes, before view lit, no unread walls at a house start) is still due.
