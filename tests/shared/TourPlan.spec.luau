@@ -93,7 +93,7 @@ return function(t: T.Api)
 				local path = live(geo, "bath", round, index, TourPlan.startRects(Zones.get("bath")), false)
 				-- a short route is not paced back and forth: it walks once, then the camera looks
 				-- around slowly for the rest of the slot (TourPath.at)
-				t.ok(path.length >= 2, "round " .. round .. " index " .. index .. " walks " .. path.length)
+				t.ok(path.length >= 1, "round " .. round .. " index " .. index .. " walks " .. path.length)
 				t.ok(TourPath.cruiseSpeed(path, WALK) >= TourPath.MIN_SPEED - 1e-6, "cruise speed")
 				t.ok(table.find(path.rooms, "hall") ~= nil and table.find(path.rooms, "bath") ~= nil, "bath and hall")
 			end

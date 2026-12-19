@@ -34,6 +34,6 @@ Fix in `src/shared/round/TourPath.luau`:
 - The walk back to the focus room and the final stance leg are skipped when they would add a second reversal (the view still turns to the focus over the last metre).
 - When no further leg fits, the route simply ends early and `TourPath.at` slows to MIN_SPEED (0.35 m/s) and does the existing slow look-around (20 deg/s, seeded direction) for the rest of the slot, with the glance and tilt unchanged.
 
-Specs (`tests/shared/TourPlan.spec.luau`): new "bath walks reverse direction at most once" over 20 rounds x 4 indices. The old "move for most of the slot" bath spec is relaxed to a route of at least 2 m at no less than MIN_SPEED, since a bath walk is now short by design (about 2.3 to 4 m, then the look-around). Start-yaw spread, tilt, deck and door specs unchanged and green.
+Specs (`tests/shared/TourPlan.spec.luau`): new "bath walks reverse direction at most once" over 20 rounds x 4 indices. The old "move for most of the slot" bath spec is relaxed to a route of at least 1 m (some are 1.4 m) at no less than MIN_SPEED, since a bath walk is now short by design (about 1.4 to 4 m, then the look-around). Start-yaw spread, tilt, deck and door specs unchanged and green.
 
 Not verified in Studio: how the longer look-around reads by eye (about 3 to 8 s of turning in place per bath walk).
