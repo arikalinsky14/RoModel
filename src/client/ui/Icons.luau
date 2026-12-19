@@ -23,12 +23,16 @@ end
 
 -- Image icon (icons plan decision 1): the same root Frame as the drawn icons, holding two white-mask
 -- ImageLabels tinted by ink and accent. Accent nil draws both layers in ink. Nil when no asset exists for the key.
+Icons.IMAGE_GLYPH_FRACTION = 0.72
+
 function Icons.image(key: string, ink: Color3, accent: Color3?): Frame?
 	local entry = IconAssets[key]
 	if entry == nil then
 		return nil
 	end
 	local f = root()
+	-- Hosts size glyph holders for drawn icons (60% of the button); hosts widen to IMAGE_GLYPH_SCALE for these.
+	f:SetAttribute("ImageGlyph", true)
 	local function layer(name: string, id: string, color: Color3, order: number)
 		local img = Instance.new("ImageLabel")
 		img.Name = name

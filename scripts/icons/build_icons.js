@@ -89,7 +89,33 @@ const PAGE_FN = async (args) => {
 				dst.data[i + 3] = Math.round(w * 255);
 			}
 		}
-		const layers = it.kind === "tool" ? { ink } : { ink, accent: acc };
+		const layers0 = it.kind === "tool" ? { ink } : { ink, accent: acc };
+		// trim to the union bounding box of all layers, square it, add a 4% margin, rescale to size
+		let x0 = size, y0 = size, x1 = -1, y1 = -1;
+		for (const d of Object.values(layers0)) {
+			for (let p = 0; p < size * size; p++) {
+				if (d.data[p * 4 + 3] > 8) {
+					const x = p % size, y = (p / size) | 0;
+					x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+					y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+				}
+			}
+		}
+		const layers = {};
+		if (x1 < 0) throw new Error(it.key + ": empty mask");
+		const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+		const side = Math.max(bw, bh) * 1.08;
+		const sx = x0 + bw / 2 - side / 2, sy = y0 + bh / 2 - side / 2;
+		for (const [name, d] of Object.entries(layers0)) {
+			const a = mk(size, size);
+			a.getContext("2d").putImageData(d, 0, 0);
+			const b = mk(size, size);
+			const bc = b.getContext("2d");
+			bc.imageSmoothingEnabled = true;
+			bc.imageSmoothingQuality = "high";
+			bc.drawImage(a, sx, sy, side, side, 0, 0, size, size);
+			layers[name] = bc.getImageData(0, 0, size, size);
+		}
 		result[it.key] = {};
 		masks[it.key] = {};
 		for (const [name, data] of Object.entries(layers)) {

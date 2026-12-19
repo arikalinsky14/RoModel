@@ -37,6 +37,11 @@ local function Icon(
 		end
 		local icon = (make :: (Color3?) -> Frame)(props.color)
 		icon.Parent = host
+		-- Image glyphs fill more of the button than drawn ones (hosts size for 60%).
+		if icon:GetAttribute("ImageGlyph") == true then
+			local px = math.floor(props.size * Icons.IMAGE_GLYPH_FRACTION / 0.6)
+			host.Size = UDim2.fromOffset(px, px)
+		end
 		return function()
 			icon:Destroy()
 		end

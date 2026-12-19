@@ -287,7 +287,10 @@ local function Hud_new(): Hud
 			stroke.Transparency = now.strokeTransparency
 			iconHolder:ClearAllChildren()
 			local iconColor = o.iconColor or (if o.accent then now.accentInk else now.ink)
-			iconFn(iconColor).Parent = iconHolder
+			local glyph = iconFn(iconColor)
+			glyph.Parent = iconHolder
+			local f = if glyph:GetAttribute("ImageGlyph") == true then Icons.IMAGE_GLYPH_FRACTION else 0.6
+			iconHolder.Size = UDim2.fromScale(f, f)
 		end)
 		face.Parent = rootBtn
 
