@@ -4,7 +4,7 @@
   {
    "id": "bed_head_queen",
    "slot": "wood",
-   "tris": 456,
+   "tris": 632,
    "size": {
     "x": 1.754,
     "y": 1.317,
@@ -14,7 +14,7 @@
   {
    "id": "bed_foot_queen",
    "slot": "wood",
-   "tris": 456,
+   "tris": 632,
    "size": {
     "x": 1.754,
     "y": 0.717,
@@ -44,7 +44,7 @@
   {
    "id": "bed_head_twin",
    "slot": "wood",
-   "tris": 456,
+   "tris": 632,
    "size": {
     "x": 1.224,
     "y": 1.317,
@@ -54,7 +54,7 @@
   {
    "id": "bed_foot_twin",
    "slot": "wood",
-   "tris": 456,
+   "tris": 632,
    "size": {
     "x": 1.224,
     "y": 0.717,
@@ -160,7 +160,7 @@
    "mount": "floor",
    "kind": null,
    "note": "queen, head at +z, mattress top 0.60 m",
-   "tris": 2408,
+   "tris": 2760,
    "parts": [
     {
      "piece": "bed_head_queen",
@@ -268,7 +268,7 @@
    "mount": "floor",
    "kind": null,
    "note": "twin XL length, same rails length and pillow as the queen",
-   "tris": 2036,
+   "tris": 2388,
    "parts": [
     {
      "piece": "bed_head_twin",

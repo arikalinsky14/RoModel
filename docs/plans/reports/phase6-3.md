@@ -18,3 +18,11 @@
 - Bots can now draw ceiling items from the non-dated pool and will fail to place them (the floor path sends a wall); task 10 should route them. The 50 seed specs still pass.
 - Client placement (ghost, eye mode, tap floor) is task 7; HouseBuilder building the ceiling item models should just work through the existing assembler (not exercised in engine).
 - A ceiling item wider than the room less 2 x clearance cannot be placed; the smallest start room (hall, 1.2 m wide) takes the 0.34 m flush mount.
+
+## Round 2
+
+- Must-fix: `chandelier_brass` is now `dated = true` (a start-house look, not for sale). The wall edit cases in `CeilingItems.spec` use the buyable `pendant_glass` (0.34 m footprint, so the column and row numbers in the comments were redone: column 44 and 45 cross it, column 46 is inside the clearance and allowed).
+- Should-fix: `Grid.check` no longer compares ceiling items with wall items by height. A ceiling item now overlaps only other ceiling items (floor, rug, surface, doorway and wall items never conflict). New spec: a wall item at ceiling height and a ceiling item, in both orders.
+- `BotPlanner.chooseCatalogItem` skips mount `ceiling` until task 10 routes bots to ceilings.
+- Nits: the `Grid.check` "Rules by mount" header now lists the ceiling rule; the `PlaceMath.ceilingTarget` comment says what pickRoom does (under p, else nearest) and when nil comes back; the `Recipe.mountInfo` comment says the lift is the item bottom.
+- Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh` passes except the two specs below, which fail only from the asset-builder's uncommitted edits (PieceAssets lists `pendant_rod`, MaterialAssets lists `knockdown_ceiling`, neither is in the catalog or material list yet): `Materials.spec` and `PieceAssets.spec`. They are not touched here.

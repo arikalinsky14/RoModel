@@ -5,7 +5,9 @@
 -- content (phase 4 task 19) is a small term from room fit (bought items that belong in the room
 -- they stand in), paint harmony (painted walls and items drawn from one palette group) and an open
 -- plan (phase 5 decision 15: kitchen and dining, or living and entry, are one room in the house's
--- live geometry, built from the WallEdits in its snapshot, +0.15). It is 0 for a house with nothing bought,
+-- live geometry, built from the WallEdits in its snapshot, +0.15), and (phase 6 decision 9) up to +0.06
+-- for repainted, refinished or replaced ceilings and up to +0.06 for lit rooms (a placed ceiling light
+-- or lamp), each reaching its full plus at two. It is 0 for a house with nothing bought,
 -- fewer than two paints and walls as they were, and stays within [-0.35, 0.65].
 -- noise is uniform in [-0.75, 0.75]. The rng is passed in. No Roblox globals.
 
@@ -179,9 +181,57 @@ function BotVoter.openPlan(snapshot: Snapshot, zone: ZoneDef): boolean
 	return openPlanIn(liveZone(snapshot, zone))
 end
 
+local CEILING_PLUS = 0.06 -- at most, for updated ceilings
+local LIT_PLUS = 0.06 -- at most, for lit rooms
+local FULL_PLUS = 2 -- updated ceilings or lit rooms that earn the whole plus
+
+-- Ceilings the player repainted, refinished or replaced (phase 6 decision 9).
+function BotVoter.updatedCeilings(snapshot: Snapshot): number
+	local n = 0
+	for _, s in snapshot.surfaces do
+		local r = s.reno
+		if s.kind == "ceiling" and (r.paint ~= nil or r.finish ~= nil or r.replaced ~= nil) then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Rooms the player lit: a ceiling light or a lamp they placed (start fixtures do not count).
+function BotVoter.litRooms(snapshot: Snapshot, zone: ZoneDef): number
+	local live = liveZone(snapshot, zone)
+	local rooms: { [string]: boolean } = {}
+	local n = 0
+	for _, p in snapshot.placements do
+		local item = Catalog.byId[p.itemId]
+		local fp = Recipe.footprintOf(p.itemId)
+		if p.start ~= true and item ~= nil and item.light ~= nil and fp ~= nil then
+			local c = Grid.center(p, fp, live)
+			local room = if c then Grid.roomAt(live, c) else nil
+			if room ~= nil and not rooms[room.id] then
+				rooms[room.id] = true
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
+-- The content plus for updated ceilings: 0, 0.03, 0.06 for none, one, two or more.
+function BotVoter.ceilingTerm(snapshot: Snapshot): number
+	return CEILING_PLUS * math.min(1, BotVoter.updatedCeilings(snapshot) / FULL_PLUS)
+end
+
+-- The content plus for lit rooms: 0, 0.03, 0.06 for none, one, two or more.
+function BotVoter.litTerm(snapshot: Snapshot, zone: ZoneDef): number
+	return LIT_PLUS * math.min(1, BotVoter.litRooms(snapshot, zone) / FULL_PLUS)
+end
+
 function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
 	local live = liveZone(snapshot, zone)
 	local x = 0
+	x += BotVoter.ceilingTerm(snapshot)
+	x += BotVoter.litTerm(snapshot, zone)
 	if openPlanIn(live) then
 		x += OPEN_PLUS
 	end

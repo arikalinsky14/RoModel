@@ -12,6 +12,7 @@ local DollhouseCamera = require("./DollhouseCamera")
 
 local FADE_SECONDS = 0.15
 local WAIT_TIMEOUT = 10
+local SLICE = 0.004 -- seconds of wall reading per frame; a house with many walls is read over a few frames
 -- SurfacePainter's mark on a wall's Full. RenovateController sets the attribute, on this client
 -- only, while a preview hides the server's mark.
 local FLAW_NAME = "Flaw"
@@ -52,6 +53,9 @@ type WallState = {
 
 local Cutaway = {}
 
+-- Eye mode stands inside the room: no wall is cut while suspended (Cutaway.setSuspended).
+local suspended = false
+
 local walls: { WallState } = {}
 local furnitureFolder: Instance? = nil
 local disconnectPose: (() -> ())? = nil
@@ -61,6 +65,7 @@ local rescanPending = false
 local generation = 0
 local roomRoot: Instance? = nil -- the plot's Room model
 local reconcileRunning = false
+local firstRead = false -- start() just ran: its first reconcile reads every wall at once (no unread walls stand on screen)
 local reconcileAgain = false
 local origin: CFrame = CFrame.new()
 -- Decision F13: the room holding the camera focus decides which interior walls stand.
@@ -248,7 +253,9 @@ local function evaluate(snap: boolean, snapOnly: { [WallState]: boolean }?)
 	local f = DollhouseCamera.getFocus()
 	focusedId = CutawayMath.focusedRoom(rooms, f.x, f.z, focusedId)
 	local focus = CutawayMath.focusOf(rooms, focusedId)
-	local set = CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus)
+	local set: { [string]: boolean } = if suspended
+		then {}
+		else CutawayMath.cutSet(infos, Units.toMeters(eye.X), Units.toMeters(eye.Z), focus)
 	local animate = false
 	for _, w in walls do
 		w.cut = set[w.id] == true
@@ -386,6 +393,18 @@ function Cutaway.isPartCut(part: BasePart): boolean
 		end
 	end
 	return false
+end
+
+-- Turns the cutaway off (every wall stands full) or back on. Eye mode uses it; walls fade in at
+-- once instead of snapping so entering reads smoothly. The flag survives stop() and start().
+function Cutaway.setSuspended(on: boolean)
+	if suspended == on then
+		return
+	end
+	suspended = on
+	if disconnectPose ~= nil then
+		evaluate(false)
+	end
 end
 
 function Cutaway.stop()
@@ -570,6 +589,9 @@ local function reconcileOnce(gen: number)
 	local changed = false
 	-- only the walls read now snap to their cut state; the others keep their fade
 	local read: { [WallState]: boolean } = {}
+	local sliceStart = os.clock()
+	local slicing = not firstRead
+	firstRead = false
 	for i = #walls, 1, -1 do
 		local w = walls[i]
 		if w.model.Parent ~= root then
@@ -599,6 +621,18 @@ local function reconcileOnce(gen: number)
 			table.insert(walls, w)
 			read[w] = true
 			changed = true
+		end
+		if slicing and os.clock() - sliceStart > SLICE then
+			-- spend the rest of the work next frame; the walls read so far snap to their cut state now
+			infosDirty = true
+			evaluate(false, read)
+			read = {}
+			changed = false
+			task.wait()
+			if gen ~= generation then
+				return
+			end
+			sliceStart = os.clock()
 		end
 	end
 	if changed then
@@ -688,6 +722,7 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 		)
 	end
 	evaluate(true)
+	firstRead = true
 	disconnectPose = DollhouseCamera.onChanged(onPoseChanged)
 	requestReconcile()
 end

@@ -1,0 +1,207 @@
+{
+ "family": "spa",
+ "pieces": [
+  {
+   "id": "spa_tub_body",
+   "slot": "porcelain",
+   "tris": 1120,
+   "size": {
+    "x": 1.7,
+    "y": 0.6,
+    "z": 0.8
+   }
+  },
+  {
+   "id": "spa_tub_filler",
+   "slot": "metal",
+   "tris": 444,
+   "size": {
+    "x": 0.3088,
+    "y": 0.816,
+    "z": 0.1666
+   }
+  },
+  {
+   "id": "spa_shower_tray",
+   "slot": "stone",
+   "tris": 220,
+   "size": {
+    "x": 1.2,
+    "y": 0.06,
+    "z": 0.9
+   }
+  },
+  {
+   "id": "spa_shower_glass",
+   "slot": "glass",
+   "tris": 44,
+   "size": {
+    "x": 0.77,
+    "y": 1.94,
+    "z": 0.01
+   }
+  },
+  {
+   "id": "spa_shower_frame",
+   "slot": "metal",
+   "tris": 704,
+   "size": {
+    "x": 0.816,
+    "y": 2.12,
+    "z": 0.879
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "spa_tub",
+   "category": "bath",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "oval freestanding tub 1.7 x 0.8 x 0.6 on a plinth; long axis x; filler at the +x end over the rim",
+   "tris": 1564,
+   "parts": [
+    {
+     "piece": "spa_tub_body",
+     "slot": "porcelain",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "spa_tub_filler",
+     "slot": "metal",
+     "at": {
+      "x": 0.8692,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.8736,
+    "y": 0.816,
+    "z": 0.8
+   },
+   "bounds": {
+    "min": [
+     -0.85,
+     0.0,
+     -0.4
+    ],
+    "max": [
+     1.0236,
+     0.816,
+     0.4
+    ]
+   },
+   "looks": [
+    {
+     "name": "White and brass",
+     "colors": {
+      "porcelain": "#F4F2EC",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "White and matte black",
+     "colors": {
+      "porcelain": "#F4F2EC",
+      "metal": "#1F1F21"
+     }
+    },
+    {
+     "name": "Matte black and brass",
+     "colors": {
+      "porcelain": "#2B2B2E",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "spa_shower",
+   "category": "bath",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "walk-in; back (wall) at +z, open side -z; glass panel on the -x two thirds of the -z edge",
+   "tris": 968,
+   "parts": [
+    {
+     "piece": "spa_shower_tray",
+     "slot": "stone",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "spa_shower_glass",
+     "slot": "glass",
+     "at": {
+      "x": -0.2,
+      "y": 0.06,
+      "z": -0.42
+     }
+    },
+    {
+     "piece": "spa_shower_frame",
+     "slot": "metal",
+     "at": {
+      "x": -0.192,
+      "y": 0.06,
+      "z": 0.0105
+     }
+    }
+   ],
+   "size": {
+    "x": 1.2,
+    "y": 2.18,
+    "z": 0.9
+   },
+   "bounds": {
+    "min": [
+     -0.6,
+     0.0,
+     -0.45
+    ],
+    "max": [
+     0.6,
+     2.18,
+     0.45
+    ]
+   },
+   "looks": [
+    {
+     "name": "Warm stone and matte black",
+     "colors": {
+      "stone": "#B9B2A6",
+      "glass": "#BFD6DD",
+      "metal": "#1F1F21"
+     }
+    },
+    {
+     "name": "White and brass",
+     "colors": {
+      "stone": "#EDEAE2",
+      "glass": "#BFD6DD",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Charcoal and chrome",
+     "colors": {
+      "stone": "#3D3D40",
+      "glass": "#BFD6DD",
+      "metal": "#C4C8CC"
+     }
+    }
+   ]
+  }
+ ]
+}

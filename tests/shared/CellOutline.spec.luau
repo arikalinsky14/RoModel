@@ -1,6 +1,9 @@
 --!strict
 local T = require("../T")
 local CellOutline = require("../../src/shared/camera/CellOutline")
+local Zones = require("../../src/shared/zones/Zones")
+local Scope = require("../../src/shared/zones/Scope")
+local Units = require("../../src/shared/Units")
 
 local function cells(rects: { { number } }): CellOutline.Cells
 	local c: CellOutline.Cells = {}
@@ -90,5 +93,62 @@ return function(t: T.Api)
 		-- with the second room in scope the wall is inside
 		local both = cells({ { 0, 0, 1, 3 }, { 3, 0, 4, 3 } })
 		t.ok(CellOutline.has(CellOutline.close(both, 1, {}), 2, 1))
+	end)
+
+	t.test("the living scope outline follows the living and entry cells, not a bounding box", function()
+		local zone = Zones.get("living")
+		local G = Units.GRID
+		local scopeRects = Scope.rooms(zone)
+		t.eq(#scopeRects, 2)
+		local c = CellOutline.scopeCells(scopeRects, zone.rooms, G)
+		-- every cell of the scope rooms is inside, no cell of another room is
+		for _, room in zone.rooms do
+			local one: CellOutline.Cells = {}
+			local x0, z0 = math.floor(room.min.x / G + 0.5), math.floor(room.min.z / G + 0.5)
+			local x1 = math.floor((room.min.x + room.size.x) / G + 0.5) - 1
+			local z1 = math.floor((room.min.z + room.size.z) / G + 0.5) - 1
+			CellOutline.addRect(one, x0, z0, x1, z1)
+			for z = z0, z1 do
+				for x = x0, x1 do
+					t.eq(CellOutline.has(c, x, z), Scope.hasRoom(zone, room.id), room.id .. " cell " .. x .. "," .. z)
+				end
+			end
+		end
+		-- every loop vertex sits on the true boundary: a cell of the set and a cell outside meet there
+		local loops = CellOutline.loops(c)
+		t.ok(#loops >= 1)
+		local minX, minZ, maxX, maxZ = math.huge, math.huge, -math.huge, -math.huge
+		local count = 0
+		for k in c do
+			local x, z = string.match(k, "^(-?%d+),(-?%d+)$")
+			local cx, cz = tonumber(x) :: number, tonumber(z) :: number
+			minX, minZ, maxX, maxZ = math.min(minX, cx), math.min(minZ, cz), math.max(maxX, cx), math.max(maxZ, cz)
+			count += 1
+		end
+		for _, loop in loops do
+			for _, v in loop do
+				local around = {
+					CellOutline.has(c, v.x - 1, v.z - 1),
+					CellOutline.has(c, v.x, v.z - 1),
+					CellOutline.has(c, v.x - 1, v.z),
+					CellOutline.has(c, v.x, v.z),
+				}
+				local inside = 0
+				for _, a in around do
+					if a then
+						inside += 1
+					end
+				end
+				t.ok(inside >= 1 and inside <= 3, "vertex " .. v.x .. "," .. v.z .. " lies on the boundary")
+			end
+		end
+		-- the outline cells are the room cells plus filler only between scope rooms: never more than the box
+		local box = (maxX - minX + 1) * (maxZ - minZ + 1)
+		t.ok(count <= box)
+		local roomCells = 0
+		for _, r in scopeRects do
+			roomCells += math.floor(r.size.x / G + 0.5) * math.floor(r.size.z / G + 0.5)
+		end
+		t.ok(count >= roomCells, "all room cells are inside")
 	end)
 end

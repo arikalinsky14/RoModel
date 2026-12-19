@@ -171,6 +171,26 @@ function Recipe.validate(item: any, pieces: PieceMap?): { string }
 		end
 	end
 
+	local decorTop: any = item.decorTop
+	if decorTop ~= nil then
+		if
+			type(decorTop) ~= "table"
+			or not finite(decorTop.cx)
+			or not finite(decorTop.cz)
+			or not finite(decorTop.y)
+			or not finite(decorTop.sx)
+			or not finite(decorTop.sz)
+			or decorTop.sx <= 0
+			or decorTop.sz <= 0
+			or decorTop.y <= 0
+		then
+			add("decorTop is not a rect of finite numbers with positive sx, sz and y")
+		end
+	end
+	if item.window ~= nil and (item.window ~= true or item.mount ~= "wall") then
+		add("window is only valid as true on a wall mount")
+	end
+
 	local footprint: any = item.footprint
 	if footprint ~= nil then
 		local x, z = nil, nil
@@ -218,6 +238,10 @@ function Recipe.validate(item: any, pieces: PieceMap?): { string }
 			end
 			if type(finish.material) ~= "string" or not ALLOWED_MATERIALS[finish.material] then
 				add(fl .. ": material not allowed")
+			end
+			local tr: any = finish.transparency
+			if tr ~= nil and (type(tr) ~= "number" or tr ~= tr or tr < 0 or tr > 1) then
+				add(fl .. ": transparency not in 0..1")
 			end
 		end
 	end
@@ -363,10 +387,14 @@ function Recipe.mountInfo(itemId: string): Types.MountInfo?
 	end
 	local lift = item.mountHeight or 0
 	if item.mount == "ceiling" then
-		lift = Units.WALL_HEIGHT - r.height -- hangs from the ceiling plane
+		lift = Units.WALL_HEIGHT - r.height -- the item bottom, so its top meets the ceiling at WALL_HEIGHT
 	end
 	local top: Types.TopRect? = nil
-	if item.hostsDecor == true then
+	local dt = item.decorTop
+	if dt ~= nil then
+		-- a seat or mattress top set by hand wins over the piece rule
+		top = { cx = dt.cx, cz = dt.cz, sx = dt.sx, sz = dt.sz, y = lift + dt.y }
+	elseif item.hostsDecor == true then
 		local best: Types.ResolvedPart? = nil
 		for i, part in r.parts do
 			local def = Pieces.byId[item.parts[i].piece]
@@ -392,6 +420,7 @@ function Recipe.mountInfo(itemId: string): Types.MountInfo?
 		height = r.height,
 		top = top,
 		fan = if item.mount == "ceiling" and item.fan == true then true else nil,
+		window = if item.window == true then true else nil,
 	}
 	mountCache[itemId] = deepFreeze(info)
 	return info

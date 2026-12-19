@@ -13,6 +13,7 @@ local Zones = require(Shared.zones.Zones) :: any
 local CellMap = require(Shared.house.CellMap) :: any
 local RoomGraph = require(Shared.house.RoomGraph) :: any
 local Units = require(Shared.Units) :: any
+local CeilingId = require(Shared.zones.CeilingId) :: any
 
 local EPS = 1e-3
 local GRID = Units.GRID
@@ -94,6 +95,71 @@ local function describe(model: Instance): { string }
 	return out
 end
 
+-- Ceilings: tagged slabs under Ceilings/, underside at wallHeight, queryable, and together they
+-- cover exactly the cells the floor pieces cover, each once.
+local function checkCeilings(t: T.Api, room: Model, edits: any, label: string)
+	local graph = RoomGraph.build(house, edits)
+	local want: { [number]: number } = {}
+	local wantCells = 0
+	for _, list in graph.floorPieces do
+		for _, piece in list do
+			for _, r in piece.rects do
+				for x = r.x0, r.x1 do
+					for z = r.z0, r.z1 do
+						want[Units.cellKey(x, z)] = 0
+						wantCells += 1
+					end
+				end
+			end
+		end
+	end
+	local folder = room:FindFirstChild("Ceilings")
+	t.ok(folder ~= nil, label .. " Ceilings folder")
+	if folder == nil then
+		return
+	end
+	local extra, twice = 0, 0
+	for _, p in folder:GetChildren() do
+		if p:IsA("BasePart") then
+			t.ok(CollectionService:HasTag(p, "Ceiling"), label .. " " .. p.Name .. " tagged")
+			t.eq(p.CanQuery, true, label .. " " .. p.Name .. " CanQuery")
+			t.ok(CeilingId.is(p:GetAttribute("SurfaceId")), label .. " " .. p.Name .. " SurfaceId")
+			t.near(
+				Units.toMeters(p.Position.Y - p.Size.Y / 2 - origin.Y),
+				house.wallHeight,
+				EPS,
+				label .. " " .. p.Name .. " underside at wall height"
+			)
+			local cf = origin:ToObjectSpace(p.CFrame)
+			local x0 = Units.toMeters(cf.X - p.Size.X / 2) / GRID
+			local z0 = Units.toMeters(cf.Z - p.Size.Z / 2) / GRID
+			local nx, nz = Units.toMeters(p.Size.X) / GRID, Units.toMeters(p.Size.Z) / GRID
+			for i = 0, math.floor(nx + 0.5) - 1 do
+				for j = 0, math.floor(nz + 0.5) - 1 do
+					local key = Units.cellKey(math.floor(x0 + 0.5) + i, math.floor(z0 + 0.5) + j)
+					if want[key] == nil then
+						extra += 1
+					else
+						want[key] += 1
+						if want[key] > 1 then
+							twice += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	local missing = 0
+	for _, n in want do
+		if n == 0 then
+			missing += 1
+		end
+	end
+	t.eq(missing, 0, label .. " floor cells without ceiling (of " .. wantCells .. ")")
+	t.eq(extra, 0, label .. " ceiling cells without floor")
+	t.eq(twice, 0, label .. " cells covered twice")
+end
+
 local function checkInvariants(t: T.Api, room: Model, edits: any, label: string)
 	local graph = RoomGraph.build(house, edits)
 	for _, p in floorsOf(room) do
@@ -166,6 +232,7 @@ local function checkInvariants(t: T.Api, room: Model, edits: any, label: string)
 			t.ok(m:FindFirstChild("SkinStub") ~= nil, label .. " " .. wall.id .. " SkinStub")
 		end
 	end
+	checkCeilings(t, room, edits, label)
 	local roof = room:FindFirstChild("Roof")
 	t.ok(roof ~= nil, label .. " roof exists")
 	if roof ~= nil then
@@ -385,5 +452,13 @@ return function(t: T.Api)
 		t.ok(room:FindFirstChild("Beam_w_dining_kitchen") == nil, "beam removed")
 		t.ok(room:FindFirstChild("Wall_t_wall") == nil, "new wall removed")
 		t.eq(HouseBuilder.partCount(room), startCount, "part count")
+	end)
+
+	t.test("update: the edited house stays under the part budget", function()
+		local after = edited()
+		HouseBuilder.update(room, empty, after, surfaceMap())
+		local n = HouseBuilder.partCount(room)
+		HouseBuilder.update(room, after, empty, surfaceMap())
+		t.ok(n < PART_BUDGET, "edited parts: " .. n)
 	end)
 end

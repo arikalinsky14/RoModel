@@ -10,14 +10,17 @@ local RunService = game:GetService("RunService")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
+local CollectionService = game:GetService("CollectionService")
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
+local Materials = require(ReplicatedStorage.Shared.reno.Materials)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
 local ZoneClient = require("../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
+local CeilingGuard = require("../camera/CeilingGuard")
 local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
 local Theme = require("../ui/Theme")
@@ -238,9 +241,14 @@ end
 local function unhideFlaws()
 	for part, prev in flawHidden do
 		if part.Parent then
-			part.LocalTransparencyModifier = prev
 			-- Cutaway listens for this and reapplies the wall's current alpha over `prev`
 			part:SetAttribute("PreviewHidden", nil)
+			if CollectionService:HasTag(part, "Ceiling") then
+				-- a ceiling stain follows the guard (shown in eye mode only), not the value from before
+				CeilingGuard.refresh(part)
+			else
+				part.LocalTransparencyModifier = prev
+			end
 		end
 	end
 	flawHidden = {}
@@ -272,13 +280,17 @@ local function paintOne(id: string, reno: Types.Reno, marks: boolean)
 		reno = reno,
 		color = start.color,
 		material = start.material,
+		materialId = start.materialId,
 	})
 	local parts, normal = surfaceParts(id)
 	local color = Color3.fromHex(look.color)
-	local material = (Enum.Material :: any)[look.material] or Enum.Material.SmoothPlastic
+	local material = (Enum.Material :: any)[Materials.partMaterial(look.material, look.materialId)]
+		or Enum.Material.SmoothPlastic
 	for _, part in parts do
 		part.Color = color
 		part.Material = material
+		-- a ceiling texture (popcorn, knockdown) is a material variant
+		part.MaterialVariant = Materials.variantName(look.materialId) or ""
 	end
 	if not marks then
 		return

@@ -1,0 +1,296 @@
+{
+ "family": "lamps2",
+ "pieces": [
+  {
+   "id": "l2_tripod_legs",
+   "slot": "wood",
+   "tris": 36,
+   "size": {
+    "x": 0.5496,
+    "y": 1.2,
+    "z": 0.48
+   }
+  },
+  {
+   "id": "l2_tripod_hub",
+   "slot": "metal",
+   "tris": 192,
+   "size": {
+    "x": 0.12,
+    "y": 0.2,
+    "z": 0.12
+   }
+  },
+  {
+   "id": "l2_tripod_shade",
+   "slot": "linen",
+   "tris": 192,
+   "size": {
+    "x": 0.5,
+    "y": 0.42,
+    "z": 0.5
+   }
+  },
+  {
+   "id": "l2_mushroom_body",
+   "slot": "paint",
+   "tris": 528,
+   "size": {
+    "x": 0.28,
+    "y": 0.3,
+    "z": 0.28
+   }
+  },
+  {
+   "id": "l2_scroll_rods",
+   "slot": "wood",
+   "tris": 72,
+   "size": {
+    "x": 0.47,
+    "y": 1.2984,
+    "z": 0.032
+   }
+  },
+  {
+   "id": "l2_scroll_finials",
+   "slot": "metal",
+   "tris": 320,
+   "size": {
+    "x": 0.514,
+    "y": 1.3,
+    "z": 0.032
+   }
+  },
+  {
+   "id": "l2_scroll_print",
+   "slot": "paint",
+   "tris": 44,
+   "size": {
+    "x": 0.43,
+    "y": 1.268,
+    "z": 0.006
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "lamp_tripod_floor",
+   "category": "light",
+   "dated": false,
+   "mount": "floor",
+   "kind": "lamp",
+   "note": "linen drum shade glows; one leg at +z; shade centre y 1.39",
+   "tris": 420,
+   "parts": [
+    {
+     "piece": "l2_tripod_legs",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.075
+     }
+    },
+    {
+     "piece": "l2_tripod_hub",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 1.1,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "l2_tripod_shade",
+     "slot": "linen",
+     "at": {
+      "x": 0.0,
+      "y": 1.18,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.5496,
+    "y": 1.6,
+    "z": 0.565
+   },
+   "bounds": {
+    "min": [
+     -0.2748,
+     0.0,
+     -0.25
+    ],
+    "max": [
+     0.2748,
+     1.6,
+     0.315
+    ]
+   },
+   "looks": [
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#B08D3A",
+      "linen": "#F2E8D0"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#B08D3A",
+      "linen": "#EFE4CC"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#1F1F20",
+      "metal": "#B08D3A",
+      "linen": "#F2E8D0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lamp_mushroom_table",
+   "category": "light",
+   "dated": false,
+   "mount": "floor",
+   "kind": "lamp",
+   "note": "surface mount, one colour",
+   "tris": 528,
+   "parts": [
+    {
+     "piece": "l2_mushroom_body",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.28,
+    "y": 0.3,
+    "z": 0.28
+   },
+   "bounds": {
+    "min": [
+     -0.14,
+     0.0,
+     -0.14
+    ],
+    "max": [
+     0.14,
+     0.3,
+     0.14
+    ]
+   },
+   "looks": [
+    {
+     "name": "Terracotta",
+     "colors": {
+      "paint": "#C26A47"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "paint": "#9CAF88"
+     }
+    },
+    {
+     "name": "Cream",
+     "colors": {
+      "paint": "#F2E8D0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "scroll_wall_tall",
+   "category": "decor",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "origin bottom centre, wall at +z, 1.3 tall so mountHeight at most 1.1",
+   "tris": 436,
+   "parts": [
+    {
+     "piece": "l2_scroll_rods",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0008,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "l2_scroll_finials",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": -0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "l2_scroll_print",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.016,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.514,
+    "y": 1.3,
+    "z": 0.032
+   },
+   "bounds": {
+    "min": [
+     -0.257,
+     -0.0,
+     -0.016
+    ],
+    "max": [
+     0.257,
+     1.3,
+     0.016
+    ]
+   },
+   "looks": [
+    {
+     "name": "Cream",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#B08D3A",
+      "paint": "#F2E8D0"
+     }
+    },
+    {
+     "name": "Indigo",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#B08D3A",
+      "paint": "#2F3E6B"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "wood": "#1F1F20",
+      "metal": "#B08D3A",
+      "paint": "#9CAF88"
+     }
+    }
+   ]
+  }
+ ]
+}

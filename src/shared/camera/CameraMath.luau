@@ -16,6 +16,18 @@ local Types = require("../Types")
 export type State = { yaw: number, pitch: number, distance: number, focus: Types.Vec2 }
 -- A rectangle on the floor plane, house-local meters.
 export type Bounds = { x0: number, z0: number, x1: number, z1: number }
+-- Eye mode: the camera stands at pos inside room `bounds` at EYE_HEIGHT and looks along yaw and
+-- pitch (degrees, positive looks up). zoom is the virtual zoom distance: zooming out past
+-- EYE_ENTER leaves. returnPitch is the dollhouse pitch to go back to.
+export type Eye = {
+	yaw: number,
+	pitch: number,
+	zoom: number,
+	pos: Types.Vec2,
+	roomId: string,
+	bounds: Bounds,
+	returnPitch: number,
+}
 
 local CameraMath = {}
 
@@ -31,9 +43,13 @@ CameraMath.PAN_MARGIN = 1
 -- Eye mode (phase 6 decision 4): zooming in under EYE_ENTER meters inside a scope room drops the
 -- camera to EYE_HEIGHT meters; pitch (degrees, positive looks up) stays within the two limits.
 CameraMath.EYE_ENTER = 4
+-- Leaving needs a wider zoom than entering, so a zoom hovering near EYE_ENTER cannot flicker.
+CameraMath.EYE_LEAVE = 5.5
 CameraMath.EYE_HEIGHT = 1.6
 CameraMath.EYE_MIN_PITCH = -60
 CameraMath.EYE_MAX_PITCH = 70
+-- The eye stays this far from the room's walls (less in a room too small for it).
+CameraMath.EYE_MARGIN = 0.25
 -- With a lot, the focus may leave the house by this much (clamped to the lot's edge).
 CameraMath.LOT_MARGIN = 6
 
@@ -334,6 +350,201 @@ function CameraMath.rayToFloor(origin: Types.Vec3, dir: Types.Vec3): Types.Vec2?
 		return nil
 	end
 	return { x = origin.x + dir.x * t, z = origin.z + dir.z * t }
+end
+
+-- Eye mode ----------------------------------------------------------------------------------
+
+local function inside(r: Types.RoomRect, x: number, z: number): boolean
+	return x >= r.min.x and x <= r.min.x + r.size.x and z >= r.min.z and z <= r.min.z + r.size.z
+end
+
+-- The scope room (zone.scopeRooms; every room when the zone has no scope) whose rect holds the
+-- floor point, nil when none does or the point is not finite.
+function CameraMath.scopeRoomAt(zone: Types.ZoneDef, x: number, z: number): Types.RoomRect?
+	if not (finite(x) and finite(z)) then
+		return nil
+	end
+	local list = zone.scopeRooms
+	local set: { [string]: boolean }? = nil
+	if list ~= nil then
+		set = {}
+		for _, id in list do
+			(set :: { [string]: boolean })[id] = true
+		end
+	end
+	for _, r in zone.rooms do
+		if (set == nil or set[r.id]) and inside(r, x, z) then
+			return r
+		end
+	end
+	return nil
+end
+
+-- The scope room nearest to the floor point (the one holding it when there is one), nil when the
+-- zone has no scope room or the point is not finite.
+function CameraMath.nearestScopeRoom(zone: Types.ZoneDef, x: number, z: number): Types.RoomRect?
+	if not (finite(x) and finite(z)) then
+		return nil
+	end
+	local held = CameraMath.scopeRoomAt(zone, x, z)
+	if held then
+		return held
+	end
+	local set: { [string]: boolean }? = nil
+	if zone.scopeRooms ~= nil then
+		set = {}
+		for _, id in zone.scopeRooms do
+			(set :: { [string]: boolean })[id] = true
+		end
+	end
+	local best: Types.RoomRect? = nil
+	local bestD = math.huge
+	for _, r in zone.rooms do
+		if set == nil or set[r.id] then
+			local dx = math.max(r.min.x - x, 0, x - (r.min.x + r.size.x))
+			local dz = math.max(r.min.z - z, 0, z - (r.min.z + r.size.z))
+			local d = dx * dx + dz * dz
+			if d < bestD then
+				best, bestD = r, d
+			end
+		end
+	end
+	return best
+end
+
+local function eyeBounds(r: Types.RoomRect): Bounds
+	local mx = math.min(CameraMath.EYE_MARGIN, r.size.x / 2)
+	local mz = math.min(CameraMath.EYE_MARGIN, r.size.z / 2)
+	return { x0 = r.min.x + mx, z0 = r.min.z + mz, x1 = r.min.x + r.size.x - mx, z1 = r.min.z + r.size.z - mz }
+end
+
+-- Eye state for entering `rect` from the dollhouse state s: nil unless the zoom distance is under
+-- EYE_ENTER and the focus is inside the rect. Keeps the yaw, looks level, stands at the focus.
+function CameraMath.enterEye(s: State, rect: Types.RoomRect): Eye?
+	if not validState(s) or s.distance >= CameraMath.EYE_ENTER or not inside(rect, s.focus.x, s.focus.z) then
+		return nil
+	end
+	local b = eyeBounds(rect)
+	return {
+		yaw = s.yaw,
+		pitch = 0,
+		zoom = s.distance,
+		pos = clampFocus(b, s.focus.x, s.focus.z),
+		roomId = rect.id,
+		bounds = b,
+		returnPitch = s.pitch,
+	}
+end
+
+-- enterEye for a dollhouse zoom whose focus may sit outside every scope room (the focus pans
+-- freely): the nearest scope room is used and the standing point is the nearest spot inside it.
+function CameraMath.enterEyeNear(s: State, zone: Types.ZoneDef): Eye?
+	if not validState(s) then
+		return nil
+	end
+	local rect = CameraMath.nearestScopeRoom(zone, s.focus.x, s.focus.z)
+	if rect == nil then
+		return nil
+	end
+	local b = eyeBounds(rect)
+	local f = clampFocus(b, s.focus.x, s.focus.z)
+	local moved: State = { yaw = s.yaw, pitch = s.pitch, distance = s.distance, focus = { x = f.x, z = f.z } }
+	return CameraMath.enterEye(moved, rect)
+end
+
+-- Turns the view; pitch stays within EYE_MIN_PITCH..EYE_MAX_PITCH.
+function CameraMath.eyeLook(e: Eye, dYaw: number, dPitch: number): Eye
+	if not (finite(dYaw) and finite(dPitch)) then
+		return e
+	end
+	local out = table.clone(e)
+	out.yaw = wrap(e.yaw + dYaw)
+	out.pitch = clamp(e.pitch + dPitch, CameraMath.EYE_MIN_PITCH, CameraMath.EYE_MAX_PITCH)
+	return out
+end
+
+-- Walks dRight and dForward meters on the floor; the position stays inside the room.
+function CameraMath.eyeMove(e: Eye, dRight: number, dForward: number): Eye
+	if not (finite(dRight) and finite(dForward)) then
+		return e
+	end
+	local a = math.rad(e.yaw)
+	local sn, cs = math.sin(a), math.cos(a)
+	local out = table.clone(e)
+	out.pos = clampFocus(e.bounds, e.pos.x + dForward * sn - dRight * cs, e.pos.z + dForward * cs + dRight * sn)
+	return out
+end
+
+-- Zoom in eye mode: below 1 zooms in (down to MIN_DISTANCE), above 1 out. See eyeLeaves.
+function CameraMath.eyeZoom(e: Eye, factor: number): Eye
+	if not finite(factor) or factor <= 0 then
+		return e
+	end
+	local out = table.clone(e)
+	out.zoom = clamp(e.zoom * factor, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE)
+	return out
+end
+
+-- True once the zoom went out past EYE_LEAVE (enter is under EYE_ENTER: the gap is the hysteresis).
+function CameraMath.eyeLeaves(e: Eye): boolean
+	return e.zoom > CameraMath.EYE_LEAVE
+end
+
+-- The dollhouse state to return to: the last yaw, the pitch from before, standing point as focus.
+function CameraMath.leaveEye(e: Eye): State
+	return {
+		yaw = e.yaw,
+		pitch = e.returnPitch,
+		-- never under EYE_ENTER, or the next zoom step would drop straight back into the eye
+		distance = clamp(math.max(e.zoom, CameraMath.EYE_LEAVE), CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE),
+		focus = { x = e.pos.x, z = e.pos.z },
+	}
+end
+
+-- The same eye in a (possibly rebuilt) room rect: position re-clamped.
+function CameraMath.eyeInRoom(e: Eye, rect: Types.RoomRect): Eye
+	local out = table.clone(e)
+	out.bounds = eyeBounds(rect)
+	out.pos = clampFocus(out.bounds, e.pos.x, e.pos.z)
+	return out
+end
+
+-- Eye position and look-at point in room-local meters (the look point is 1 m ahead).
+function CameraMath.eyePose(e: Eye): (Types.Vec3, Types.Vec3)
+	local a, p = math.rad(e.yaw), math.rad(e.pitch)
+	local eye = { x = e.pos.x, y = CameraMath.EYE_HEIGHT, z = e.pos.z }
+	return eye,
+		{
+			x = eye.x + math.sin(a) * math.cos(p),
+			y = eye.y + math.sin(p),
+			z = eye.z + math.cos(a) * math.cos(p),
+		}
+end
+
+function CameraMath.easeEye(from: Eye, to: Eye, alpha: number): Eye
+	if not finite(alpha) then
+		return from
+	end
+	local t = clamp(alpha, 0, 1)
+	local dyaw = (to.yaw - from.yaw + 180) % 360 - 180
+	local out = table.clone(to)
+	out.yaw = wrap(from.yaw + dyaw * t)
+	out.pitch = from.pitch + (to.pitch - from.pitch) * t
+	out.zoom = from.zoom + (to.zoom - from.zoom) * t
+	out.pos = {
+		x = from.pos.x + (to.pos.x - from.pos.x) * t,
+		z = from.pos.z + (to.pos.z - from.pos.z) * t,
+	}
+	return out
+end
+
+function CameraMath.eyeSettled(a: Eye, b: Eye): boolean
+	local dyaw = math.abs((b.yaw - a.yaw + 180) % 360 - 180)
+	return dyaw < 0.01
+		and math.abs(b.pitch - a.pitch) < 0.01
+		and math.abs(b.zoom - a.zoom) < 0.0005
+		and math.abs(b.pos.x - a.pos.x) < 0.0005
+		and math.abs(b.pos.z - a.pos.z) < 0.0005
 end
 
 return CameraMath

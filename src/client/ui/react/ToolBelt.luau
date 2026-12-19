@@ -353,7 +353,14 @@ local function ToolBelt(props: Props)
 			end
 			return
 		end
-		local options = Ladder.options(kind, b.tier, itemId)
+		local options = Ladder.options(
+			kind,
+			b.tier,
+			itemId,
+			if kind == "ceiling"
+				then LadderModel.currentCeilingFinish(targets, ui.snapshot, ZoneClient.startLook)
+				else nil
+		)
 		if #options > 0 then
 			startPreview(
 				b.tier,
@@ -649,7 +656,15 @@ local function ToolBelt(props: Props)
 
 	local showPicker = ui.mode == "previewing"
 		and ui.preview ~= nil
-		and #Ladder.options(kind, ui.preview.tier, itemId) > 0
+		and #Ladder.options(
+				kind,
+				ui.preview.tier,
+				itemId,
+				if kind == "ceiling" and ui.target ~= nil
+					then LadderModel.currentCeilingFinish({ ui.target }, ui.snapshot, ZoneClient.startLook)
+					else nil
+			)
+			> 0
 
 	return e("Frame", {
 		BackgroundTransparency = 1,

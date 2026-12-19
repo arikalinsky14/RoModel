@@ -112,6 +112,9 @@ def ball(bm, cx, cy, cz, r, u=8, v_=6, sy=1.0):
     return res["verts"]
 
 
+smooth_by_angle = K.smooth_by_angle
+
+
 class Rel(float):
     """In an explicit part offset: the natural coordinate plus this amount."""
 
@@ -124,9 +127,13 @@ class Family:
         self.nat = {}  # id -> (cx, ybottom, cz) in the item frame it was drawn in
         self.size = {}
         self.items = []
+        self.smooth = {}
 
-    def piece(self, pid, slot, fn):
+    def piece(self, pid, slot, fn, smooth=None):
+        """smooth: None keeps flat shading (default, output unchanged). A number is the crease angle in
+        degrees: faces are shaded smooth and edges sharper than that stay hard (normals are exported)."""
         self.pdefs[pid] = (slot, fn)
+        self.smooth[pid] = smooth
         self.order.append(pid)
 
     def item(self, iid, category, parts, looks, expect=None, dated=False, mount="floor", kind=None,
@@ -155,6 +162,9 @@ class Family:
         ob.data.materials.clear()
         ob.data.materials.append(material(HEX[slot], slot))
         ob.name = pid
+        ang = self.smooth.get(pid)
+        if ang is not None:
+            smooth_by_angle(ob, ang)
         return ob
 
     def build_all(self):
@@ -211,7 +221,10 @@ class Family:
             me = ob.data
             me.calc_loop_triangles()
             tris = len(me.loop_triangles)
-            K.export_one(ob, os.path.join(folder, pid + ".fbx"))
+            if self.smooth.get(pid) is not None:
+                K.export_one(ob, os.path.join(folder, pid + ".fbx"), smooth=True)
+            else:
+                K.export_one(ob, os.path.join(folder, pid + ".fbx"))
             s = self.size[pid]
             meta_pieces.append(dict(id=pid, slot=self.pdefs[pid][0], tris=tris,
                                     size=dict(x=round(s[0], 4), y=round(s[1], 4), z=round(s[2], 4))))

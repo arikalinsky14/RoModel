@@ -146,6 +146,42 @@ return function(t: T.Api)
 		t.ok(snap.revealed[1].cost < 0)
 	end)
 
+	t.test("the charge is the picked option, the net a third of oak, the notice the real saving", function()
+		local area = ((Kitchen.surfaceInfo or {})[FLOOR] :: any).area
+		local oak = Palette.surfaceReplace.floor.byId.plank.rate
+		for _, id in { "laminate", "plank" } do
+			local rate = Palette.surfaceReplace.floor.byId[id].rate
+			-- the preview price of the pick, with no hardwood under it
+			local plain = house(false)
+			plain:renovate(FLOOR, "replace", id)
+			local previewPrice = plain:snapshot().spent
+			local s = house(true)
+			s:renovate(FLOOR, "replace", id)
+			local snap = s:snapshot()
+			local net = snap.spent
+			t.ok(math.abs(net - area * oak / 3) <= 2, string.format("%s net %d vs %f", id, net, area * oak / 3))
+			-- the notice is what the player really saves against the preview
+			t.ok(math.abs(-snap.revealed[1].cost - (previewPrice - net)) <= 2, id .. " notice")
+			t.ok(math.abs(previewPrice - area * rate) <= 2, id .. " preview price")
+			-- the stored look is found_oak, and the picked id never leaves the server
+			t.eq(floorOf(s).reno.replaced, "found_oak")
+			t.eq(floorOf(s).reno.pick, nil)
+		end
+	end)
+
+	t.test("undo and a later pick restore the picked charge", function()
+		local s = house(true)
+		s:renovate(FLOOR, "replace", "laminate")
+		local first = s:snapshot().spent
+		s:renovate(FLOOR, "replace", "plank")
+		s:undo()
+		t.eq(s:snapshot().spent, first)
+		s:undo()
+		t.eq(s:snapshot().spent, 0)
+		s:redo()
+		t.eq(s:snapshot().spent, first)
+	end)
+
 	t.test("same result for the same pick in every house of a round", function()
 		local a, b = house(true), house(true)
 		a:renovate(FLOOR, "replace", "plank")

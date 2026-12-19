@@ -18,6 +18,7 @@ export type PartLook = {
 	color: string,
 	material: string,
 	materialId: string?,
+	transparency: number?,
 	flaw: Flaw?,
 	paintedOver: boolean?,
 }
@@ -38,6 +39,7 @@ export type SurfaceInput = {
 	reno: Reno?,
 	color: string,
 	material: string,
+	materialId: string?, -- the start look's MaterialVariant id (popcorn ceilings)
 }
 -- Placeholder flaw visuals, code only. darken is the share moved toward GRIME; band, strip and
 -- blotch say which extra shape the applier adds; tiltDeg and dropM move the piece itself.
@@ -131,7 +133,7 @@ local function slotFinish(slot: string, base: Types.Finish, reno: Reno): Types.F
 	if paint ~= nil and (slot == "paint" or slot == "wood") then
 		color = paint.color
 	end
-	return { color = color, material = material, materialId = materialId }
+	return { color = color, material = material, materialId = materialId, transparency = base.transparency }
 end
 
 -- The top swatch an item shows for a placement's index: nil for items without topSwatches, the
@@ -194,6 +196,7 @@ function Look.item(
 			color = flawColor(finish.color, flaw, over),
 			material = finish.material,
 			materialId = finish.materialId,
+			transparency = finish.transparency,
 			flaw = flaw,
 			paintedOver = if over then true else nil,
 		})
@@ -238,7 +241,7 @@ end
 function Look.surface(surface: SurfaceInput): SurfaceLook
 	local reno: Reno = surface.reno or {}
 	local color, material = surface.color, surface.material
-	local materialId: string? = nil
+	local materialId: string? = surface.materialId
 	if reno.replaced ~= nil then
 		local group = if surface.kind == "wall"
 			then Palette.surfaceReplace.wall

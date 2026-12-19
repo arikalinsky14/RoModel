@@ -1,0 +1,295 @@
+{
+ "family": "patio",
+ "pieces": [
+  {
+   "id": "pt_chair_frame",
+   "slot": "wood",
+   "tris": 1036,
+   "size": {
+    "x": 0.7,
+    "y": 0.8,
+    "z": 0.75
+   }
+  },
+  {
+   "id": "pt_chair_cushions",
+   "slot": "fabric",
+   "tris": 216,
+   "size": {
+    "x": 0.56,
+    "y": 0.47,
+    "z": 0.6995
+   }
+  },
+  {
+   "id": "pt_pit_body",
+   "slot": "paint",
+   "tris": 560,
+   "size": {
+    "x": 0.9,
+    "y": 0.5,
+    "z": 0.9
+   }
+  },
+  {
+   "id": "pt_pit_ring",
+   "slot": "metal",
+   "tris": 320,
+   "size": {
+    "x": 0.53,
+    "y": 0.105,
+    "z": 0.53
+   }
+  },
+  {
+   "id": "pt_pit_flame",
+   "slot": "linen",
+   "tris": 186,
+   "size": {
+    "x": 0.4,
+    "y": 0.12,
+    "z": 0.4
+   }
+  },
+  {
+   "id": "pt_side_table",
+   "slot": "metal",
+   "tris": 548,
+   "size": {
+    "x": 0.45,
+    "y": 0.5,
+    "z": 0.45
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "patio_armchair",
+   "category": "outdoor",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "woven-look frame with slatted arms and back, seat and back cushions",
+   "tris": 1252,
+   "parts": [
+    {
+     "piece": "pt_chair_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "pt_chair_cushions",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.27,
+      "z": 0.0097
+     }
+    }
+   ],
+   "size": {
+    "x": 0.7,
+    "y": 0.8,
+    "z": 0.75
+   },
+   "bounds": {
+    "min": [
+     -0.35,
+     0.0,
+     -0.375
+    ],
+    "max": [
+     0.35,
+     0.8,
+     0.375
+    ]
+   },
+   "looks": [
+    {
+     "name": "Natural",
+     "colors": {
+      "wood": "#B58B57",
+      "fabric": "#D9CDB4"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "wood": "#EDEAE2",
+      "fabric": "#1F2E4F"
+     }
+    },
+    {
+     "name": "Black",
+     "colors": {
+      "wood": "#2A2A2C",
+      "fabric": "#D9CDB4"
+     }
+    },
+    {
+     "name": "Grey",
+     "colors": {
+      "wood": "#8A8D90",
+      "fabric": "#1F2E4F"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fire_pit_table",
+   "category": "outdoor",
+   "dated": false,
+   "mount": "floor",
+   "kind": "glow",
+   "note": "stone drum, metal ring, flame in linen slot glows",
+   "tris": 1066,
+   "parts": [
+    {
+     "piece": "pt_pit_body",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "pt_pit_ring",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.38,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "pt_pit_flame",
+     "slot": "linen",
+     "at": {
+      "x": 0.0,
+      "y": 0.38,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.9,
+    "y": 0.5,
+    "z": 0.9
+   },
+   "bounds": {
+    "min": [
+     -0.45,
+     0.0,
+     -0.45
+    ],
+    "max": [
+     0.45,
+     0.5,
+     0.45
+    ]
+   },
+   "looks": [
+    {
+     "name": "Natural",
+     "colors": {
+      "paint": "#B9AE9A",
+      "metal": "#7A6A4E",
+      "linen": "#FF8A2A"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "paint": "#E4E0D8",
+      "metal": "#D8D6D0",
+      "linen": "#FF8A2A"
+     }
+    },
+    {
+     "name": "Black",
+     "colors": {
+      "paint": "#3A3A3C",
+      "metal": "#222224",
+      "linen": "#FF8A2A"
+     }
+    },
+    {
+     "name": "Grey",
+     "colors": {
+      "paint": "#8C8F92",
+      "metal": "#55585B",
+      "linen": "#FF8A2A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "patio_side_table",
+   "category": "outdoor",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "round metal top, three legs, low ring shelf",
+   "tris": 548,
+   "parts": [
+    {
+     "piece": "pt_side_table",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.45,
+    "y": 0.5,
+    "z": 0.45
+   },
+   "bounds": {
+    "min": [
+     -0.225,
+     0.0,
+     -0.225
+    ],
+    "max": [
+     0.225,
+     0.5,
+     0.225
+    ]
+   },
+   "looks": [
+    {
+     "name": "Natural",
+     "colors": {
+      "metal": "#A68B5B"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "metal": "#E6E3DC"
+     }
+    },
+    {
+     "name": "Black",
+     "colors": {
+      "metal": "#2A2A2C"
+     }
+    },
+    {
+     "name": "Grey",
+     "colors": {
+      "metal": "#8A8D90"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -500,7 +500,31 @@ local list: { PieceDef } = {
 	familyPiece("doors", "door_sixpanel_w075", "frame", v(0.65, 1.94, 0.04), {}, "wood", 220),
 	familyPiece("doors", "door_hollow_w09", "frame", v(0.8, 1.94, 0.04), {}, "wood", 70),
 	familyPiece("doors", "door_sixpanel_w09", "frame", v(0.8, 1.94, 0.04), {}, "wood", 250),
+
+	-- Phase 6 task 11b: ceiling family (art/ceiling). Recipes place parts by `at`, so no sockets. Origin at the base.
+	familyPiece("ceiling", "flush_canopy_brass", "fixture", v(0.33, 0.15, 0.33), {}, "metal", 30),
+	familyPiece("ceiling", "flush_bowl_frost", "fixture", v(0.28, 0.094, 0.28), {}, "glass", 15),
+	familyPiece("ceiling", "fan_motor_brass", "fixture", v(0.4953, 0.3, 0.4711), {}, "metal", 30),
+	familyPiece("ceiling", "fan_blades_oak", "fixture", v(1.3153, 0.0421, 1.251), {}, "wood", 40),
+	familyPiece("ceiling", "fan_light_frost", "fixture", v(0.21, 0.112, 0.21), {}, "glass", 15),
+	familyPiece("ceiling", "drum_shade_fabric", "body", v(0.392, 0.126, 0.392), {}, "linen", 15),
+	familyPiece("ceiling", "drum_trim", "fixture", v(0.4, 0.14, 0.4), {}, "metal", 30),
+	familyPiece("ceiling", "pendant_rod", "fixture", v(0.11, 0.13, 0.11), {}, "metal", 30),
+	familyPiece("ceiling", "pendant_globe_glass", "fixture", v(0.26, 0.245, 0.26), {}, "glass", 15),
+	familyPiece("ceiling", "can_trim_ring", "body", v(0.18, 0.02, 0.18), {}, "paint", 10),
+	familyPiece("ceiling", "can_trim_lens", "fixture", v(0.112, 0.006, 0.112), {}, "glass", 15),
+	familyPiece("ceiling", "chandelier_frame_brass", "fixture", v(0.6249, 0.52, 0.5943), {}, "metal", 30),
+	familyPiece("ceiling", "chandelier_candles", "body", v(0.5929, 0.08, 0.5653), {}, "paint", 10),
+	familyPiece("ceiling", "chandelier_tulips", "fixture", v(0.6569, 0.122, 0.6248), {}, "glass", 15),
 }
+
+table.move(require("./PiecesB1"), 1, #require("./PiecesB1"), #list + 1, list) -- furniture batch 1
+local b2 = require("./PiecesB2")
+table.move(b2, 1, #b2, #list + 1, list) -- furniture batch 2
+local b3 = require("./PiecesB3")
+table.move(b3, 1, #b3, #list + 1, list) -- furniture batch 3
+local b4 = require("./PiecesB4")
+table.move(b4, 1, #b4, #list + 1, list) -- furniture batch 4
 
 local byId: { [string]: PieceDef } = {}
 for _, p in list do

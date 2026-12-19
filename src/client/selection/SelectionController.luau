@@ -1,6 +1,7 @@
 --!strict
 -- Tap a placed item to select it, then move or remove it. The client input router offers every
 -- gesture here after the placement controller. The server re-checks Remove.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
@@ -10,7 +11,9 @@ local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
 local WallFace = require(ReplicatedStorage.Shared.zones.WallFace)
 local Zones = require(ReplicatedStorage.Shared.zones.Zones)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Haptics = require("../ui/Haptics")
+local ZoneClient = require("../round/ZoneClient")
 local Hud = require("../ui/Hud")
 local Theme = require("../ui/Theme")
 local InputActions = require("../input/InputActions")
@@ -127,6 +130,11 @@ local function allIds(): { string }
 	return out
 end
 
+-- A ceiling slab CeilingGuard keeps hidden (dollhouse): outlines and taps skip it.
+local function isHiddenCeiling(inst: Instance): boolean
+	return inst:IsA("BasePart") and inst.LocalTransparencyModifier >= 1 and CollectionService:HasTag(inst, "Ceiling")
+end
+
 -- Draws one outline per part of the selection: the item's model, or every slab of each selected
 -- surface. Solid slabs take the places first, stubs fill the rest.
 local function outline()
@@ -161,8 +169,19 @@ local function outline()
 		hl.FillTransparency = 1
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.Adornee = adornee
+		hl.Enabled = not isHiddenCeiling(adornee)
 		hl.Parent = adornee
 		table.insert(highlights, hl)
+	end
+end
+
+-- A ceiling outline shows only while its slab does (eye mode and the walk-through); Main calls this
+-- when CeilingGuard shows or hides ceilings, so a ceiling selected in eye mode keeps its selection
+-- after zooming out but draws nothing in the dollhouse.
+function SelectionController.refreshVisibility()
+	for _, hl in highlights do
+		local a = hl.Adornee
+		hl.Enabled = a == nil or not isHiddenCeiling(a)
 	end
 end
 
@@ -234,6 +253,9 @@ function SelectionController.toggle(id: string): boolean
 	if kind == nil or surfaceKind(id) ~= kind or #findSurfaceParts(id) == 0 then
 		return false
 	end
+	if not Scope.hasSurface(ZoneClient.get(), id) then
+		return false
+	end
 	local at = table.find(extraIds, id)
 	if at ~= nil then
 		table.remove(extraIds, at)
@@ -284,7 +306,10 @@ local function pick(x: number, y: number): Pick?
 				-- the cutaway is per run: a face piece (w_x_a@room) maps to its run id
 				local face = WallFace.parse(sid, runIds)
 				local cutFull = string.sub(d.Name, 1, 4) == "Full" and face ~= nil and c.cutaway.isPartCut(d)
-				if not cutFull then
+				-- ceilings hidden by CeilingGuard (dollhouse) must not catch taps meant for the rooms
+				-- and picked once CeilingGuard shows them (eye mode, tour)
+				local hiddenCeiling = isHiddenCeiling(d)
+				if not cutFull and not hiddenCeiling then
 					table.insert(include, d)
 				end
 			end

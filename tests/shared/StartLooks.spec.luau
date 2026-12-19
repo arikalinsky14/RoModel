@@ -65,4 +65,21 @@ return function(t: T.Api)
 		local good = { id = "x", kind = "floor", ref = "r", color = "#fff", material = "Wood", cond = "good" }
 		t.eq(#StartLooks.clean({ good, { id = "y" } }), 1)
 	end)
+
+	t.test("start popcorn ceilings wear the popcorn variant, smooth ones none", function()
+		local House = require("../../src/shared/house/House1994")
+		local popcorn, smooth = 0, 0
+		for _, s in House.startSurfaces or {} do
+			if s.kind == "ceiling" then
+				if s.material == "Pebble" then
+					t.eq(s.materialId, "popcorn_ceiling", s.id)
+					popcorn += 1
+				else
+					t.eq(s.materialId, nil, s.id)
+					smooth += 1
+				end
+			end
+		end
+		t.ok(popcorn > 0 and smooth > 0)
+	end)
 end

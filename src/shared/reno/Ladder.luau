@@ -26,6 +26,9 @@ export type Target = {
 	kind: string?,
 	cond: Condition?,
 	reno: Reno?,
+	-- ceilings: the finish id the surface shows now (Ladder.ceilingFinish); a refinish to it is
+	-- refused as no change
+	current: string?,
 }
 
 local RANK: { [string]: number } = { broken = 1, damaged = 2, worn = 3, good = 4 }
@@ -314,6 +317,9 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 	if not optionOk(kind, t, option, swatchOption(target, option)) then
 		return "bad_args", nil
 	end
+	if kind == "ceiling" and t == "refinish" and target.current ~= nil and option == target.current then
+		return "locked", nil
+	end
 	if
 		t == "reface"
 		and Recipe.applyFront(Catalog.byId[target.itemId :: string], option) == nil
@@ -356,6 +362,7 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 	out.finish = src.finish
 	out.front = src.front
 	out.replaced = src.replaced
+	out.pick = src.pick
 	if tier == "clean" then
 		out.cleaned = true
 	elseif tier == "repaint" then
@@ -367,6 +374,7 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 		out.front = option
 	elseif tier == "replace" then
 		out.replaced = option
+		out.pick = nil
 		out.paint = nil
 		out.finish = nil
 		out.cleaned = nil
@@ -374,9 +382,36 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 	return out
 end
 
--- Option ids for pickers, in display order.
+-- The ceiling finish id a surface shows now: the refinish when one is set, else its start look
+-- (the MaterialVariant id, or the Pebble greybox for popcorn), else smooth. A replaced ceiling is
+-- new smooth drywall.
+function Ladder.ceilingFinish(reno: Reno?, startMaterial: string?, startMaterialId: string?): string
+	if reno ~= nil and reno.finish ~= nil and Palette.ceilingFinishes.byId[reno.finish] ~= nil then
+		return reno.finish
+	end
+	if reno ~= nil and reno.replaced ~= nil then
+		return "smooth" -- new drywall is smooth whatever the start look was
+	end
+	for _, f in Palette.ceilingFinishes.list do
+		if startMaterialId ~= nil and f.materialId == startMaterialId then
+			return f.id
+		end
+	end
+	if startMaterial == "Pebble" then
+		return "popcorn"
+	end
+	return "smooth"
+end
+
+-- Option ids for pickers, in display order. `current` (ceiling refinish only) is the finish the
+-- ceiling already has: it is not offered, a refinish to it would only charge for no change.
 -- itemId (items only) lets reface list swatch indices for upholstered items without fronts.
-function Ladder.options(kind: "item" | "wall" | "floor" | "ceiling", tier: Tier, itemId: string?): { string }
+function Ladder.options(
+	kind: "item" | "wall" | "floor" | "ceiling",
+	tier: Tier,
+	itemId: string?,
+	current: string?
+): { string }
 	local out: { string } = {}
 	local function ids(list: any)
 		for _, entry in list :: { { id: string } } do
@@ -392,6 +427,12 @@ function Ladder.options(kind: "item" | "wall" | "floor" | "ceiling", tier: Tier,
 			ids(Palette.wallFinishes.list)
 		elseif kind == "ceiling" then
 			ids(Palette.ceilingFinishes.list)
+			if current ~= nil then
+				local at = table.find(out, current)
+				if at ~= nil then
+					table.remove(out, at)
+				end
+			end
 		else
 			ids(Palette.floorFinishes.list)
 		end

@@ -113,7 +113,7 @@ return function(t: T.Api)
 						decor += 1
 						t.ok(state:get(pl.surface) ~= nil, "seed " .. seed .. " decor host exists")
 					end
-					local rug = mount == "rug"
+					local rug = mount == "rug" or mount == "ceiling"
 					t.ok(rug or pl.wall ~= nil or pl.surface ~= nil, "seed " .. seed .. " free-standing " .. pl.itemId)
 				end
 			end
@@ -403,5 +403,84 @@ return function(t: T.Api)
 		local took = os.clock() - t0
 		print(("50 kitchen plans: %.0f ms"):format(took * 1000))
 		t.ok(took < 6, "50 kitchen plans took " .. took .. " s")
+	end)
+
+	t.test("bots scrape popcorn and hang ceiling lights, living most", function()
+		local scrapes, lights = {}, {}
+		for _, scope in { "kitchen", "living", "bath" } do
+			scrapes[scope], lights[scope] = 0, 0
+			for seed = 1, SEEDS do
+				local zone, plan = planFor(scope :: Types.ZoneId, seed)
+				local state, done = replay(zone, plan)
+				t.eq(done, #plan, scope .. " seed " .. seed .. " accepted")
+				for _, a in plan do
+					if a.op == "renovate" and a.args[2] == "refinish" and a.args[3] == "smooth" then
+						if string.sub(a.args[1], 1, 8) == "ceiling_" then
+							scrapes[scope] += 1
+						end
+					end
+				end
+				for _, pl in state:snapshot().placements do
+					local info = Recipe.mountInfo(pl.itemId)
+					if pl.start ~= true and info ~= nil and info.mount == "ceiling" then
+						lights[scope] += 1
+					end
+				end
+			end
+			print(
+				("%s: %d scrapes, %d ceiling items over %d seeds"):format(scope, scrapes[scope], lights[scope], SEEDS)
+			)
+		end
+		t.ok(scrapes.living > 0, "living scrapes")
+		t.ok(scrapes.living >= scrapes.kitchen, "living scrapes at least as often as kitchen")
+		t.ok(lights.living > 0, "living ceiling items")
+	end)
+
+	t.test("no room ends with two ceiling fixtures and light purchases are only sometimes", function()
+		local Scope = require("../../src/shared/zones/Scope")
+		local bought: { [string]: number } = {}
+		for _, scope in { "kitchen", "living", "bath" } do
+			bought[scope] = 0
+			for seed = 1, SEEDS do
+				local zone, plan = planFor(scope :: Types.ZoneId, seed)
+				local state, done = replay(zone, plan)
+				t.eq(done, #plan, scope .. " seed " .. seed .. " accepted")
+				local live = state:zone()
+				local perRoom: { [string]: number } = {}
+				local boughtHere = false
+				for _, a in plan do
+					local info = if a.op == "place" then Recipe.mountInfo(a.args[1]) else nil
+					if info ~= nil and info.mount == "ceiling" then
+						boughtHere = true
+					end
+				end
+				for _, pl in state:snapshot().placements do
+					local info = Recipe.mountInfo(pl.itemId)
+					local fp = Recipe.footprintOf(pl.itemId)
+					if info ~= nil and info.mount == "ceiling" and fp ~= nil and Scope.hasItem(zone, pl) then
+						local c = Grid.center(pl, fp, live)
+						local room = if c then Grid.roomAt(live, c) else nil
+						local id = if room then room.id else "?"
+						perRoom[id] = (perRoom[id] or 0) + 1
+						t.ok(
+							perRoom[id] <= 1,
+							scope .. " seed " .. seed .. " room " .. id .. " has 2+ ceiling fixtures"
+						)
+					end
+				end
+				if boughtHere then
+					bought[scope] += 1
+				end
+			end
+		end
+		print(
+			("ceiling placements over %d seeds: kitchen %d, living %d, bath %d"):format(
+				SEEDS,
+				bought.kitchen,
+				bought.living,
+				bought.bath
+			)
+		)
+		t.ok(bought.bath < SEEDS / 2, "bath ceiling lights are only sometimes: " .. bought.bath)
 	end)
 end

@@ -61,7 +61,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("every catalog item validates", function()
-		t.eq(#Catalog.items, 78)
+		t.eq(#Catalog.items, 125)
 		for _, item in Catalog.items do
 			t.eq(Recipe.validate(item), {}, item.id)
 		end
@@ -100,6 +100,21 @@ return function(t: T.Api)
 		t.fails(function()
 			Recipe.resolve(item :: any)
 		end)
+	end)
+
+	t.test("finish transparency must be a number in 0..1", function()
+		local function withAlpha(a: any): { string }
+			local sw = swatch()
+			sw.finishes.paint.transparency = a
+			local item: any =
+				{ id = "x", category = "decor", name = "x", parts = { { piece = "frame_base60" } }, swatches = { sw } }
+			return Recipe.validate(item)
+		end
+		t.ok(not hasProblem(withAlpha(0.5), "transparency"), "0.5 ok")
+		t.ok(not hasProblem(withAlpha(nil), "transparency"), "nil ok")
+		t.ok(hasProblem(withAlpha(1.5), "transparency"), "above 1")
+		t.ok(hasProblem(withAlpha(-0.1), "transparency"), "below 0")
+		t.ok(hasProblem(withAlpha("0.5"), "transparency"), "string")
 	end)
 
 	t.test("validate fails closed", function()
@@ -164,7 +179,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("pieces match the plan table", function()
-		t.eq(#Pieces.list, 167)
+		t.eq(#Pieces.list, 307)
 		t.eq(Pieces.byId["door_shaker_45"].price, 330)
 		t.eq(Pieces.byId["frame_base90"].sockets.DoorSocketR, { x = 0.225, y = 0.10, z = -0.30 })
 	end)
