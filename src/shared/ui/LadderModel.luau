@@ -177,7 +177,9 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 
 	local buttons: { Button } = {}
 	for _, tier in Ladder.tiers(kind, hasFronts) do
-		if tier == "keep" and unchanged(reno) then
+		-- No Keep button (Ari 2026-12-19): Undo resets a change and leaving a target alone needs no
+		-- button. The server still accepts the "keep" tier.
+		if tier == "keep" then
 			continue
 		end
 		local isDeck = ladderTarget.deck == true

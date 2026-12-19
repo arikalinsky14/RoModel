@@ -129,24 +129,16 @@ return function(t: T.Api)
 		t.eq(table.find(ids, "nope"), nil)
 	end)
 
-	t.test("keep is absent when unchanged and negative when changed", function()
+	t.test("the belt has no keep button, changed or not", function()
 		t.eq(btn(build("k3"), "clean").tier, "clean")
 		t.eq(order(build("k3"))[1], "clean")
 		local snap = startSnap()
 		snap.placements[3].reno = { front = "shaker_bar" }
 		local m = build("k3", snap)
-		t.eq(order(m)[1], "keep")
-		t.eq(btn(m, "keep").cost, -460)
-		t.eq(btn(m, "keep").locked, false)
+		t.eq(table.find(order(m), "keep"), nil)
+		t.eq(order(m)[1], "clean")
 		-- the next tier's cost is a delta on top of what is already spent
 		t.eq(btn(m, "clean").cost, Budget.itemCost("cab_base60_oak", { front = "shaker_bar", cleaned = true }) - 460)
-		for _, surface in snap.surfaces do
-			if surface.id == "wall_w_east_b_a" then
-				surface.reno = { finish = "plaster_warm" }
-			end
-		end
-		local w = build("wall_w_east_b_a", snap)
-		t.eq(btn(w, "keep").cost, -76)
 	end)
 
 	t.test("fixes and works: s2", function()
