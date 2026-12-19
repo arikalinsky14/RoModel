@@ -4,6 +4,28 @@
 -- Empty until glyphs are uploaded; Icons.luau then falls back to its drawn icons.
 export type Entry = { ink: string, accent: string? }
 
-local assets: { [string]: Entry } = {}
+local assets: { [string]: Entry } = {
+	["hud/broken"] = { ink = "rbxassetid://123525627280107", accent = "rbxassetid://88411524877229" },
+	["hud/cancel"] = { ink = "rbxassetid://134756742977738", accent = "rbxassetid://99121192864234" },
+	["hud/catalog"] = { ink = "rbxassetid://102125741700149", accent = "rbxassetid://116822240189428" },
+	["hud/compare"] = { ink = "rbxassetid://78531175744325", accent = "rbxassetid://98648413533063" },
+	["hud/confirm"] = { ink = "rbxassetid://92646073299821", accent = "rbxassetid://73570361434488" },
+	["hud/damaged"] = { ink = "rbxassetid://135673640368909", accent = "rbxassetid://108608909462129" },
+	["hud/keep"] = { ink = "rbxassetid://75495638441651", accent = "rbxassetid://118726781117056" },
+	["hud/more"] = { ink = "rbxassetid://85292442750844", accent = "rbxassetid://139068691516771" },
+	["hud/redo"] = { ink = "rbxassetid://132656757105509", accent = "rbxassetid://114449451698821" },
+	["hud/rotate"] = { ink = "rbxassetid://115567885335917", accent = "rbxassetid://82211143773226" },
+	["hud/star"] = { ink = "rbxassetid://90381965422064", accent = "rbxassetid://112932663693677" },
+	["hud/undo"] = { ink = "rbxassetid://129141013338345", accent = "rbxassetid://86239921094190" },
+	["hud/view"] = { ink = "rbxassetid://74122459582050", accent = "rbxassetid://107500546138315" },
+	["hud/worn"] = { ink = "rbxassetid://106881446736737", accent = "rbxassetid://136979140969289" },
+	["tool/clean"] = { ink = "rbxassetid://132931667692541" },
+	["tool/keep"] = { ink = "rbxassetid://123726275939671" },
+	["tool/reface"] = { ink = "rbxassetid://82132893642664" },
+	["tool/refinish"] = { ink = "rbxassetid://96080833507525" },
+	["tool/remove"] = { ink = "rbxassetid://138351493344834" },
+	["tool/repaint"] = { ink = "rbxassetid://122394717382056" },
+	["tool/replace"] = { ink = "rbxassetid://74638688152484" },
+}
 
 return assets
