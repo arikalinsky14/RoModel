@@ -17,22 +17,26 @@ tools" means whichever tools do those jobs.
    and Studio is connected and synced (the Rojo plugin shows Connected). If not, start `rojo serve`
    in that folder and connect the plugin. Check that `StarterPlayerScripts` holds the `dev/AutoPlay`
    module (use the run code tool to look for it). Do not edit scripts in Studio.
-2. In edit mode, with the MCP's run code tool, set the attribute: `workspace:SetAttribute("AutoPlay", true)`.
+2. In edit mode, with the MCP's run code tool, set the attributes: `workspace:SetAttribute("AutoPlay", true)`
+   and `workspace:SetAttribute("AutoPlayHold", 10)`. The hold makes the autopilot wait 10 seconds (at most 20)
+   in the lobby, the brief and on the finished house before it skips, and print `AUTOPLAY hold <phase> 10s`
+   when each hold starts: take that phase's screenshot as soon as you see the line.
    Leave `RoundFast` alone: the autopilot turns fast lengths on through the debug menu remote.
 3. Start Play (one client, the play tool; not Run, not several clients). Clear the output first so the
    run is easy to read.
 4. Poll the output every 5 to 10 seconds for lines starting with `AUTOPLAY `. Take screenshots at
    these points (the screenshot tool, one each, name them as listed):
-   - `01-lobby`: after `AUTOPLAY start`, while the lobby list shows names.
-   - `02-brief`: on `AUTOPLAY brief`, the brief card visible.
-   - `03-renovate`: on `AUTOPLAY renovate done`, the finished house in the dollhouse view.
+   - `01-lobby`: on `AUTOPLAY hold lobby`, the lobby list with names.
+   - `02-brief`: on `AUTOPLAY hold brief`, the brief card visible.
+   - `03-renovate`: on `AUTOPLAY hold renovate`, the finished house in the dollhouse view.
    - `04-walk-a`, `05-walk-b`: during `AUTOPLAY showcase`, the tour is at eye level in each house.
      Take one when the first house is on show and one for the second house.
    - `06-voting`: while a `AUTOPLAY vote` line appears, the star bar visible.
    - `07-results`: on `AUTOPLAY results`, the results screen.
 5. Wait for `AUTOPLAY PASS` or `AUTOPLAY FAIL`. The whole run is about 2 to 3 minutes (fast lengths,
    real time showcase). If nothing new prints for 90 seconds, treat it as a failure, note the last line.
-6. Stop Play. Then set the attribute back: `workspace:SetAttribute("AutoPlay", false)` in edit mode.
+6. Stop Play. Then set the attributes back in edit mode: `workspace:SetAttribute("AutoPlay", false)` and
+   `workspace:SetAttribute("AutoPlayHold", nil)`.
    Do not save the place with `AutoPlay` on. If you cannot be sure, do not save at all.
 7. Write the report (path given by the coordinator): every `AUTOPLAY` line, every warning or error in
    the output (copy them whole, even ones that look unrelated), the screenshots with a one-line note

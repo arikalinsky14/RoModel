@@ -13,6 +13,8 @@ local RoundProbe = require(ReplicatedStorage.Shared.round.RoundProbe)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local ATTRIBUTE = "AutoPlay"
+local HOLD_ATTRIBUTE = "AutoPlayHold" -- seconds to stay in lobby, brief and the finished house before each skip
+local HOLD_MAX = 20 -- renovate gets ADD_TIME extra, so a hold never runs into the end
 local LOBBY_NAMES = 4 -- skip the lobby once this many names are listed
 local LOBBY_WAIT = 15 -- or after this many seconds
 local BRIEF_WAIT = 1
@@ -28,6 +30,15 @@ local FIRST_STARS = 5
 local OTHER_STARS = 3
 
 local AutoPlay = {}
+
+-- A watcher (the Studio runbook) sets AutoPlayHold so it has time to take a screenshot of each phase.
+local function holdSeconds(): number
+	local v = workspace:GetAttribute(HOLD_ATTRIBUTE)
+	if type(v) ~= "number" or v ~= v or v <= 0 then
+		return 0
+	end
+	return math.min(v, HOLD_MAX)
+end
 
 local started = false
 
@@ -137,6 +148,22 @@ local function run(remotes: Remotes.Remotes)
 		end
 	end
 
+	-- Hold the phase for the watcher, then skip it if it is still running. Lobby and brief are
+	-- pushed back first (fast lengths are 5 and 3 s); renovate already has ADD_TIME extra.
+	local function holdThenSkip(phaseName: string)
+		local n = holdSeconds()
+		if n > 0 then
+			if phaseName ~= "renovate" then
+				debug("addTime", math.max(10, math.ceil(n) + 5))
+			end
+			say(`hold {phaseName} {n}s`)
+			task.wait(n)
+		end
+		if phase() == phaseName then
+			debug("skip", nil)
+		end
+	end
+
 	local ownSlot = player:GetAttribute("PlotSlot")
 	local ownName = player.DisplayName
 	say(`start player={ownName} slot={tostring(ownSlot)} phase={tostring(phase())}`)
@@ -155,7 +182,7 @@ local function run(remotes: Remotes.Remotes)
 		local s = state :: Types.RoundPublic
 		if s.phase == "lobby" then
 			say(`lobby names={table.concat(s.humans or {}, ",")} full={tostring(waited)}`)
-			debug("skip", nil)
+			holdThenSkip("lobby")
 		end
 	end
 
@@ -170,7 +197,7 @@ local function run(remotes: Remotes.Remotes)
 	if phase() == "brief" then
 		say(`brief zone={if brief then brief.zone else "?"} budget={if brief then brief.budget else 0}`)
 		task.wait(BRIEF_WAIT)
-		debug("skip", nil)
+		holdThenSkip("brief")
 	end
 
 	-- renovate
@@ -220,7 +247,7 @@ local function run(remotes: Remotes.Remotes)
 	end
 	say(`renovate done steps={okSteps}/{#steps}`)
 	task.wait(1) -- a moment on the finished house before the showcase
-	debug("skip", nil)
+	holdThenSkip("renovate")
 
 	-- showcase: real time, never skipped
 	if not waitFor(inPhase("showcase"), PHASE_WAIT) then
