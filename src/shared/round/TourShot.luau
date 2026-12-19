@@ -24,7 +24,8 @@ TourShot.EYE_HEIGHT = 1.6 -- metres
 
 -- The overhead orbit (task 16a): steeper than the dollhouse and tighter on the toured rooms, so the
 -- house fills the frame and the neighbours' roofs stay out of it. Distance is DIAG_FIT times the
--- diagonal of the scope bounds, clamped to the camera's own zoom range.
+-- diagonal of the scope bounds, never closer than EYE_LEAVE (inside the zoom blend the camera would
+-- slide down into the room) and never farther than the default view.
 TourShot.OVERHEAD_PITCH = 62
 TourShot.DIAG_FIT = 1.05
 
@@ -36,7 +37,7 @@ function TourShot.overheadState(zone: Types.ZoneDef): CameraMath.State
 	if b ~= nil then
 		local diag = math.sqrt((b.x1 - b.x0) ^ 2 + (b.z1 - b.z0) ^ 2)
 		state.distance =
-			math.clamp(diag * TourShot.DIAG_FIT, CameraMath.MIN_DISTANCE, math.min(s.distance, CameraMath.MAX_DISTANCE))
+			math.clamp(diag * TourShot.DIAG_FIT, CameraMath.EYE_LEAVE, math.max(s.distance, CameraMath.EYE_LEAVE))
 	end
 	return state
 end

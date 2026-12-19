@@ -114,6 +114,7 @@ return function(t: T.Api)
 				o.distance >= math.min(diag * 1.0, base.distance) - 1e-9 or o.distance == CameraMath.MIN_DISTANCE,
 				id .. " fits"
 			)
+			t.eq(CameraMath.blendWeight(o.distance), 0, id .. " overhead is outside the zoom blend")
 			t.near(o.focus.x, base.focus.x)
 			t.near(o.focus.z, base.focus.z)
 		end

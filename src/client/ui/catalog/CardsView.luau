@@ -138,6 +138,7 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 	rowPad.Parent = scroll
 	scroll.Parent = root
 
+	local tags = Parts.nameTags(root, deps.bind)
 	local pickerCards: { Card } = {}
 	local itemCards: { [string]: { Card } } = {} -- by tab, built lazily
 	local used: { string } = {} -- item ids whose thumbnail sits in this view
@@ -293,9 +294,13 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 			footerLabel(card, "Name", "Wall", 0, 1, Enum.TextXAlignment.Center)
 			putIcon(card.pic, Icons.wallTool, 0.6)
 			table.insert(list, card)
+			tags.attach(card.button, "Wall")
 			table.insert(
 				conns,
 				card.button.Activated:Connect(function()
+					if tags.consumed() then
+						return
+					end
 					selectOrPick(WALL)
 				end)
 			)
@@ -328,9 +333,13 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 			table.insert(used, item.id)
 			deps.thumbs.ensure(item.id, deps.choice.swatch[item.id], deps.choice.top[item.id])
 			table.insert(list, card)
+			tags.attach(card.button, item.name)
 			table.insert(
 				conns,
 				card.button.Activated:Connect(function()
+					if tags.consumed() then
+						return
+					end
 					selectOrPick(item.id)
 				end)
 			)
@@ -552,6 +561,7 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 			end
 			table.clear(conns)
 			clearDots()
+			tags.destroy()
 			-- thumbnails belong to the dock: leave the cards before they are destroyed
 			for _, id in used do
 				deps.thumbs.thumb(id).Parent = nil

@@ -154,20 +154,30 @@ LightController.setViewed(plot) -- the own house is on view until a tour takes o
 CeilingGuard.start()
 -- Eye mode (phase 6 decision 4): ceilings of the own house show, the cutaway rests, the roof stays
 -- hidden. Leaving (zoom out, new zone, idle spin) puts all three back.
--- the ceilings fade in with the zoom blend, so nothing pops at the eye mode threshold
-DollhouseCamera.onChanged(function()
+-- the ceilings fade from the camera height against the ceiling plane, so nothing pops at the eye
+-- mode threshold and zooming out of eye mode never shows slab tops. The cutaway rests only while the
+-- camera is under the plane.
+local ceilingsHidden = true
+local function updateCeilings()
 	if not ShowcaseTour.isActive() then
-		CeilingGuard.setFade(plot, DollhouseCamera.blend())
+		local fade = DollhouseCamera.ceilingFade()
+		CeilingGuard.setFade(plot, fade)
+		Cutaway.setSuspended(DollhouseCamera.underCeiling())
+		local hidden = fade <= 0
+		if hidden ~= ceilingsHidden then
+			ceilingsHidden = hidden
+			SelectionController.refreshVisibility()
+		end
 	end
-end)
+end
+DollhouseCamera.onChanged(updateCeilings)
 DollhouseCamera.onEyeChanged(function(on: boolean)
 	-- while the showcase owns the guard (ShowcaseTour active, the toured house shows its ceilings)
-	-- a late eye leave must not hide the own plot's ceilings under it: only enter or leave
-	-- outside the showcase touches the guard
-	if not ShowcaseTour.isActive() then
-		CeilingGuard.setShown(plot, on)
+	-- the own plot's ceilings are left alone
+	updateCeilings()
+	if ShowcaseTour.isActive() then
+		Cutaway.setSuspended(on)
 	end
-	Cutaway.setSuspended(on)
 	if not ShowcaseTour.isActive() then
 		LightController.setEye(on) -- the tour sets the light eye itself while it walks
 	end

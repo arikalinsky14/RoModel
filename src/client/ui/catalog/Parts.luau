@@ -2,8 +2,10 @@
 -- Shared parts of the catalog dock views: the theme binder, the chosen colours, one thumbnail
 -- ViewportFrame per item and the colour dot row. Client only (Instances).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
+local OptionNames = require(ReplicatedStorage.Shared.ui.OptionNames)
 local StoreModel = require(ReplicatedStorage.Shared.ui.StoreModel)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Theme = require("../Theme")
@@ -179,6 +181,135 @@ function Parts.thumbs(): Thumbs
 				thumb.viewport:Destroy()
 			end
 			table.clear(all)
+		end,
+	}
+	return self
+end
+
+-- Name tags -------------------------------------------------------------------------------
+
+-- One-line name above a card or tile: on mouse hover (PreferredInput = KeyboardAndMouse), or after
+-- a touch is held OptionNames.HOLD_SECONDS. A press held long enough to show the name only looked:
+-- `consumed()` is true once for the Activated that follows it, and the view then skips the pick.
+-- A drag that scrolls the row cancels the hold.
+export type NameTags = {
+	attach: (button: GuiButton, name: string) -> (),
+	consumed: () -> boolean,
+	destroy: () -> (),
+}
+
+local TAG_H = 24
+local TAG_GAP = 4
+
+function Parts.nameTags(host: GuiObject, bind: (fn: () -> ()) -> () -> ()): NameTags
+	local tag = Instance.new("TextLabel")
+	tag.Name = "NameTag"
+	tag.Visible = false
+	tag.AutomaticSize = Enum.AutomaticSize.X
+	tag.Size = UDim2.fromOffset(0, TAG_H)
+	tag.BorderSizePixel = 0
+	tag.FontFace = Theme.fontBold
+	tag.TextSize = 14
+	tag.TextWrapped = false
+	tag.ZIndex = 20
+	Parts.corner(tag, UDim.new(0, 6))
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = tag
+	tag.Parent = host
+	local unbind = bind(function()
+		local now = Theme.tokens()
+		tag.BackgroundColor3 = now.tagBg
+		tag.TextColor3 = now.tagInk
+	end)
+
+	local conns: { RBXScriptConnection } = {}
+	local token = 0
+	local held = false
+
+	local function hide()
+		token += 1
+		tag.Visible = false
+	end
+	local function show(button: GuiButton, name: string)
+		tag.Text = name
+		local hostPos, hostSize = host.AbsolutePosition, host.AbsoluteSize
+		local x = button.AbsolutePosition.X - hostPos.X + button.AbsoluteSize.X / 2
+		local top = button.AbsolutePosition.Y - hostPos.Y
+		-- the tag sits above the button, or over its top edge when there is no room above
+		local above = top - TAG_GAP >= TAG_H
+		tag.AnchorPoint = Vector2.new(0.5, if above then 1 else 0)
+		tag.Position = UDim2.fromOffset(math.clamp(x, 0, hostSize.X), if above then top - TAG_GAP else top + TAG_GAP)
+		tag.Visible = true
+	end
+
+	local self: NameTags
+	self = {
+		attach = function(button: GuiButton, name: string)
+			table.insert(
+				conns,
+				button.MouseEnter:Connect(function()
+					if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+						show(button, name)
+					end
+				end)
+			)
+			table.insert(
+				conns,
+				button.MouseLeave:Connect(function()
+					if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+						hide()
+					end
+				end)
+			)
+			table.insert(
+				conns,
+				button.InputBegan:Connect(function(input: InputObject)
+					if input.UserInputType ~= Enum.UserInputType.Touch then
+						return
+					end
+					token += 1
+					local mine = token
+					held = false
+					local startPos = button.AbsolutePosition
+					task.delay(OptionNames.HOLD_SECONDS, function()
+						if token ~= mine or not button.Parent then
+							return
+						end
+						if (button.AbsolutePosition - startPos).Magnitude > 4 then
+							return
+						end
+						held = true
+						show(button, name)
+					end)
+				end)
+			)
+			table.insert(
+				conns,
+				button.InputEnded:Connect(function(input: InputObject)
+					if input.UserInputType == Enum.UserInputType.Touch then
+						hide()
+					end
+				end)
+			)
+		end,
+		consumed = function(): boolean
+			if held then
+				held = false
+				return true
+			end
+			return false
+		end,
+		destroy = function()
+			token += 1
+			for _, c in conns do
+				c:Disconnect()
+			end
+			table.clear(conns)
+			unbind()
+			tag.Visible = false
+			tag:Destroy()
 		end,
 	}
 	return self

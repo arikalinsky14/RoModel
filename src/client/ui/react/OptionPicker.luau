@@ -267,6 +267,12 @@ local function OptionPicker(props: Props)
 	local scrollRef = useRef(nil :: ScrollingFrame?)
 	local holdToken = useRef(0)
 	local heldShown = useRef(false)
+	-- a hold that is still counting down must not show a name on a picker that is gone
+	useEffect(function()
+		return function()
+			holdToken.current += 1
+		end
+	end, {})
 	-- the name tag clears when the options change under it
 	useEffect(function()
 		setTag(nil)
@@ -317,7 +323,7 @@ local function OptionPicker(props: Props)
 	local function showName(id: string, index: number)
 		local scroll = scrollRef.current
 		local canvasX = if scroll ~= nil then scroll.CanvasPosition.X else 0
-		local x = 8 + (index - 1) * (chipW + GAP) + chipW / 2 - canvasX
+		local x = math.clamp(8 + (index - 1) * (chipW + GAP) + chipW / 2 - canvasX, 0, width)
 		setTag({ name = OptionNames.name(id, swatchList), x = x })
 	end
 	local function hideName()

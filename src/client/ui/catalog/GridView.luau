@@ -345,6 +345,8 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 
 	-- Tab building -------------------------------------------------------------------------
 
+	local tags = Parts.nameTags(root, deps.bind)
+
 	local function addTile(id: string, order: number, cat: string): Tile
 		local button = Instance.new("TextButton")
 		button.Name = if id == WALL then "Wall" else id
@@ -387,9 +389,14 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		end)
 		local tile: Tile = { button = button, stroke = stroke, pic = pic, price = price }
 		tiles[id] = tile
+		local item = itemById[id]
+		tags.attach(button, if item ~= nil then item.name else "Wall")
 		table.insert(
 			conns,
 			button.Activated:Connect(function()
+				if tags.consumed() then
+					return
+				end
 				activate(id)
 			end)
 		)
@@ -590,6 +597,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 			end
 			table.clear(conns)
 			clearDots()
+			tags.destroy()
 			-- thumbnails belong to the dock: leave the tiles before they are destroyed
 			for _, id in used do
 				deps.thumbs.thumb(id).Parent = nil

@@ -60,7 +60,7 @@ land; the plan is written on Claude's defaults below (amend by number if Ari dif
     | From | Event | To |
     |---|---|---|
     | dollhouse (any mode) | zoom in under 4 m with the focus inside a scope room | eye mode, same mode (selection, placing, tool armed carry over) |
-    | eye mode | zoom out past 4 m | dollhouse, same mode (placing and tools carry over; a selected ceiling is cleared: outline gone, belt hidden, HUD idle) |
+    | eye mode | zoom out past EYE_LEAVE (7 m) | dollhouse, same mode (placing and tools carry over; a selected ceiling is cleared: outline gone, belt hidden, HUD idle) |
     | eye mode | tap a ceiling piece | selected (surface ladder for ceiling) |
     | eye mode | tap catalog card with mount ceiling | placing (ghost on the ceiling plane under the pointer) |
     | dollhouse | tap floor while placing a ceiling item | ghost at ceiling height above that cell |

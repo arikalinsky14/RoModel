@@ -154,14 +154,23 @@ end
 -- the zone's size box, and without a usable size a 5 m square.
 function CameraMath.default(zone: Types.ZoneDef): State
 	local b = CameraMath.frameBounds(zone)
+	local state: State
 	if b ~= nil then
-		return CameraMath.frame(b)
+		state = CameraMath.frame(b)
+	else
+		local w, d = zone.size.x, zone.size.z
+		if not (finite(w) and finite(d)) then
+			w, d = 5, 5
+		end
+		state = CameraMath.frame({ x0 = 0, z0 = 0, x1 = w, z1 = d })
 	end
-	local w, d = zone.size.x, zone.size.z
-	if not (finite(w) and finite(d)) then
-		w, d = 5, 5
+	-- never inside the zoom blend (EYE_ENTER to EYE_LEAVE): a small scope (the bath) would open
+	-- with the camera already sliding toward the eye pose
+	if state.distance < CameraMath.EYE_LEAVE then
+		state = table.clone(state)
+		state.distance = CameraMath.EYE_LEAVE
 	end
-	return CameraMath.frame({ x0 = 0, z0 = 0, x1 = w, z1 = d })
+	return state
 end
 
 -- Where the focus may go: the house plus LOT_MARGIN of yard on every side, held inside the lot
@@ -428,6 +437,17 @@ function CameraMath.blendWeight(distance: number): number
 	end
 	local x = clamp((CameraMath.EYE_LEAVE - distance) / (CameraMath.EYE_LEAVE - CameraMath.EYE_ENTER), 0, 1)
 	return x * x * (3 - 2 * x)
+end
+
+-- How far the ceilings show for a camera at height `y` (metres) under a ceiling plane at `ceilingY`
+-- (task 16a round 2): 0 while the camera is at or above the plane (it would see slab tops), rising
+-- to 1 once it is CEILING_FADE_BAND under it. Eye height 1.6 under the 2.4 m ceiling is fully in.
+CameraMath.CEILING_FADE_BAND = 0.3
+function CameraMath.ceilingFade(y: number, ceilingY: number): number
+	if not finite(y) or not finite(ceilingY) then
+		return 0
+	end
+	return clamp((ceilingY - y) / CameraMath.CEILING_FADE_BAND, 0, 1)
 end
 
 -- Wheel and pinch zoom factor near the blend: half the step (the square root of the factor) from a

@@ -21,6 +21,28 @@ local fades: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 -- is mostly transparent must not darken the room it is fading in over).
 local SHADOW_FADE = 0.5
 
+-- The tagged parts under each plot, found once and kept until a ceiling is added or removed, so a
+-- fade that changes every frame does not scan every tagged part in the place each time.
+local slabCache: { [Instance]: { Instance } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function slabsOf(plot: Instance): { Instance }
+	local list = slabCache[plot]
+	if list == nil then
+		list = {}
+		for _, inst in CollectionService:GetTagged(TAG) do
+			if inst:IsDescendantOf(plot) then
+				table.insert(list, inst)
+			end
+		end
+		slabCache[plot] = list
+	end
+	return list
+end
+
+local function dropCache()
+	table.clear(slabCache)
+end
+
 local function isShown(part: Instance): boolean
 	local cur: Instance? = part.Parent
 	while cur ~= nil do
@@ -69,7 +91,14 @@ end
 -- Hides every ceiling now and every one that arrives later. Safe to call twice.
 function CeilingGuard.start()
 	CeilingGuard.stop()
-	table.insert(connections, CollectionService:GetInstanceAddedSignal(TAG):Connect(apply))
+	table.insert(
+		connections,
+		CollectionService:GetInstanceAddedSignal(TAG):Connect(function(inst: Instance)
+			dropCache()
+			apply(inst)
+		end)
+	)
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(TAG):Connect(dropCache))
 	applyAll()
 end
 
@@ -81,30 +110,27 @@ function CeilingGuard.stop()
 	table.clear(connections)
 	table.clear(shown)
 	table.clear(fades)
+	dropCache()
 end
 
--- Fades the ceilings under `plot` in by `fade` (0 hidden, 1 shown) as the zoom blends into eye
--- mode. A plot shown with setShown stays fully in. Cheap when nothing changed.
+-- Fades the ceilings under `plot` in by `fade` (0 hidden, 1 shown), driven by the camera height
+-- against the ceiling plane. A plot shown with setShown stays fully in. Cheap when nothing changed.
 function CeilingGuard.setFade(plot: Instance, fade: number)
 	local f = math.clamp(fade, 0, 1)
 	if (fades[plot] or 0) == f then
 		return
 	end
 	fades[plot] = if f > 0 then f else nil
-	for _, inst in CollectionService:GetTagged(TAG) do
-		if inst:IsDescendantOf(plot) then
-			apply(inst)
-		end
+	for _, inst in slabsOf(plot) do
+		apply(inst)
 	end
 end
 
 -- Shows or hides the ceilings under `plot` (the plot Model; any ancestor of the slabs works).
 function CeilingGuard.setShown(plot: Instance, on: boolean)
 	shown[plot] = if on then true else nil
-	for _, inst in CollectionService:GetTagged(TAG) do
-		if inst:IsDescendantOf(plot) then
-			apply(inst)
-		end
+	for _, inst in slabsOf(plot) do
+		apply(inst)
 	end
 end
 

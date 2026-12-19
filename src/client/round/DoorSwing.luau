@@ -97,8 +97,9 @@ local hiding: { [Model]: boolean } = {}
 function DoorSwing.fadeNear(eye: Vector3)
 	for model, pivots in opened do
 		if model.Parent ~= nil then
-			local near = TourDoors.hides(Units.toMeters((model:GetPivot().Position - eye).Magnitude))
-				or TourDoors.hides(Units.toMeters((pivots.swung.Position - eye).Magnitude))
+			local nearest =
+				math.min((model:GetPivot().Position - eye).Magnitude, (pivots.swung.Position - eye).Magnitude)
+			local near = TourDoors.hides(Units.toMeters(nearest))
 			if near ~= (hiding[model] == true) then
 				hiding[model] = if near then true else nil
 				for _, d in model:GetDescendants() do

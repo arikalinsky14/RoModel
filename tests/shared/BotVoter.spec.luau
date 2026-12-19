@@ -298,6 +298,20 @@ return function(t: T.Api)
 		t.eq(BotVoter.popcornTerm(house:snapshot(), zone), 0)
 	end)
 
+	t.test("the popcorn dock survives a wall edit", function()
+		local zone = Kitchen
+		local closed = fresh()
+		local open = HouseState.new(zone, zone, nil, Zones.house)
+		open:unlock()
+		t.eq(open:editWall("remove", "w_dining_kitchen").ok, true)
+		local snap = open:snapshot()
+		t.eq(BotVoter.popcornCeilings(snap, zone), BotVoter.popcornCeilings(closed, zone))
+		t.ok(BotVoter.popcornTerm(snap, zone) < 0, "dock stays after a wall edit")
+		-- the open plan plus is 0.15; losing the dock would add up to 0.06 on top
+		local gain = BotVoter.content(snap, zone) - BotVoter.content(closed, zone)
+		t.ok(gain <= 0.15 + 1e-9, "content keeps the dock, gain " .. gain)
+	end)
+
 	t.test("a bot planner never refinishes a ceiling to popcorn", function()
 		local ladder = require("../../src/shared/reno/Ladder")
 		local opts = ladder.options("ceiling", "refinish", nil, "smooth", false)

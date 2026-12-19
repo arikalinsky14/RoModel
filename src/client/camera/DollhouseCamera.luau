@@ -76,11 +76,18 @@ end
 
 -- One continuous zoom (task 16a): between EYE_ENTER and EYE_LEAVE the dollhouse pose slides into
 -- the eye pose, in both modes, so the camera never jumps on entering or leaving eye mode.
+-- The eye look pitch (degrees) the blend starts from after leaving eye mode, so a player looking
+-- up or down does not see the view snap level. Cleared once the zoom is out of the blend.
+local carryPitch = 0
+
 local function statePose(s: CameraMath.State): (Types.Vec3, Types.Vec3, number)
 	local z = room
 	if z ~= nil and CameraMath.blendWeight(s.distance) > 0 then
 		local stand = CameraMath.standingEye(s, z)
 		if stand ~= nil then
+			if carryPitch ~= 0 then
+				stand.pitch = carryPitch
+			end
 			return CameraMath.blendPose(s, stand)
 		end
 	end
@@ -111,6 +118,9 @@ local function applyPose()
 	if e then
 		cam.CFrame = eyeCFrame(e)
 	elseif s then
+		if carryPitch ~= 0 and CameraMath.blendWeight(s.distance) <= 0 then
+			carryPitch = 0
+		end
 		cam.CFrame = poseCFrame(s)
 	end
 end
@@ -172,6 +182,7 @@ local function leaveEye()
 			focus = { x = ec.pos.x, z = ec.pos.z },
 		}
 	end
+	carryPitch = if ec ~= nil then ec.pitch else 0
 	eyeTarget, eyeCurrent = nil, nil
 	target, current = back, from
 	applyPose()
@@ -193,9 +204,11 @@ local function tryEnterEye()
 		if c ~= nil then
 			local stand = CameraMath.standingEye(c, z)
 			if stand ~= nil then
+				stand.pitch = carryPitch -- the blend showed this pitch, so the entry keeps it
 				start = stand
 			end
 		end
+		carryPitch = 0
 		eyeTarget, eyeCurrent = e, start
 		applyPose()
 		fireEye(true)
@@ -721,6 +734,35 @@ function DollhouseCamera.blend(): number
 		return CameraMath.blendWeight(s.distance)
 	end
 	return 0
+end
+
+-- Height of the current (eased) camera above the floor, room-local metres. Ceilings fade from it.
+function DollhouseCamera.eyeHeight(): number
+	local e, s = eyeCurrent, current
+	if e then
+		local eyeP = eyePoseNow(e)
+		return eyeP.y
+	end
+	if s then
+		local eyeP = statePose(s)
+		return eyeP.y
+	end
+	return math.huge
+end
+
+-- How far the own ceilings show, from the camera height against the ceiling plane: 0 outside the
+-- zoom blend and while the camera is above the plane, 1 well under it. In eye mode this holds at
+-- any zoom, so zooming out past the ceiling never shows slab tops.
+function DollhouseCamera.ceilingFade(): number
+	if eyeCurrent == nil and DollhouseCamera.blend() <= 0 then
+		return 0
+	end
+	return CameraMath.ceilingFade(DollhouseCamera.eyeHeight(), Units.WALL_HEIGHT)
+end
+
+-- True in eye mode while the camera is under the ceiling plane (the cutaway rests only then).
+function DollhouseCamera.underCeiling(): boolean
+	return eyeCurrent ~= nil and DollhouseCamera.eyeHeight() < Units.WALL_HEIGHT
 end
 
 -- Camera focus in room-local meters (the current, eased pose).

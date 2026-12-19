@@ -36,6 +36,33 @@ local function base(): CameraMath.State
 end
 
 return function(t: T.Api)
+	t.test("default stays out of the zoom blend for every scope", function()
+		for _, id in Zones.ids do
+			local zone = Zones.get(id)
+			t.ok(CameraMath.default(zone).distance >= CameraMath.EYE_LEAVE, id)
+			t.eq(CameraMath.blendWeight(CameraMath.default(zone).distance), 0, id)
+		end
+	end)
+
+	t.test("ceiling fade follows the camera height against the ceiling plane", function()
+		local top = 2.4
+		t.eq(CameraMath.ceilingFade(5, top), 0)
+		t.eq(CameraMath.ceilingFade(top, top), 0)
+		t.eq(CameraMath.ceilingFade(1.6, top), 1)
+		t.near(CameraMath.ceilingFade(top - CameraMath.CEILING_FADE_BAND, top), 1)
+		local mid = CameraMath.ceilingFade(top - CameraMath.CEILING_FADE_BAND / 2, top)
+		t.ok(mid > 0 and mid < 1)
+		t.eq(CameraMath.ceilingFade(0 / 0, top), 0)
+		-- zooming out of eye mode: the height only rises, so the fade only falls
+		local last = 1
+		for i = 0, 40 do
+			local f = CameraMath.ceilingFade(1.6 + i * 0.1, top)
+			t.ok(f <= last)
+			last = f
+		end
+		t.eq(last, 0)
+	end)
+
 	t.test("default frames the scope rooms, not the whole house", function()
 		for _, zone in { kitchen, living, bath } do
 			local s = CameraMath.default(zone)
@@ -44,7 +71,8 @@ return function(t: T.Api)
 			t.eq(s.pitch, 50)
 			t.near(s.focus.x, (b.x0 + b.x1) / 2, 1e-9, zone.zoneId)
 			t.near(s.focus.z, (b.z0 + b.z1) / 2, 1e-9, zone.zoneId)
-			t.near(s.distance, math.sqrt((b.x1 - b.x0) ^ 2 + (b.z1 - b.z0) ^ 2) * 1.25, 1e-9, zone.zoneId)
+			local framed = math.sqrt((b.x1 - b.x0) ^ 2 + (b.z1 - b.z0) ^ 2) * 1.25
+			t.near(s.distance, math.max(framed, CameraMath.EYE_LEAVE), 1e-9, zone.zoneId)
 			t.ok(s.distance >= CameraMath.MIN_DISTANCE and s.distance <= CameraMath.MAX_DISTANCE)
 		end
 		-- the kitchen scope is the kitchen and the dining room: x 4.5 to 14.25, z 4.35 to 8.55

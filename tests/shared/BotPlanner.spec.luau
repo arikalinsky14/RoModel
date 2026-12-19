@@ -420,6 +420,9 @@ return function(t: T.Api)
 							scrapes[scope] += 1
 						end
 					end
+					if a.op == "renovate" and a.args[2] == "refinish" and a.args[3] == "popcorn" then
+						t.ok(string.sub(a.args[1], 1, 8) ~= "ceiling_", scope .. " seed " .. seed .. " popcorn ceiling")
+					end
 				end
 				for _, pl in state:snapshot().placements do
 					local info = Recipe.mountInfo(pl.itemId)

@@ -8,7 +8,8 @@
 -- live geometry, built from the WallEdits in its snapshot, +0.15), and (phase 6 decision 9) up to +0.06
 -- for repainted, refinished or replaced ceilings and up to +0.06 for lit rooms (a placed ceiling light
 -- or lamp), each reaching its full plus at two, and (task 16a) up to -0.06 for popcorn ceilings left
--- in scope rooms (a dated finish, full minus at two). It is 0 for a house with nothing bought,
+-- in scope rooms (a dated finish, full minus at two; an untouched house carries the dock, since the
+-- start kitchen ceiling is popcorn). It is 0 for a house with nothing bought and no popcorn left,
 -- fewer than two paints and walls as they were, and stays within [-0.35, 0.65].
 -- noise is uniform in [-0.75, 0.75]. The rng is passed in. No Roblox globals.
 
@@ -262,7 +263,7 @@ function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
 	local live = liveZone(snapshot, zone)
 	local x = 0
 	x += BotVoter.ceilingTerm(snapshot)
-	x += BotVoter.popcornTerm(snapshot, live)
+	x += BotVoter.popcornTerm(snapshot, zone)
 	x += BotVoter.litTerm(snapshot, zone)
 	if openPlanIn(live) then
 		x += OPEN_PLUS
