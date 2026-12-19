@@ -48,7 +48,7 @@ local walking = false
 local cloneRoot: Instance? = nil -- the before clone's container while it is up
 local PREBUILD = 0.4 -- seconds into the slot when the walk path gets built
 local PREBUILD_OTHER = 1.0 -- seconds into the slot when the other (before or after) path gets built
-local PRELOAD_TAIL = 4.0 -- seconds before a slot ends when the next slot's paths and before clone get built
+local PRELOAD_TAIL = 8.0 -- seconds before a slot ends when the next slot's paths and before clone get built
 local DATA_WAIT = 1.0 -- seconds the plot's edits and furniture get to arrive before the path is built
 local tourSince = 0 -- os.clock() when the toured slot started
 -- Paths per slot, built once when first needed (the toured slot, and the next one while the
@@ -58,8 +58,10 @@ local pathsOf: { [number]: Paths } = {}
 -- The next slot being built ahead, one step at a time, each worth about SLICE seconds a frame.
 -- `job` is the step's coroutine while a path build is spread over frames.
 local SLICE = 0.004
+type Job = { job: thread? } -- a coroutine spread over frames (Prep and the live path builds are Jobs)
 type Prep = { slot: number, step: number, job: thread?, ready: boolean }
 local prepared: Prep? = nil
+local frameEnd = 0 -- os.clock() deadline of this frame's slice work, set once at the top of reconcile; every step shares it
 local sliceEnd: number? = nil -- set while a prepare slice runs: the path build yields once it has passed
 local lightsOf: { [number]: Instance } = {} -- plots whose light items were listed ahead (LightController.warm)
 local beforeGeo: { scope: Types.ScopeId, geo: HouseGeo.Geo }? = nil
@@ -224,14 +226,14 @@ end
 -- Runs `fn` as a coroutine for about SLICE seconds of this frame (the path build yields through
 -- its tick). Returns true when fn has finished. A step that fails is warned about and counts as
 -- finished: the cut to that house builds what is missing the old way.
-local function runSlice(prep: Prep, fn: () -> ()): boolean
+local function runSlice(prep: Job, fn: () -> ()): boolean
 	local job = prep.job
 	if job == nil then
 		job = coroutine.create(fn)
 		prep.job = job
 	end
 	local co = job :: thread
-	sliceEnd = os.clock() + SLICE
+	sliceEnd = frameEnd
 	local ok, err = coroutine.resume(co)
 	sliceEnd = nil
 	if not ok then
@@ -248,7 +250,7 @@ end
 
 -- Same as pathOf for the toured slot (never ahead), spread over frames: nil until the build has
 -- finished, then the cached path. The caller asks again next frame.
-local liveJobs: { [string]: Prep } = {}
+local liveJobs: { [string]: Job } = {}
 local function pathSliced(
 	plot: Model,
 	origin: CFrame,
@@ -262,15 +264,15 @@ local function pathSliced(
 		return cached
 	end
 	local key = tostring(slot) .. (if before then "b" else "a")
-	local prep: Prep = liveJobs[key] or { slot = slot, step = 0, job = nil :: thread?, ready = false }
+	local prep: Job = liveJobs[key] or { job = nil :: thread? }
 	liveJobs[key] = prep
 	if runSlice(prep, function()
 		pathOf(plot, origin, slot, before, entry, false)
 	end) then
 		liveJobs[key] = nil
 	end
-	local after = pathsOf[slot]
-	return if after ~= nil then (if before then after.before else after.after) else nil
+	local paths = pathsOf[slot]
+	return if paths ~= nil then (if before then paths.before else paths.after) else nil
 end
 
 local function setCeilings(list: { Instance })
@@ -368,12 +370,13 @@ local function prepareNext(frame: TourSchedule.Frame, now: number)
 			prep.step = 4
 		end
 	elseif prep.step == 4 then
-		if BeforeView.prepare(plot, origin) then
+		if BeforeView.prepare(plot, origin, frameEnd) then
 			prep.step = 5
 		end
 	elseif prep.step == 5 then
 		lightsOf[nextEntry.slot] = plot
-		if LightController.warm(plot, SLICE) then
+		DoorSwing.warm(plot:FindFirstChild("Furniture")) -- door list kept ahead too
+		if LightController.warm(plot, math.max(0, frameEnd - os.clock())) then
 			prep.step = 6
 		end
 	end
@@ -443,6 +446,7 @@ local function reconcile()
 	if frame == nil then
 		return
 	end
+	frameEnd = os.clock() + SLICE
 	local slot, plot = targetFor(frame)
 	if slot == nil or plot == nil then
 		-- nothing left to show: drop the before view and park the camera on the player's own house
@@ -472,10 +476,14 @@ local function reconcile()
 		-- the tour looks from above: this plot's roof stays off while it orbits and walks
 		RoofGuard.setToured(plot)
 		tourZone = zoneOf(plot)
-		LightController.setViewed(plot)
 		TourCamera.start(tourZone, origin)
 		beforeOn = false
-		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone)
+		-- a slot that opens on the before view skips the real room's lights and cutaway: the clone
+		-- gets its own below, and the real room would be set up only to be torn down again
+		if not wantBefore then
+			LightController.setViewed(plot)
+			cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone)
+		end
 	end
 	local into = now - entry.startsAt
 	if slot == frame.slot then

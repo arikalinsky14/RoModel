@@ -19,6 +19,10 @@ local World = require(ReplicatedStorage.Shared.placement.World)
 local Zones = require(ReplicatedStorage.Shared.zones.Zones)
 local ZoneClient = require("./ZoneClient")
 
+-- Tells whether the real plot gained parts after `parts` was collected (child counts alone miss
+-- parts added deeper down, such as a piece swapped inside a furniture model).
+type Watch = { dirty: boolean, conns: { RBXScriptConnection } }
+
 type Built = {
 	plot: Model,
 	container: Model,
@@ -26,6 +30,7 @@ type Built = {
 	parts: { BasePart }, -- the real plot's parts show() hides, collected while the clone was built
 	roomKids: number, -- child counts of the real Room and Furniture when `parts` was collected
 	furnitureKids: number,
+	watch: Watch,
 }
 
 local BeforeView = {}
@@ -50,6 +55,13 @@ local function pause()
 	if limit ~= nil and os.clock() >= limit and coroutine.isyieldable() then
 		coroutine.yield()
 	end
+end
+
+local function unwatch(b: Built)
+	for _, c in b.watch.conns do
+		c:Disconnect()
+	end
+	table.clear(b.watch.conns)
 end
 
 -- Takes a clone out of the world at once and destroys its pieces a few a frame.
@@ -164,8 +176,21 @@ local function build(plot: Model, origin: CFrame): Built?
 		end
 		pause()
 	end
+	local watch: Watch = { dirty = false, conns = {} }
+	for _, name in { "Room", "Furniture" } do
+		local root = plot:FindFirstChild(name)
+		if root then
+			table.insert(
+				watch.conns,
+				root.DescendantAdded:Connect(function()
+					watch.dirty = true
+				end)
+			)
+		end
+	end
 	local parts, roomKids, furnitureKids = realParts(plot)
 	return {
+		watch = watch,
 		plot = plot,
 		container = container,
 		room = room :: Model,
@@ -185,6 +210,7 @@ local function setReal(plot: Model, on: boolean, ready: Built?)
 		if
 			ready ~= nil
 			and ready.plot == plot
+			and not ready.watch.dirty
 			and (if room then #room:GetChildren() else 0) == ready.roomKids
 			and (if furniture then #furniture:GetChildren() else 0) == ready.furnitureKids
 		then
@@ -215,6 +241,7 @@ local function release()
 	local b = built
 	if b then
 		setReal(b.plot, false)
+		unwatch(b)
 		retire(b.container)
 		built = nil
 	end
@@ -273,8 +300,9 @@ end
 
 -- Builds the clone of `plot` ahead of its turn (the tour does this while the house before it
 -- ends), so show() only has to put it in the world. One clone is staged at a time. Call it every
--- frame until it returns true (staged, or nothing to build): each call works about SLICE seconds.
-function BeforeView.prepare(plot: Model, origin: CFrame): boolean
+-- frame until it returns true (staged, or nothing to build): each call works until `deadline`
+-- (an os.clock() time, default about SLICE seconds on).
+function BeforeView.prepare(plot: Model, origin: CFrame, deadline: number?): boolean
 	if (built ~= nil and built.plot == plot) or (staged ~= nil and staged.plot == plot) then
 		return true
 	end
@@ -291,7 +319,7 @@ function BeforeView.prepare(plot: Model, origin: CFrame): boolean
 		}
 	end
 	local j = job :: { plot: Model, co: thread }
-	sliceEnd = os.clock() + SLICE
+	sliceEnd = deadline or (os.clock() + SLICE)
 	local ok, res = coroutine.resume(j.co)
 	sliceEnd = nil
 	if not ok then
@@ -311,6 +339,7 @@ end
 function BeforeView.discard()
 	job = nil
 	if staged ~= nil then
+		unwatch(staged)
 		retire(staged.container)
 		staged = nil
 	end

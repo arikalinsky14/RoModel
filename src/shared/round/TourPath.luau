@@ -742,16 +742,13 @@ local function buildOnce(
 		return true
 	end
 
-	local entered = false
 	if #entries > 0 then
 		local pick = entries[math.floor(random() * #entries) + 1]
 		local start = startPoint(g, infoOf[pick.to], random)
 		wp = { start }
-		entered = true
 		cur = pick.to
 		pos = start
-	end
-	if not entered then
+	else
 		-- no doorway into the scope: start in the first room (by seed) at its stand point
 		cur = pending[math.floor(random() * #pending) + 1]
 		pos = startPoint(g, infoOf[cur], random)

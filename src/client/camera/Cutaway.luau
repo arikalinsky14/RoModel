@@ -65,6 +65,7 @@ local rescanPending = false
 local generation = 0
 local roomRoot: Instance? = nil -- the plot's Room model
 local reconcileRunning = false
+local firstRead = false -- start() just ran: its first reconcile reads every wall at once (no unread walls stand on screen)
 local reconcileAgain = false
 local origin: CFrame = CFrame.new()
 -- Decision F13: the room holding the camera focus decides which interior walls stand.
@@ -589,6 +590,8 @@ local function reconcileOnce(gen: number)
 	-- only the walls read now snap to their cut state; the others keep their fade
 	local read: { [WallState]: boolean } = {}
 	local sliceStart = os.clock()
+	local slicing = not firstRead
+	firstRead = false
 	for i = #walls, 1, -1 do
 		local w = walls[i]
 		if w.model.Parent ~= root then
@@ -619,7 +622,7 @@ local function reconcileOnce(gen: number)
 			read[w] = true
 			changed = true
 		end
-		if os.clock() - sliceStart > SLICE then
+		if slicing and os.clock() - sliceStart > SLICE then
 			-- spend the rest of the work next frame; the walls read so far snap to their cut state now
 			infosDirty = true
 			evaluate(false, read)
@@ -719,6 +722,7 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 		)
 	end
 	evaluate(true)
+	firstRead = true
 	disconnectPose = DollhouseCamera.onChanged(onPoseChanged)
 	requestReconcile()
 end

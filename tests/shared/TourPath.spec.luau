@@ -187,8 +187,10 @@ return function(t: T.Api)
 		}
 		local seen: { [string]: boolean } = {}
 		local routes = 0
+		local starts: { { x: number, z: number } } = {}
 		for slot = 0, 3 do
 			local p = build(geo, rooms, 3 * 100 + slot, opts)
+			table.insert(starts, { x = p.samples[1].x, z = p.samples[1].z })
 			local key = string.format("%.2f,%.2f|%.2f|%d", p.samples[1].x, p.samples[1].z, p.length, #p.samples)
 			if not seen[key] then
 				seen[key] = true
@@ -196,6 +198,13 @@ return function(t: T.Api)
 			end
 		end
 		t.ok(routes >= 3, "only " .. routes .. " distinct bath routes in 4 slots")
+		local apart = 0
+		for i = 1, #starts do
+			for j = i + 1, #starts do
+				apart = math.max(apart, math.sqrt((starts[i].x - starts[j].x) ^ 2 + (starts[i].z - starts[j].z) ^ 2))
+			end
+		end
+		t.ok(apart >= 0.3, string.format("bath start points are only %.2f m apart at most", apart))
 	end)
 
 	t.test("routes vary with the seed", function()

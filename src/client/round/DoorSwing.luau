@@ -37,6 +37,59 @@ local function hingeOf(itemId: string, halfW: number): (number, number)
 	return -halfW + HINGE_INSET, 0
 end
 
+-- The hinged door items of a Furniture folder, listed once and kept current by ChildAdded and
+-- ChildRemoved, so apply() at a house change does not walk the folder (task 15c). warm() lists a
+-- folder ahead of its turn. Keys are weak: a destroyed folder takes its entry with it.
+type Cand = { model: Model, itemId: string, halfW: number }
+type Cache = { list: { Cand }, dirty: boolean, conns: { RBXScriptConnection } }
+local cache: { [Instance]: Cache } = setmetatable({}, { __mode = "k" }) :: any
+
+local function list(furniture: Instance): ({ Cand }, boolean)
+	local out: { Cand } = {}
+	local complete = true
+	for _, m in furniture:GetChildren() do
+		local itemId = m:GetAttribute("ItemId")
+		if m:IsA("Model") and type(itemId) == "string" then
+			local info = Recipe.mountInfo(itemId)
+			local fp = Recipe.footprintOf(itemId)
+			local item = Catalog.byId[itemId]
+			if info ~= nil and fp ~= nil and info.mount == "doorway" and item ~= nil and item.doorKind == "hinged" then
+				table.insert(out, { model = m, itemId = itemId, halfW = fp.x / 2 })
+			end
+		elseif m:IsA("Model") then
+			complete = false -- its ItemId has not arrived yet: list again next time
+		end
+	end
+	return out, complete
+end
+
+local function candidates(furniture: Instance): Cache
+	local c = cache[furniture]
+	if c == nil then
+		local made: Cache = { list = {}, dirty = true, conns = {} }
+		local function mark()
+			made.dirty = true
+		end
+		table.insert(made.conns, furniture.ChildAdded:Connect(mark))
+		table.insert(made.conns, furniture.ChildRemoved:Connect(mark))
+		cache[furniture] = made
+		c = made
+	end
+	if c.dirty then
+		local out, complete = list(furniture)
+		c.list = out
+		c.dirty = not complete
+	end
+	return c
+end
+
+-- Lists the doors of `furniture` now, so a later apply() only reads the list.
+function DoorSwing.warm(furniture: Instance?)
+	if furniture ~= nil then
+		candidates(furniture)
+	end
+end
+
 -- Puts every swung leaf back.
 function DoorSwing.restore()
 	for model, pivots in opened do
@@ -79,27 +132,22 @@ function DoorSwing.apply(furniture: Instance?, origin: CFrame, path: TourPath.Pa
 	local models: { [string]: Model } = {}
 	local halfWidth: { [string]: number } = {}
 	local itemOf: { [string]: string } = {}
-	for _, m in furniture:GetChildren() do
-		local itemId = m:GetAttribute("ItemId")
-		if m:IsA("Model") and type(itemId) == "string" then
-			local info = Recipe.mountInfo(itemId)
-			local fp = Recipe.footprintOf(itemId)
-			local item = Catalog.byId[itemId]
-			if info ~= nil and fp ~= nil and info.mount == "doorway" and item ~= nil and item.doorKind == "hinged" then
-				local rel = origin:ToObjectSpace(m:GetPivot())
-				local id = m:GetFullName()
-				local z = rel.ZVector
-				table.insert(doors, {
-					id = id,
-					x = Units.toMeters(rel.Position.X),
-					z = Units.toMeters(rel.Position.Z),
-					nx = z.X,
-					nz = z.Z,
-				})
-				models[id] = m
-				halfWidth[id] = fp.x / 2
-				itemOf[id] = itemId
-			end
+	for _, cand in candidates(furniture).list do
+		local m = cand.model
+		if m.Parent == furniture then
+			local rel = origin:ToObjectSpace(m:GetPivot())
+			local id = m:GetFullName()
+			local z = rel.ZVector
+			table.insert(doors, {
+				id = id,
+				x = Units.toMeters(rel.Position.X),
+				z = Units.toMeters(rel.Position.Z),
+				nx = z.X,
+				nz = z.Z,
+			})
+			models[id] = m
+			halfWidth[id] = cand.halfW
+			itemOf[id] = cand.itemId
 		end
 	end
 	if #doors == 0 then
