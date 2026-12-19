@@ -255,6 +255,25 @@ return function(t: T.Api)
 		t.eq(LadderModel.commonKind({}, snap), nil)
 	end)
 
+	t.test("many: the deck floor and indoor floors never share a belt", function()
+		local snap = startSnap()
+		t.eq(LadderModel.commonKind({ "floor_deck" }, snap), "floor")
+		t.eq(LadderModel.commonKind({ "floor_kitchen", "floor_deck" }, snap), nil)
+		t.eq(LadderModel.commonKind({ "floor_deck", "floor_dining" }, snap), nil)
+		t.eq(LadderModel.isDeckTargets({ "floor_deck" }, snap), true)
+		t.eq(LadderModel.isDeckTargets({ "floor_kitchen" }, snap), false)
+		t.eq(LadderModel.isDeckTargets({}, snap), false)
+		-- the many belt of the deck offers deck finishes (a replace price exists), and its single belt matches
+		local one = LadderModel.buildMany({ "floor_deck", "floor_deck" }, snap, Kitchen)
+		local replace = nil
+		for _, b in one.buttons do
+			if b.tier == "replace" then
+				replace = b
+			end
+		end
+		t.ok(replace ~= nil and replace.cost ~= nil, "the deck replace button is priced from deck boards")
+	end)
+
 	t.test("many: one target equals the single belt and cost", function()
 		local snap = startSnap()
 		local one = LadderModel.buildMany({ "wall_ex_n_kitchen" }, snap, Kitchen)

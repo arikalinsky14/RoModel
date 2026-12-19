@@ -33,6 +33,7 @@ export type SurfaceLook = {
 -- What Look.surface reads: the snapshot Surface plus its starting colour and material
 -- (from the StartSurface with the same id).
 export type SurfaceInput = {
+	id: string?, -- the surface id: the deck floor takes deck stains and boards only
 	kind: "wall" | "floor" | "ceiling",
 	cond: Types.Condition,
 	flaw: Flaw?,
@@ -248,7 +249,7 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 			elseif surface.kind == "ceiling" then Palette.surfaceReplace.ceiling
 			else Palette.surfaceReplace.floor
 		local opt = group.byId[reno.replaced]
-		if opt == nil and surface.kind == "floor" then
+		if opt == nil and surface.kind == "floor" and surface.id ~= nil and Ladder.isDeck(surface.id) then
 			opt = Palette.surfaceReplace.deck.byId[reno.replaced] -- the deck's boards (phase 7)
 		end
 		if opt ~= nil and opt.match ~= true then
@@ -262,7 +263,7 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 			elseif surface.kind == "ceiling" then Palette.ceilingFinishes
 			else Palette.floorFinishes
 		local f = group.byId[reno.finish]
-		if f == nil and surface.kind == "floor" then
+		if f == nil and surface.kind == "floor" and surface.id ~= nil and Ladder.isDeck(surface.id) then
 			f = Palette.deckFinishes.byId[reno.finish] -- deck stains (phase 7)
 		end
 		if f ~= nil then

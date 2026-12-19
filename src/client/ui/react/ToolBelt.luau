@@ -359,7 +359,8 @@ local function ToolBelt(props: Props)
 			itemId,
 			if kind == "ceiling"
 				then LadderModel.currentCeilingFinish(targets, ui.snapshot, ZoneClient.startLook)
-				else nil
+				else nil,
+			LadderModel.isDeckTargets(targets, ui.snapshot)
 		)
 		if #options > 0 then
 			startPreview(
@@ -662,7 +663,8 @@ local function ToolBelt(props: Props)
 				itemId,
 				if kind == "ceiling" and ui.target ~= nil
 					then LadderModel.currentCeilingFinish({ ui.target }, ui.snapshot, ZoneClient.startLook)
-					else nil
+					else nil,
+				ui.target ~= nil and LadderModel.isDeckTargets({ ui.target }, ui.snapshot)
 			)
 			> 0
 

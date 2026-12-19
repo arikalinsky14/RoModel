@@ -107,7 +107,7 @@ local Palette = {
 	deckFinishes = index({
 		{ id = "deck_natural", color = "#B48A5C", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
 		{ id = "deck_walnut", color = "#6B4A33", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
-		{ id = "deck_grey", color = "#8A8680", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
+		{ id = "deck_grey", color = "#B8BEC4", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
 	}),
 	-- Ceiling textures (phase 6 decision 2). Greybox materials until the texture art (task 12) lands.
 	-- Smooth keeps the surface colour (a scraped ceiling is painted drywall); rate is per m2.
@@ -131,7 +131,7 @@ local Palette = {
 		deck = index({
 			surfaceOption("deck_cedar", "#B5835A", "WoodPlanks", 55, "deck_boards"),
 			surfaceOption("deck_redwood", "#8A4B33", "WoodPlanks", 65, "deck_boards"),
-			surfaceOption("deck_composite", "#7C7F82", "WoodPlanks", 70, "deck_boards"),
+			surfaceOption("deck_composite", "#4E5358", "WoodPlanks", 70, "deck_boards"),
 		}),
 		floor = index({
 			surfaceOption("carpet", "#8C8C88", "Carpet", 30, "carpet_oatmeal"),

@@ -237,6 +237,7 @@ local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 		end
 		if shown ~= nil and start ~= nil and (shown.reno == nil or not renoEqual(shown.reno, sf.reno)) then
 			local look = Look.surface({
+				id = sf.id,
 				kind = sf.kind,
 				cond = sf.cond,
 				flaw = sf.flaw,

@@ -769,7 +769,8 @@ local function armedTap(x: number, y: number): boolean
 			itemId,
 			if kind == "ceiling"
 				then LadderModel.currentCeilingFinish(ids, UiStore.get().snapshot, ZoneClient.startLook)
-				else nil
+				else nil,
+			LadderModel.isDeckTargets(ids, UiStore.get().snapshot)
 		)
 		local option: string? = options[1]
 		local cur = state.preview

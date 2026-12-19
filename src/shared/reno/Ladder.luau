@@ -8,6 +8,7 @@ local Pieces = require("../furniture/Pieces")
 local Catalog = require("../furniture/Catalog")
 local Recipe = require("../furniture/Recipe")
 local Palette = require("./Palette")
+local Shell = require("../house/House1994Shell")
 
 type Condition = Types.Condition
 type Tier = Types.Tier
@@ -411,10 +412,19 @@ function Ladder.ceilingFinish(reno: Reno?, startMaterial: string?, startMaterial
 	return "smooth"
 end
 
--- The deck floor piece (phase 7): its ladder takes the deck finishes and boards only.
+-- Floor piece ids (`floor_<seedId>`) of the outdoor seeds: the pieces RoomGraph flags `outdoor`.
+local outdoorFloors: { [string]: boolean } = {}
+for _, seed in Shell.seeds do
+	if seed.outdoor == true then
+		outdoorFloors["floor_" .. seed.id] = true
+	end
+end
+
+-- An outdoor floor piece (the deck, phase 7): its ladder takes the deck finishes and boards only.
+-- The flag comes from the outdoor seeds, not a hardcoded id.
 function Ladder.isDeck(surfaceId: string): boolean
 	local at = string.find(surfaceId, "@", 1, true)
-	return (if at then string.sub(surfaceId, 1, at - 1) else surfaceId) == "floor_deck"
+	return outdoorFloors[if at then string.sub(surfaceId, 1, at - 1) else surfaceId] == true
 end
 
 -- Option ids for pickers, in display order. `current` (ceiling refinish only) is the finish the

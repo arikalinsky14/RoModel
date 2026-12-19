@@ -8,6 +8,7 @@ local Recipe = require("../../src/shared/furniture/Recipe")
 local Types = require("../../src/shared/Types")
 local Grid = require("../../src/shared/placement/Grid")
 local Units = require("../../src/shared/Units")
+local House = require("../../src/shared/house/House1994")
 local Palette = require("../../src/shared/reno/Palette")
 
 local function lcg(seed: number): BotPlanner.Rng
@@ -113,7 +114,7 @@ return function(t: T.Api)
 						decor += 1
 						t.ok(state:get(pl.surface) ~= nil, "seed " .. seed .. " decor host exists")
 					end
-					local rug = mount == "rug" or mount == "ceiling" or pl.cellZ >= 57 -- 57: the deck (phase 7) stands free
+					local rug = mount == "rug" or mount == "ceiling" or pl.cellZ >= House.cells.z -- the deck (phase 7) lies past the grid and stands free
 					t.ok(rug or pl.wall ~= nil or pl.surface ~= nil, "seed " .. seed .. " free-standing " .. pl.itemId)
 				end
 			end

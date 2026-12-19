@@ -176,7 +176,8 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 		color = if f ~= nil then f.color else nil
 		materialId = if f ~= nil then f.materialId else nil
 	elseif tier == "refinish" then
-		local f = Palette.floorFinishes.byId[id]
+		-- deck stains (phase 7) are floor finishes too; the ladder only offers them on the deck
+		local f = Palette.floorFinishes.byId[id] or Palette.deckFinishes.byId[id]
 		color = if f ~= nil then f.color else nil
 		materialId = if f ~= nil then f.materialId else nil
 	elseif tier == "replace" then
@@ -185,6 +186,9 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 			elseif kind == "ceiling" then Palette.surfaceReplace.ceiling
 			else Palette.surfaceReplace.floor
 		local f = list.byId[id]
+		if f == nil and kind == "floor" then
+			f = Palette.surfaceReplace.deck.byId[id]
+		end
 		color = if f ~= nil then f.color else nil
 		materialId = if f ~= nil then f.materialId else nil
 	end
@@ -252,7 +256,13 @@ local function OptionPicker(props: Props)
 	local current = if props.kind == "ceiling"
 		then LadderModel.currentCeilingFinish(props.targets, props.snapshot, ZoneClient.startLook)
 		else nil
-	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil, current)
+	local options = Ladder.options(
+		props.kind,
+		tier,
+		if placement ~= nil then placement.itemId else nil,
+		current,
+		LadderModel.isDeckTargets(props.targets, props.snapshot)
+	)
 	if #options == 0 then
 		return nil
 	end

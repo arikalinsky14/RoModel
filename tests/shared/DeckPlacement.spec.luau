@@ -7,8 +7,12 @@ local Palette = require("../../src/shared/reno/Palette")
 local Ladder = require("../../src/shared/reno/Ladder")
 local Look = require("../../src/shared/reno/Look")
 local Budget = require("../../src/shared/reno/Budget")
+local Units = require("../../src/shared/Units")
 local Zones = require("../../src/shared/zones/Zones")
 local HouseState = require("../../src/shared/house/HouseState")
+local PlaceMath = require("../../src/shared/placement/PlaceMath")
+local Grid = require("../../src/shared/placement/Grid")
+local House = require("../../src/shared/house/House1994")
 local RoomFit = require("../../src/shared/round/RoomFit")
 local BotVoter = require("../../src/shared/round/BotVoter")
 
@@ -19,7 +23,7 @@ local function fresh()
 	return s
 end
 
--- A spot well inside the deck (cell x 60, z 68), away from the sliding door.
+-- A spot well inside the deck (cell x 70, z 68), away from the sliding door.
 local X, Z = 70, 68
 
 return function(t: T.Api)
@@ -35,23 +39,27 @@ return function(t: T.Api)
 		local s = fresh()
 		t.eq(s:place("sofa_curved", 1, X, Z, 0).reason, "out_of_bounds")
 		t.eq(s:place("pendant_glass", 1, X, Z, 0).reason, "out_of_bounds")
-		t.eq(s:place("throw_blanket", 1, X, Z, 0).ok, false)
 		t.eq(s:place("curtains_160", 1, X, Z, 0).ok, false)
 		t.eq(s:place("rug_plain", 1, X, Z, 0).ok, false)
 	end)
 
-	t.test("outdoor-only items are refused indoors, plants are fine", function()
+	t.test("an indoor surface item cannot ride a deck host", function()
 		local s = fresh()
-		-- 52, 40 is in the kitchen or dining area (no walls): any indoor cell works
-		local indoor = nil
-		for cx = 62, 90 do
-			local r = s:place("patio_side_table", 1, cx, 45, 0)
-			t.ok(r.reason ~= "ok", "side table indoors " .. cx)
-			if r.reason == "ok" then
-				indoor = cx
-			end
+		-- no deck item carries a top, so a surface item has no deck host: it is refused with bad_args
+		local host = s:place("patio_side_table", 1, X, Z, 0).id :: string
+		t.eq(s:place("throw_blanket", 1, X, Z, 0, nil, nil, host).ok, false)
+		t.eq(s:place("throw_blanket", 1, X, Z, 0).ok, false)
+	end)
+
+	t.test("outdoor-only items are refused indoors, plants are fine", function()
+		-- cell 66, 40 is empty indoor floor: a plant stands there, the patio items do not
+		t.eq(fresh():place("plant_fiddle", 1, 66, 40, 0).reason, "ok")
+		for _, id in { "patio_side_table", "patio_armchair", "fire_pit_table" } do
+			t.eq(fresh():place(id, 1, 66, 40, 0).reason, "out_of_bounds", id)
 		end
-		t.eq(indoor, nil)
+		for cx = 62, 90 do
+			t.ok(fresh():place("patio_side_table", 1, cx, 45, 0).reason ~= "ok", "side table indoors " .. cx)
+		end
 	end)
 
 	t.test("the deck house-side edge is inset by the wall thickness", function()
@@ -63,11 +71,25 @@ return function(t: T.Api)
 		t.eq(s:place("patio_side_table", 1, X, 60, 0).reason, "ok")
 	end)
 
-	t.test("the deck edge away from the house is the rail: nothing crosses it", function()
-		local s = fresh()
-		t.eq(s:place("patio_side_table", 1, X, 76, 0).reason, "out_of_bounds")
-		t.eq(s:place("patio_side_table", 1, 85, 70, 0).reason, "out_of_bounds")
-		t.eq(s:place("patio_side_table", 1, 84, 70, 0).reason, "ok")
+	t.test("the deck rail sides are inset by the rail thickness: nothing clips the rail", function()
+		-- east: the deck ends at grid x 86 (12.9 m); the rail takes 0.08 m of it
+		t.eq(fresh():place("patio_side_table", 1, 85, 70, 0).reason, "out_of_bounds")
+		t.eq(
+			fresh():place("patio_side_table", 1, 84, 70, 0).reason,
+			"out_of_bounds",
+			"0.225 half width pokes into the rail"
+		)
+		t.eq(fresh():place("patio_side_table", 1, 83, 70, 0).reason, "ok")
+		-- the fire pit (0.45 half width): x 83 is refused, 82 fits
+		t.eq(fresh():place("fire_pit_table", 1, 83, 70, 0).reason, "out_of_bounds")
+		t.eq(fresh():place("fire_pit_table", 1, 82, 66, 0).reason, "ok")
+		-- north (z grid 77 is the edge) and west (x 30)
+		t.eq(fresh():place("patio_side_table", 1, 60, 76, 0).reason, "out_of_bounds")
+		t.eq(fresh():place("patio_side_table", 1, 40, 75, 0).reason, "out_of_bounds")
+		t.eq(fresh():place("patio_side_table", 1, 40, 74, 0).reason, "ok")
+		t.eq(fresh():place("patio_side_table", 1, 31, 70, 0).reason, "out_of_bounds")
+		t.eq(fresh():place("patio_side_table", 1, 32, 70, 0).reason, "out_of_bounds")
+		t.eq(fresh():place("patio_side_table", 1, 33, 70, 0).reason, "ok")
 	end)
 
 	t.test("the deck side of the sliding door stays clear", function()
@@ -81,6 +103,27 @@ return function(t: T.Api)
 		t.eq(s:place("fire_pit_table", 1, X, Z, 0).reason, "ok")
 		t.eq(s:place("patio_armchair", 1, X + 2, Z, 0).reason, "overlap")
 		t.eq(s:place("patio_armchair", 1, X + 8, Z, 0).reason, "ok")
+	end)
+
+	t.test("a deck chair replaced by a sofa is refused, a plant is fine", function()
+		local s = fresh()
+		local id = s:place("patio_armchair", 1, X, Z, 0).id :: string
+		t.eq(s:replace(id, "sofa_curved", 1, X, Z, 0).reason, "out_of_bounds")
+		t.eq(s:replace(id, "plant_fiddle", 1, X, Z, 0).reason, "ok")
+	end)
+
+	t.test("the deck is out of scope for a living round", function()
+		local zone = Zones.get("living")
+		local s = HouseState.new(zone, zone, nil, Zones.house)
+		s:unlock()
+		t.eq(s:place("patio_armchair", 1, X, Z, 0).reason, "out_of_scope")
+	end)
+
+	t.test("a batch mixing the deck floor and an indoor floor is refused", function()
+		local s = fresh()
+		t.eq(s:renovateMany({ "floor_deck", "floor_dining" }, "refinish", "deck_walnut").ok, false)
+		t.eq(s:renovateMany({ "floor_deck", "floor_dining" }, "refinish", "dark_stain").ok, false)
+		t.eq(s:renovateMany({ "floor_deck", "floor_dining" }, "replace", "deck_cedar").ok, false)
 	end)
 
 	t.test("bad arguments stay refused on the deck", function()
@@ -176,6 +219,101 @@ return function(t: T.Api)
 		t.ok(not RoomFit.fits("kitchen", deck, nil))
 		t.ok(not RoomFit.fits("deck", kitchen, "only"))
 		t.ok(RoomFit.fits("decor", kitchen, "also"))
-		t.ok(BotVoter.roomFit ~= nil)
+		-- a patio chair on the deck fits its room; the bot voter reads the same rule
+		local s = fresh()
+		t.eq(s:place("patio_armchair", 1, X, Z, 0).reason, "ok")
+		t.eq(BotVoter.roomFit(s:snapshot(), Zones.get("kitchen")), 1)
+	end)
+
+	t.test("Ladder.isDeck follows the outdoor seed, not a literal id", function()
+		for _, seed in House.seeds do
+			t.eq(Ladder.isDeck("floor_" .. seed.id), seed.outdoor == true, seed.id)
+		end
+		t.eq(Ladder.isDeck("floor_deck@split"), true)
+		t.eq(Ladder.isDeck("ceiling_deck"), false)
+	end)
+
+	t.test("deck stains and boards read apart from the start colour and from each other", function()
+		local function rgb(hex: string): { number }
+			return {
+				tonumber(hex:sub(2, 3), 16) :: number,
+				tonumber(hex:sub(4, 5), 16) :: number,
+				tonumber(hex:sub(6, 7), 16) :: number,
+			}
+		end
+		local function apart(a: string, b: string): number
+			local x, y = rgb(a), rgb(b)
+			return math.abs(x[1] - y[1]) + math.abs(x[2] - y[2]) + math.abs(x[3] - y[3])
+		end
+		local start = "#8E8A82"
+		local grey = Palette.deckFinishes.byId.deck_grey.color :: string
+		local composite = Palette.surfaceReplace.deck.byId.deck_composite.color :: string
+		t.ok(apart(grey, start) >= 60, "deck_grey vs the start colour")
+		t.ok(apart(composite, start) >= 60, "deck_composite vs the start colour")
+		t.ok(apart(grey, composite) >= 60, "deck_grey vs deck_composite")
+	end)
+
+	t.test("PlaceMath: patio items pick only the deck, indoor items never the deck", function()
+		local zone = Zones.get("kitchen")
+		local nearDeck = { x = 8, z = 8.5 } -- on the house wall line
+		local indoor = PlaceMath.pickRoom(zone, nearDeck, nil)
+		t.ok(indoor ~= nil and indoor.outdoor ~= true, "indoor item picks an indoor room")
+		local deck = PlaceMath.pickRoom(zone, { x = 8, z = 9 }, "only")
+		t.ok(deck ~= nil and deck.id == "deck", "patio item picks the deck")
+		local also = PlaceMath.pickRoom(zone, { x = 8, z = 10.5 }, "also")
+		t.ok(also ~= nil and also.id == "deck", "a plant over the deck picks the deck")
+		local alsoIndoor = PlaceMath.pickRoom(zone, { x = 8, z = 7 }, "also")
+		t.ok(alsoIndoor ~= nil and alsoIndoor.outdoor ~= true, "a plant over the house picks the house")
+		local onlyIndoor = PlaceMath.pickRoom(zone, { x = 8, z = 7 }, "only")
+		t.ok(onlyIndoor ~= nil and onlyIndoor.id == "deck", "a patio item over the house goes to the deck")
+	end)
+
+	t.test("PlaceMath: a deck drag clamps inside the inset deck and checks green", function()
+		local zone = Zones.get("kitchen")
+		local fp = Recipe.footprintOf("fire_pit_table") :: { x: number, z: number }
+		for _, p in
+			{ { x = 20, z = 20 }, { x = 8, z = 10 }, { x = 12.9, z = 11.5 }, { x = 4.5, z = 8.6 }, { x = 0, z = 0 } }
+		do
+			local cx, cz, rot = PlaceMath.dragTarget(zone, p, fp, 0, false, nil, "only", Recipe.mountInfo)
+			local cand: any = { id = "g", itemId = "fire_pit_table", swatch = 1, cellX = cx, cellZ = cz, rot = rot }
+			t.eq(
+				(Grid.check(zone, Recipe.footprintOf, {}, cand, nil, Recipe.mountInfo)),
+				"ok",
+				"drag to " .. p.x .. "," .. p.z
+			)
+		end
+		-- a free drag of an indoor item never lands on the deck
+		local cx, cz = PlaceMath.dragTarget(zone, { x = 8, z = 10 }, { x = 0.5, z = 0.5 }, 0, false, nil, nil)
+		t.ok(cz * Units.GRID < House.cells.z * Units.GRID, "indoor drag stays in the house: z " .. cz)
+		t.ok(cx > 0)
+	end)
+
+	t.test("PlaceMath: rotating a deck item keeps it on valid cells", function()
+		local zone = Zones.get("kitchen")
+		local fp = Recipe.footprintOf("patio_armchair") :: { x: number, z: number }
+		local cand: any = { id = "g", itemId = "patio_armchair", swatch = 1, cellX = 70, cellZ = 68, rot = 0 }
+		local turned = PlaceMath.rotateFree(zone, cand, fp, 6, Recipe.mountInfo)
+		t.eq(turned.rot, 6)
+		t.eq((Grid.check(zone, Recipe.footprintOf, {}, turned, nil, Recipe.mountInfo)), "ok")
+	end)
+
+	t.test("Grid.placeRect insets only the house side edge of a rect on the grid line", function()
+		local zone = Zones.get("kitchen")
+		local deck
+		for _, r in zone.rooms do
+			if r.outdoor == true then
+				deck = r
+			end
+		end
+		local inset = Grid.placeRect(deck, zone)
+		t.near(inset.min.z, deck.min.z + zone.wallThickness, 1e-9)
+		t.near(inset.min.x, deck.min.x + Units.DECK_RAIL, 1e-9)
+		t.near(inset.min.x + inset.size.x, deck.min.x + deck.size.x - Units.DECK_RAIL, 1e-9)
+		t.near(inset.min.z + inset.size.z, deck.min.z + deck.size.z - Units.DECK_RAIL, 1e-9)
+		-- an outdoor rect lying deeper than the grid line has no house side wall to clear
+		local far = table.clone(deck)
+		far.min = { x = deck.min.x, z = deck.min.z + 1 }
+		far.size = { x = deck.size.x, z = deck.size.z - 1 }
+		t.near(Grid.placeRect(far, zone).min.z, far.min.z, 1e-9)
 	end)
 end
