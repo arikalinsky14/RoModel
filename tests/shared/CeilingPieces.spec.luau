@@ -183,6 +183,31 @@ return function(t: T.Api)
 		t.eq(cost("keep", nil), 0)
 	end)
 
+	t.test("a mixed refinish batch skips the ceiling already at that finish, one undo step", function()
+		-- kitchen ceiling starts smooth, dining starts popcorn: a batch to smooth charges dining only
+		local single = opened("kitchen")
+		t.eq(single:renovate("ceiling_dining", "refinish", "smooth").ok, true)
+		local onlyDining = single:snapshot().spent
+		t.ok(onlyDining > 0, "dining costs")
+		local s = opened("kitchen")
+		t.eq(s:renovateMany({ "ceiling_kitchen", "ceiling_dining" }, "refinish", "smooth").ok, true)
+		t.eq(s:snapshot().spent, onlyDining)
+		t.eq(surfaceOf(s:snapshot().surfaces, "ceiling_kitchen").reno.finish, nil)
+		s:undo()
+		t.eq(s:snapshot().spent, 0)
+		t.eq(surfaceOf(s:snapshot().surfaces, "ceiling_dining").reno.finish, nil)
+	end)
+
+	t.test("a replaced ceiling is smooth drywall: refinish to popcorn is ok, to smooth is locked", function()
+		local s = opened("living")
+		t.eq(s:renovate("ceiling_living", "replace", "drywall").ok, true)
+		local afterReplace = s:snapshot().spent
+		t.eq(s:renovate("ceiling_living", "refinish", "smooth").reason, "locked")
+		t.eq(s:snapshot().spent, afterReplace)
+		t.eq(s:renovate("ceiling_living", "refinish", "popcorn").ok, true)
+		t.ok(s:snapshot().spent > afterReplace, "popcorn over new drywall is charged")
+	end)
+
 	t.test("scope: pieces of scope rooms only, door thresholds never", function()
 		local s = opened("kitchen")
 		t.eq(s:renovate("ceiling_kitchen", "refinish", "knockdown").ok, true)

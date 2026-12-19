@@ -992,7 +992,9 @@ end
 
 -- Checks one renovate target and builds its change. A failed check returns the refusing Result; a
 -- target the tier would leave as it is returns neither (nothing to record). Shared by renovate and
--- renovateMany, so a batch refuses exactly what a single call refuses.
+-- renovateMany, so a batch refuses exactly what a single call refuses. The one difference is `many`:
+-- a batch skips a ceiling already at the refinish option (no charge, no refusal, not an undo
+-- entry of its own), while a single call on it is refused as no_change by Ladder.check.
 local function planRenovate(self: Internal, targetId: any, tier: any, option: any, many: boolean): (Result?, Change?)
 	if type(targetId) ~= "string" or type(tier) ~= "string" then
 		return result("bad_args", nil), nil

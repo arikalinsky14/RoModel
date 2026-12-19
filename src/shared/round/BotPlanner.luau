@@ -338,6 +338,16 @@ local function startsTextured(zone: ZoneDef, id: string): boolean
 	return false
 end
 
+-- The start look (material, material variant id) of a start surface, nil when it has none.
+local function startLookOf(zone: ZoneDef, id: string): (string?, string?)
+	for _, s in zone.startSurfaces or {} do
+		if s.id == id then
+			return s.material, s.materialId
+		end
+	end
+	return nil, nil
+end
+
 -- The lightest paint of the bot's colour family (ceilings are mostly painted white).
 local function lightestPaint(ctx: Ctx): string
 	local best, bestSum = ctx.wallPaint, -1
@@ -430,7 +440,10 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 			local paint = if chance(rng, 0.25) then ctx.wallPaint else lightestPaint(ctx)
 			add(0.9 * cheap, paintSeq(ctx, targetId, paint, surface.reno.paint))
 		end
-		if startsTextured(ctx.zone, targetId) and surface.reno.finish ~= "smooth" then
+		if
+			startsTextured(ctx.zone, targetId)
+			and Ladder.ceilingFinish(surface.reno, startLookOf(ctx.zone, targetId)) ~= "smooth"
+		then
 			add((if ctx.zone.zoneId == "living" then 2.2 else 0.7) * (0.6 + (1 - t)), {
 				renoRaw(targetId, "refinish", "smooth"),
 			})
@@ -440,9 +453,9 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 	if kind == "ceiling" then
 		-- a bot never textures a ceiling with popcorn, and a refinish to what is there is no change
 		local kept: { string } = {}
+		local now = Ladder.ceilingFinish(surface.reno, startLookOf(ctx.zone, targetId))
 		for _, f in finishes do
-			local sameAsStart = f == "smooth" and surface.reno.finish == nil and not startsTextured(ctx.zone, targetId)
-			if f ~= "popcorn" and f ~= surface.reno.finish and not sameAsStart then
+			if f ~= "popcorn" and f ~= now then
 				table.insert(kept, f)
 			end
 		end

@@ -131,9 +131,9 @@ def drum_trim(bm):
     ring(bm, DRUM_R, DRUM_R - 0.012, -0.14, -0.14 + 0.014, 36)  # bottom rim
 
 
-# pendant_glass: round glass globe on a 0.55 m rod ------------------------------------------
+# pendant_glass: round glass globe on a 0.06 m rod ------------------------------------------
 
-PEN_ROD = 0.55
+PEN_ROD = 0.06
 PEN_R = 0.13
 
 

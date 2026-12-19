@@ -91,6 +91,19 @@ local function surfaceCostWith(zone: Types.ZoneDef, snapshot: Budget.SnapshotLik
 	return Budget.surfaceCost(zone, copy, all)
 end
 
+-- The finish id a ceiling surface shows now (its zone start look counts), nil for other surfaces.
+local function ceilingCurrent(zone: Types.ZoneDef, s: Types.Surface): string?
+	if s.kind ~= "ceiling" then
+		return nil
+	end
+	for _, st in zone.startSurfaces or {} do
+		if st.id == s.id then
+			return Ladder.ceilingFinish(s.reno, st.material, st.materialId)
+		end
+	end
+	return Ladder.ceilingFinish(s.reno, nil, nil)
+end
+
 -- Build the belt for a target id (an item id such as "s3", or "wall_K_W" / "floor_dining").
 -- Order: keep (only when changed), the tiers of Ladder.tiers, remove last for items. Cost is the
 -- cheapest option's delta against the current state; keep is the (negative) refund. `works`
@@ -180,7 +193,12 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 		elseif touchesPlacements then
 			cost = nil
 		else
-			local options = Ladder.options(kind, tier, itemId)
+			local options = Ladder.options(
+				kind,
+				tier,
+				itemId,
+				if tier == "refinish" and surface ~= nil then ceilingCurrent(zone, surface) else nil
+			)
 			local candidates: { any } = if #options > 0 then options else { false }
 			for _, raw in candidates do
 				local option: string? = if raw == false then nil else raw
@@ -383,9 +401,12 @@ function LadderModel.optionCostMany(
 		if s == nil then
 			return nil
 		end
-		local copy = table.clone(s)
-		copy.reno = Ladder.apply(s.reno, tier, option)
-		changed[id] = copy
+		-- a ceiling already at the option is skipped, as the server's batch does: no charge
+		if not (tier == "refinish" and option ~= nil and ceilingCurrent(zone, s) == option) then
+			local copy = table.clone(s)
+			copy.reno = Ladder.apply(s.reno, tier, option)
+			changed[id] = copy
+		end
 	end
 	local after: { Types.Surface } = {}
 	for _, o in snapshot.surfaces do

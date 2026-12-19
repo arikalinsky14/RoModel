@@ -383,10 +383,14 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 end
 
 -- The ceiling finish id a surface shows now: the refinish when one is set, else its start look
--- (the MaterialVariant id, or the Pebble greybox for popcorn), else smooth.
+-- (the MaterialVariant id, or the Pebble greybox for popcorn), else smooth. A replaced ceiling is
+-- new smooth drywall.
 function Ladder.ceilingFinish(reno: Reno?, startMaterial: string?, startMaterialId: string?): string
 	if reno ~= nil and reno.finish ~= nil and Palette.ceilingFinishes.byId[reno.finish] ~= nil then
 		return reno.finish
+	end
+	if reno ~= nil and reno.replaced ~= nil then
+		return "smooth" -- new drywall is smooth whatever the start look was
 	end
 	for _, f in Palette.ceilingFinishes.list do
 		if startMaterialId ~= nil and f.materialId == startMaterialId then

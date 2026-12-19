@@ -7,16 +7,15 @@ local CollectionService = game:GetService("CollectionService")
 
 local Look = require("./Look")
 local Units = require("../Units")
-local MaterialAssets = require("./MaterialAssets")
+local MaterialDecalAssets = require("./MaterialDecalAssets")
 local Materials = require("./Materials")
 
 local STAIN_COLOR = "#2E2620"
 local FLAW_NAME = "Flaw"
 local CEILING_STAIN = "ceiling_stain"
--- Decal.Texture wants the Decal asset the upload created (art/out/uploads.json decalId of
--- ceiling_stain), not the Image id MaterialAssets holds for MaterialVariant maps; the Image id fails
--- to load as a Decal texture.
-local CEILING_STAIN_DECAL = 133442516258973
+-- Decal.Texture wants the Decal asset the upload created (MaterialDecalAssets, generated from
+-- art/out/uploads.json decalId), not the Image id MaterialAssets holds for MaterialVariant maps;
+-- the Image id fails to load as a Decal texture.
 local CEILING_STAIN_SIZE = 1.2 -- metres, one patch per ceiling piece
 
 local SurfacePainter = {}
@@ -60,7 +59,7 @@ local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
 	end
 	if axis == "Y" then
 		-- a ceiling slab: the water stain is a decal on its underside (named Flaw, so a repaint clears it)
-		local asset = (MaterialAssets :: { [string]: number })[CEILING_STAIN]
+		local asset = (MaterialDecalAssets :: { [string]: number })[CEILING_STAIN]
 		if wantsStain and asset ~= nil and CollectionService:HasTag(part, "Ceiling") then
 			-- a small Flaw part under the slab carries the decal, so it keeps its size on any slab
 			local flaw = Instance.new("Part")
@@ -81,7 +80,7 @@ local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
 			local decal = Instance.new("Decal")
 			decal.Name = "Stain"
 			decal.Face = Enum.NormalId.Bottom
-			decal.Texture = "rbxassetid://" .. tostring(CEILING_STAIN_DECAL)
+			decal.Texture = "rbxassetid://" .. tostring(asset)
 			decal.Transparency = 0
 			decal.Parent = flaw
 			CollectionService:AddTag(flaw, "Ceiling")

@@ -153,9 +153,10 @@ end
 
 -- The walk of a slot's house after its edits, or of the start house when `before`. Built the
 -- first time a slot asks, then kept until the tour moves on.
--- nil: the plot's edits or furniture have not arrived yet. For the toured slot it waits up to
--- DATA_WAIT, then builds with what exists; `ahead` (building the next slot early) never builds
--- from partial data, it just tries again next frame.
+-- nil: the plot's edits or furniture have not arrived yet. The toured slot returns nil for up to
+-- DATA_WAIT seconds after the tour starts, then builds with whatever has arrived; `ahead` (building
+-- the next slot early) never builds from partial data and returns nil until it is all there. The
+-- caller asks again next frame. The before walk uses the start house and needs no plot data.
 local function pathOf(
 	plot: Model,
 	origin: CFrame,
