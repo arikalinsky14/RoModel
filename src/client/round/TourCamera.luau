@@ -28,6 +28,7 @@ local walkPath: TourPath.Path? = nil
 local walkOrigin: CFrame = CFrame.identity
 local clock: Clock? = nil
 local lookX, lookZ = 0, 1
+local lookPitch = 0 -- radians up
 local fresh = true -- the next frame takes the path direction as is
 
 -- origin is the world CFrame of the toured house's room-local (0, 0).
@@ -50,12 +51,14 @@ local function frame(dt: number)
 	local t, duration = now()
 	local s = TourPath.at(path, t, duration)
 	if fresh then
-		lookX, lookZ, fresh = s.dx, s.dz, false
+		lookX, lookZ, lookPitch, fresh = s.dx, s.dz, s.pitch, false
 	else
 		lookX, lookZ = TourShot.smoothDir(lookX, lookZ, s.dx, s.dz, dt, LOOK_RATE)
+		lookPitch += (s.pitch - lookPitch) * math.min(1, dt * 4)
 	end
 	local eye = walkOrigin * Vector3.new(Units.toStuds(s.x), Units.toStuds(TourShot.EYE_HEIGHT), Units.toStuds(s.z))
-	local ahead = walkOrigin:VectorToWorldSpace(Vector3.new(lookX, 0, lookZ))
+	local flat = math.cos(lookPitch)
+	local ahead = walkOrigin:VectorToWorldSpace(Vector3.new(lookX * flat, math.sin(lookPitch), lookZ * flat))
 	cam.CFrame = CFrame.lookAt(eye, eye + ahead)
 end
 

@@ -7,6 +7,7 @@ local HouseGeo = require("../../src/shared/house/HouseGeo")
 local RoomGraph = require("../../src/shared/house/RoomGraph")
 local CellMap = require("../../src/shared/house/CellMap")
 local TourPath = require("../../src/shared/round/TourPath")
+local TourShot = require("../../src/shared/round/TourShot")
 
 local GRID = Units.GRID
 local SCOPES: { Types.ScopeId } = { "kitchen", "living", "bath" }
@@ -527,5 +528,89 @@ return function(t: T.Api)
 		for _, id in path.skipped do
 			t.ok(not seen[id], "visited and skipped: " .. id)
 		end
+	end)
+
+	t.test("a small zone differs in its view: 3 of 4 slots start facing 45 degrees or more apart", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "bath")
+		local function opts(): TourPath.Options
+			return {
+				focus = TourShot.focusPoint(geo.zone.rooms, rooms),
+				obstacles = nil,
+				eagerClear = nil,
+				maxLength = TourPath.lengthFor(13),
+				minLength = TourPath.lengthFor(13),
+			}
+		end
+		for round = 1, 20 do
+			local yaws: { number } = {}
+			for slot = 0, 3 do
+				local p = build(geo, rooms, TourShot.seed(round, slot), opts())
+				local first = p.samples[1]
+				table.insert(yaws, math.atan2(first.dz, first.dx))
+			end
+			-- greedy: the most slots whose start yaws are pairwise 45 degrees or more apart
+			local picked: { number } = {}
+			for _, y in yaws do
+				local clash = false
+				for _, q in picked do
+					local d = math.abs(math.atan2(math.sin(y - q), math.cos(y - q)))
+					if d < math.rad(45) then
+						clash = true
+					end
+				end
+				if not clash then
+					table.insert(picked, y)
+				end
+			end
+			t.ok(#picked >= 3, "round " .. round .. ": only " .. #picked .. " distinct start facings in 4 slots")
+		end
+	end)
+
+	t.test("some walks glance up at the ceiling mid route, and never at the start or end", function()
+		local geo = geoWith()
+		local ups, level = 0, 0
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			for seed = 100, 130 do
+				local p = build(geo, rooms, seed, { focus = TourShot.focusPoint(geo.zone.rooms, rooms) })
+				local top = 0
+				for _, sm in p.samples do
+					top = math.max(top, sm.pitch)
+					t.ok(sm.pitch >= 0 and sm.pitch <= math.rad(45), "pitch in range")
+					t.near(sm.dx * sm.dx + sm.dz * sm.dz, 1, 1e-6, "unit look")
+				end
+				t.near(p.samples[1].pitch, 0, 1e-9)
+				t.near(p.samples[#p.samples].pitch, 0, 1e-9)
+				if top > math.rad(10) then
+					ups += 1
+				else
+					level += 1
+				end
+			end
+		end
+		t.ok(ups > 5 and level > 5, ups .. " look up, " .. level .. " stay level")
+	end)
+
+	t.test("walks keep to 0.7 m/s: a route that does not fit drops stand points, never rushes", function()
+		local geo = geoWith()
+		local over, total = 0, 0
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			for seed = 100, 160 do
+				local p = build(geo, rooms, seed, {
+					focus = TourShot.focusPoint(geo.zone.rooms, rooms),
+					maxLength = TourPath.lengthFor(13),
+					minLength = TourPath.lengthFor(13),
+				})
+				local v = TourPath.cruiseSpeed(p, 13)
+				total += 1
+				if v > 0.7 + 0.02 then
+					over += 1
+				end
+				t.ok(v <= TourPath.MAX_SPEED, "never past the cap")
+			end
+		end
+		t.eq(over, 0, over .. " of " .. total .. " walks above 0.7 m/s")
 	end)
 end

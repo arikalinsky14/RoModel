@@ -143,12 +143,13 @@ local function buildPath(
 	end
 	local rooms = HouseGeo.scopeRooms(geo, def.seeds)
 	local focus = TourShot.focusPoint(geo.zone.rooms, rooms)
-	-- about 0.7 m/s over the walk: a short route lingers, a long one drops rooms (at most 1.2 m/s)
+	-- 0.7 m/s over the walk: a short route lingers, a long one drops its farthest rooms (not faster);
+	-- only a route that cannot shrink further (one room, or the focus room) walks above 0.7, up to 1.2
 	local opts: TourPath.Options = {
 		focus = focus,
 		obstacles = obstacles,
 		eagerClear = nil,
-		maxLength = TourPath.maxLengthFor(walk),
+		maxLength = TourPath.lengthFor(walk),
 		minLength = TourPath.lengthFor(walk),
 		tick = if sliceEnd ~= nil
 			then function()
