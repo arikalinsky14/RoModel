@@ -34,3 +34,6 @@ side table. Pendant cluster stays with the Phase 6 ceiling-lights work.
   shelf, firebox opening with a dark back and a simple glowing log insert), stone or paint slot.
 - **patio**: woven patio armchair, round fire pit table (flame ring, glowing), small patio side
   table.
+
+## Later ideas
+- Ari 2026-12-19: ambient animations for fire (fireplace and fire pit flames) and other moving items such as the fish tank. Note only, not scheduled.
