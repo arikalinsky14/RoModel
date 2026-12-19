@@ -1,0 +1,280 @@
+{
+ "family": "builtins",
+ "pieces": [
+  {
+   "id": "bi_bookcase_body",
+   "slot": "paint",
+   "tris": 1248,
+   "size": {
+    "x": 1.8,
+    "y": 2.35,
+    "z": 0.4
+   }
+  },
+  {
+   "id": "bi_bookcase_pulls",
+   "slot": "metal",
+   "tris": 368,
+   "size": {
+    "x": 0.9845,
+    "y": 0.14,
+    "z": 0.01
+   }
+  },
+  {
+   "id": "bi_bookcase_books",
+   "slot": "fabric",
+   "tris": 648,
+   "size": {
+    "x": 1.71,
+    "y": 1.316,
+    "z": 0.18
+   }
+  },
+  {
+   "id": "bi_fire_surround",
+   "slot": "stone",
+   "tris": 720,
+   "size": {
+    "x": 1.5,
+    "y": 1.25,
+    "z": 0.4
+   }
+  },
+  {
+   "id": "bi_fire_firebox",
+   "slot": "knob",
+   "tris": 220,
+   "size": {
+    "x": 0.96,
+    "y": 0.74,
+    "z": 0.295
+   }
+  },
+  {
+   "id": "bi_fire_logs",
+   "slot": "wood",
+   "tris": 156,
+   "size": {
+    "x": 0.56,
+    "y": 0.1598,
+    "z": 0.18
+   }
+  },
+  {
+   "id": "bi_fire_flame",
+   "slot": "glow",
+   "tris": 126,
+   "size": {
+    "x": 0.427,
+    "y": 0.3,
+    "z": 0.135
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "bookcase_wall",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "floor item, back at +z; base doors, open shelves, crown trim",
+   "tris": 2264,
+   "parts": [
+    {
+     "piece": "bi_bookcase_body",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bi_bookcase_pulls",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.7,
+      "z": -0.1945
+     }
+    },
+    {
+     "piece": "bi_bookcase_books",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.955,
+      "z": 0.088
+     }
+    }
+   ],
+   "size": {
+    "x": 1.8,
+    "y": 2.35,
+    "z": 0.4
+   },
+   "bounds": {
+    "min": [
+     -0.9,
+     0.0,
+     -0.2
+    ],
+    "max": [
+     0.9,
+     2.35,
+     0.2
+    ]
+   },
+   "looks": [
+    {
+     "name": "White",
+     "colors": {
+      "paint": "#EEEBE4",
+      "metal": "#B08D3A",
+      "fabric": "#B8574A"
+     }
+    },
+    {
+     "name": "Navy",
+     "colors": {
+      "paint": "#2F3F5C",
+      "metal": "#B08D3A",
+      "fabric": "#C9A45A"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "paint": "#6B4A33",
+      "metal": "#B08D3A",
+      "fabric": "#8FA38A"
+     }
+    },
+    {
+     "name": "Stone grey",
+     "colors": {
+      "paint": "#8F9296",
+      "metal": "#C4C8CC",
+      "fabric": "#D9D2C0"
+     }
+    },
+    {
+     "name": "Brick red",
+     "colors": {
+      "paint": "#9A4A3C",
+      "metal": "#1F1F20",
+      "fabric": "#E3DCCB"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fireplace_mantel",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "floor item, back at +z; glow slot is the flame (emissive)",
+   "tris": 1222,
+   "parts": [
+    {
+     "piece": "bi_fire_surround",
+     "slot": "stone",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bi_fire_firebox",
+     "slot": "knob",
+     "at": {
+      "x": 0.0,
+      "y": 0.045,
+      "z": 0.0525
+     }
+    },
+    {
+     "piece": "bi_fire_logs",
+     "slot": "wood",
+     "at": {
+      "x": 0.02,
+      "y": 0.0711,
+      "z": 0.085
+     }
+    },
+    {
+     "piece": "bi_fire_flame",
+     "slot": "glow",
+     "at": {
+      "x": 0.005,
+      "y": 0.185,
+      "z": 0.085
+     }
+    }
+   ],
+   "size": {
+    "x": 1.5,
+    "y": 1.25,
+    "z": 0.4
+   },
+   "bounds": {
+    "min": [
+     -0.75,
+     0.0,
+     -0.2
+    ],
+    "max": [
+     0.75,
+     1.25,
+     0.2
+    ]
+   },
+   "looks": [
+    {
+     "name": "White",
+     "colors": {
+      "stone": "#EEEBE4",
+      "wood": "#5A3F2B",
+      "glow": "#FFB347"
+     }
+    },
+    {
+     "name": "Navy",
+     "colors": {
+      "stone": "#2F3F5C",
+      "wood": "#5A3F2B",
+      "glow": "#FFB347"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "stone": "#6B4A33",
+      "wood": "#4A3524",
+      "glow": "#FFB347"
+     }
+    },
+    {
+     "name": "Stone grey",
+     "colors": {
+      "stone": "#8F9296",
+      "wood": "#5A3F2B",
+      "glow": "#FF9A2E"
+     }
+    },
+    {
+     "name": "Brick red",
+     "colors": {
+      "stone": "#9A4A3C",
+      "wood": "#5A3F2B",
+      "glow": "#FFB347"
+     }
+    }
+   ]
+  }
+ ]
+}
