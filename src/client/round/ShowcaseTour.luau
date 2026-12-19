@@ -30,6 +30,7 @@ local Cutaway = require("../camera/Cutaway")
 local BeforeView = require("./BeforeView")
 local LightController = require("../lighting/LightController")
 local TourCamera = require("./TourCamera")
+local DoorSwing = require("./DoorSwing")
 
 local ShowcaseTour = {}
 
@@ -47,11 +48,14 @@ local walking = false
 local cloneRoot: Instance? = nil -- the before clone's container while it is up
 local PREBUILD = 0.4 -- seconds into the slot when the walk path gets built
 local PREBUILD_OTHER = 1.0 -- seconds into the slot when the other (before or after) path gets built
+local PRELOAD_TAIL = 4.0 -- seconds before a slot ends when the next slot's paths and before clone get built
 local DATA_WAIT = 1.0 -- seconds the plot's edits and furniture get to arrive before the path is built
 local tourSince = 0 -- os.clock() when the toured slot started
-local ceilingsOn: { Instance } = {} -- what this tour shows ceilings of
--- Paths of the toured slot, built once when first needed. false: no route could be built.
-local paths: { after: TourPath.Path | false | nil, before: TourPath.Path | false | nil } = {}
+-- Paths per slot, built once when first needed (the toured slot, and the next one while the
+-- current slot ends). false: no route could be built.
+type Paths = { after: TourPath.Path | false | nil, before: TourPath.Path | false | nil }
+local pathsOf: { [number]: Paths } = {}
+local prepared: { slot: number, step: number }? = nil -- the next slot being built ahead, one step a frame
 local beforeGeo: { scope: Types.ScopeId, geo: HouseGeo.Geo }? = nil
 
 local function plotOf(slot: number): Model?
@@ -122,7 +126,8 @@ local function buildPath(
 	geo: HouseGeo.Geo,
 	scope: Types.ScopeId,
 	seed: number,
-	obstacles: { TourPath.Rect }
+	obstacles: { TourPath.Rect },
+	walk: number
 ): TourPath.Path | false
 	local def = Zones.house.scopes[scope]
 	if def == nil then
@@ -130,7 +135,14 @@ local function buildPath(
 	end
 	local rooms = HouseGeo.scopeRooms(geo, def.seeds)
 	local focus = TourShot.focusPoint(geo.zone.rooms, rooms)
-	local opts: TourPath.Options = { focus = focus, obstacles = obstacles, eagerClear = nil }
+	-- about 0.7 m/s over the walk: a short route lingers, a long one drops rooms (at most 1.2 m/s)
+	local opts: TourPath.Options = {
+		focus = focus,
+		obstacles = obstacles,
+		eagerClear = nil,
+		maxLength = TourPath.maxLengthFor(walk),
+		minLength = TourPath.lengthFor(walk),
+	}
 	local ok, path = pcall(TourPath.build, geo, rooms, seed, opts)
 	if not ok then
 		warn("ShowcaseTour: tour path failed: " .. tostring(path))
@@ -139,16 +151,26 @@ local function buildPath(
 	return (path :: TourPath.Path?) or false
 end
 
--- The walk of the toured house after its edits, or of the start house when `before`. Built the
--- first time a slot asks, then kept until the slot changes.
--- nil: the plot's edits or furniture have not arrived yet (waits up to DATA_WAIT, then builds with
--- what exists), so every viewer builds from the same data when it can.
-local function pathOf(plot: Model, origin: CFrame, slot: number, before: boolean): (TourPath.Path | false)?
-	local cached = if before then paths.before else paths.after
+-- The walk of a slot's house after its edits, or of the start house when `before`. Built the
+-- first time a slot asks, then kept until the tour moves on.
+-- nil: the plot's edits or furniture have not arrived yet. For the toured slot it waits up to
+-- DATA_WAIT, then builds with what exists; `ahead` (building the next slot early) never builds
+-- from partial data, it just tries again next frame.
+local function pathOf(
+	plot: Model,
+	origin: CFrame,
+	slot: number,
+	before: boolean,
+	entry: Types.ShowSlot,
+	ahead: boolean
+): (TourPath.Path | false)?
+	local mine: Paths = pathsOf[slot] or ({} :: Paths)
+	pathsOf[slot] = mine
+	local cached = if before then mine.before else mine.after
 	if cached ~= nil then
 		return cached
 	end
-	if not before and os.clock() - tourSince < DATA_WAIT then
+	if not before and (ahead or os.clock() - tourSince < DATA_WAIT) then
 		local room = plot:FindFirstChild("Room")
 		local furniture = plot:FindFirstChild("Furniture")
 		if room == nil or room:GetAttribute(ROOM_EDITS) == nil or furniture == nil or #furniture:GetChildren() == 0 then
@@ -158,6 +180,7 @@ local function pathOf(plot: Model, origin: CFrame, slot: number, before: boolean
 	local scope = ZoneClient.id()
 	local st = RoundClient.state()
 	local seed = TourShot.seed(if st then st.round else 0, slot)
+	local _, walk = TourShot.walkClock(entry, math.huge)
 	local made: TourPath.Path | false
 	if before then
 		local bg = beforeGeo
@@ -165,33 +188,27 @@ local function pathOf(plot: Model, origin: CFrame, slot: number, before: boolean
 			bg = { scope = scope, geo = HouseGeo.build(Zones.house, nil) }
 			beforeGeo = bg
 		end
-		made = buildPath((bg :: any).geo, scope, seed, startRects(Zones.get(scope)))
-		paths.before = made
+		made = buildPath((bg :: any).geo, scope, seed, startRects(Zones.get(scope)), walk)
+		mine.before = made
 	else
 		local room = plot:FindFirstChild("Room")
 		local text: any = if room then room:GetAttribute(ROOM_EDITS) else nil
 		local edits = EditsCodec.decode(text)
 		local ok, geo = pcall(HouseGeo.shared, Zones.house, edits)
 		if ok then
-			made = buildPath(geo :: HouseGeo.Geo, scope, seed, floorRects(origin, plot:FindFirstChild("Furniture")))
+			made =
+				buildPath(geo :: HouseGeo.Geo, scope, seed, floorRects(origin, plot:FindFirstChild("Furniture")), walk)
 		else
 			made = false
 		end
-		paths.after = made
+		mine.after = made
 	end
 	return made
 end
 
 local function setCeilings(list: { Instance })
-	for _, inst in ceilingsOn do
-		if not table.find(list, inst) then
-			CeilingGuard.setShown(inst, false)
-		end
-	end
-	for _, inst in list do
-		CeilingGuard.setShown(inst, true)
-	end
-	ceilingsOn = list
+	-- the tour owns the guard: every plot not listed is hidden, the own plot's eye mode state too
+	CeilingGuard.hideAllBut(list)
 end
 
 -- Ceilings are shown while the camera walks: the toured plot's, or the before clone's.
@@ -205,6 +222,43 @@ local function refreshCeilings(plot: Model)
 	end
 end
 
+-- Door leaves on the walk's route swing open (this client only); the clone's when the before house
+-- is up.
+local function swingDoors(plot: Model, origin: CFrame, path: TourPath.Path | false | nil)
+	local root: Instance = if beforeOn and cloneRoot ~= nil then cloneRoot else plot
+	DoorSwing.apply(root:FindFirstChild("Furniture"), origin, if path then path else nil)
+end
+
+-- Builds the next slot's paths and before clone while the current slot ends, one piece a frame,
+-- so the cut to the next house has little left to do.
+local function prepareNext(frame: TourSchedule.Frame, now: number)
+	local nextEntry = show[frame.index + 1]
+	if nextEntry == nil or nextEntry.startsAt - now > PRELOAD_TAIL or nextEntry.startsAt <= now then
+		return
+	end
+	local plot = plotOf(nextEntry.slot)
+	if plot == nil then
+		return
+	end
+	local prep: { slot: number, step: number } = prepared or { slot = nextEntry.slot, step = 1 }
+	if prep.slot ~= nextEntry.slot then
+		prep = { slot = nextEntry.slot, step = 1 }
+	end
+	prepared = prep
+	local origin = originOf(nextEntry.slot)
+	if prep.step == 1 then
+		if pathOf(plot, origin, nextEntry.slot, false, nextEntry, true) ~= nil then
+			prep.step = 2
+		end
+	elseif prep.step == 2 then
+		pathOf(plot, origin, nextEntry.slot, true, nextEntry, true)
+		prep.step = 3
+	elseif prep.step == 3 then
+		BeforeView.prepare(plot, origin)
+		prep.step = 4
+	end
+end
+
 local function cutawayOn(room: Model?, origin: CFrame, zone: Types.ZoneDef)
 	Cutaway.stop()
 	if room then
@@ -212,14 +266,26 @@ local function cutawayOn(room: Model?, origin: CFrame, zone: Types.ZoneDef)
 	end
 end
 
-local function clearTour()
+-- keep: the slot whose prebuilt paths survive (the slot about to be toured), nil for none
+local function clearTour(keep: number?)
 	Cutaway.stop() -- first: it owns the real room's transparency while it runs
 	RoofGuard.setToured(nil)
 	BeforeView.destroy()
+	if keep == nil then
+		BeforeView.discard()
+	end
 	LightController.setViewed(nil)
 	TourCamera.stop()
+	DoorSwing.restore()
 	setCeilings({})
-	table.clear(paths)
+	for slot in pathsOf do
+		if slot ~= keep then
+			pathsOf[slot] = nil
+		end
+	end
+	if keep == nil or (prepared ~= nil and prepared.slot ~= keep) then
+		prepared = nil
+	end
 	LightController.setEye(false)
 	tourSlot, beforeOn, tourZone, walking, cloneRoot = nil, false, nil, false, nil
 end
@@ -251,7 +317,7 @@ local function reconcile()
 	local slot, plot = targetFor(frame)
 	if slot == nil or plot == nil then
 		-- nothing left to show: drop the before view and park the camera on the player's own house
-		clearTour()
+		clearTour(nil)
 		if not atHome then
 			atHome = true
 			if homeFn then
@@ -271,7 +337,7 @@ local function reconcile()
 	end
 	local wantBefore = (frame.before and slot == frame.slot) or compare
 	if tourSlot ~= slot then
-		clearTour()
+		clearTour(slot)
 		tourSlot = slot
 		tourSince = os.clock()
 		-- the tour looks from above: this plot's roof stays off while it orbits and walks
@@ -283,12 +349,15 @@ local function reconcile()
 		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone)
 	end
 	local into = now - entry.startsAt
+	if slot == frame.slot then
+		prepareNext(frame, now)
+	end
 	-- the paths are built a moment into the slot, so the cut to the walk and the before to after
 	-- switch have no hitch
 	if not walking then
 		local shot = TourShot.at(entry, now) -- only until the walk starts
 		if shot.stage == "walk" or into >= PREBUILD then
-			local path = pathOf(plot, origin, slot, wantBefore)
+			local path = pathOf(plot, origin, slot, wantBefore, entry, false)
 			if shot.stage == "walk" and path then
 				Cutaway.stop() -- the walls stay whole at eye level
 				walking = true
@@ -297,16 +366,15 @@ local function reconcile()
 					return TourShot.walkClock(entry, workspace:GetServerTimeNow())
 				end)
 				refreshCeilings(plot)
+				swingDoors(plot, origin, path)
 			end
 		end
 	end
 	if into >= PREBUILD_OTHER then
 		if wantBefore then
-			if paths.after == nil then
-				pathOf(plot, origin, slot, false)
-			end
-		elseif paths.before == nil then
-			pathOf(plot, origin, slot, true)
+			pathOf(plot, origin, slot, false, entry, false)
+		else
+			pathOf(plot, origin, slot, true, entry, false)
 		end
 	end
 	if wantBefore and not beforeOn then
@@ -317,11 +385,12 @@ local function reconcile()
 		LightController.setViewed(clone)
 		cloneRoot = if clone then clone.Parent else nil
 		if walking then
-			local path = pathOf(plot, origin, slot, true)
+			local path = pathOf(plot, origin, slot, true, entry, false)
 			if path then
 				TourCamera.setPath(path)
 			end
 			refreshCeilings(plot)
+			swingDoors(plot, origin, path)
 		else
 			cutawayOn(clone, origin, Zones.get(ZoneClient.id()))
 		end
@@ -332,11 +401,12 @@ local function reconcile()
 		cloneRoot = nil
 		LightController.setViewed(plot)
 		if walking then
-			local path = pathOf(plot, origin, slot, false)
+			local path = pathOf(plot, origin, slot, false, entry, false)
 			if path then
 				TourCamera.setPath(path)
 			end
 			refreshCeilings(plot)
+			swingDoors(plot, origin, path)
 		else
 			cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone or ZoneClient.get())
 		end
@@ -376,7 +446,7 @@ function ShowcaseTour.finish(): boolean
 			conn:Disconnect()
 			conn = nil
 		end
-		clearTour()
+		clearTour(nil)
 	end
 	compare = false
 	atHome = false

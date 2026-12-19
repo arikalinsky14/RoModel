@@ -105,7 +105,7 @@ end
 
 function SurfacePainter.apply(parts: { BasePart }, look: Look.SurfaceLook, opts: Options?)
 	local color = Color3.fromHex(look.color)
-	local material = materialOf(look.material)
+	local material = materialOf(Materials.partMaterial(look.material, look.materialId))
 	for i, part in parts do
 		part.Color = color
 		part.Material = material

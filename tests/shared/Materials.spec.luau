@@ -128,4 +128,11 @@ return function(t: T.Api)
 			t.ok(found[key] == true, "missing file for " .. key .. " (run lune run art/tools/gen_material_variants)")
 		end
 	end)
+
+	t.test("partMaterial: the variant's base material when its texture exists, else the greybox", function()
+		t.eq(Materials.partMaterial("Pebble", "popcorn_ceiling"), "SmoothPlastic")
+		t.eq(Materials.partMaterial("Concrete", "knockdown_ceiling"), "SmoothPlastic")
+		t.eq(Materials.partMaterial("Pebble", nil), "Pebble")
+		t.eq(Materials.partMaterial("Plaster", "no_such_material"), "Plaster")
+	end)
 end

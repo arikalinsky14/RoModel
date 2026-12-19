@@ -286,4 +286,15 @@ return function(t: T.Api)
 		t.eq((Ladder.check({ kind = "wall", cond = "worn", reno = {} }, "refinish", "popcorn")), "bad_args")
 		t.eq((Ladder.check({ kind = "floor", cond = "worn", reno = {} }, "refinish", "smooth")), "bad_args")
 	end)
+
+	t.test("ceiling refinish: the current finish is not offered and is refused", function()
+		t.eq(Ladder.ceilingFinish({}, "Pebble", "popcorn_ceiling"), "popcorn")
+		t.eq(Ladder.ceilingFinish({}, "SmoothPlastic", nil), "smooth")
+		t.eq(Ladder.ceilingFinish({ finish = "knockdown" }, "Pebble", "popcorn_ceiling"), "knockdown")
+		t.eq(Ladder.options("ceiling", "refinish", nil, "popcorn"), { "smooth", "knockdown" })
+		t.eq(#Ladder.options("ceiling", "refinish", nil, nil), 3)
+		local target = { kind = "ceiling", cond = "worn", reno = {}, current = "popcorn" }
+		t.eq((Ladder.check(target, "refinish", "popcorn")), "locked")
+		t.eq((Ladder.check(target, "refinish", "smooth")), "ok")
+	end)
 end

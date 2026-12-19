@@ -280,10 +280,12 @@ local function paintOne(id: string, reno: Types.Reno, marks: boolean)
 		reno = reno,
 		color = start.color,
 		material = start.material,
+		materialId = start.materialId,
 	})
 	local parts, normal = surfaceParts(id)
 	local color = Color3.fromHex(look.color)
-	local material = (Enum.Material :: any)[look.material] or Enum.Material.SmoothPlastic
+	local material = (Enum.Material :: any)[Materials.partMaterial(look.material, look.materialId)]
+		or Enum.Material.SmoothPlastic
 	for _, part in parts do
 		part.Color = color
 		part.Material = material

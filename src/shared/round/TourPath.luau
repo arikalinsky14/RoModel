@@ -24,17 +24,24 @@ local TourPath = {}
 TourPath.CLEARANCE = 0.35
 TourPath.STEP = 0.1 -- metres between samples
 TourPath.APPROACH = 0.3 -- extra metres past a doorway before turning
+TourPath.CRUISE = 0.7 -- metres per second the walk aims for
+TourPath.MAX_SPEED = 1.2 -- the fastest cruise a long route may get
 local LOOK_AHEAD = 0.8
 local FACE_BLEND = 1.2 -- metres before the end where the view turns to the focus
 local RADIUS = 6 -- cells searched for the nearest wall
 local SOFT_COST = 30 -- cost factor for cells inside an item footprint
 local STAND_CAP = 0.9 -- clearance beyond this does not make a stand point better
+local ENTRY_DEPTH = 1.0 -- metres past the entry doorway where the walk starts
+local EASE = 0.08 -- fraction of the walk time spent speeding up, and again slowing down
+local STAND_SPREAD = 1.4 -- metres: how far a seeded stand point may lie from the room middle
 
 export type Rect = { x0: number, z0: number, x1: number, z1: number } -- metres, item footprints
 export type Options = {
 	focus: Types.Vec2?, -- metres: the spot the walk ends facing (biggest change)
 	obstacles: { Rect }?,
 	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
+	maxLength: number?, -- metres: a longer route is rebuilt with fewer rooms (the focus room stays)
+	minLength: number?, -- metres: a shorter route lingers, walking back through its rooms by other lines
 }
 -- x, z metres; dx, dz the unit look direction; s metres walked
 export type Sample = { x: number, z: number, dx: number, dz: number, s: number }
@@ -372,7 +379,7 @@ local function legTo(g: Grid, wp: { Types.Vec2 }, to: Types.Vec2): boolean
 end
 
 -- The room's best standing spot: roomy, near its middle. Cells are scanned in a fixed order.
-local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?): Types.Vec2
+local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?, spread: Types.Vec2?): Types.Vec2
 	local sx, sz, n = 0, 0, 0
 	for _, r in room.rects do
 		for cz = r.z0, r.z1 do
@@ -384,6 +391,10 @@ local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?): Typ
 		end
 	end
 	local mx, mz = sx / math.max(n, 1) * GRID, sz / math.max(n, 1) * GRID
+	if spread ~= nil then
+		mx += spread.x
+		mz += spread.z
+	end
 	local best: Types.Vec2 = { x = mx, z = mz }
 	local bestScore = -math.huge
 	for _, r in room.rects do
@@ -436,6 +447,54 @@ local function approachPoint(g: Grid, dw: Types.Doorway, roomId: string): Types.
 		end
 	end
 	return nil
+end
+
+-- Where the walk starts: ENTRY_DEPTH metres or more inside room `roomId` past the entry doorway,
+-- so the first frames are not filled by the closed door. Falls back to the approach point.
+local function entryStart(g: Grid, dw: Types.Doorway, roomId: string): Types.Vec2?
+	for _, sign in { -1, 1 } do
+		local nx, nz = if dw.horizontal then 0 else 1, if dw.horizontal then 1 else 0
+		local d = ENTRY_DEPTH
+		while d <= 3 do
+			local x, z = dw.center.x + nx * sign * d, dw.center.z + nz * sign * d
+			local cx, cz = cellAt(x, z)
+			if RoomGraph.roomAt(g.graph, cx, cz) == roomId and passableAt(g, x, z) and not softAt(g, x, z) then
+				return { x = x, z = z }
+			end
+			d += 0.05
+		end
+	end
+	-- a room too narrow for that (a hall running along the wall): its nearest floor 1 m or more away
+	local room: Types.RoomInfo? = nil
+	for _, r in g.graph.rooms do
+		if r.id == roomId then
+			room = r
+		end
+	end
+	if room ~= nil then
+		local best: Types.Vec2? = nil
+		local bestD = math.huge
+		for _, r in room.rects do
+			for cz = r.z0, r.z1 do
+				for cx = r.x0, r.x1 do
+					local p = { x = (cx + 0.5) * GRID, z = (cz + 0.5) * GRID }
+					local d = dist2(p, dw.center)
+					if
+						g.pass[idxOf(g, cx, cz)]
+						and not g.soft[idxOf(g, cx, cz)]
+						and d >= ENTRY_DEPTH
+						and d < bestD - 1e-9
+					then
+						best, bestD = p, d
+					end
+				end
+			end
+		end
+		if best ~= nil then
+			return best
+		end
+	end
+	return approachPoint(g, dw, roomId)
 end
 
 local function doorList(geo: { zone: Types.ZoneDef }): { Types.Doorway }
@@ -593,7 +652,7 @@ end
 
 -- Builds the walk. `geo` is a HouseGeo.Geo (the edited house); scopeRooms are room ids. nil when
 -- no scope room has floor. seed is the round id plus slot (number or string).
-function TourPath.build(
+local function buildOnce(
 	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph },
 	scopeRooms: { string },
 	seed: number | string,
@@ -680,22 +739,25 @@ function TourPath.build(
 	local entered = false
 	if #entries > 0 then
 		local pick = entries[math.floor(random() * #entries) + 1]
-		if crossDoor(pick) then
+		local start = entryStart(g, pick.door, pick.to)
+		if start ~= nil then
+			wp = { start }
 			entered = true
 			cur = pick.to
-			pos = wp[#wp]
+			pos = start
 		end
 	end
 	if not entered then
 		-- no doorway into the scope: start in the first room (by seed) at its stand point
 		cur = pending[math.floor(random() * #pending) + 1]
-		pos = standPoint(g, infoOf[cur], nil)
+		pos = standPoint(g, infoOf[cur], nil, nil)
 		wp = { pos }
 	end
 
 	local function enterRoom(id: string)
 		table.insert(visited, id)
-		local at = standPoint(g, infoOf[id], pos)
+		local spread = { x = (random() - 0.5) * STAND_SPREAD, z = (random() - 0.5) * STAND_SPREAD }
+		local at = standPoint(g, infoOf[id], pos, spread)
 		if dist2(at, wp[#wp]) > GRID then
 			legTo(g, wp, at)
 		end
@@ -713,7 +775,7 @@ function TourPath.build(
 			if id ~= focusRoom or #pending == 1 then
 				local seq = hops(doors, cur, id)
 				if seq ~= nil then
-					local len = #seq + random() * 0.01
+					local len = #seq + random() * 0.9 -- same hop count: any order, by seed
 					if len < bestLen then
 						bestLen, bestSeq, bestRoom = len, seq, id
 					end
@@ -723,7 +785,7 @@ function TourPath.build(
 		if bestSeq == nil or bestRoom == nil then
 			-- cut off: try the cell grid, else give the room up
 			local id = if pending[1] == focusRoom and #pending > 1 then pending[2] else pending[1]
-			local at = standPoint(g, infoOf[id], pos)
+			local at = standPoint(g, infoOf[id], pos, nil)
 			local trial = table.clone(wp)
 			if legTo(g, trial, at) then
 				wp = trial
@@ -762,6 +824,43 @@ function TourPath.build(
 				enterRoom(bestRoom)
 			end
 			table.remove(pending, table.find(pending, bestRoom) :: number)
+		end
+	end
+
+	-- a short route lingers: laps through the rooms it visited, by other lines, until it is long
+	-- enough for the slot at cruise speed (at most 3 laps)
+	local minLength = options.minLength
+	if minLength ~= nil and #visited > 0 then
+		local function polyLen(): number
+			local len = 0
+			for i = 2, #wp do
+				len += dist2(wp[i - 1], wp[i])
+			end
+			return len
+		end
+		local lap = 0
+		while polyLen() < minLength and lap < 3 do
+			lap += 1
+			local before = polyLen()
+			local order = table.clone(visited)
+			if lap % 2 == 1 then
+				table.sort(order, function(a: string, b: string): boolean
+					return a > b
+				end)
+			end
+			for _, id in order do
+				if polyLen() >= minLength then
+					break
+				end
+				local spread = { x = (random() - 0.5) * 3.6, z = (random() - 0.5) * 3.6 }
+				local at = standPoint(g, infoOf[id], wp[#wp], spread)
+				if dist2(at, wp[#wp]) > 0.5 and legTo(g, wp, at) then
+					cur = id
+				end
+			end
+			if polyLen() - before < 0.1 then
+				break
+			end
 		end
 	end
 
@@ -830,12 +929,57 @@ function TourPath.build(
 	}
 end
 
+function TourPath.build(
+	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph },
+	scopeRooms: { string },
+	seed: number | string,
+	opts: Options?
+): Path?
+	local path = buildOnce(geo, scopeRooms, seed, opts)
+	local maxLength = if opts ~= nil then opts.maxLength else nil
+	if path == nil or maxLength == nil then
+		return path
+	end
+	-- too long for the slot: leave out the room visited last (never the focus room) and plan again
+	local rooms = table.clone(scopeRooms)
+	local focusRoom: string? = nil
+	local focus = if opts ~= nil then opts.focus else nil
+	if focus ~= nil then
+		local r = RoomGraph.roomAt(geo.graph, cellAt(focus.x, focus.z))
+		if r ~= nil and table.find(rooms, r) then
+			focusRoom = r
+		end
+	end
+	while path.length > maxLength and #rooms > 1 do
+		local drop: string? = nil
+		for i = #path.rooms, 1, -1 do
+			local id = path.rooms[i]
+			if id ~= focusRoom and table.find(rooms, id) then
+				drop = id
+				break
+			end
+		end
+		if drop == nil then
+			break
+		end
+		table.remove(rooms, table.find(rooms, drop) :: number)
+		local shorter = buildOnce(geo, rooms, seed, opts)
+		if shorter == nil then
+			break
+		end
+		path = shorter
+	end
+	return path
+end
+
 -- The sample at progress `t` seconds of a walk that lasts `duration` seconds (time scaling: the
 -- whole path always fits). Ease in and out over the first and last 8 percent of the time.
 function TourPath.at(path: Path, t: number, duration: number): Sample
-	local u = if duration <= 0 then 1 else math.clamp(t / duration, 0, 1)
+	-- a short route is walked at CRUISE and then held at its end, never crawled
+	local eff = math.min(duration, TourPath.walkTime(path))
+	local u = if eff <= 0 then 1 else math.clamp(t / eff, 0, 1)
 	-- speed ramps up over EASE, flat, ramps down: distance fraction is the integral
-	local ease = 0.08
+	local ease = EASE
 	local frac: number
 	local norm = 1 - ease
 	if u < ease then
@@ -867,12 +1011,28 @@ function TourPath.at(path: Path, t: number, duration: number): Sample
 	return { x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, dx = dx, dz = dz, s = target }
 end
 
--- Metres per second at cruise for a walk fitted to `duration` seconds.
+-- Seconds the route takes at CRUISE.
+function TourPath.walkTime(path: Path): number
+	return path.length / (TourPath.CRUISE * (1 - EASE))
+end
+
+-- Metres per second at cruise for a walk fitted to `duration` seconds (never below CRUISE for a
+-- short route: it finishes early instead).
 function TourPath.cruiseSpeed(path: Path, duration: number): number
 	if duration <= 0 then
 		return 0
 	end
-	return path.length / (duration * (1 - 0.08))
+	return path.length / (math.min(duration, TourPath.walkTime(path)) * (1 - EASE))
+end
+
+-- The route length a walk of `duration` seconds covers at CRUISE.
+function TourPath.lengthFor(duration: number): number
+	return TourPath.CRUISE * duration * (1 - EASE)
+end
+
+-- The longest route that fits a walk of `duration` seconds at MAX_SPEED.
+function TourPath.maxLengthFor(duration: number): number
+	return TourPath.MAX_SPEED * duration * (1 - EASE)
 end
 
 return TourPath

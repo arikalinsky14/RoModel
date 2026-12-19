@@ -88,6 +88,17 @@ function Materials.variantName(id: string?): string?
 	return nil
 end
 
+-- The Enum.Material name a part must wear for its variant to show: a MaterialVariant only applies
+-- when the part's Material equals the variant's BaseMaterial (popcorn and knockdown ceilings fall
+-- back to Pebble and Concrete in the greybox, but their variants are SmoothPlastic). Without a
+-- variant the greybox material stays.
+function Materials.partMaterial(material: string, id: string?): string
+	if Materials.variantName(id) ~= nil then
+		return Materials.base(id) :: string
+	end
+	return material
+end
+
 -- One Rojo model per material that has a colour map: file name (without .model.json) to the
 -- model table. art/tools/gen_material_variants.luau writes these and the spec checks them.
 function Materials.variantModels(): { [string]: { [string]: any } }

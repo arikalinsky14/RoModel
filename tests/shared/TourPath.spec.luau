@@ -148,15 +148,91 @@ return function(t: T.Api)
 		end
 	end)
 
-	t.test("starts outside the scope, in the doorway entry", function()
+	t.test("starts inside the scope, at least 0.9 m past the entry doorway", function()
 		local geo = geoWith()
 		for _, id in SCOPES do
 			local rooms = scopeOf(geo, id)
-			local path = build(geo, rooms, 9)
-			local first = path.samples[1]
-			local room = roomOfPoint(geo, first.x, first.z)
-			t.ok(room ~= nil and not table.find(rooms, room), id .. " starts outside, in " .. tostring(room))
+			for seed = 1, 6 do
+				local path = build(geo, rooms, seed)
+				local first = path.samples[1]
+				local room = roomOfPoint(geo, first.x, first.z)
+				t.ok(
+					room ~= nil and table.find(rooms, room) ~= nil,
+					id .. " starts in the scope, in " .. tostring(room)
+				)
+				local far = false
+				for _, dw in geo.zone.doorways or {} do
+					local inA = table.find(rooms, dw.rooms[1]) ~= nil
+					local inB = table.find(rooms, dw.rooms[2]) ~= nil
+					if inA == inB then
+						continue -- not an entry doorway
+					end
+					local d = math.sqrt((first.x - dw.center.x) ^ 2 + (first.z - dw.center.z) ^ 2)
+					if d >= 0.9 and math.abs(d - 1) < 1.5 then
+						far = true
+					end
+				end
+				t.ok(far, id .. " seed " .. seed .. ": 0.9 m or more from an entry doorway")
+			end
 		end
+	end)
+
+	t.test("routes vary with the seed", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "living")
+		local seen: { [string]: boolean } = {}
+		local count = 0
+		for seed = 1, 12 do
+			local p = build(geo, rooms, seed)
+			local key = string.format("%.1f,%.1f|%.1f,%.1f", p.samples[1].x, p.samples[1].z, p.length, #p.samples)
+			if not seen[key] then
+				seen[key] = true
+				count += 1
+			end
+		end
+		t.ok(count >= 3, "only " .. count .. " distinct routes in 12 seeds")
+	end)
+
+	t.test("maxLength rebuilds with fewer rooms, the focus room stays", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "living")
+		local focus = { x = 0, z = 0 }
+		for _, r in geo.graph.rooms do
+			if r.id == rooms[1] then
+				focus = { x = (r.rects[1].x0 + 0.5) * GRID, z = (r.rects[1].z0 + 0.5) * GRID }
+			end
+		end
+		local full =
+			build(geo, rooms, 3, { focus = focus, obstacles = nil, eagerClear = nil, maxLength = nil, minLength = nil })
+		local cut =
+			build(geo, rooms, 3, { focus = focus, obstacles = nil, eagerClear = nil, maxLength = 1, minLength = nil })
+		t.ok(cut.length <= full.length + 1e-6, "no longer than the full route")
+		t.ok(#cut.rooms <= #full.rooms)
+		t.ok(#cut.rooms >= 1)
+	end)
+
+	t.test("minLength: a short route lingers until it is long enough, same seed same route", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "bath")
+		local short = build(geo, rooms, 2)
+		local want = TourPath.lengthFor(13)
+		local opts: TourPath.Options =
+			{ focus = nil, obstacles = nil, eagerClear = nil, maxLength = nil, minLength = want }
+		local long = build(geo, rooms, 2, opts)
+		t.ok(short.length < want, "premise: the plain route is short")
+		t.ok(long.length > short.length, "lingers")
+		t.eq(long.samples, build(geo, rooms, 2, opts).samples)
+		checkInside(t, geo, long, "linger")
+	end)
+
+	t.test("cruise 0.7 m/s: a short route finishes early, a long one is capped by maxLengthFor", function()
+		local geo = geoWith()
+		local path = build(geo, scopeOf(geo, "bath"), 2)
+		local slot = TourPath.walkTime(path)
+		t.near(TourPath.cruiseSpeed(path, slot + 30), 0.7, 1e-6)
+		t.near(TourPath.at(path, slot, slot + 30).s, path.length, 1e-6)
+		t.ok(TourPath.at(path, slot / 2, slot + 30).s < path.length)
+		t.near(TourPath.maxLengthFor(13), 1.2 * 13 * 0.92, 1e-9)
 	end)
 
 	t.test("deterministic per seed, seeds can differ", function()
@@ -190,7 +266,7 @@ return function(t: T.Api)
 				t.near(s.dx * s.dx + s.dz * s.dz, 1, 1e-6, "unit look")
 			end
 		end
-		t.ok(TourPath.cruiseSpeed(path, 10) > TourPath.cruiseSpeed(path, 20))
+		t.ok(TourPath.cruiseSpeed(path, 10) >= TourPath.cruiseSpeed(path, 20))
 	end)
 
 	t.test("ends facing the focus", function()

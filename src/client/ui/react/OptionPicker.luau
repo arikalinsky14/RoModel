@@ -203,7 +203,10 @@ local function OptionPicker(props: Props)
 			end
 		end
 	end
-	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil)
+	local current = if props.kind == "ceiling"
+		then LadderModel.currentCeilingFinish(props.targets, props.snapshot, ZoneClient.startLook)
+		else nil
+	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil, current)
 	if #options == 0 then
 		return nil
 	end

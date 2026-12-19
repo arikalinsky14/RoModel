@@ -740,7 +740,14 @@ local function armedTap(x: number, y: number): boolean
 				itemId = p.itemId
 			end
 		end
-		local options = Ladder.options(kind, tier, itemId)
+		local options = Ladder.options(
+			kind,
+			tier,
+			itemId,
+			if kind == "ceiling"
+				then LadderModel.currentCeilingFinish(ids, UiStore.get().snapshot, ZoneClient.startLook)
+				else nil
+		)
 		local option: string? = options[1]
 		local cur = state.preview
 		if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then

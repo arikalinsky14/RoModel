@@ -188,7 +188,7 @@ local function surfaceSig(s: Types.StartSurface?): string
 	if s == nil then
 		return "-"
 	end
-	return ("%s/%s/%s/%s"):format(s.color, s.material, s.cond, tostring(s.flaw))
+	return ("%s/%s/%s/%s/%s"):format(s.color, s.material, s.cond, tostring(s.flaw), tostring(s.materialId))
 end
 
 local function editsSig(e: Types.WallEdits): string
@@ -225,6 +225,7 @@ local function paint(parts: { BasePart }, s: Types.StartSurface?, normal: Vector
 		reno = {},
 		color = s.color,
 		material = s.material,
+		materialId = s.materialId,
 	})
 	SurfacePainter.apply(parts, look, if normal ~= nil then { normal = normal } else nil)
 end

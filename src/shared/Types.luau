@@ -154,6 +154,7 @@ export type StartSurface = {
 	ref: string,
 	color: string,
 	material: string,
+	materialId: string?, -- a Materials entry (its MaterialVariant) the start look wears, e.g. popcorn_ceiling
 	cond: Condition,
 	flaw: Flaw?,
 }

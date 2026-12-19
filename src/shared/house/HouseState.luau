@@ -448,6 +448,7 @@ local function rebuildSurfaces(
 			ref = ref,
 			color = base.color,
 			material = base.material,
+			materialId = base.materialId,
 			cond = base.cond,
 			flaw = base.flaw,
 		})
@@ -992,7 +993,7 @@ end
 -- Checks one renovate target and builds its change. A failed check returns the refusing Result; a
 -- target the tier would leave as it is returns neither (nothing to record). Shared by renovate and
 -- renovateMany, so a batch refuses exactly what a single call refuses.
-local function planRenovate(self: Internal, targetId: any, tier: any, option: any): (Result?, Change?)
+local function planRenovate(self: Internal, targetId: any, tier: any, option: any, many: boolean): (Result?, Change?)
 	if type(targetId) ~= "string" or type(tier) ~= "string" then
 		return result("bad_args", nil), nil
 	end
@@ -1025,7 +1026,18 @@ local function planRenovate(self: Internal, targetId: any, tier: any, option: an
 	if not Scope.hasSurface(self.room, s.id) then
 		return result("out_of_scope", targetId), nil
 	end
-	local reason = Ladder.check({ kind = s.kind, cond = s.cond, reno = s.reno }, tier, option)
+	local current: string? = nil
+	if s.kind == "ceiling" then
+		for _, st in self.room.startSurfaces or {} do
+			if st.id == s.id then
+				current = Ladder.ceilingFinish(s.reno, st.material, st.materialId)
+			end
+		end
+	end
+	if many and tier == "refinish" and current ~= nil and option == current then
+		return nil, nil -- already that finish: a batch leaves it as it is, no charge
+	end
+	local reason = Ladder.check({ kind = s.kind, cond = s.cond, reno = s.reno, current = current }, tier, option)
 	if reason ~= "ok" then
 		return result(reason, targetId), nil
 	end
@@ -1054,7 +1066,7 @@ function HouseState.renovate(self: Internal, targetId: any, tier: any, option: a
 	if lock then
 		return lock
 	end
-	local refused, change = planRenovate(self, targetId, tier, option)
+	local refused, change = planRenovate(self, targetId, tier, option, false)
 	if refused then
 		return refused
 	end
@@ -1098,7 +1110,7 @@ function HouseState.renovateMany(self: Internal, targets: any, tier: any, option
 	end
 	local changes: { Change } = {}
 	for _, id in list do
-		local refused, change = planRenovate(self, id, tier, option)
+		local refused, change = planRenovate(self, id, tier, option, true)
 		if refused then
 			return refused
 		end

@@ -340,6 +340,31 @@ function LadderModel.commonKind(targets: { string }, snapshot: Budget.SnapshotLi
 	return kind
 end
 
+-- The ceiling finish every target shows now, or nil when they differ or any is not a ceiling. The
+-- picker leaves it out (a refinish to it would charge for no change). startOf gives a surface's
+-- start look.
+function LadderModel.currentCeilingFinish(
+	targets: { string },
+	snapshot: Budget.SnapshotLike,
+	startOf: (string) -> Types.StartSurface?
+): string?
+	local common: string? = nil
+	for _, id in targets do
+		local s = surfaceById(snapshot, id)
+		if s == nil or s.kind ~= "ceiling" then
+			return nil
+		end
+		local st = startOf(id)
+		local f = Ladder.ceilingFinish(s.reno, if st then st.material else nil, if st then st.materialId else nil)
+		if common == nil then
+			common = f
+		elseif common ~= f then
+			return nil
+		end
+	end
+	return common
+end
+
 -- The sum of the options' deltas over all targets, counted together: the floor free rule sees every
 -- target changed at once. For one target it equals optionCost. Nil when a target is unknown.
 function LadderModel.optionCostMany(

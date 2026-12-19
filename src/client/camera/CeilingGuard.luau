@@ -65,6 +65,41 @@ function CeilingGuard.setShown(plot: Instance, on: boolean)
 	end
 end
 
+-- Hides the ceilings of every plot but those in `keep`, and shows `keep`'s. The showcase tour
+-- uses it to own the guard: whatever eye mode left shown on the own plot goes back to hidden.
+function CeilingGuard.hideAllBut(keep: { Instance })
+	local old: { Instance } = {}
+	for root in shown do
+		if not table.find(keep, root) then
+			table.insert(old, root)
+		end
+	end
+	for _, root in old do
+		shown[root] = nil
+	end
+	for _, root in keep do
+		shown[root] = true
+	end
+	if #keep == 0 then
+		applyAll() -- the overhead shots: every ceiling goes back to hidden, whatever touched it
+		return
+	end
+	for _, inst in CollectionService:GetTagged(TAG) do
+		for _, root in old do
+			if inst:IsDescendantOf(root) then
+				apply(inst)
+				break
+			end
+		end
+		for _, root in keep do
+			if inst:IsDescendantOf(root) then
+				apply(inst)
+				break
+			end
+		end
+	end
+end
+
 -- Puts one ceiling part (a slab or its stain) back to what the guard wants now.
 function CeilingGuard.refresh(part: Instance)
 	apply(part)

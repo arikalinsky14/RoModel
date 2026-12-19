@@ -441,7 +441,8 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 		-- a bot never textures a ceiling with popcorn, and a refinish to what is there is no change
 		local kept: { string } = {}
 		for _, f in finishes do
-			if f ~= "popcorn" and f ~= surface.reno.finish then
+			local sameAsStart = f == "smooth" and surface.reno.finish == nil and not startsTextured(ctx.zone, targetId)
+			if f ~= "popcorn" and f ~= surface.reno.finish and not sameAsStart then
 				table.insert(kept, f)
 			end
 		end
