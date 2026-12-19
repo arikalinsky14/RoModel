@@ -26,12 +26,13 @@ TourPath.STEP = 0.1 -- metres between samples
 TourPath.APPROACH = 0.3 -- extra metres past a doorway before turning
 TourPath.CRUISE = 0.7 -- metres per second the walk aims for
 TourPath.MAX_SPEED = 1.2 -- the fastest cruise a long route may get
+TourPath.MIN_SPEED = 0.35 -- the slowest a short route is stretched to fill its slot
+TourPath.LOOK_RATE = math.rad(20) -- radians per second of the look-around after a short route ends
 local LOOK_AHEAD = 0.8
 local FACE_BLEND = 1.2 -- metres before the end where the view turns to the focus
 local RADIUS = 6 -- cells searched for the nearest wall
 local SOFT_COST = 30 -- cost factor for cells inside an item footprint
 local STAND_CAP = 0.9 -- clearance beyond this does not make a stand point better
-local ENTRY_DEPTH = 1.0 -- metres past the entry doorway where the walk starts
 local EASE = 0.08 -- fraction of the walk time spent speeding up, and again slowing down
 local STAND_SPREAD = 1.4 -- metres: how far a seeded stand point may lie from the room middle
 
@@ -52,6 +53,7 @@ export type Path = {
 	rooms: { string }, -- scope rooms in visiting order
 	doors: { string }, -- doorway ids passed, in order
 	skipped: { string }, -- scope rooms no route reaches
+	turn: number, -- 1 or -1 (seeded): which way the look-around at the route's end turns
 }
 
 type Grid = {
@@ -449,52 +451,40 @@ local function approachPoint(g: Grid, dw: Types.Doorway, roomId: string): Types.
 	return nil
 end
 
--- Where the walk starts: ENTRY_DEPTH metres or more inside room `roomId` past the entry doorway,
--- so the first frames are not filled by the closed door. Falls back to the approach point.
-local function entryStart(g: Grid, dw: Types.Doorway, roomId: string): Types.Vec2?
-	for _, sign in { -1, 1 } do
-		local nx, nz = if dw.horizontal then 0 else 1, if dw.horizontal then 1 else 0
-		local d = ENTRY_DEPTH
-		while d <= 3 do
-			local x, z = dw.center.x + nx * sign * d, dw.center.z + nz * sign * d
-			local cx, cz = cellAt(x, z)
-			if RoomGraph.roomAt(g.graph, cx, cz) == roomId and passableAt(g, x, z) and not softAt(g, x, z) then
-				return { x = x, z = z }
-			end
-			d += 0.05
-		end
-	end
-	-- a room too narrow for that (a hall running along the wall): its nearest floor 1 m or more away
-	local room: Types.RoomInfo? = nil
-	for _, r in g.graph.rooms do
-		if r.id == roomId then
-			room = r
-		end
-	end
-	if room ~= nil then
-		local best: Types.Vec2? = nil
-		local bestD = math.huge
-		for _, r in room.rects do
-			for cz = r.z0, r.z1 do
-				for cx = r.x0, r.x1 do
-					local p = { x = (cx + 0.5) * GRID, z = (cz + 0.5) * GRID }
-					local d = dist2(p, dw.center)
-					if
-						g.pass[idxOf(g, cx, cz)]
-						and not g.soft[idxOf(g, cx, cz)]
-						and d >= ENTRY_DEPTH
-						and d < bestD - 1e-9
-					then
-						best, bestD = p, d
-					end
+-- Where the walk starts: a seeded floor cell of room `room` (the first room of the route), with at
+-- least CLEARANCE from walls and items where the room has such cells. The walk begins there, so
+-- there is no jump from a doorway to the first stand point, and a small zone (one bathroom) starts
+-- in a different spot per seed. Cells are scanned in a fixed order, so the pick is deterministic.
+local function startPoint(g: Grid, room: Types.RoomInfo, random: () -> number): Types.Vec2
+	local cells: { Types.Vec2 } = {}
+	local clears: { number } = {}
+	local best = 0
+	for _, r in room.rects do
+		for cz = r.z0, r.z1 do
+			for cx = r.x0, r.x1 do
+				local i = idxOf(g, cx, cz)
+				if g.pass[i] and not g.soft[i] then
+					local c = clearIdx(g, i)
+					table.insert(cells, { x = (cx + 0.5) * GRID, z = (cz + 0.5) * GRID })
+					table.insert(clears, c)
+					best = math.max(best, c)
 				end
 			end
 		end
-		if best ~= nil then
-			return best
+	end
+	if #cells == 0 then
+		return standPoint(g, room, nil, nil)
+	end
+	local need = math.min(TourPath.CLEARANCE, best)
+	local ok: { Types.Vec2 } = {}
+	for k, c in cells do
+		if clears[k] >= need - 1e-9 then
+			table.insert(ok, c)
 		end
 	end
-	return approachPoint(g, dw, roomId)
+	-- the generator's first output is linear in the seed: scramble it so neighbouring seeds spread out
+	local r = (random() * 9973) % 1
+	return ok[math.floor(r * #ok) + 1]
 end
 
 local function doorList(geo: { zone: Types.ZoneDef }): { Types.Doorway }
@@ -739,18 +729,16 @@ local function buildOnce(
 	local entered = false
 	if #entries > 0 then
 		local pick = entries[math.floor(random() * #entries) + 1]
-		local start = entryStart(g, pick.door, pick.to)
-		if start ~= nil then
-			wp = { start }
-			entered = true
-			cur = pick.to
-			pos = start
-		end
+		local start = startPoint(g, infoOf[pick.to], random)
+		wp = { start }
+		entered = true
+		cur = pick.to
+		pos = start
 	end
 	if not entered then
 		-- no doorway into the scope: start in the first room (by seed) at its stand point
 		cur = pending[math.floor(random() * #pending) + 1]
-		pos = standPoint(g, infoOf[cur], nil, nil)
+		pos = startPoint(g, infoOf[cur], random)
 		wp = { pos }
 	end
 
@@ -926,6 +914,7 @@ local function buildOnce(
 		rooms = visited,
 		doors = passed,
 		skipped = skipped,
+		turn = if random() < 0.5 then -1 else 1,
 	}
 end
 
@@ -972,11 +961,13 @@ function TourPath.build(
 	return path
 end
 
--- The sample at progress `t` seconds of a walk that lasts `duration` seconds (time scaling: the
--- whole path always fits). Ease in and out over the first and last 8 percent of the time.
+-- The sample at progress `t` seconds of a walk that lasts `duration` seconds. The slot is always
+-- filled: a route that cruises (0.7 m/s) in less than `duration` is slowed down to MIN_SPEED, and
+-- when it still ends early the camera stays at the end and sweeps its look direction at LOOK_RATE
+-- (turn decided by the seed) instead of holding still. A long route is sped up to fit. Ease in and
+-- out over the first and last 8 percent of the walking time.
 function TourPath.at(path: Path, t: number, duration: number): Sample
-	-- a short route is walked at CRUISE and then held at its end, never crawled
-	local eff = math.min(duration, TourPath.walkTime(path))
+	local eff = math.min(duration, TourPath.slowTime(path))
 	local u = if eff <= 0 then 1 else math.clamp(t / eff, 0, 1)
 	-- speed ramps up over EASE, flat, ramps down: distance fraction is the integral
 	local ease = EASE
@@ -1003,12 +994,26 @@ function TourPath.at(path: Path, t: number, duration: number): Sample
 		end
 	end
 	local a, b = samples[lo], samples[hi]
+	local out: Sample
 	if a == b or b.s - a.s < 1e-9 then
-		return { x = a.x, z = a.z, dx = a.dx, dz = a.dz, s = a.s }
+		out = { x = a.x, z = a.z, dx = a.dx, dz = a.dz, s = a.s }
+	else
+		local k = math.clamp((target - a.s) / (b.s - a.s), 0, 1)
+		local dx, dz = normalise(a.dx + (b.dx - a.dx) * k, a.dz + (b.dz - a.dz) * k, a.dx, a.dz)
+		out = { x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, dx = dx, dz = dz, s = target }
 	end
-	local k = math.clamp((target - a.s) / (b.s - a.s), 0, 1)
-	local dx, dz = normalise(a.dx + (b.dx - a.dx) * k, a.dz + (b.dz - a.dz) * k, a.dx, a.dz)
-	return { x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, dx = dx, dz = dz, s = target }
+	if t > eff and duration > eff then
+		-- look-around: yaw sweep from the final heading
+		local ang = path.turn * TourPath.LOOK_RATE * (math.min(t, duration) - eff)
+		local c, sn = math.cos(ang), math.sin(ang)
+		out.dx, out.dz = out.dx * c - out.dz * sn, out.dx * sn + out.dz * c
+	end
+	return out
+end
+
+-- Seconds the route takes at the slowest speed (MIN_SPEED): longer than that, the camera looks around.
+function TourPath.slowTime(path: Path): number
+	return path.length / (TourPath.MIN_SPEED * (1 - EASE))
 end
 
 -- Seconds the route takes at CRUISE.
@@ -1016,13 +1021,13 @@ function TourPath.walkTime(path: Path): number
 	return path.length / (TourPath.CRUISE * (1 - EASE))
 end
 
--- Metres per second at cruise for a walk fitted to `duration` seconds (never below CRUISE for a
--- short route: it finishes early instead).
+-- Metres per second at cruise for a walk fitted to `duration` seconds: CRUISE for a route that
+-- fills it, slower down to MIN_SPEED for a short one, faster for a long one.
 function TourPath.cruiseSpeed(path: Path, duration: number): number
 	if duration <= 0 then
 		return 0
 	end
-	return path.length / (math.min(duration, TourPath.walkTime(path)) * (1 - EASE))
+	return path.length / (math.min(duration, TourPath.slowTime(path)) * (1 - EASE))
 end
 
 -- The route length a walk of `duration` seconds covers at CRUISE.

@@ -148,33 +148,54 @@ return function(t: T.Api)
 		end
 	end)
 
-	t.test("starts inside the scope, at least 0.9 m past the entry doorway", function()
+	t.test("starts on the first stand point inside the scope: no jump at the start", function()
 		local geo = geoWith()
 		for _, id in SCOPES do
 			local rooms = scopeOf(geo, id)
 			for seed = 1, 6 do
 				local path = build(geo, rooms, seed)
-				local first = path.samples[1]
+				local first, second = path.samples[1], path.samples[2]
 				local room = roomOfPoint(geo, first.x, first.z)
 				t.ok(
 					room ~= nil and table.find(rooms, room) ~= nil,
 					id .. " starts in the scope, in " .. tostring(room)
 				)
-				local far = false
-				for _, dw in geo.zone.doorways or {} do
-					local inA = table.find(rooms, dw.rooms[1]) ~= nil
-					local inB = table.find(rooms, dw.rooms[2]) ~= nil
-					if inA == inB then
-						continue -- not an entry doorway
-					end
-					local d = math.sqrt((first.x - dw.center.x) ^ 2 + (first.z - dw.center.z) ^ 2)
-					if d >= 0.9 and math.abs(d - 1) < 1.5 then
-						far = true
-					end
+				t.ok(
+					math.sqrt((first.x - second.x) ^ 2 + (first.z - second.z) ^ 2) < 0.2,
+					id .. " seed " .. seed .. ": the first step is one sample, not a cut"
+				)
+				local at0 = TourPath.at(path, 0, 13)
+				t.near(at0.x, first.x, 1e-9)
+				t.near(at0.z, first.z, 1e-9)
+				for i = 2, #path.samples do
+					local a, b = path.samples[i - 1], path.samples[i]
+					t.ok(math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) < 0.2, id .. " seed " .. seed .. " has no cut")
 				end
-				t.ok(far, id .. " seed " .. seed .. ": 0.9 m or more from an entry doorway")
 			end
 		end
+	end)
+
+	t.test("a small zone differs per slot: the bath is not the same route in every house", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "bath")
+		local opts: TourPath.Options = {
+			focus = nil,
+			obstacles = nil,
+			eagerClear = nil,
+			maxLength = TourPath.maxLengthFor(13),
+			minLength = TourPath.lengthFor(13),
+		}
+		local seen: { [string]: boolean } = {}
+		local routes = 0
+		for slot = 0, 3 do
+			local p = build(geo, rooms, 3 * 100 + slot, opts)
+			local key = string.format("%.2f,%.2f|%.2f|%d", p.samples[1].x, p.samples[1].z, p.length, #p.samples)
+			if not seen[key] then
+				seen[key] = true
+				routes += 1
+			end
+		end
+		t.ok(routes >= 3, "only " .. routes .. " distinct bath routes in 4 slots")
 	end)
 
 	t.test("routes vary with the seed", function()
@@ -225,14 +246,46 @@ return function(t: T.Api)
 		checkInside(t, geo, long, "linger")
 	end)
 
-	t.test("cruise 0.7 m/s: a short route finishes early, a long one is capped by maxLengthFor", function()
+	t.test("cruise 0.7 m/s, a long one is capped by maxLengthFor", function()
 		local geo = geoWith()
 		local path = build(geo, scopeOf(geo, "bath"), 2)
-		local slot = TourPath.walkTime(path)
-		t.near(TourPath.cruiseSpeed(path, slot + 30), 0.7, 1e-6)
-		t.near(TourPath.at(path, slot, slot + 30).s, path.length, 1e-6)
-		t.ok(TourPath.at(path, slot / 2, slot + 30).s < path.length)
+		local cruise = TourPath.walkTime(path)
+		t.near(TourPath.cruiseSpeed(path, cruise), 0.7, 1e-6)
+		t.near(TourPath.at(path, cruise, cruise).s, path.length, 1e-6)
+		t.ok(TourPath.at(path, cruise / 2, cruise).s < path.length)
 		t.near(TourPath.maxLengthFor(13), 1.2 * 13 * 0.92, 1e-9)
+	end)
+
+	t.test("a short route fills the slot: slowed to 0.35 m/s, then a look-around, never a frozen hold", function()
+		local geo = geoWith()
+		local path = build(geo, scopeOf(geo, "bath"), 2)
+		local cruise, slow = TourPath.walkTime(path), TourPath.slowTime(path)
+		t.near(slow, cruise * 0.7 / 0.35, 1e-6)
+		-- a slot between cruise and slow time: the walk stretches over the whole slot
+		local mid = (cruise + slow) / 2
+		t.ok(TourPath.cruiseSpeed(path, mid) < 0.7 and TourPath.cruiseSpeed(path, mid) > 0.35)
+		t.near(TourPath.at(path, mid, mid).s, path.length, 1e-6)
+		t.ok(TourPath.at(path, mid * 0.9, mid).s < path.length, "still walking late in the slot")
+		-- a slot longer than the slowest walk: speed floor, then the look direction keeps turning
+		local duration = slow + 8
+		t.near(TourPath.cruiseSpeed(path, duration), 0.35, 1e-6)
+		local atEnd = TourPath.at(path, slow, duration)
+		local later = TourPath.at(path, slow + 4, duration)
+		local last = TourPath.at(path, duration, duration)
+		t.near(atEnd.s, path.length, 1e-6)
+		t.near(later.x, atEnd.x, 1e-9)
+		t.near(last.z, atEnd.z, 1e-9)
+		local function yaw(s: TourPath.Sample): number
+			return math.atan2(s.dz, s.dx)
+		end
+		local function wrap(a: number): number
+			return math.atan2(math.sin(a), math.cos(a))
+		end
+		t.near(math.abs(wrap(yaw(later) - yaw(atEnd))), math.rad(20) * 4, 1e-6)
+		t.near(math.abs(wrap(yaw(last) - yaw(later))), math.rad(20) * 4, 1e-6)
+		-- same turn direction while it sweeps
+		t.near(wrap(yaw(later) - yaw(atEnd)), wrap(yaw(last) - yaw(later)), 1e-6)
+		t.near(later.dx * later.dx + later.dz * later.dz, 1, 1e-6, "unit look")
 	end)
 
 	t.test("deterministic per seed, seeds can differ", function()
