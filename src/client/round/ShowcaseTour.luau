@@ -224,10 +224,41 @@ local function refreshCeilings(plot: Model)
 end
 
 -- Door leaves on the walk's route swing open (this client only); the clone's when the before house
--- is up.
+-- is up. `applied` remembers what was swung, so syncWalk can swing again when the path, the house
+-- shown or the house's items changed after the first swing (a path that was not ready at the
+-- switch, doors that arrived late, leaves a rebuild posed back).
+local STALE_EVERY = 0.5 -- seconds between checks that the swung leaves still hold
+local applied: { furniture: Instance, path: TourPath.Path, count: number, checked: number }? = nil
 local function swingDoors(plot: Model, origin: CFrame, path: TourPath.Path | false | nil)
 	local root: Instance = if beforeOn and cloneRoot ~= nil then cloneRoot else plot
-	DoorSwing.apply(root:FindFirstChild("Furniture"), origin, if path then path else nil)
+	local furniture = root:FindFirstChild("Furniture")
+	local count = DoorSwing.apply(furniture, origin, if path then path else nil)
+	applied = if furniture ~= nil and path
+		then { furniture = furniture, path = path, count = count, checked = os.clock() }
+		else nil
+end
+
+-- While the walk runs: the camera and the doors follow the path of the house on show. A path that
+-- was still being built at the before to after switch is picked up here as soon as it exists, and
+-- the doors are swung again whenever they no longer match (every slot, the first included).
+local function syncWalk(plot: Model, origin: CFrame, slot: number, entry: Types.ShowSlot)
+	local want = pathOf(plot, origin, slot, beforeOn, entry, false)
+	if not want then
+		return
+	end
+	TourCamera.setPath(want)
+	local root: Instance = if beforeOn and cloneRoot ~= nil then cloneRoot else plot
+	local furniture = root:FindFirstChild("Furniture")
+	local a = applied
+	if a == nil or a.furniture ~= furniture or a.path ~= want then
+		swingDoors(plot, origin, want)
+	elseif os.clock() - a.checked >= STALE_EVERY then
+		if DoorSwing.stale(a.furniture, a.count) then
+			swingDoors(plot, origin, want)
+		else
+			a.checked = os.clock()
+		end
+	end
 end
 
 -- Builds the next slot's paths and before clone while the current slot ends, one piece a frame,
@@ -278,6 +309,7 @@ local function clearTour(keep: number?)
 	LightController.setViewed(nil)
 	TourCamera.stop()
 	DoorSwing.restore()
+	applied = nil
 	setCeilings({})
 	for slot in pathsOf do
 		if slot ~= keep then
@@ -411,6 +443,9 @@ local function reconcile()
 		else
 			cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone or ZoneClient.get())
 		end
+	end
+	if walking then
+		syncWalk(plot, origin, slot, entry)
 	end
 end
 
