@@ -87,15 +87,14 @@ return function(t: T.Api)
 		t.eq(#path.gates, 0)
 	end)
 
-	t.test("bath walks use the hall and move for most of the slot", function()
+	t.test("bath walks use the hall and walk a route that is not paced", function()
 		for round = 1, 12 do
 			for index = 0, 3 do
 				local path = live(geo, "bath", round, index, TourPlan.startRects(Zones.get("bath")), false)
-				t.ok(
-					path.length >= TourPath.lengthFor(WALK) * 0.7,
-					"round " .. round .. " index " .. index .. " walks " .. path.length
-				)
-				t.ok(TourPath.cruiseSpeed(path, WALK) >= 0.5, "cruise speed")
+				-- a short route is not paced back and forth: it walks once, then the camera looks
+				-- around slowly for the rest of the slot (TourPath.at)
+				t.ok(path.length >= 2, "round " .. round .. " index " .. index .. " walks " .. path.length)
+				t.ok(TourPath.cruiseSpeed(path, WALK) >= TourPath.MIN_SPEED - 1e-6, "cruise speed")
 				t.ok(table.find(path.rooms, "hall") ~= nil and table.find(path.rooms, "bath") ~= nil, "bath and hall")
 			end
 		end
@@ -166,5 +165,29 @@ return function(t: T.Api)
 			end
 		end
 		t.ok(seen > 0, "some route crossed a doorway")
+	end)
+
+	t.test("bath walks reverse direction at most once", function()
+		-- a reversal: a corner of the route where the heading turns over 150 degrees
+		for round = 1, 20 do
+			for index = 0, 3 do
+				local path = live(geo, "bath", round, index, TourPlan.startRects(Zones.get("bath")), false)
+				local pts = path.waypoints
+				local n = 0
+				local px, pz, have = 0, 0, false
+				for i = 2, #pts do
+					local dx, dz = pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z
+					local d = math.sqrt(dx * dx + dz * dz)
+					if d >= 0.05 then
+						dx, dz = dx / d, dz / d
+						if have and dx * px + dz * pz < math.cos(math.rad(150)) then
+							n += 1
+						end
+						px, pz, have = dx, dz, true
+					end
+				end
+				t.ok(n <= 1, "round " .. round .. " index " .. index .. ": " .. n .. " reversals")
+			end
+		end
 	end)
 end

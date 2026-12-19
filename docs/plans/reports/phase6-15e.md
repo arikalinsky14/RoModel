@@ -21,3 +21,19 @@ Specs fed TourPath different inputs than ShowcaseTour does. The old specs built 
 ## Not verified in Studio
 
 All of it. Specs now use the live inputs, but the live yaw numbers in the 14d report could also include camera effects (walk starting a little late, TourCamera low pass) that I cannot see from here. Cut frame cost of hiding the real parts (estimated 3 to 6 ms) is not measured; recheck cut frame times.
+
+## Round 2: bath walks no longer pace
+
+Studio recheck (phase6-15e-check.md): bath walks met the speed numbers but paced back and forth on a line about 1.4 m long between bath and hall, turning about every 2 s.
+
+Cause: the bath with its start items is tiny, so the base route is 2 to 3 m and `TourPath` lingering added laps (hall, bath, hall...) to reach `minLength` (8.4 m), retracing the same corridor.
+
+Fix in `src/shared/round/TourPath.luau`:
+- New `reversals` count (corners turning over 150 degrees, segments under 5 cm ignored).
+- A lingering leg is dropped if the route would then have more than one reversal. Up to 6 seeded stand points per room are tried, so a loop through free space is still taken when one exists.
+- The walk back to the focus room and the final stance leg are skipped when they would add a second reversal (the view still turns to the focus over the last metre).
+- When no further leg fits, the route simply ends early and `TourPath.at` slows to MIN_SPEED (0.35 m/s) and does the existing slow look-around (20 deg/s, seeded direction) for the rest of the slot, with the glance and tilt unchanged.
+
+Specs (`tests/shared/TourPlan.spec.luau`): new "bath walks reverse direction at most once" over 20 rounds x 4 indices. The old "move for most of the slot" bath spec is relaxed to a route of at least 2 m at no less than MIN_SPEED, since a bath walk is now short by design (about 2.3 to 4 m, then the look-around). Start-yaw spread, tilt, deck and door specs unchanged and green.
+
+Not verified in Studio: how the longer look-around reads by eye (about 3 to 8 s of turning in place per bath walk).

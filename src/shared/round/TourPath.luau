@@ -983,6 +983,27 @@ local function buildOnce(
 		end
 	end
 
+	-- direction reversals in a polyline: corners where the heading turns over 150 degrees (segments
+	-- under 5 cm are ignored). A lingering leg that would add a second reversal (pacing back and
+	-- forth) is dropped: the walk ends early and the camera does its slow look-around for the rest
+	-- of the slot instead.
+	local function reversals(list: { Types.Vec2 }): number
+		local n = 0
+		local px, pz = 0, 0
+		local have = false
+		for i = 2, #list do
+			local a, b = list[i - 1], list[i]
+			local d = dist2(a, b)
+			if d >= 0.05 then
+				local cx, cz = (b.x - a.x) / d, (b.z - a.z) / d
+				if have and cx * px + cz * pz < -0.8660254 then
+					n += 1
+				end
+				px, pz, have = cx, cz, true
+			end
+		end
+		return n
+	end
 	-- a short route lingers: laps through the rooms it visited, by other lines, until it is long
 	-- enough for the slot at cruise speed (at most 3 laps)
 	local minLength = options.minLength
@@ -1009,7 +1030,7 @@ local function buildOnce(
 			for _, id in order do
 				-- up to 3 stand points per room: a leg that would push the walk past maxLength (with the
 				-- way on to the focus) is dropped, so the walk keeps to cruise speed instead of rushing
-				for _ = 1, 3 do
+				for _ = 1, 6 do
 					if polyLen() >= minLength then
 						break
 					end
@@ -1018,7 +1039,7 @@ local function buildOnce(
 					local at = standPoint(g, infoOf[id], wp[#wp], spread)
 					if dist2(at, wp[#wp]) > 0.5 then
 						local trial = table.clone(wp)
-						if legTo(g, trial, at) then
+						if legTo(g, trial, at) and reversals(trial) <= 1 then
 							local tail = if focus ~= nil then math.max(dist2(at, focus) - 1.8, 0) else 0
 							local len = 0
 							for i = 2, #trial do
@@ -1052,7 +1073,7 @@ local function buildOnce(
 					break
 				end
 			end
-			if ok then
+			if ok and reversals(wp) <= 1 then
 				cur = focusRoom
 			else
 				wp, passed = trial, trialPassed
@@ -1082,7 +1103,12 @@ local function buildOnce(
 			end
 		end
 		if best ~= nil then
-			legTo(g, wp, best)
+			-- a stance that would turn the walk around a second time is skipped: the view turns to
+			-- the focus on its own over the last metre
+			local trial = table.clone(wp)
+			if legTo(g, trial, best) and reversals(trial) <= 1 then
+				wp = trial
+			end
 		end
 	end
 
