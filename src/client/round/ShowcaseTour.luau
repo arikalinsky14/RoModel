@@ -55,7 +55,13 @@ local tourSince = 0 -- os.clock() when the toured slot started
 -- current slot ends). false: no route could be built.
 type Paths = { after: TourPath.Path | false | nil, before: TourPath.Path | false | nil }
 local pathsOf: { [number]: Paths } = {}
-local prepared: { slot: number, step: number }? = nil -- the next slot being built ahead, one step a frame
+-- The next slot being built ahead, one step at a time, each worth about SLICE seconds a frame.
+-- `job` is the step's coroutine while a path build is spread over frames.
+local SLICE = 0.004
+type Prep = { slot: number, step: number, job: thread?, ready: boolean }
+local prepared: Prep? = nil
+local sliceEnd: number? = nil -- set while a prepare slice runs: the path build yields once it has passed
+local lightsOf: { [number]: Instance } = {} -- plots whose light items were listed ahead (LightController.warm)
 local beforeGeo: { scope: Types.ScopeId, geo: HouseGeo.Geo }? = nil
 
 local function plotOf(slot: number): Model?
@@ -142,6 +148,14 @@ local function buildPath(
 		eagerClear = nil,
 		maxLength = TourPath.maxLengthFor(walk),
 		minLength = TourPath.lengthFor(walk),
+		tick = if sliceEnd ~= nil
+			then function()
+				local limit = sliceEnd
+				if limit ~= nil and os.clock() >= limit and coroutine.isyieldable() then
+					coroutine.yield()
+				end
+			end
+			else nil,
 	}
 	local ok, path = pcall(TourPath.build, geo, rooms, seed, opts)
 	if not ok then
@@ -207,6 +221,58 @@ local function pathOf(
 	return made
 end
 
+-- Runs `fn` as a coroutine for about SLICE seconds of this frame (the path build yields through
+-- its tick). Returns true when fn has finished. A step that fails is warned about and counts as
+-- finished: the cut to that house builds what is missing the old way.
+local function runSlice(prep: Prep, fn: () -> ()): boolean
+	local job = prep.job
+	if job == nil then
+		job = coroutine.create(fn)
+		prep.job = job
+	end
+	local co = job :: thread
+	sliceEnd = os.clock() + SLICE
+	local ok, err = coroutine.resume(co)
+	sliceEnd = nil
+	if not ok then
+		warn("ShowcaseTour: building the next house failed: " .. tostring(err))
+		prep.job = nil
+		return true
+	end
+	if coroutine.status(co) == "dead" then
+		prep.job = nil
+		return true
+	end
+	return false
+end
+
+-- Same as pathOf for the toured slot (never ahead), spread over frames: nil until the build has
+-- finished, then the cached path. The caller asks again next frame.
+local liveJobs: { [string]: Prep } = {}
+local function pathSliced(
+	plot: Model,
+	origin: CFrame,
+	slot: number,
+	before: boolean,
+	entry: Types.ShowSlot
+): (TourPath.Path | false)?
+	local mine = pathsOf[slot]
+	local cached = if mine ~= nil then (if before then mine.before else mine.after) else nil
+	if cached ~= nil then
+		return cached
+	end
+	local key = tostring(slot) .. (if before then "b" else "a")
+	local prep: Prep = liveJobs[key] or { slot = slot, step = 0, job = nil :: thread?, ready = false }
+	liveJobs[key] = prep
+	if runSlice(prep, function()
+		pathOf(plot, origin, slot, before, entry, false)
+	end) then
+		liveJobs[key] = nil
+	end
+	local after = pathsOf[slot]
+	return if after ~= nil then (if before then after.before else after.after) else nil
+end
+
 local function setCeilings(list: { Instance })
 	-- the tour owns the guard: every plot not listed is hidden, the own plot's eye mode state too
 	CeilingGuard.hideAllBut(list)
@@ -242,7 +308,7 @@ end
 -- was still being built at the before to after switch is picked up here as soon as it exists, and
 -- the doors are swung again whenever they no longer match (every slot, the first included).
 local function syncWalk(plot: Model, origin: CFrame, slot: number, entry: Types.ShowSlot)
-	local want = pathOf(plot, origin, slot, beforeOn, entry, false)
+	local want = pathSliced(plot, origin, slot, beforeOn, entry)
 	if not want then
 		return
 	end
@@ -261,8 +327,9 @@ local function syncWalk(plot: Model, origin: CFrame, slot: number, entry: Types.
 	end
 end
 
--- Builds the next slot's paths and before clone while the current slot ends, one piece a frame,
--- so the cut to the next house has little left to do.
+-- Builds the next slot's zone, paths, before clone and light list while the current slot ends,
+-- one step at a time and a slice of a frame each, so the cut to the next house has little left to
+-- do (task 15c: no step takes more than about SLICE seconds of a frame).
 local function prepareNext(frame: TourSchedule.Frame, now: number)
 	local nextEntry = show[frame.index + 1]
 	if nextEntry == nil or nextEntry.startsAt - now > PRELOAD_TAIL or nextEntry.startsAt <= now then
@@ -272,22 +339,43 @@ local function prepareNext(frame: TourSchedule.Frame, now: number)
 	if plot == nil then
 		return
 	end
-	local prep: { slot: number, step: number } = prepared or { slot = nextEntry.slot, step = 1 }
-	if prep.slot ~= nextEntry.slot then
-		prep = { slot = nextEntry.slot, step = 1 }
+	local prep: Prep
+	local old = prepared
+	if old == nil or old.slot ~= nextEntry.slot then
+		prep = { slot = nextEntry.slot, step = 1, job = nil :: thread?, ready = false }
+		prepared = prep
+	else
+		prep = old
 	end
-	prepared = prep
 	local origin = originOf(nextEntry.slot)
 	if prep.step == 1 then
-		if pathOf(plot, origin, nextEntry.slot, false, nextEntry, true) ~= nil then
-			prep.step = 2
-		end
+		zoneOf(plot) -- the toured zone (cached per edits text)
+		prep.step = 2
 	elseif prep.step == 2 then
-		pathOf(plot, origin, nextEntry.slot, true, nextEntry, true)
-		prep.step = 3
+		if
+			runSlice(prep, function()
+				prep.ready = pathOf(plot, origin, nextEntry.slot, false, nextEntry, true) ~= nil
+			end)
+		then
+			if prep.ready then
+				prep.step = 3
+			end
+		end
 	elseif prep.step == 3 then
-		BeforeView.prepare(plot, origin)
-		prep.step = 4
+		if runSlice(prep, function()
+			pathOf(plot, origin, nextEntry.slot, true, nextEntry, true)
+		end) then
+			prep.step = 4
+		end
+	elseif prep.step == 4 then
+		if BeforeView.prepare(plot, origin) then
+			prep.step = 5
+		end
+	elseif prep.step == 5 then
+		lightsOf[nextEntry.slot] = plot
+		if LightController.warm(plot, SLICE) then
+			prep.step = 6
+		end
 	end
 end
 
@@ -311,6 +399,7 @@ local function clearTour(keep: number?)
 	DoorSwing.restore()
 	applied = nil
 	setCeilings({})
+	table.clear(liveJobs)
 	for slot in pathsOf do
 		if slot ~= keep then
 			pathsOf[slot] = nil
@@ -318,6 +407,13 @@ local function clearTour(keep: number?)
 	end
 	if keep == nil or (prepared ~= nil and prepared.slot ~= keep) then
 		prepared = nil
+	end
+	-- light lists kept ahead for houses the tour is not on any more
+	for slot, house in lightsOf do
+		if slot ~= keep then
+			LightController.forget(house)
+			lightsOf[slot] = nil
+		end
 	end
 	LightController.setEye(false)
 	tourSlot, beforeOn, tourZone, walking, cloneRoot = nil, false, nil, false, nil
@@ -390,7 +486,7 @@ local function reconcile()
 	if not walking then
 		local shot = TourShot.at(entry, now) -- only until the walk starts
 		if shot.stage == "walk" or into >= PREBUILD then
-			local path = pathOf(plot, origin, slot, wantBefore, entry, false)
+			local path = pathSliced(plot, origin, slot, wantBefore, entry)
 			if shot.stage == "walk" and path then
 				Cutaway.stop() -- the walls stay whole at eye level
 				walking = true
@@ -405,9 +501,9 @@ local function reconcile()
 	end
 	if into >= PREBUILD_OTHER then
 		if wantBefore then
-			pathOf(plot, origin, slot, false, entry, false)
+			pathSliced(plot, origin, slot, false, entry)
 		else
-			pathOf(plot, origin, slot, true, entry, false)
+			pathSliced(plot, origin, slot, true, entry)
 		end
 	end
 	if wantBefore and not beforeOn then
@@ -418,7 +514,7 @@ local function reconcile()
 		LightController.setViewed(clone)
 		cloneRoot = if clone then clone.Parent else nil
 		if walking then
-			local path = pathOf(plot, origin, slot, true, entry, false)
+			local path = pathSliced(plot, origin, slot, true, entry)
 			if path then
 				TourCamera.setPath(path)
 			end
@@ -434,7 +530,7 @@ local function reconcile()
 		cloneRoot = nil
 		LightController.setViewed(plot)
 		if walking then
-			local path = pathOf(plot, origin, slot, false, entry, false)
+			local path = pathSliced(plot, origin, slot, false, entry)
 			if path then
 				TourCamera.setPath(path)
 			end

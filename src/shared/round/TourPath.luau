@@ -43,6 +43,7 @@ export type Options = {
 	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
 	maxLength: number?, -- metres: a longer route is rebuilt with fewer rooms (the focus room stays)
 	minLength: number?, -- metres: a shorter route lingers, walking back through its rooms by other lines
+	tick: (() -> ())?, -- called often while building (never changes the result): a caller may yield here to spread the work over frames
 }
 -- x, z metres; dx, dz the unit look direction; s metres walked
 export type Sample = { x: number, z: number, dx: number, dz: number, s: number }
@@ -62,6 +63,7 @@ type Grid = {
 	pass: { boolean },
 	soft: { boolean },
 	clear: { number },
+	tick: () -> (),
 	map: CellMap.Map,
 	graph: RoomGraph.Graph,
 }
@@ -163,7 +165,9 @@ local function softAt(g: Grid, x: number, z: number): boolean
 	return g.soft[idxOf(g, cx, cz)]
 end
 
-local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?, eager: boolean?): Grid
+local function noTick() end
+
+local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?, eager: boolean?, tick: () -> ()): Grid
 	local map = graph.map
 	local w, h = map.w, map.h
 	local pass: { boolean } = table.create(w * h, false)
@@ -171,6 +175,9 @@ local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?, eager: boo
 	for i = 1, w * h do
 		local k = map.kinds[i]
 		pass[i] = k == FLOOR or k == DOOR
+		if i % 4096 == 0 then
+			tick()
+		end
 	end
 	if obstacles ~= nil then
 		for _, r in obstacles do
@@ -184,7 +191,7 @@ local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?, eager: boo
 		end
 	end
 	local clear: { number } = table.create(w * h, -1) -- -1: not worked out yet
-	local g: Grid = { w = w, h = h, pass = pass, soft = soft, clear = clear, map = map, graph = graph }
+	local g: Grid = { w = w, h = h, pass = pass, soft = soft, clear = clear, tick = tick, map = map, graph = graph }
 	if eager then
 		for cz = 0, h - 1 do
 			for cx = 0, w - 1 do
@@ -260,7 +267,12 @@ local function route(g: Grid, ax: number, az: number, bx: number, bz: number): {
 	local done: { [number]: boolean } = {}
 	local heap: { { number } } = {}
 	heapPush(heap, 0, start)
+	local pops = 0
 	while #heap > 0 do
+		pops += 1
+		if pops % 256 == 0 then
+			g.tick()
+		end
 		local top = heapPop(heap)
 		local cur = top[2]
 		if not done[cur] then
@@ -401,6 +413,7 @@ local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?, spre
 	local bestScore = -math.huge
 	for _, r in room.rects do
 		for cz = r.z0, r.z1 do
+			g.tick()
 			for cx = r.x0, r.x1 do
 				local i = idxOf(g, cx, cz)
 				if g.pass[i] then
@@ -461,6 +474,7 @@ local function startPoint(g: Grid, room: Types.RoomInfo, random: () -> number): 
 	local best = 0
 	for _, r in room.rects do
 		for cz = r.z0, r.z1 do
+			g.tick()
 			for cx = r.x0, r.x1 do
 				local i = idxOf(g, cx, cz)
 				if g.pass[i] and not g.soft[i] then
@@ -569,6 +583,7 @@ end
 local function densify(g: Grid, wp: { Types.Vec2 }): { Types.Vec2 }
 	local pts: { Types.Vec2 } = { wp[1] }
 	for i = 1, #wp - 1 do
+		g.tick()
 		local p1, p2 = wp[i], wp[i + 1]
 		local p0 = wp[i - 1] or p1
 		local p3 = wp[i + 2] or p2
@@ -649,7 +664,8 @@ local function buildOnce(
 	opts: Options?
 ): Path?
 	local options: Options = opts or { focus = nil, obstacles = nil, eagerClear = nil }
-	local g = makeGrid(geo.graph, options.obstacles, options.eagerClear)
+	local tick = options.tick or noTick
+	local g = makeGrid(geo.graph, options.obstacles, options.eagerClear, tick)
 	local random = rng(seed)
 	local doors = doorList(geo)
 
@@ -755,6 +771,7 @@ local function buildOnce(
 	table.remove(pending, table.find(pending, cur) :: number)
 
 	while #pending > 0 do
+		g.tick()
 		-- next: nearest by doorway hops among the rest, the focus room kept for last
 		local bestSeq: { Hop }? = nil
 		local bestRoom: string? = nil
@@ -829,6 +846,7 @@ local function buildOnce(
 		local lap = 0
 		while polyLen() < minLength and lap < 3 do
 			lap += 1
+			g.tick()
 			local before = polyLen()
 			local order = table.clone(visited)
 			if lap % 2 == 1 then
@@ -880,6 +898,7 @@ local function buildOnce(
 		local bestScore = math.huge
 		for _, r in room.rects do
 			for cz = r.z0, r.z1 do
+				g.tick()
 				for cx = r.x0, r.x1 do
 					local i = idxOf(g, cx, cz)
 					if g.pass[i] and not g.soft[i] then

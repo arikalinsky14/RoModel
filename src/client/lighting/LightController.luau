@@ -4,6 +4,8 @@
 -- PointLight or SpotLight from their Catalog `light` row, at most CAP at a time, nearest to where
 -- the camera looks first. Shadows stay off. setViewed(nil) or a new root removes every light.
 -- Light items are found by the ItemId attribute HouseService puts on each placed model.
+-- Phase 6 task 15c: warm(root, seconds) lists a house's light items a slice of a frame at a time
+-- ahead of its turn, so setViewed on it at the cut to that house is only a lookup.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -25,8 +27,19 @@ local root: Instance? = nil
 local eye = false
 local lit: { [string]: Lit } = {} -- by the model's Instance full name key (see keyOf)
 local conn: RBXScriptConnection? = nil
-local watch: { RBXScriptConnection } = {}
-local known: { [Model]: { def: Types.LightDef, mount: string? } } = {}
+type Known = { [Model]: { def: Types.LightDef, mount: string? } }
+-- The light items of one root, kept current by DescendantAdded and DescendantRemoving.
+type Entry = {
+	root: Instance,
+	known: Known,
+	watch: { RBXScriptConnection },
+	list: { Instance }, -- descendants still to look at
+	next: number,
+	done: boolean,
+}
+local known: Known = {}
+local active: Entry? = nil -- the viewed root's entry
+local warmed: { [Instance]: Entry } = {} -- entries kept between views (warm), by root
 local sinceScan = 0
 
 local function color(hex: string): Color3
@@ -106,14 +119,14 @@ end
 
 -- Light candidates are cached and kept current by DescendantAdded / DescendantRemoving on the
 -- viewed root, so the 0.25 s timer only re-ranks and never walks the whole plot.
-local function consider(inst: Instance)
+local function consider(into: Known, inst: Instance)
 	if not inst:IsA("Model") then
 		return
 	end
 	local itemId = inst:GetAttribute("ItemId")
 	local item = if type(itemId) == "string" then Catalog.byId[itemId] else nil
 	if item ~= nil and item.light ~= nil then
-		known[inst] = { def = item.light, mount = item.mount }
+		into[inst] = { def = item.light, mount = item.mount }
 	end
 end
 
@@ -162,16 +175,91 @@ local function scan()
 	end
 end
 
+local function dropEntry(e: Entry)
+	for _, c in e.watch do
+		c:Disconnect()
+	end
+	table.clear(e.watch)
+end
+
 local function stopLoop()
 	if conn then
 		conn:Disconnect()
 		conn = nil
 	end
-	for _, c in watch do
-		c:Disconnect()
+	local e = active
+	active = nil
+	-- an entry kept by warm() stays for the next view of its root; any other is dropped
+	if e ~= nil and warmed[e.root] ~= e then
+		dropEntry(e)
 	end
-	table.clear(watch)
-	table.clear(known)
+	known = {}
+end
+
+-- Starts watching `viewed` and queues its descendants for consider.
+local function newEntry(viewed: Instance): Entry
+	local into: Known = {}
+	local e: Entry = { root = viewed, known = into, watch = {}, list = viewed:GetDescendants(), next = 1, done = false }
+	table.insert(
+		e.watch,
+		viewed.DescendantAdded:Connect(function(inst: Instance)
+			consider(into, inst)
+		end)
+	)
+	table.insert(
+		e.watch,
+		viewed.DescendantRemoving:Connect(function(inst: Instance)
+			if inst:IsA("Model") then
+				into[inst] = nil
+			end
+		end)
+	)
+	return e
+end
+
+-- Looks at descendants until `stop` (os.clock time) or the end; true when the entry is complete.
+local function advance(e: Entry, stop: number?): boolean
+	local list = e.list
+	local i = e.next
+	local n = #list
+	while i <= n do
+		consider(e.known, list[i])
+		i += 1
+		if stop ~= nil and i % 64 == 0 and os.clock() >= stop then
+			break
+		end
+	end
+	e.next = i
+	if i > n then
+		e.done = true
+		e.list = {}
+	end
+	return e.done
+end
+
+-- Works about `seconds` on listing the light items of `root` and keeps the result for setViewed.
+-- Call it each frame until it returns true.
+function LightController.warm(house: Instance, seconds: number): boolean
+	local e = warmed[house]
+	if e == nil then
+		e = newEntry(house)
+		warmed[house] = e
+	end
+	if e.done then
+		return true
+	end
+	return advance(e, os.clock() + seconds)
+end
+
+-- Lets go of the entry warm() kept for `root` (the tour moved on).
+function LightController.forget(house: Instance)
+	local e = warmed[house]
+	if e ~= nil then
+		warmed[house] = nil
+		if active ~= e then
+			dropEntry(e)
+		end
+	end
 end
 
 -- The house on view: a plot model, the before-view clone, or nil for none.
@@ -186,18 +274,10 @@ function LightController.setViewed(viewed: Instance?)
 		return
 	end
 	sinceScan = 0
-	for _, d in viewed:GetDescendants() do
-		consider(d)
-	end
-	table.insert(watch, viewed.DescendantAdded:Connect(consider))
-	table.insert(
-		watch,
-		viewed.DescendantRemoving:Connect(function(inst: Instance)
-			if inst:IsA("Model") then
-				known[inst] = nil
-			end
-		end)
-	)
+	local e = warmed[viewed] or newEntry(viewed)
+	advance(e, nil)
+	active = e
+	known = e.known
 	scan()
 	conn = RunService.Heartbeat:Connect(function(dt: number)
 		sinceScan += dt

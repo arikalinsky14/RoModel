@@ -12,6 +12,7 @@ local DollhouseCamera = require("./DollhouseCamera")
 
 local FADE_SECONDS = 0.15
 local WAIT_TIMEOUT = 10
+local SLICE = 0.004 -- seconds of wall reading per frame; a house with many walls is read over a few frames
 -- SurfacePainter's mark on a wall's Full. RenovateController sets the attribute, on this client
 -- only, while a preview hides the server's mark.
 local FLAW_NAME = "Flaw"
@@ -587,6 +588,7 @@ local function reconcileOnce(gen: number)
 	local changed = false
 	-- only the walls read now snap to their cut state; the others keep their fade
 	local read: { [WallState]: boolean } = {}
+	local sliceStart = os.clock()
 	for i = #walls, 1, -1 do
 		local w = walls[i]
 		if w.model.Parent ~= root then
@@ -616,6 +618,18 @@ local function reconcileOnce(gen: number)
 			table.insert(walls, w)
 			read[w] = true
 			changed = true
+		end
+		if os.clock() - sliceStart > SLICE then
+			-- spend the rest of the work next frame; the walls read so far snap to their cut state now
+			infosDirty = true
+			evaluate(false, read)
+			read = {}
+			changed = false
+			task.wait()
+			if gen ~= generation then
+				return
+			end
+			sliceStart = os.clock()
 		end
 	end
 	if changed then

@@ -288,6 +288,29 @@ return function(t: T.Api)
 		t.near(later.dx * later.dx + later.dz * later.dz, 1, 1e-6, "unit look")
 	end)
 
+	t.test("tick is called while building and never changes the route", function()
+		local geo = geoWith()
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			local plain = build(geo, rooms, 5)
+			local calls = 0
+			local opts: TourPath.Options = {
+				focus = nil,
+				obstacles = nil,
+				eagerClear = nil,
+				maxLength = nil,
+				minLength = nil,
+				tick = function()
+					calls += 1
+				end,
+			}
+			local ticked = build(geo, rooms, 5, opts)
+			t.ok(calls > 20, id .. " ticks while building (" .. calls .. ")")
+			t.eq(ticked.samples, plain.samples)
+			t.eq(ticked.waypoints, plain.waypoints)
+		end
+	end)
+
 	t.test("deterministic per seed, seeds can differ", function()
 		local geo = geoWith()
 		local rooms = scopeOf(geo, "bath")
