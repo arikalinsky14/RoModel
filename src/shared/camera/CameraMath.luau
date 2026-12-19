@@ -44,7 +44,9 @@ CameraMath.PAN_MARGIN = 1
 -- camera to EYE_HEIGHT meters; pitch (degrees, positive looks up) stays within the two limits.
 CameraMath.EYE_ENTER = 4
 -- Leaving needs a wider zoom than entering, so a zoom hovering near EYE_ENTER cannot flicker.
-CameraMath.EYE_LEAVE = 5.5
+-- Between EYE_ENTER and EYE_LEAVE the camera is one continuous blend from the dollhouse pose to the
+-- eye pose (blendWeight), so zooming never snaps and the ceilings fade in with it (task 16a).
+CameraMath.EYE_LEAVE = 7
 CameraMath.EYE_HEIGHT = 1.6
 CameraMath.EYE_MIN_PITCH = -60
 CameraMath.EYE_MAX_PITCH = 70
@@ -416,6 +418,79 @@ local function eyeBounds(r: Types.RoomRect): Bounds
 	local mx = math.min(CameraMath.EYE_MARGIN, r.size.x / 2)
 	local mz = math.min(CameraMath.EYE_MARGIN, r.size.z / 2)
 	return { x0 = r.min.x + mx, z0 = r.min.z + mz, x1 = r.min.x + r.size.x - mx, z1 = r.min.z + r.size.z - mz }
+end
+
+-- How far the camera has moved from the dollhouse pose to the eye pose at a zoom distance: 1 at or
+-- under EYE_ENTER, 0 at or over EYE_LEAVE, an eased ramp (smoothstep) between, so both ends are flat.
+function CameraMath.blendWeight(distance: number): number
+	if not finite(distance) then
+		return 0
+	end
+	local x = clamp((CameraMath.EYE_LEAVE - distance) / (CameraMath.EYE_LEAVE - CameraMath.EYE_ENTER), 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- Wheel and pinch zoom factor near the blend: half the step (the square root of the factor) from a
+-- metre outside the blend up to a metre inside it, so the blend plays out over several eased steps.
+function CameraMath.stepFactor(distance: number, factor: number): number
+	if not finite(distance) or not finite(factor) or factor <= 0 then
+		return factor
+	end
+	if distance >= CameraMath.EYE_ENTER - 1 and distance <= CameraMath.EYE_LEAVE + 1 then
+		return math.sqrt(factor)
+	end
+	return factor
+end
+
+local function lerpVec(a: Types.Vec3, b: Types.Vec3, w: number): Types.Vec3
+	return { x = a.x + (b.x - a.x) * w, y = a.y + (b.y - a.y) * w, z = a.z + (b.z - a.z) * w }
+end
+
+-- The pose a dollhouse state `s` shows when `eye` is where it would stand: the dollhouse pose slid
+-- toward the eye pose by blendWeight(s.distance). Returns eye, look and the weight.
+function CameraMath.blendPose(s: State, eye: Eye): (Types.Vec3, Types.Vec3, number)
+	local de, dl = CameraMath.pose(s)
+	local w = CameraMath.blendWeight(s.distance)
+	if w <= 0 then
+		return de, dl, 0
+	end
+	local ee, el = CameraMath.eyePose(eye)
+	return lerpVec(de, ee, w), lerpVec(dl, el, w), w
+end
+
+-- Eye state a dollhouse state would stand at (nearest scope room, nearest spot inside it), at any
+-- zoom distance. nil with no scope room or a bad state.
+function CameraMath.standingEye(s: State, zone: Types.ZoneDef): Eye?
+	if not validState(s) then
+		return nil
+	end
+	local rect = CameraMath.nearestScopeRoom(zone, s.focus.x, s.focus.z)
+	if rect == nil then
+		return nil
+	end
+	local b = eyeBounds(rect)
+	local f = clampFocus(b, s.focus.x, s.focus.z)
+	return {
+		yaw = s.yaw,
+		pitch = 0,
+		zoom = s.distance,
+		pos = f,
+		roomId = rect.id,
+		bounds = b,
+		returnPitch = s.pitch,
+	}
+end
+
+-- Pose while in eye mode at any eye zoom: under EYE_ENTER it is the eye pose, above it the camera
+-- lifts toward the dollhouse pose it returns to. Pose at EYE_LEAVE equals leaveEye's state.
+function CameraMath.eyeBlendedPose(e: Eye): (Types.Vec3, Types.Vec3, number)
+	local back: State = {
+		yaw = e.yaw,
+		pitch = e.returnPitch,
+		distance = e.zoom,
+		focus = { x = e.pos.x, z = e.pos.z },
+	}
+	return CameraMath.blendPose(back, e)
 end
 
 -- Eye state for entering `rect` from the dollhouse state s: nil unless the zoom distance is under

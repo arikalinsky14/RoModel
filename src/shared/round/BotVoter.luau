@@ -212,7 +212,8 @@ function BotVoter.popcornCeilings(snapshot: Snapshot, zone: ZoneDef): number
 	for _, s in snapshot.surfaces do
 		if s.kind == "ceiling" and (zone.surfaceInfo == nil or Scope.hasSurface(zone, s.id)) then
 			local st = starts[s.id]
-			local finish = Ladder.ceilingFinish(s.reno, if st then st.material else nil, if st then st.materialId else nil)
+			local finish =
+				Ladder.ceilingFinish(s.reno, if st then st.material else nil, if st then st.materialId else nil)
 			if finish == "popcorn" then
 				n += 1
 			end

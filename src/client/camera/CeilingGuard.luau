@@ -14,6 +14,12 @@ local CeilingGuard = {}
 
 local shown: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local connections: { RBXScriptConnection } = {}
+-- Zoom blend (task 16a): how far a plot's ceilings have faded in on the way into eye mode, 0..1.
+-- A shown plot is fully in; a hidden plot with a fade above 0 is partly in.
+local fades: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+-- Past this fade a ceiling casts its shadow; under it the dollhouse stays sunlit (a ceiling that
+-- is mostly transparent must not darken the room it is fading in over).
+local SHADOW_FADE = 0.5
 
 local function isShown(part: Instance): boolean
 	local cur: Instance? = part.Parent
@@ -26,15 +32,31 @@ local function isShown(part: Instance): boolean
 	return false
 end
 
+local function fadeOf(part: Instance): number
+	local cur: Instance? = part.Parent
+	while cur ~= nil do
+		local f = fades[cur]
+		if f ~= nil then
+			return f
+		end
+		cur = cur.Parent
+	end
+	return 0
+end
+
 local function apply(inst: Instance)
 	if inst:IsA("BasePart") then
 		-- a stain the renovation preview replaced stays hidden until the preview ends
 		local previewHidden = inst:GetAttribute("PreviewHidden") == true
-		local visible = isShown(inst) and not previewHidden
-		inst.LocalTransparencyModifier = if visible then 0 else 1
-		-- HouseBuilder builds slabs with CastShadow off so the dollhouse stays sunlit. A shown
-		-- ceiling must block the sun, or light leaks through it in eye mode and the walk-through.
-		inst.CastShadow = visible
+		local fade = if previewHidden then 0 else (if isShown(inst) then 1 else fadeOf(inst))
+		-- HouseBuilder builds slabs with CastShadow off so the dollhouse stays sunlit. A ceiling
+		-- that shows must block the sun, or light leaks through it in eye mode and the walk-through.
+		-- Order matters: the shadow is set first, the visibility second, so a ceiling never shows
+		-- for a frame without its shadow (a leak that "corrects itself"). Assumption: CastShadow is
+		-- independent of LocalTransparencyModifier, so a hidden slab with CastShadow on would still
+		-- shadow the room; that is why hidden ones turn it off.
+		inst.CastShadow = fade >= SHADOW_FADE
+		inst.LocalTransparencyModifier = 1 - fade
 	end
 end
 
@@ -58,6 +80,22 @@ function CeilingGuard.stop()
 	end
 	table.clear(connections)
 	table.clear(shown)
+	table.clear(fades)
+end
+
+-- Fades the ceilings under `plot` in by `fade` (0 hidden, 1 shown) as the zoom blends into eye
+-- mode. A plot shown with setShown stays fully in. Cheap when nothing changed.
+function CeilingGuard.setFade(plot: Instance, fade: number)
+	local f = math.clamp(fade, 0, 1)
+	if (fades[plot] or 0) == f then
+		return
+	end
+	fades[plot] = if f > 0 then f else nil
+	for _, inst in CollectionService:GetTagged(TAG) do
+		if inst:IsDescendantOf(plot) then
+			apply(inst)
+		end
+	end
 end
 
 -- Shows or hides the ceilings under `plot` (the plot Model; any ancestor of the slabs works).
@@ -73,6 +111,7 @@ end
 -- Hides the ceilings of every plot but those in `keep`, and shows `keep`'s. The showcase tour
 -- uses it to own the guard: whatever eye mode left shown on the own plot goes back to hidden.
 function CeilingGuard.hideAllBut(keep: { Instance })
+	table.clear(fades) -- the tour owns the guard; the own plot's zoom fade starts over after it
 	local old: { Instance } = {}
 	for root in shown do
 		if not table.find(keep, root) then

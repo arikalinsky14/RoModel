@@ -375,8 +375,8 @@ return function(t: T.Api)
 		local turned = CameraMath.eyeLook(e, 30, 20)
 		t.eq(CameraMath.eyeLeaves(CameraMath.eyeZoom(turned, 1 / 0.9)), false, "3.9 stays")
 		t.eq(CameraMath.eyeLeaves(CameraMath.eyeZoom(turned, 1.2)), false, "4.2 stays (hysteresis)")
-		local out = CameraMath.eyeZoom(turned, 1.8)
-		t.eq(CameraMath.eyeLeaves(out), true, "6.3 leaves")
+		local out = CameraMath.eyeZoom(turned, 2.1)
+		t.eq(CameraMath.eyeLeaves(out), true, "7.35 leaves")
 		local back = CameraMath.leaveEye(out)
 		t.eq(back.yaw, 150)
 		t.eq(back.pitch, 40, "dollhouse pitch kept")
@@ -396,5 +396,65 @@ return function(t: T.Api)
 		local mid = CameraMath.easeEye(a, b, 0.5)
 		t.near(mid.pitch, 15)
 		t.eq(CameraMath.eyeSettled(CameraMath.easeEye(a, b, 1), b), true)
+	end)
+
+	t.test("blend: weight is 1 at enter, 0 at leave, eased and monotonic between", function()
+		t.near(CameraMath.blendWeight(CameraMath.EYE_ENTER - 1), 1)
+		t.near(CameraMath.blendWeight(CameraMath.EYE_ENTER), 1)
+		t.near(CameraMath.blendWeight(CameraMath.EYE_LEAVE), 0)
+		t.near(CameraMath.blendWeight(CameraMath.EYE_LEAVE + 5), 0)
+		t.near(CameraMath.blendWeight((CameraMath.EYE_ENTER + CameraMath.EYE_LEAVE) / 2), 0.5)
+		local prev = 1
+		local d = CameraMath.EYE_ENTER
+		while d <= CameraMath.EYE_LEAVE do
+			local w = CameraMath.blendWeight(d)
+			t.ok(w <= prev + 1e-9, "monotonic at " .. d)
+			prev = w
+			d += 0.05
+		end
+		t.ok(CameraMath.EYE_LEAVE - CameraMath.EYE_ENTER >= 2.5, "a few metres of blend")
+		t.eq(CameraMath.blendWeight(0 / 0), 0)
+	end)
+
+	t.test("blend: no camera jump across the enter and leave distances", function()
+		local zone = Zones.get("kitchen")
+		local s = near(kRoom, CameraMath.EYE_ENTER + 0.001)
+		local eyeS = CameraMath.standingEye(s, zone) :: CameraMath.Eye
+		-- the dollhouse side just above ENTER matches the eye pose entered just under it
+		local e1, l1 = CameraMath.blendPose(s, eyeS)
+		local entered = CameraMath.enterEye(near(kRoom, CameraMath.EYE_ENTER - 0.001), kRoom) :: CameraMath.Eye
+		local e2, l2 = CameraMath.eyeBlendedPose(entered)
+		t.ok(math.abs(e1.x - e2.x) + math.abs(e1.y - e2.y) + math.abs(e1.z - e2.z) < 0.01, "eye position")
+		t.ok(math.abs(l1.x - l2.x) + math.abs(l1.y - l2.y) + math.abs(l1.z - l2.z) < 0.01, "look point")
+		-- zoomed out to LEAVE the eye pose equals the dollhouse pose of the state it returns to
+		local out = CameraMath.eyeZoom(entered, CameraMath.EYE_LEAVE / entered.zoom)
+		local pe, pl, w = CameraMath.eyeBlendedPose(out)
+		t.near(w, 0)
+		local back = CameraMath.leaveEye(out)
+		local be, bl = CameraMath.pose(back)
+		t.ok(math.abs(pe.y - be.y) < 1e-6 and math.abs(pl.x - bl.x) < 1e-6, "leave pose")
+	end)
+
+	t.test("blend: the camera moves a little for each small zoom step across the whole blend", function()
+		local zone = Zones.get("kitchen")
+		local s = near(kRoom, CameraMath.EYE_LEAVE)
+		local prevE = CameraMath.eyeBlendedPose(CameraMath.standingEye(s, zone) :: CameraMath.Eye)
+		local biggest = 0
+		local d = CameraMath.EYE_LEAVE
+		while d > CameraMath.EYE_ENTER do
+			d -= 0.1
+			local st = near(kRoom, d)
+			local e = CameraMath.blendPose(st, CameraMath.standingEye(st, zone) :: CameraMath.Eye)
+			local step = math.abs(e.x - prevE.x) + math.abs(e.y - prevE.y) + math.abs(e.z - prevE.z)
+			biggest = math.max(biggest, step)
+			prevE = e
+		end
+		t.ok(biggest < 0.8, "largest step per 0.1 m of zoom " .. biggest)
+	end)
+
+	t.test("blend: wheel steps halve inside the blend zone only", function()
+		t.near(CameraMath.stepFactor(5, 0.9), math.sqrt(0.9))
+		t.eq(CameraMath.stepFactor(20, 0.9), 0.9)
+		t.eq(CameraMath.stepFactor(math.huge, 0.9), 0.9)
 	end)
 end

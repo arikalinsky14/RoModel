@@ -74,13 +74,31 @@ local function toWorld(p: Types.Vec3): Vector3
 	return origin * Vector3.new(Units.toStuds(p.x), Units.toStuds(p.y), Units.toStuds(p.z))
 end
 
-local function poseCFrame(s: CameraMath.State): CFrame
+-- One continuous zoom (task 16a): between EYE_ENTER and EYE_LEAVE the dollhouse pose slides into
+-- the eye pose, in both modes, so the camera never jumps on entering or leaving eye mode.
+local function statePose(s: CameraMath.State): (Types.Vec3, Types.Vec3, number)
+	local z = room
+	if z ~= nil and CameraMath.blendWeight(s.distance) > 0 then
+		local stand = CameraMath.standingEye(s, z)
+		if stand ~= nil then
+			return CameraMath.blendPose(s, stand)
+		end
+	end
 	local eye, look = CameraMath.pose(s)
+	return eye, look, 0
+end
+
+local function eyePoseNow(e: CameraMath.Eye): (Types.Vec3, Types.Vec3, number)
+	return CameraMath.eyeBlendedPose(e)
+end
+
+local function poseCFrame(s: CameraMath.State): CFrame
+	local eye, look = statePose(s)
 	return CFrame.lookAt(toWorld(eye), toWorld(look))
 end
 
 local function eyeCFrame(e: CameraMath.Eye): CFrame
-	local eye, look = CameraMath.eyePose(e)
+	local eye, look = eyePoseNow(e)
 	return CFrame.lookAt(toWorld(eye), toWorld(look))
 end
 
@@ -142,8 +160,20 @@ local function leaveEye()
 		return
 	end
 	local back = CameraMath.leaveEye(e)
+	-- the dollhouse picks up from where the eased eye pose is, then eases on to the leave state, so
+	-- the pose never jumps (the eye zoom the player reached may still be on its way past EYE_LEAVE)
+	local ec = eyeCurrent
+	local from: CameraMath.State = back
+	if ec ~= nil then
+		from = {
+			yaw = ec.yaw,
+			pitch = ec.returnPitch,
+			distance = math.min(ec.zoom, back.distance),
+			focus = { x = ec.pos.x, z = ec.pos.z },
+		}
+	end
 	eyeTarget, eyeCurrent = nil, nil
-	target, current = back, back
+	target, current = back, from
 	applyPose()
 	fireEye(false)
 	fire()
@@ -157,7 +187,16 @@ local function tryEnterEye()
 	end
 	local e = CameraMath.enterEyeNear(t, z) -- the nearest scope room when the focus is outside all
 	if e then
-		eyeTarget, eyeCurrent = e, e
+		-- start from the pose the eased dollhouse camera shows now, so the entry has no jump
+		local c = current
+		local start = e
+		if c ~= nil then
+			local stand = CameraMath.standingEye(c, z)
+			if stand ~= nil then
+				start = stand
+			end
+		end
+		eyeTarget, eyeCurrent = e, start
 		applyPose()
 		fireEye(true)
 		fire()
@@ -240,20 +279,19 @@ local function nudge()
 	end)
 end
 
-local function zoomFactor(factor: number)
+local function zoomFactor(rawFactor: number)
 	local e = eyeTarget
 	if e then
-		setEye(CameraMath.eyeZoom(e, factor))
+		setEye(CameraMath.eyeZoom(e, CameraMath.stepFactor(e.zoom, rawFactor)))
 		return
 	end
 	local t = target
 	if t then
+		local factor = CameraMath.stepFactor(t.distance, rawFactor)
 		local zoomed = CameraMath.zoom(t, factor)
 		setTarget(zoomed)
 		if factor < 1 and room ~= nil and CameraMath.nearestScopeRoom(room, zoomed.focus.x, zoomed.focus.z) ~= nil then
 			if zoomed.distance < CameraMath.EYE_ENTER then
-				-- the dollhouse pose is where the zoom ends, so leaving returns to a sensible view
-				current = zoomed
 				tryEnterEye()
 			elseif not hinted and zoomed.distance < EYE_HINT_DISTANCE then
 				hinted = true
@@ -651,15 +689,28 @@ end
 function DollhouseCamera.getPose(): (Vector3, Vector3)
 	local e = eyeCurrent
 	if e then
-		local eyeP, lookP = CameraMath.eyePose(e)
+		local eyeP, lookP = eyePoseNow(e)
 		return toWorld(eyeP), toWorld(lookP)
 	end
 	local s = current
 	if not s then
 		return Vector3.zero, Vector3.zero
 	end
-	local eye, look = CameraMath.pose(s)
+	local eye, look = statePose(s)
 	return toWorld(eye), toWorld(look)
+end
+
+-- How far the current pose is into the dollhouse to eye blend: 0 dollhouse, 1 eye (the eased pose).
+-- Ceilings fade in with it.
+function DollhouseCamera.blend(): number
+	local e, s = eyeCurrent, current
+	if e then
+		return CameraMath.blendWeight(e.zoom)
+	end
+	if s and room ~= nil and CameraMath.nearestScopeRoom(room, s.focus.x, s.focus.z) ~= nil then
+		return CameraMath.blendWeight(s.distance)
+	end
+	return 0
 end
 
 -- Camera focus in room-local meters (the current, eased pose).
