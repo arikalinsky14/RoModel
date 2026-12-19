@@ -13,3 +13,9 @@ Status: done. Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash sc
 - Locked tile background transparency 0.55 is the existing ToolButton behaviour, kept.
 - Not checked in Studio.
 - Not pushed.
+
+## Round 2 (amended decision 3)
+- Tier colours now tierCare #2F5A8C, tierRefresh #3C4D5E, tierCostly #B0443A, new tierLocked #4A5560 (ThemeTokens, Theme.Tokens). Spec checks the hex values and that all five tile tokens match across themes.
+- Locked tiles: ToolBelt passes `tierLocked` as the face (Remove too); ToolButton draws tile faces opaque (the old 0.55 face transparency now only applies to non-tile buttons). The glyph keeps `tileInk` and uses real transparency 0.62: `Icon` takes a new `transparency` prop and, when set, hosts the glyph in a CanvasGroup with `GroupTransparency`. No colour blend any more.
+- Every tile gets a 1.5 px `tileInk` UIStroke at 0.78 transparency on an inset child frame (face minus 3 px, same corner), so the stroke sits inside the face. The armed ring and pulse stroke are unchanged on the face itself.
+- Not checked in Studio. Not pushed.

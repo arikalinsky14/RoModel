@@ -39,7 +39,7 @@ export type ToolButtonProps = {
 	locked: boolean?,
 	lockIcon: string?,
 	pulse: boolean?,
-	-- Tier tile (icons plan decision 3): no panel stroke, and a locked glyph fades toward the tile colour.
+	-- Tier tile (icons plan decision 3): no panel stroke, a 1.5 px inner cream stroke, locked glyph at 38% opacity.
 	tile: boolean?,
 	-- Armed ring colour (3 px) and face scale, for the armed tier tile.
 	ring: Color3?,
@@ -52,6 +52,9 @@ export type ToolButtonProps = {
 	onMouseEnter: (() -> ())?,
 	onMouseLeave: (() -> ())?,
 }
+
+-- Locked tile glyph is 38% opaque (icons plan decision 3).
+local LOCKED_GLYPH_TRANSPARENCY = 0.62
 
 local function ToolButton(props: ToolButtonProps)
 	local theme = useTheme()
@@ -85,7 +88,7 @@ local function ToolButton(props: ToolButtonProps)
 			LayoutOrder = 1,
 			Size = UDim2.fromOffset(props.size, props.size),
 			BackgroundColor3 = props.bg,
-			BackgroundTransparency = if locked then 0.55 else 0,
+			BackgroundTransparency = if locked and props.tile ~= true then 0.55 else 0,
 			BorderSizePixel = 0,
 		}, {
 			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
@@ -98,12 +101,27 @@ local function ToolButton(props: ToolButtonProps)
 					else theme.strokeTransparency,
 			}),
 			Scale = e("UIScale", { ref = scaleRef, Scale = props.scale or 1 }),
+			Inner = if props.tile == true
+				then e("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.new(1, -3, 1, -3),
+					BackgroundTransparency = 1,
+					BorderSizePixel = 0,
+				}, {
+					Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+					Stroke = e("UIStroke", {
+						Color = theme.tileInk,
+						Thickness = 1.5,
+						Transparency = 0.78,
+						ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+					}),
+				})
+				else nil,
 			Glyph = e(Icon, {
 				make = props.make,
-				color = if props.tile == true
-					then (if locked then props.fg:Lerp(props.bg, 0.5) else props.fg)
-					elseif locked then theme.muted
-					else props.fg,
+				color = if props.tile == true then props.fg elseif locked then theme.muted else props.fg,
+				transparency = if props.tile == true and locked then LOCKED_GLYPH_TRANSPARENCY else nil,
 				size = math.floor(props.size * 0.6),
 				anchor = Vector2.new(0.5, 0.5),
 				position = UDim2.fromScale(0.5, 0.5),

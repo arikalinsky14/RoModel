@@ -23,6 +23,7 @@ export type Set = {
 	tierCare: string,
 	tierRefresh: string,
 	tierCostly: string,
+	tierLocked: string,
 	tileInk: string,
 }
 
@@ -43,9 +44,10 @@ local light: Set = {
 	trackTransparency = 0,
 	tagBg = "#2F5A8C",
 	tagInk = "#FFFFFF",
-	tierCare = "#2F6FA8",
-	tierRefresh = "#56708A",
-	tierCostly = "#B4432F",
+	tierCare = "#2F5A8C",
+	tierRefresh = "#3C4D5E",
+	tierCostly = "#B0443A",
+	tierLocked = "#4A5560",
 	tileInk = "#F2E8D8",
 }
 
@@ -66,9 +68,10 @@ local dark: Set = {
 	trackTransparency = 0.84,
 	tagBg = "#F2E8D8",
 	tagInk = "#1E2832",
-	tierCare = "#2F6FA8",
-	tierRefresh = "#56708A",
-	tierCostly = "#B4432F",
+	tierCare = "#2F5A8C",
+	tierRefresh = "#3C4D5E",
+	tierCostly = "#B0443A",
+	tierLocked = "#4A5560",
 	tileInk = "#F2E8D8",
 }
 
