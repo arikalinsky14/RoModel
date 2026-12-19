@@ -105,6 +105,8 @@ end
 local items: { CatalogItem } = {
 	{
 		id = "bed_platform_queen",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.26, sx = 1.56, sz = 1.56, y = 0.668 },
 		category = "bedroom",
 		name = "Platform bed",
 		footprint = { x = 1.78, z = 2.17 },
@@ -145,6 +147,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "sofa_curved",
+		-- decorTop: central seat, clear of the curved back.
+		decorTop = { cx = 0, cz = -0.035, sx = 0.9, sz = 0.47, y = 0.47 },
 		category = "living",
 		name = "Curved sofa",
 		parts = {

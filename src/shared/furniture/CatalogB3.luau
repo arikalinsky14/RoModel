@@ -128,6 +128,8 @@ end
 local items: { CatalogItem } = {
 	{
 		id = "sectional_corner",
+		-- decorTop: the chaise cushion (clear of the back row).
+		decorTop = { cx = -0.9, cz = -0.39, sx = 0.74, sz = 1.08, y = 0.54 },
 		category = "living",
 		name = "Sectional sofa",
 		footprint = { x = 2.6, z = 1.9 },
@@ -161,6 +163,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "bed_upholstered_queen",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.27, sx = 1.56, sz = 1.56, y = 0.668 },
 		category = "bedroom",
 		name = "Upholstered bed",
 		footprint = { x = 1.88, z = 2.285 },
@@ -179,6 +183,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "bed_canopy_queen",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.23, sx = 1.56, sz = 1.56, y = 0.668 },
 		category = "bedroom",
 		name = "Canopy bed",
 		footprint = { x = 1.77, z = 2.205 },
@@ -197,6 +203,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "bed_kids_twin",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.24, sx = 1.03, sz = 1.56, y = 0.668 },
 		category = "bedroom",
 		name = "Kids bed",
 		footprint = { x = 1.21, z = 2.235 },

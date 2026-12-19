@@ -558,6 +558,8 @@ local datedChairSwatches = { upholstered("Dusty rose", "#C99A9A", "#C98E4B", "Wo
 local livingItems: { CatalogItem } = {
 	{
 		id = "sofa_floral",
+		-- decorTop: seat cushion in front of the back cushion.
+		decorTop = { cx = 0, cz = -0.23, sx = 1.63, sz = 0.5, y = 0.54 },
 		category = "living",
 		name = "Floral sofa",
 		dated = true,
@@ -600,6 +602,8 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "sofa_track",
+		-- decorTop: seat cushions, in front of the backs.
+		decorTop = { cx = 0, cz = -0.235, sx = 1.67, sz = 0.45, y = 0.48 },
 		category = "living",
 		name = "Sofa",
 		parts = {
@@ -614,6 +618,8 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "loveseat_track",
+		-- decorTop: seat cushions, in front of the backs.
+		decorTop = { cx = 0, cz = -0.235, sx = 1.07, sz = 0.45, y = 0.48 },
 		category = "living",
 		name = "Loveseat",
 		parts = {
@@ -1232,6 +1238,8 @@ local doorSwatches = {
 local phase5Items: { CatalogItem } = {
 	{
 		id = "bed_queen_oak",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.215, sx = 1.56, sz = 1.57, y = 0.668 },
 		category = "bedroom",
 		name = "Queen bed",
 		dated = true,
@@ -1248,6 +1256,8 @@ local phase5Items: { CatalogItem } = {
 	},
 	{
 		id = "bed_twin_oak",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.215, sx = 1.03, sz = 1.57, y = 0.668 },
 		category = "bedroom",
 		name = "Twin bed",
 		dated = true,
@@ -1421,6 +1431,8 @@ local b2 = require("./CatalogB2")
 table.move(b2, 1, #b2, #items + 1, items) -- furniture batch 2
 local b3 = require("./CatalogB3")
 table.move(b3, 1, #b3, #items + 1, items) -- furniture batch 3
+local b4 = require("./CatalogB4")
+table.move(b4, 1, #b4, #items + 1, items) -- furniture batch 4
 
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do

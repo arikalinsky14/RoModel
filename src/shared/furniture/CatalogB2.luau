@@ -114,6 +114,8 @@ local items: { CatalogItem } = {
 	},
 	{
 		id = "daybed",
+		-- decorTop: mattress between the bolsters, in front of the back pillow.
+		decorTop = { cx = 0, cz = -0.16, sx = 1.5, sz = 0.69, y = 0.48 },
 		category = "bedroom",
 		name = "Daybed",
 		parts = {

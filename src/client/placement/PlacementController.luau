@@ -195,7 +195,8 @@ local function blockingWalls(candidate: Placement): { string }
 		fp,
 		Grid.corners(center, fp, candidate.rot),
 		info.height,
-		Grid.elevation(candidate, Recipe.mountInfo, snapshot.placements)
+		Grid.elevation(candidate, Recipe.mountInfo, snapshot.placements),
+		info.window
 	)
 end
 
@@ -398,7 +399,8 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 	local mount = mountKind()
 	if mount == "wall" then
 		-- always on a face: the nearest one within 3 m of the point
-		local cx, cz, r, w = PlaceMath.wallTarget(c.room, p, fp, wall)
+		local info = Recipe.mountInfo(itemId)
+		local cx, cz, r, w = PlaceMath.wallTarget(c.room, p, fp, wall, info ~= nil and info.window == true)
 		if cx and cz and r and w then
 			setCell(cx, cz, r, w, nil)
 		end
@@ -814,7 +816,7 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 	-- wall items open on the nearest face and decor on the first top, so the ghost starts valid
 	local info = Recipe.mountInfo(id)
 	if info ~= nil and info.mount == "wall" then
-		local wx, wz, wr, ww = PlaceMath.wallTarget(c.room, Grid.cellCenter(cx, cz), fp, nil)
+		local wx, wz, wr, ww = PlaceMath.wallTarget(c.room, Grid.cellCenter(cx, cz), fp, nil, info.window == true)
 		if wx and wz and wr and ww then
 			startSession(id, sw, wx, wz, wr, nil, ww, nil, nil, ts)
 			return

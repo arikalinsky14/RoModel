@@ -507,6 +507,8 @@ local b2 = require("./PiecesB2")
 table.move(b2, 1, #b2, #list + 1, list) -- furniture batch 2
 local b3 = require("./PiecesB3")
 table.move(b3, 1, #b3, #list + 1, list) -- furniture batch 3
+local b4 = require("./PiecesB4")
+table.move(b4, 1, #b4, #list + 1, list) -- furniture batch 4
 
 local byId: { [string]: PieceDef } = {}
 for _, p in list do

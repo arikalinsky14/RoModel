@@ -9108,6 +9108,604 @@
           "name": "White frame"
         }
       ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 0.5,
+        "z": 0.35
+      },
+      "id": "throw_blanket",
+      "mount": "surface",
+      "parts": [
+        {
+          "at": {
+            "x": -0.0007,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "throw_fold"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 0.552,
+        "z": 0.686
+      },
+      "id": "throw_pillow_pair",
+      "mount": "surface",
+      "parts": [
+        {
+          "at": {
+            "x": -0.0383,
+            "y": 0,
+            "z": -0.105
+          },
+          "piece": "throw_pillow_flat"
+        },
+        {
+          "at": {
+            "x": 0.0417,
+            "y": 0,
+            "z": 0.175
+          },
+          "piece": "throw_pillow_lean"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 1.6,
+        "z": 0.08
+      },
+      "id": "curtains_160",
+      "mount": "wall",
+      "mountHeight": 0.02,
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 2.242,
+            "z": 0
+          },
+          "piece": "curtain_rod_160"
+        },
+        {
+          "at": {
+            "x": 0.0027,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "curtain_panels_160"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#1F1F20",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 2.4,
+        "z": 0.08
+      },
+      "id": "curtains_240",
+      "mount": "wall",
+      "mountHeight": 0.02,
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 2.242,
+            "z": 0
+          },
+          "piece": "curtain_rod_240"
+        },
+        {
+          "at": {
+            "x": 0.0038,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "curtain_panels_240"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#D9CBB0",
+              "material": "Fabric"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#1F1F20",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#A9502C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Rust"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAF88",
+              "material": "Fabric"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2B3A5C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Navy"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "footprint": {
+        "x": 1.8,
+        "z": 0.4
+      },
+      "id": "bookcase_wall",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "bi_bookcase_body"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.7,
+            "z": -0.1945
+          },
+          "piece": "bi_bookcase_pulls"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.955,
+            "z": 0.088
+          },
+          "piece": "bi_bookcase_books"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#B8574A",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EEEBE4",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C9A45A",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2F3F5C",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#8FA38A",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#6B4A33",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#E3DCCB",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#1F1F20",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#9A4A3C",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Brick red"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "footprint": {
+        "x": 1.5,
+        "z": 0.4
+      },
+      "id": "fireplace_mantel",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "bi_fire_surround"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.045,
+            "z": 0.0525
+          },
+          "piece": "bi_fire_firebox"
+        },
+        {
+          "at": {
+            "x": 0.02,
+            "y": 0.0711,
+            "z": 0.085
+          },
+          "piece": "bi_fire_logs"
+        },
+        {
+          "at": {
+            "x": 0.005,
+            "y": 0.185,
+            "z": 0.085
+          },
+          "piece": "bi_fire_flame"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glow": {
+              "color": "#FFB347",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#EEEBE4",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#EEEBE4",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3F2B",
+              "material": "Wood"
+            }
+          },
+          "name": "White"
+        },
+        {
+          "finishes": {
+            "glow": {
+              "color": "#FFB347",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#2F3F5C",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#2F3F5C",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5A3F2B",
+              "material": "Wood"
+            }
+          },
+          "name": "Navy"
+        },
+        {
+          "finishes": {
+            "glow": {
+              "color": "#FFB347",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#6B4A33",
+              "material": "Wood"
+            },
+            "stone": {
+              "color": "#6B4A33",
+              "material": "Wood"
+            },
+            "wood": {
+              "color": "#4A3524",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "glow": {
+              "color": "#FF9A2E",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#8F9296",
+              "material": "Slate"
+            },
+            "stone": {
+              "color": "#8F9296",
+              "material": "Slate"
+            },
+            "wood": {
+              "color": "#5A3F2B",
+              "material": "Wood"
+            }
+          },
+          "name": "Stone grey"
+        }
+      ]
     }
   ],
   "pieces": [
@@ -13054,6 +13652,246 @@
         "z": 0.059
       },
       "slot": "accent",
+      "sockets": {}
+    },
+    {
+      "family": "textiles",
+      "id": "throw_fold",
+      "kind": "decor",
+      "size": {
+        "x": 0.4981,
+        "y": 0.0489,
+        "z": 0.35
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "textiles",
+      "id": "throw_pillow_flat",
+      "kind": "decor",
+      "size": {
+        "x": 0.474,
+        "y": 0.1625,
+        "z": 0.474
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "textiles",
+      "id": "throw_pillow_lean",
+      "kind": "decor",
+      "size": {
+        "x": 0.4669,
+        "y": 0.4311,
+        "z": 0.335
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "textiles",
+      "id": "curtain_rod_160",
+      "kind": "fixture",
+      "size": {
+        "x": 1.5985,
+        "y": 0.06,
+        "z": 0.06
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "textiles",
+      "id": "curtain_panels_160",
+      "kind": "decor",
+      "size": {
+        "x": 1.51,
+        "y": 2.252,
+        "z": 0.0781
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "textiles",
+      "id": "curtain_rod_240",
+      "kind": "fixture",
+      "size": {
+        "x": 2.3985,
+        "y": 0.06,
+        "z": 0.06
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "textiles",
+      "id": "curtain_panels_240",
+      "kind": "decor",
+      "size": {
+        "x": 2.31,
+        "y": 2.252,
+        "z": 0.0781
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "builtins",
+      "id": "bi_bookcase_body",
+      "kind": "frame",
+      "size": {
+        "x": 1.8,
+        "y": 2.35,
+        "z": 0.4
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "builtins",
+      "id": "bi_bookcase_pulls",
+      "kind": "fixture",
+      "size": {
+        "x": 0.9845,
+        "y": 0.14,
+        "z": 0.01
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "builtins",
+      "id": "bi_bookcase_books",
+      "kind": "decor",
+      "size": {
+        "x": 1.71,
+        "y": 1.316,
+        "z": 0.18
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "builtins",
+      "id": "bi_fire_surround",
+      "kind": "frame",
+      "size": {
+        "x": 1.5,
+        "y": 1.25,
+        "z": 0.4
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "builtins",
+      "id": "bi_fire_firebox",
+      "kind": "fixture",
+      "size": {
+        "x": 0.96,
+        "y": 0.74,
+        "z": 0.295
+      },
+      "slot": "knob",
+      "sockets": {}
+    },
+    {
+      "family": "builtins",
+      "id": "bi_fire_logs",
+      "kind": "decor",
+      "size": {
+        "x": 0.56,
+        "y": 0.1598,
+        "z": 0.18
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "builtins",
+      "id": "bi_fire_flame",
+      "kind": "lamp",
+      "size": {
+        "x": 0.427,
+        "y": 0.3,
+        "z": 0.135
+      },
+      "slot": "glow",
+      "sockets": {}
+    },
+    {
+      "family": "patio",
+      "id": "pt_chair_frame",
+      "kind": "frame",
+      "size": {
+        "x": 0.7,
+        "y": 0.8,
+        "z": 0.75
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "patio",
+      "id": "pt_chair_cushions",
+      "kind": "cushion",
+      "size": {
+        "x": 0.56,
+        "y": 0.47,
+        "z": 0.6995
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "patio",
+      "id": "pt_pit_body",
+      "kind": "frame",
+      "size": {
+        "x": 0.9,
+        "y": 0.5,
+        "z": 0.9
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "patio",
+      "id": "pt_pit_ring",
+      "kind": "fixture",
+      "size": {
+        "x": 0.53,
+        "y": 0.105,
+        "z": 0.53
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "patio",
+      "id": "pt_pit_flame",
+      "kind": "lamp",
+      "size": {
+        "x": 0.4,
+        "y": 0.12,
+        "z": 0.4
+      },
+      "slot": "linen",
+      "sockets": {}
+    },
+    {
+      "family": "patio",
+      "id": "pt_side_table",
+      "kind": "frame",
+      "size": {
+        "x": 0.45,
+        "y": 0.5,
+        "z": 0.45
+      },
+      "slot": "metal",
       "sockets": {}
     }
   ]
