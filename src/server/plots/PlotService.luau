@@ -243,6 +243,22 @@ function PlotService.setRoofShown(shown: boolean)
 	end
 end
 
+-- Waits for every plot to reach this player (one request per plot, in slot order), so the client's
+-- tour never meets a plot that has not streamed in. Stops when plots stop being shared.
+local function streamAll(player: Player)
+	for slot = 0, MAX_SLOTS - 1 do
+		local record = slots[slot]
+		if record ~= nil and record.player ~= player and plotsShared and player.Parent ~= nil then
+			local ok, err = pcall(function()
+				player:RequestStreamAroundAsync(record.floor.Position)
+			end)
+			if not ok then
+				warn("PlotService: streaming plot " .. slot .. " failed: " .. tostring(err))
+			end
+		end
+	end
+end
+
 -- Share every plot with every player (showcase, results, lobby, brief and the end of renovate) or
 -- only with its owner (renovate). RoundService calls it from RoundTuning.plotsShared.
 function PlotService.setShared(shared: boolean)
@@ -252,6 +268,11 @@ function PlotService.setShared(shared: boolean)
 	plotsShared = shared
 	for _, record in slots do
 		refreshPersistent(record)
+	end
+	if shared then
+		for _, player in Players:GetPlayers() do
+			task.spawn(streamAll, player)
+		end
 	end
 end
 
@@ -355,6 +376,9 @@ function PlotService.start(remotes: Remotes.Remotes, onAttach: AttachFn, onDetac
 		end
 		for _, other in slots do
 			refreshPersistent(other) -- the new player holds their own plot, and all of them while shared
+		end
+		if plotsShared then
+			task.spawn(streamAll, player)
 		end
 		record.conn = player.CharacterAdded:Connect(function(character)
 			onCharacter(player, character)

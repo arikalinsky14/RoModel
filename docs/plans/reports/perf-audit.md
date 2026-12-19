@@ -103,3 +103,13 @@ Measuring tools and guards only, no game code and no asset changes:
   ends the other plots appear; (3) the showcase tour visits every house with no pop-in or pause;
   (4) results, then the next round's renovate drops them again; (5) a player joining mid-renovate
   gets their own plot and, when shared, the others.
+
+### Streaming gap fix (Opus review of the whole branch)
+
+The tour read `Plot_n` straight from `workspace.Plots` and treated a missing plot as "owner left", so a
+plot that had not streamed in yet would have been skipped and its vote bar entry marked inactive.
+Fixes: (1) the server asks Roblox to stream each other plot around every player (`RequestStreamAroundAsync`,
+one per plot) as soon as plots become shared and for players who join while shared; (2) the client
+`ShowcaseTour` counts a plot as gone only once it was seen and vanished, or 30 s after the tour began.
+A plot is a whole model when it arrives (PersistentPerPlayer models stream atomically), so floorRects,
+zoneOf, DoorSwing.list and LightController.warm, which run only on a plot `plotOf` returned, see all of it.
