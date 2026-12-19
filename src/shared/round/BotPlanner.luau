@@ -47,10 +47,10 @@ export type Personality = {
 	order: { string }, -- which kind of work comes first
 }
 
-export type Op = "renovate" | "place" | "remove" | "replace" | "undo" | "editWall"
+export type Op = "renovate" | "place" | "remove" | "replace" | "undo" | "redo" | "editWall"
 export type Action = { at: number, op: Op, args: { any } }
 
-type Raw = { op: Op, args: { any }, quick: boolean? }
+export type Raw = { op: Op, args: { any }, quick: boolean? }
 
 local FIRST_MIN, FIRST_MAX = 8, 30
 local LAST_GAP = 15 -- nothing happens in the last 15 s
@@ -1254,6 +1254,84 @@ function BotPlanner.run(state: HouseState.State, actions: { Action }, fromT: num
 		end
 	end
 	return done
+end
+
+-- Probe kit (round autotest task 2) ---------------------------------------------------------
+-- Narrow doors into the planner's candidate searches for RoundProbe, which builds a plan that
+-- exercises every kind of action instead of a personality's taste. A kit owns one scratch house;
+-- each call that changes it returns the actions it added (empty when nothing stuck). Nothing
+-- here changes what `plan` draws.
+
+export type Kit = {
+	scratch: () -> HouseState.State,
+	-- apply actions to the scratch house; all stick or none do
+	apply: (seq: { Raw }) -> ({ Raw }, Types.Reason),
+	-- hang a ceiling light, or swap a start fixture for one (one draw of the planner's own choice)
+	ceilingLight: () -> { Raw },
+	-- stand a floor item against a wall in some scope room
+	placeFloor: (itemId: string) -> { Raw },
+	-- every (run, start cell) where a doorway could be cut now
+	doorSpots: () -> { { run: string, at: number } },
+}
+
+function BotPlanner.kit(zone: ZoneDef, rng: Rng, budget: number): Kit
+	local ctx = newCtx(zone, BotPlanner.personality(rng), rng, budget)
+	ctx.cap = budget * MAX_OVER
+	local function delta(fn: () -> ()): { Raw }
+		local before = #ctx.accepted
+		fn()
+		local out: { Raw } = {}
+		for i = before + 1, #ctx.accepted do
+			table.insert(out, ctx.accepted[i])
+		end
+		return out
+	end
+	local kit: Kit = {
+		scratch = function()
+			return ctx.scratch
+		end,
+		apply = function(seq)
+			local before = #ctx.accepted
+			local ok, _, reason = attempt(ctx, seq, nil)
+			if not ok then
+				return {}, reason
+			end
+			local out: { Raw } = {}
+			for i = before + 1, #ctx.accepted do
+				table.insert(out, ctx.accepted[i])
+			end
+			return out, "ok"
+		end,
+		ceilingLight = function()
+			return delta(function()
+				addCeilingLight(ctx)
+			end)
+		end,
+		placeFloor = function(itemId)
+			return delta(function()
+				local fp = Recipe.footprintOf(itemId)
+				local rooms = Scope.rooms(ctx.scratch:zone())
+				if fp == nil or #rooms == 0 then
+					return
+				end
+				local swatch = randomSwatch(ctx, itemId)
+				for _ = 1, 40 do
+					local room = pick(ctx.rng, rooms)
+					local cx, cz, rot, wall, face = wallCandidate(ctx, fp, room, itemId)
+					if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
+						local args = { itemId, swatch, cx, cz, rot, wall, face, nil, randomTop(ctx, itemId) }
+						if attempt(ctx, { { op = "place", args = args } }, nil) then
+							return
+						end
+					end
+				end
+			end)
+		end,
+		doorSpots = function()
+			return doorSpots(ctx)
+		end,
+	}
+	return kit
 end
 
 return BotPlanner
