@@ -50,7 +50,7 @@ view is ever drawn by the dollhouse camera or the tour.
    voting read other plots from the client (`ShowcaseTour.luau:70`), so making plots streamable
    also needs the server to call `RequestStreamAroundAsync` on each tour step, and that has to be
    checked in Studio with a phone camera. Proposed follow-up below.
-2. **House walls are about 85% of an empty plot's parts.** Each wall run is split into Full and
+2. **House walls are most of an empty plot's parts (floors 26, lot 26, ceilings 14; the rest is walls, trim and roof).** Each wall run is split into Full and
    Stub segments, per-face skins and trim pieces so painting and the cutaway work. Merging them
    would break per-surface painting, so it is left alone. 567 parts per house is small enough that
    it only matters because of finding 1.
