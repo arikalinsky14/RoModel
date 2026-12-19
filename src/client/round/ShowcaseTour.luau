@@ -45,7 +45,10 @@ local atHome = false
 local homeFn: (() -> ())? = nil
 local walking = false
 local cloneRoot: Instance? = nil -- the before clone's container while it is up
-local PREBUILD = 0.4 -- seconds into the overhead shot when the walk path gets built
+local PREBUILD = 0.4 -- seconds into the slot when the walk path gets built
+local PREBUILD_OTHER = 1.0 -- seconds into the slot when the other (before or after) path gets built
+local DATA_WAIT = 1.0 -- seconds the plot's edits and furniture get to arrive before the path is built
+local tourSince = 0 -- os.clock() when the toured slot started
 local ceilingsOn: { Instance } = {} -- what this tour shows ceilings of
 -- Paths of the toured slot, built once when first needed. false: no route could be built.
 local paths: { after: TourPath.Path | false | nil, before: TourPath.Path | false | nil } = {}
@@ -138,10 +141,19 @@ end
 
 -- The walk of the toured house after its edits, or of the start house when `before`. Built the
 -- first time a slot asks, then kept until the slot changes.
-local function pathOf(plot: Model, origin: CFrame, slot: number, before: boolean): TourPath.Path | false
+-- nil: the plot's edits or furniture have not arrived yet (waits up to DATA_WAIT, then builds with
+-- what exists), so every viewer builds from the same data when it can.
+local function pathOf(plot: Model, origin: CFrame, slot: number, before: boolean): (TourPath.Path | false)?
 	local cached = if before then paths.before else paths.after
 	if cached ~= nil then
 		return cached
+	end
+	if not before and os.clock() - tourSince < DATA_WAIT then
+		local room = plot:FindFirstChild("Room")
+		local furniture = plot:FindFirstChild("Furniture")
+		if room == nil or room:GetAttribute(ROOM_EDITS) == nil or furniture == nil or #furniture:GetChildren() == 0 then
+			return nil
+		end
 	end
 	local scope = ZoneClient.id()
 	local st = RoundClient.state()
@@ -208,6 +220,7 @@ local function clearTour()
 	TourCamera.stop()
 	setCeilings({})
 	table.clear(paths)
+	LightController.setEye(false)
 	tourSlot, beforeOn, tourZone, walking, cloneRoot = nil, false, nil, false, nil
 end
 
@@ -260,6 +273,7 @@ local function reconcile()
 	if tourSlot ~= slot then
 		clearTour()
 		tourSlot = slot
+		tourSince = os.clock()
 		-- the tour looks from above: this plot's roof stays off while it orbits and walks
 		RoofGuard.setToured(plot)
 		tourZone = zoneOf(plot)
@@ -268,18 +282,31 @@ local function reconcile()
 		beforeOn = false
 		cutawayOn(plot:FindFirstChild("Room") :: Model?, origin, tourZone)
 	end
-	local shot = TourShot.at(entry, now)
-	-- the path is built a moment into the overhead shot, so the cut to the walk has no hitch
-	if not walking and (shot.stage == "walk" or shot.t >= PREBUILD) then
-		local path = pathOf(plot, origin, slot, wantBefore)
-		if shot.stage == "walk" and path then
-			Cutaway.stop() -- the walls stay whole at eye level
-			walking = true
-			TourCamera.beginWalk(path, origin, function(): (number, number)
-				local sh = TourShot.at(entry, workspace:GetServerTimeNow())
-				return sh.t, sh.walkDuration
-			end)
-			refreshCeilings(plot)
+	local into = now - entry.startsAt
+	-- the paths are built a moment into the slot, so the cut to the walk and the before to after
+	-- switch have no hitch
+	if not walking then
+		local shot = TourShot.at(entry, now) -- only until the walk starts
+		if shot.stage == "walk" or into >= PREBUILD then
+			local path = pathOf(plot, origin, slot, wantBefore)
+			if shot.stage == "walk" and path then
+				Cutaway.stop() -- the walls stay whole at eye level
+				walking = true
+				LightController.setEye(true)
+				TourCamera.beginWalk(path, origin, function(): (number, number)
+					return TourShot.walkClock(entry, workspace:GetServerTimeNow())
+				end)
+				refreshCeilings(plot)
+			end
+		end
+	end
+	if into >= PREBUILD_OTHER then
+		if wantBefore then
+			if paths.after == nil then
+				pathOf(plot, origin, slot, false)
+			end
+		elseif paths.before == nil then
+			pathOf(plot, origin, slot, true)
 		end
 	end
 	if wantBefore and not beforeOn then

@@ -158,7 +158,9 @@ DollhouseCamera.onEyeChanged(function(on: boolean)
 		CeilingGuard.setShown(plot, on)
 	end
 	Cutaway.setSuspended(on)
-	LightController.setEye(on)
+	if not ShowcaseTour.isActive() then
+		LightController.setEye(on) -- the tour sets the light eye itself while it walks
+	end
 	PlacementController.setEye(on)
 	SelectionController.refreshVisibility()
 end)

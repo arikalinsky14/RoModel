@@ -39,6 +39,14 @@ function TourShot.at(slot: Types.ShowSlot, now: number): Shot
 	return { stage = "walk", t = math.min(into - est, walk), duration = walk, walkDuration = walk }
 end
 
+-- The walk clock (seconds into the walk, walk length) without a table, for per frame use.
+function TourShot.walkClock(slot: Types.ShowSlot, now: number): (number, number)
+	local total = math.max(slot.endsAt - slot.startsAt, 0)
+	local est = TourShot.establishing(total)
+	local walk = math.max(total - est, TourShot.MIN_WALK)
+	return math.clamp(now - slot.startsAt - est, 0, walk), walk
+end
+
 -- Same for every viewer: the round number and the slot.
 function TourShot.seed(round: number, slot: number): number
 	return round * 100 + slot

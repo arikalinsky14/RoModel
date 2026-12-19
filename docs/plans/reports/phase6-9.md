@@ -12,3 +12,14 @@ How it works
 Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh --fix` passes (TourShot spec included).
 
 Not verified in Studio (no pass done): visual smoothness, ceiling/light look, clone ceilings (BeforeView template may have none), Cutaway/other pose listeners while DollhouseCamera is stopped during the walk (getPose reads zero; Cutaway is stopped, others untested), path build time on a phone.
+
+## Round 2
+
+Changed: `src/client/round/ShowcaseTour.luau`, `src/shared/round/TourShot.luau` (walkClock), `src/client/Main.client.luau` (one guard).
+- Other path prebuild: the before or after path that is not wanted yet gets built once, 1.0 s into the slot (main path stays at 0.4 s), so the before to after switch finds it cached.
+- Eye lights: `LightController.setEye(true)` when the walk starts, `setEye(false)` in clearTour. Main's eye listener already skipped the guard while the tour is active; it now skips `LightController.setEye` too, so a late eye leave cannot dim the tour. setEye is an idempotent flag, so repeats are harmless.
+- Allocation: the RenderStepped clock uses `TourShot.walkClock` (two numbers, no table); `TourShot.at` is only called until the walk starts, not per frame while walking.
+- Data wait: the after path waits (up to 1.0 s from slot change) for the Room WallEdits attribute and a non-empty Furniture folder, then builds with whatever exists. The before path does not wait (start data only).
+- Note: after the tour ends, light eye is false even if the player was in eye mode on their own house before; it follows the next eye change.
+
+Checks: see commit (check.sh run with the cloud selene config).
