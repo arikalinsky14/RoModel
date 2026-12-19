@@ -179,6 +179,34 @@
     "assetId": 72840275525866,
     "sha256": "c6049bb1aebaf95bc4fb20c9071a502cc6515e3a48ff744bdafa09bbeae1cf14"
   },
+  "bi_bookcase_body": {
+    "assetId": 125842176754597,
+    "sha256": "cf7f1a342898a078d3638f6498405cbbe46653e6327cea0a619ff2b9b18b3c21"
+  },
+  "bi_bookcase_books": {
+    "assetId": 139471184943637,
+    "sha256": "3a1721e2090f050ba576601ee49cf98b42b41492b1c56af335e1ac35de08ca86"
+  },
+  "bi_bookcase_pulls": {
+    "assetId": 103725799211292,
+    "sha256": "f4f9500a6b0f6df6dec9fadb109c2ae2962dbd068effcc21de04666ba985ab81"
+  },
+  "bi_fire_firebox": {
+    "assetId": 130055129977232,
+    "sha256": "0ec213023d82cee670bef559b51fb12f1879dbd0407af9967463dbcc7ea286b1"
+  },
+  "bi_fire_flame": {
+    "assetId": 113082227214160,
+    "sha256": "784e10ec9f09ab1d80e8fe8bf8c3bd467714aecdef1a0f5b7267dec762a219b4"
+  },
+  "bi_fire_logs": {
+    "assetId": 114523128673045,
+    "sha256": "09baccf9dc3ec070559d7da25d537cb0e7f24b9454f5539450df1076211fe4a0"
+  },
+  "bi_fire_surround": {
+    "assetId": 129878213575949,
+    "sha256": "c048a8612a16785b5cc488f89feffbb3c334cb10705fd2f4d39d6b4309c0c99b"
+  },
   "blades_snake": {
     "assetId": 140403241100823,
     "sha256": "4690e182ebcb29e5ce20a2a67075bb52c448ea49bc41c1077abb0ab0fae62a17"
@@ -310,6 +338,22 @@
   "crown_armoire": {
     "assetId": 122991117187161,
     "sha256": "9d531a218a208a6c7aa7994d37aff424efbbe8fa15ebc21e2a8acc676e0e3145"
+  },
+  "curtain_panels_160": {
+    "assetId": 77432504527080,
+    "sha256": "1a4fe18b5519ab753c490551c5f79f15a038748ed0a6ec9431886c52395b653d"
+  },
+  "curtain_panels_240": {
+    "assetId": 111216224031934,
+    "sha256": "489c2a3b438036181a3be68bccd28fe7a92186a03b6580e8173ec65f204d731d"
+  },
+  "curtain_rod_160": {
+    "assetId": 85642302989323,
+    "sha256": "3527ffedf8c1fc6140811626e0d38190d48699367d02e130a2f1efc4cc404835"
+  },
+  "curtain_rod_240": {
+    "assetId": 80443141706025,
+    "sha256": "538c55723571b836d7c83258f7ec611f435a83bb47f3220fb0f08ef4914cded2"
   },
   "curved_sofa_body": {
     "assetId": 71264914875959,
@@ -888,6 +932,30 @@
     "assetId": 117932307735460,
     "sha256": "5791933f2f5331b75307ff7844f7b9ea778718dfde739115153696bf13fa84dd"
   },
+  "pt_chair_cushions": {
+    "assetId": 99010427323584,
+    "sha256": "7aa4c5ac20d6abab31ea0b10ffc67292daa7f486712e499b86e1f5eb4f2f2f94"
+  },
+  "pt_chair_frame": {
+    "assetId": 75345885621060,
+    "sha256": "d9b2791fe36d14018cffb94848d4c87f4f030baf65eadd0f190bcb22fadd4a7c"
+  },
+  "pt_pit_body": {
+    "assetId": 120726122003266,
+    "sha256": "295768cdf65d17bba8cd2ca27603ba8ae5863925f77127a60e94c2327c758584"
+  },
+  "pt_pit_flame": {
+    "assetId": 113050868464545,
+    "sha256": "2004f49981d5ab1b20d55d74afa5fcaf2af4ff861a87c5bbdb724825fdff3af6"
+  },
+  "pt_pit_ring": {
+    "assetId": 86979180213065,
+    "sha256": "d8b18d7c8e255a1b4bede82be2cfc39da6da9b17138ad0c1209ca3976418edda"
+  },
+  "pt_side_table": {
+    "assetId": 92069717838101,
+    "sha256": "2c1b7296409db3bc4b6b673f1dc92db81faf01b0d6badeeccdc129cce9aab733"
+  },
   "pull_bar_black": {
     "assetId": 124892652998206,
     "sha256": "928f4ed87c4008f8c8f557b1c883e2517723c2accfff68825c81dbcbb16c47ef"
@@ -1115,6 +1183,18 @@
   "tap_vanity_twin": {
     "assetId": 129915845952126,
     "sha256": "8a9d94d4870396858e976b514762096ef33a7a69ada43abda09f4e292e130303"
+  },
+  "throw_fold": {
+    "assetId": 137274250339307,
+    "sha256": "4552793250660146079dd908da28b8856c70df59163dce9b3bbeab9367a090f4"
+  },
+  "throw_pillow_flat": {
+    "assetId": 82812999340195,
+    "sha256": "8327a11b280f3f8337b5b6027f0ad568e9531582797978dbb00e9c6d71c25ff3"
+  },
+  "throw_pillow_lean": {
+    "assetId": 100435476641714,
+    "sha256": "6731e5b3f7d3d96773b7102c5dfe1d3011ee8fcc4f9f6170fe9890a6b3a7f4ee"
   },
   "toilet_body_elong": {
     "assetId": 80263377286984,
