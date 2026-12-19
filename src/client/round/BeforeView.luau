@@ -335,6 +335,19 @@ function BeforeView.prepare(plot: Model, origin: CFrame, deadline: number?): boo
 	return false
 end
 
+-- The container of the clone for `plot` (shown or staged), nil when none exists.
+function BeforeView.containerOf(plot: Model): Model?
+	local b = built
+	if b ~= nil and b.plot == plot then
+		return b.container
+	end
+	local s = staged
+	if s ~= nil and s.plot == plot then
+		return s.container
+	end
+	return nil
+end
+
 -- Frees a staged clone nobody used.
 function BeforeView.discard()
 	job = nil

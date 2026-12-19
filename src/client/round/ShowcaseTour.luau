@@ -63,7 +63,7 @@ type Prep = { slot: number, step: number, job: thread?, ready: boolean }
 local prepared: Prep? = nil
 local frameEnd = 0 -- os.clock() deadline of this frame's slice work, set once at the top of reconcile; every step shares it
 local sliceEnd: number? = nil -- set while a prepare slice runs: the path build yields once it has passed
-local lightsOf: { [number]: Instance } = {} -- plots whose light items were listed ahead (LightController.warm)
+local lightsOf: { [number]: { Instance } } = {} -- plots (and before clones) whose light items were listed ahead (LightController.warm)
 local beforeGeo: { scope: Types.ScopeId, geo: HouseGeo.Geo }? = nil
 
 local function plotOf(slot: number): Model?
@@ -374,10 +374,24 @@ local function prepareNext(frame: TourSchedule.Frame, now: number)
 			prep.step = 5
 		end
 	elseif prep.step == 5 then
-		lightsOf[nextEntry.slot] = plot
+		lightsOf[nextEntry.slot] = { plot }
 		DoorSwing.warm(plot:FindFirstChild("Furniture")) -- door list kept ahead too
 		if LightController.warm(plot, math.max(0, frameEnd - os.clock())) then
 			prep.step = 6
+		end
+	elseif prep.step == 6 then
+		-- the before clone's lights too (setViewed on its container at the cut)
+		local container = BeforeView.containerOf(plot)
+		if container == nil then
+			prep.step = 7
+		else
+			local list = lightsOf[nextEntry.slot]
+			if list ~= nil and not table.find(list, container) then
+				table.insert(list, container)
+			end
+			if LightController.warm(container, math.max(0, frameEnd - os.clock())) then
+				prep.step = 7
+			end
 		end
 	end
 end
@@ -412,9 +426,11 @@ local function clearTour(keep: number?)
 		prepared = nil
 	end
 	-- light lists kept ahead for houses the tour is not on any more
-	for slot, house in lightsOf do
+	for slot, houses in lightsOf do
 		if slot ~= keep then
-			LightController.forget(house)
+			for _, house in houses do
+				LightController.forget(house)
+			end
 			lightsOf[slot] = nil
 		end
 	end
@@ -519,8 +535,8 @@ local function reconcile()
 		beforeOn = true
 		-- the before house is the start house, whatever the plot's edits
 		local clone = BeforeView.show(plot, origin)
-		LightController.setViewed(clone)
 		cloneRoot = if clone then clone.Parent else nil
+		LightController.setViewed(cloneRoot) -- the container: the start items sit in its Furniture, not in the Room
 		if walking then
 			local path = pathSliced(plot, origin, slot, true, entry)
 			if path then
