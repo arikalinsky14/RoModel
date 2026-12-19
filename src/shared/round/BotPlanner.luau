@@ -22,6 +22,7 @@ local RoomFit = require("./RoomFit")
 local Grid = require("../placement/Grid")
 local PlaceMath = require("../placement/PlaceMath")
 local Scope = require("../zones/Scope")
+local Budget = require("../reno/Budget")
 local Zones = require("../zones/Zones")
 local HouseGeo = require("../house/HouseGeo")
 local CellMap = require("../house/CellMap")
@@ -236,6 +237,7 @@ local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): s
 			item.id ~= avoid
 			and item.dated ~= true
 			and item.mount ~= "doorway"
+			and item.mount ~= "ceiling" -- ceiling lights come only from addCeilingLight, one per room
 			and (cats == nil or table.find(cats, item.category) ~= nil)
 		then
 			table.insert(ids, item.id)
@@ -336,6 +338,22 @@ local function startsTextured(zone: ZoneDef, id: string): boolean
 	return false
 end
 
+-- The lightest paint of the bot's colour family (ceilings are mostly painted white).
+local function lightestPaint(ctx: Ctx): string
+	local best, bestSum = ctx.wallPaint, -1
+	for _, id in ctx.paints do
+		local def = Palette.paints.byId[id]
+		if def ~= nil then
+			local r, g, b = string.match(def.color, "#(%x%x)(%x%x)(%x%x)")
+			local sum = (tonumber(r, 16) or 0) + (tonumber(g, 16) or 0) + (tonumber(b, 16) or 0)
+			if sum > bestSum then
+				best, bestSum = id, sum
+			end
+		end
+	end
+	return best
+end
+
 -- Candidate sequences for one target, in the order the bot would reach for them.
 -- upgrade biases toward the expensive tiers (used to top up spend).
 local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw } }
@@ -405,10 +423,12 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 		add(1.5 * cheap, paintSeq(ctx, targetId, paint, surface.reno.paint))
 	end
 	if kind == "ceiling" then
-		-- phase 6 decision 9: a repaint now and then, and the popcorn scrape (refinish smooth),
-		-- more often in living rounds where the textured ceilings are
+		-- phase 6 decision 9: a repaint now and then (mostly white, the wall colour only
+		-- sometimes), and the popcorn scrape (refinish smooth), more often in living rounds
+		-- where the textured ceilings are
 		if chance(rng, 0.5) then
-			add(0.9 * cheap, paintSeq(ctx, targetId, ctx.wallPaint, surface.reno.paint))
+			local paint = if chance(rng, 0.25) then ctx.wallPaint else lightestPaint(ctx)
+			add(0.9 * cheap, paintSeq(ctx, targetId, paint, surface.reno.paint))
 		end
 		if startsTextured(ctx.zone, targetId) and surface.reno.finish ~= "smooth" then
 			add((if ctx.zone.zoneId == "living" then 2.2 else 0.7) * (0.6 + (1 - t)), {
@@ -417,6 +437,16 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 		end
 	end
 	local finishes = Ladder.options(kind, "refinish")
+	if kind == "ceiling" then
+		-- a bot never textures a ceiling with popcorn, and a refinish to what is there is no change
+		local kept: { string } = {}
+		for _, f in finishes do
+			if f ~= "popcorn" and f ~= surface.reno.finish then
+				table.insert(kept, f)
+			end
+		end
+		finishes = kept
+	end
 	if #finishes > 0 then
 		add(0.4 + (1 - t) * 1.5, { renoRaw(targetId, "refinish", pick(rng, finishes)) })
 	end
@@ -623,6 +653,9 @@ local function placeCeiling(
 	if fp == nil then
 		return false
 	end
+	if spentNow(ctx) + Budget.itemPrice(itemId) > ctx.cap then
+		return false
+	end
 	local zone = ctx.scratch:zone()
 	local clear = Grid.ceilingClearance(info)
 	local function within(snap: Types.Snapshot): boolean
@@ -645,24 +678,82 @@ local function placeCeiling(
 	return false
 end
 
--- A ceiling light for a scope room (phase 6 decision 9).
+-- Ceiling items (start fixtures and bought lights alike) standing in a room.
+local function ceilingItemsIn(ctx: Ctx, room: Types.RoomRect): { Types.Placement }
+	local zone = ctx.scratch:zone()
+	local out: { Types.Placement } = {}
+	for _, pl in ctx.scratch:snapshot().placements do
+		local info = Recipe.mountInfo(pl.itemId)
+		if info ~= nil and info.mount == "ceiling" then
+			local fp = Recipe.footprintOf(pl.itemId)
+			local c = if fp then Grid.center(pl, fp, zone) else nil
+			local there = if c then Grid.roomAt(zone, c) else nil
+			if there ~= nil and there.id == room.id then
+				table.insert(out, pl)
+			end
+		end
+	end
+	return out
+end
+
+-- A ceiling light for a scope room (phase 6 decision 9). At most one ceiling item per room: a
+-- room with a start fixture gets it replaced, a room already holding a bought light is left be.
+-- Baths and halls favour the flush and can lights.
 local function addCeilingLight(ctx: Ctx): boolean
-	local ids: { string } = {}
+	local entries: { { w: number, v: string } } = {}
 	for _, item in Catalog.items do
 		if item.mount == "ceiling" and item.category == "light" and item.dated ~= true then
-			table.insert(ids, item.id)
+			table.insert(entries, { w = 1, v = item.id })
 		end
 	end
 	local rooms = Scope.rooms(ctx.scratch:zone())
-	if #ids == 0 or #rooms == 0 then
+	if #entries == 0 or #rooms == 0 then
 		return false
 	end
-	local itemId = pick(ctx.rng, ids)
+	local room = pick(ctx.rng, rooms)
+	if room.category == "bath" then
+		for _, e in entries do
+			if string.sub(e.v, 1, 6) == "flush_" or string.sub(e.v, 1, 4) == "can_" then
+				e.w = 4
+			end
+		end
+	end
+	local itemId = weightedOrder(ctx.rng, entries)[1]
 	local info = Recipe.mountInfo(itemId)
 	if info == nil then
 		return false
 	end
-	return placeCeiling(ctx, itemId, randomSwatch(ctx, itemId), pick(ctx.rng, rooms), info)
+	local existing = ceilingItemsIn(ctx, room)
+	if #existing == 0 then
+		return placeCeiling(ctx, itemId, randomSwatch(ctx, itemId), room, info)
+	end
+	local old = existing[1]
+	if #existing > 1 or old.start ~= true then
+		return false
+	end
+	-- the swap keeps the fixture's kind and size, as any replacement does
+	itemId = chooseReplacement(ctx, old.itemId) or ""
+	if itemId == "" then
+		return false
+	end
+	local raw: Raw = {
+		op = "replace",
+		args = {
+			old.id,
+			itemId,
+			randomSwatch(ctx, itemId),
+			old.cellX,
+			old.cellZ,
+			old.rot,
+			old.wall,
+			old.face,
+			old.surface,
+		},
+	}
+	local ok = attempt(ctx, { raw }, function(snap)
+		return snap.spent <= ctx.cap
+	end)
+	return ok
 end
 
 -- Buy one catalog item for a room. Decor goes on a surface, rugs lie on the floor, everything else
@@ -673,6 +764,9 @@ local function buy(ctx: Ctx): boolean
 	local itemId = chooseForRoom(ctx, room)
 	local fp = Recipe.footprintOf(itemId)
 	if fp == nil then
+		return false
+	end
+	if spentNow(ctx) + Budget.itemPrice(itemId) > ctx.cap then
 		return false
 	end
 	local swatch = randomSwatch(ctx, itemId)

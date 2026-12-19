@@ -185,6 +185,23 @@ return function(t: T.Api)
 		t.eq(BotVoter.updatedCeilings(painted:snapshot()), 1)
 		local gain = BotVoter.content(painted:snapshot(), zone) - baseContent
 		t.ok(gain > 0 and gain <= 0.06 + 1e-9, "ceiling gain " .. gain)
+		-- the ceiling term alone: 0, 0.03, 0.06, 0.06 for 0 to 3 updated ceilings
+		local ceilings: { string } = {}
+		for _, s2 in zone.startSurfaces or {} do
+			if s2.kind == "ceiling" and Scope.hasSurface(zone, s2.id) then
+				table.insert(ceilings, s2.id)
+			end
+		end
+		local want = { 0, 0.03, 0.06, 0.06 }
+		local multi = house()
+		for n = 0, math.min(3, #ceilings) do
+			if n > 0 then
+				t.eq(multi:renovate(ceilings[n], "refinish", "smooth").ok, true)
+			end
+			t.eq(BotVoter.updatedCeilings(multi:snapshot()), n)
+			t.ok(math.abs(BotVoter.ceilingTerm(multi:snapshot()) - want[n + 1]) < 1e-9, "ceiling term at " .. n)
+		end
+		t.ok(#ceilings >= 2, "living scope has two ceilings to update")
 		-- a lamp or ceiling light lights its room
 		local lit = house()
 		local placed = false
@@ -212,5 +229,50 @@ return function(t: T.Api)
 		t.eq(BotVoter.litRooms(lit:snapshot(), zone), 1)
 		local litGain = BotVoter.content(lit:snapshot(), zone) - baseContent
 		t.ok(litGain >= 0.06, "lit gain " .. litGain)
+		-- the lit term alone: 0, 0.03, 0.06 for 0 to 2 lit rooms (more stay at 0.06)
+		local kitchen = Zones.get("kitchen")
+		local function litTermWith(n: number): number
+			local h = HouseState.new(kitchen, kitchen, nil, Zones.house)
+			local placedN = 0
+			for _, room in Scope.rooms(kitchen) do
+				local before = placedN
+				if placedN < n then
+					for _, item in Catalog.items do
+						local fp = Recipe.footprintOf(item.id)
+						local info = Recipe.mountInfo(item.id)
+						if
+							placedN == before
+							and placedN < n
+							and item.light ~= nil
+							and item.mount == "ceiling"
+							and fp ~= nil
+							and info ~= nil
+						then
+							for k = 1, 9 do
+								local c = {
+									x = room.min.x + room.size.x * (k % 3 + 1) / 4,
+									z = room.min.z + room.size.z * (math.floor(k / 3) % 3 + 1) / 4,
+								}
+								local cx, cz = PlaceMath.ceilingTarget(h:zone(), c, fp, 0, Grid.ceilingClearance(info))
+								if
+									placedN == before
+									and cx ~= nil
+									and cz ~= nil
+									and h:place(item.id, 1, cx, cz, 0, nil, nil, nil, nil).ok
+								then
+									placedN += 1
+								end
+							end
+						end
+					end
+				end
+			end
+			t.eq(BotVoter.litRooms(h:snapshot(), kitchen), n)
+			return BotVoter.litTerm(h:snapshot(), kitchen)
+		end
+		local litWant = { 0, 0.03, 0.06 }
+		for n = 0, math.min(2, #Scope.rooms(kitchen)) do
+			t.ok(math.abs(litTermWith(n) - litWant[n + 1]) < 1e-9, "lit term at " .. n)
+		end
 	end)
 end

@@ -5,7 +5,9 @@
 -- content (phase 4 task 19) is a small term from room fit (bought items that belong in the room
 -- they stand in), paint harmony (painted walls and items drawn from one palette group) and an open
 -- plan (phase 5 decision 15: kitchen and dining, or living and entry, are one room in the house's
--- live geometry, built from the WallEdits in its snapshot, +0.15). It is 0 for a house with nothing bought,
+-- live geometry, built from the WallEdits in its snapshot, +0.15), and (phase 6 decision 9) up to +0.06
+-- for repainted, refinished or replaced ceilings and up to +0.06 for lit rooms (a placed ceiling light
+-- or lamp), each reaching its full plus at two. It is 0 for a house with nothing bought,
 -- fewer than two paints and walls as they were, and stays within [-0.35, 0.65].
 -- noise is uniform in [-0.75, 0.75]. The rng is passed in. No Roblox globals.
 
@@ -215,11 +217,21 @@ function BotVoter.litRooms(snapshot: Snapshot, zone: ZoneDef): number
 	return n
 end
 
+-- The content plus for updated ceilings: 0, 0.03, 0.06 for none, one, two or more.
+function BotVoter.ceilingTerm(snapshot: Snapshot): number
+	return CEILING_PLUS * math.min(1, BotVoter.updatedCeilings(snapshot) / FULL_PLUS)
+end
+
+-- The content plus for lit rooms: 0, 0.03, 0.06 for none, one, two or more.
+function BotVoter.litTerm(snapshot: Snapshot, zone: ZoneDef): number
+	return LIT_PLUS * math.min(1, BotVoter.litRooms(snapshot, zone) / FULL_PLUS)
+end
+
 function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
 	local live = liveZone(snapshot, zone)
 	local x = 0
-	x += CEILING_PLUS * math.min(1, BotVoter.updatedCeilings(snapshot) / FULL_PLUS)
-	x += LIT_PLUS * math.min(1, BotVoter.litRooms(snapshot, zone) / FULL_PLUS)
+	x += BotVoter.ceilingTerm(snapshot)
+	x += BotVoter.litTerm(snapshot, zone)
 	if openPlanIn(live) then
 		x += OPEN_PLUS
 	end
