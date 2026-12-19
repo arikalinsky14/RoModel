@@ -34,7 +34,7 @@ def main(out, width, engine, close=None):
         for k in range(5):
             x = (k - 2) * 0.62
             KIT.slab(x, 0.225, 0.0, 0.58, 0.45, 0.7, sofa)
-            F.assemble(objs, "throw_blanket", k, x, -0.2 + 0.0, 0, y0=0.45 - 0.25 + 0.0)
+            F.assemble(objs, "throw_blanket", k, x, -0.0, 0, y0=0.45)
         for k in range(5):
             x = (k - 2) * 0.62
             KIT.slab(x, 0.225, 1.3, 0.58, 0.45, 0.7, sofa)
@@ -51,7 +51,7 @@ def main(out, width, engine, close=None):
     for k in range(5):
         x = (k - 2) * 1.8 - 0.5
         KIT.slab(x, 0.225, 0.2, 0.58, 0.45, 0.7, sofa)
-        F.assemble(objs, "throw_blanket", k, x - 0.0, 0.2, 0, y0=0.45 - 0.25)
+        F.assemble(objs, "throw_blanket", k, x - 0.0, 0.2, 0, y0=0.45)
         F.assemble(objs, "throw_pillow_pair", k, x + 0.75, 0.2, 0, y0=0.0)
     KIT.render_scene(out, width, engine, (0.0, -7.5, 2.6), (0.0, 0.8, 1.0), lens=32)
 

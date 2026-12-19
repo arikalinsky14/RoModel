@@ -4,11 +4,11 @@
   {
    "id": "throw_fold",
    "slot": "fabric",
-   "tris": 1928,
+   "tris": 1284,
    "size": {
-    "x": 0.5,
-    "y": 0.2473,
-    "z": 0.3812
+    "x": 0.4981,
+    "y": 0.0489,
+    "z": 0.35
    }
   },
   {
@@ -79,34 +79,34 @@
    "dated": false,
    "mount": "floor",
    "kind": "decor",
-   "note": "surface item; fold hangs over the front (-z) edge, top face at y 0.25",
-   "tris": 1928,
+   "note": "surface item; folded throw lying flat, 0.5 x 0.35 x 0.05, base at y 0",
+   "tris": 1284,
    "parts": [
     {
      "piece": "throw_fold",
      "slot": "fabric",
      "at": {
-      "x": 0.0,
-      "y": 0.0057,
-      "z": -0.0
+      "x": -0.0007,
+      "y": 0.0,
+      "z": 0.0
      }
     }
    ],
    "size": {
-    "x": 0.5,
-    "y": 0.2473,
-    "z": 0.3812
+    "x": 0.4981,
+    "y": 0.0489,
+    "z": 0.35
    },
    "bounds": {
     "min": [
-     -0.25,
-     0.0057,
-     -0.1907
+     -0.2498,
+     0.0,
+     -0.175
     ],
     "max": [
-     0.25,
-     0.253,
-     0.1906
+     0.2483,
+     0.0489,
+     0.175
     ]
    },
    "looks": [

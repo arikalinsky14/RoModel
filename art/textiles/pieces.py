@@ -39,47 +39,43 @@ def sweep_rings(bm, rings):
 
 
 # throw blanket -----------------------------------------------------------------------------------
-TW, TD, TH, TT = 0.50, 0.35, 0.25, 0.026  # width, top depth, total height, cloth thickness
-TR = 0.045  # radius of the roll over the edge
+TW, TD, TT = 0.50, 0.35, 0.05  # width, depth, thickness of the folded throw (lies flat on a seat)
+TRC = TT / 2  # edge radius
 
 
-def throw_path(x):
-    """Mid surface path (z, y, hang fraction) from the back of the top to the hem, x along the width."""
-    yt = TH - TT / 2
+def throw_section(x, s, n=28):
+    """Closed ring in the z-y plane at x: stadium section, scale s thins the ends, sag and one fold line on top."""
+    d = TD / 2 - TRC
+    h = TT * s
+    r = h / 2
+    sag = 0.006 * (1 - (2 * x / TW) ** 2) * s
     pts = []
-    zb, zf = TD / 2, -TD / 2
-    for k in range(7):  # flat top, back to the roll
-        t = k / 6
-        pts.append((zb + (zf + TR - zb) * t, yt + 0.003 * math.sin(math.pi * t) * math.cos(x * 9), 0.0))
-    for k in range(1, 7):  # roll over the edge
-        a = math.pi / 2 * k / 6
-        pts.append((zf + TR - TR * math.sin(a), yt - TR + TR * math.cos(a), 0.0))
-    y0 = yt - TR
-    y1 = TT / 2
-    for k in range(1, 11):  # hanging fold with soft ripples
-        t = k / 10
-        y = y0 + (y1 - y0) * t
-        rip = 0.012 * math.sin(x * 2 * math.pi / 0.18 + 0.6) * t + 0.006 * t * t
-        pts.append((zf - 0.0 - rip, y + 0.006 * math.sin(x * 20) * t * t, t))
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        c, sn = math.cos(a), math.sin(a)
+        z = (d if c > 0 else -d) * s + c * r
+        y = h / 2 + sn * r
+        if sn > 0:  # top: sag across the middle, fold groove a third from the front
+            y -= sag
+            y -= 0.011 * math.exp(-((z + TD / 6) / 0.011) ** 2) * s
+        pts.append((z, y))
     return pts
 
 
 def throw_body(bm):
     rings = []
-    for i in range(21):
-        x = -TW / 2 + TW * i / 20
-        pts = throw_path(x)
-        out, back = [], []
-        for k, (z, y, h) in enumerate(pts):
-            a = pts[max(k - 1, 0)]
-            b = pts[min(k + 1, len(pts) - 1)]
-            dz, dy = b[0] - a[0], b[1] - a[1]
-            ln = math.hypot(dz, dy) or 1.0
-            nz, ny = dy / ln, -dz / ln  # right-hand normal of the path
-            out.append(rv(bm, x, y + ny * TT / 2, z + nz * TT / 2))
-            back.append(rv(bm, x, y - ny * TT / 2, z - nz * TT / 2))
-        rings.append(out + list(reversed(back)))
-    # soften the hem corners: pull the ends of the width in a little near the bottom
+    xs = []
+    r = TRC
+    for k in range(6):  # rounded left end
+        a = math.pi / 2 * (1 - k / 6) * 0.92
+        xs.append((-TW / 2 + r - r * math.sin(a), math.cos(a)))
+    for i in range(1, 12):
+        xs.append((-TW / 2 + r + (TW - 2 * r) * i / 12, 1.0))
+    for k in range(6):
+        a = math.pi / 2 * (k / 6) * 0.92
+        xs.append((TW / 2 - r + r * math.sin(a), math.cos(a)))
+    for x, s in xs:
+        rings.append([rv(bm, x, y, z) for z, y in throw_section(x, max(s, 0.2))])
     sweep_rings(bm, rings)
 
 
@@ -183,8 +179,8 @@ def looks(metal):
             ("Blush", {"fabric": BLUSH, "metal": metal})]
 
 
-F.item("throw_blanket", "decor", [("throw_fold", (Rel(0.0), None, Rel(0.0152)))], looks(BRASS)[:4] + looks(BRASS)[4:], kind="decor",
-       note="surface item; fold hangs over the front (-z) edge, top face at y 0.25")
+F.item("throw_blanket", "decor", [("throw_fold", (Rel(0.0), None, Rel(0.0)))], looks(BRASS)[:4] + looks(BRASS)[4:], kind="decor",
+       note="surface item; folded throw lying flat, 0.5 x 0.35 x 0.05, base at y 0")
 F.item("throw_pillow_pair", "decor", [("throw_pillow_flat", (Rel(-0.0083), None, Rel(-0.025))),
                                             ("throw_pillow_lean", (Rel(-0.0083), None, Rel(-0.025)))], looks(BRASS), kind="decor",
        note="surface item; one cushion flat, one leaning on the back (+z)")

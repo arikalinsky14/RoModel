@@ -28,3 +28,10 @@ Offsets are in art/out/textiles/items.json (generated, do not hand-type).
 - Curtains are 7.8 cm deep (folds), not "a few cm"; if the wall item footprint needs a thinner depth, drop fold amplitude.
 - 2.4 m curtain panels cover only 0.6 m at each end; the gap in the middle is the window.
 - Metal looks per swatch: brass or black.
+
+## Round 2
+Throw blanket rebuilt as a folded throw lying flat (surface item, sits entirely on the host top). throw_fold: stadium
+cross-section, 0.5 x 0.35 x 0.05, rounded edges and ends, slight sag, one fold groove a third from the front, smooth
+shading. Origin base centre, base y 0, footprint 0.5 x 0.35 centred, recipe offset (0, 0, 0). 1284 tris (was 1928).
+Same piece id and slot. Other textiles FBX restored via git checkout (unchanged). Preview and its decor y0 updated.
+Concern: fold groove is subtle (1.1 cm deep) and barely shows in the flat-lit Workbench render.
