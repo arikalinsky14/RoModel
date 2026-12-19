@@ -8,6 +8,7 @@ return function(t: T.Api)
 			lobby = 30,
 			brief = 12,
 			renovate = 480,
+			showcaseLead = 2,
 			showcasePerHouse = 15,
 			showcaseBefore = 3,
 			showcaseUnlock = 5,
@@ -20,6 +21,7 @@ return function(t: T.Api)
 			lobby = 5,
 			brief = 3,
 			renovate = 30,
+			showcaseLead = 1,
 			showcasePerHouse = 6,
 			showcaseBefore = 1,
 			showcaseUnlock = 2,
@@ -66,6 +68,7 @@ return function(t: T.Api)
 
 	t.test("showcase offsets satisfy before < unlock < length", function()
 		for _, l in { RoundTuning.normal, RoundTuning.fast } do
+			t.ok(l.showcaseLead > 0 and l.showcaseLead < l.showcasePerHouse)
 			t.ok(l.showcaseBefore > 0)
 			t.ok(l.showcaseBefore < l.showcaseUnlock)
 			t.ok(l.showcaseUnlock < l.showcasePerHouse)

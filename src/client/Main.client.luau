@@ -110,6 +110,7 @@ if not ZoneClient.apply(roomId) and roomId ~= ZoneClient.id() then
 	warn("Main: unknown room " .. tostring(roomId) .. ", using " .. ZoneClient.id())
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
+ShowcaseTour.setOwnSlot(slot :: number)
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 

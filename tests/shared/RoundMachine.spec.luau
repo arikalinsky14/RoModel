@@ -11,6 +11,9 @@ local function make(lengths: RoundTuning.Lengths?)
 	return m, clock
 end
 
+local LEAD = RoundTuning.normal.showcaseLead
+local FAST_LEAD = RoundTuning.fast.showcaseLead
+
 local function identity(n: number): number
 	return n
 end
@@ -52,8 +55,8 @@ return function(t: T.Api)
 		c.t += 480
 		t.eq(m:tick(1), "showcase")
 		m:beginShowcase({ 1, 2, 3, 4 }, identity)
-		t.eq(m:endsAt(), c.t + 60)
-		c.t += 60
+		t.eq(m:endsAt(), c.t + LEAD + 60)
+		c.t += LEAD + 60
 		t.eq(m:tick(1), "results")
 		t.eq(m:endsAt(), c.t + 40)
 		c.t += 40
@@ -86,7 +89,7 @@ return function(t: T.Api)
 		c.t += 480
 		t.eq(m:tick(0), "showcase")
 		m:beginShowcase({ 1 }, identity)
-		c.t += 15
+		c.t += LEAD + 15
 		t.eq(m:tick(0), "results")
 		c.t += 40
 		t.eq(m:tick(0), "lobby")
@@ -110,18 +113,21 @@ return function(t: T.Api)
 		local start = c.t
 		local show = m:beginShowcase({ 5, 6, 7 }, identity)
 		t.eq(#show, 3)
-		t.eq(m:endsAt(), start + 45)
-		t.eq(
-			show[2],
-			{ slot = 6, startsAt = start + 15, afterAt = start + 18, unlockAt = start + 20, endsAt = start + 30 }
-		)
-		t.eq(m:currentShow(start).slot, 5)
-		t.eq((m:currentShow(start + 15) :: any).startsAt, start + 15)
-		t.eq((m:currentShow(start + 15) :: any).slot, 6)
-		t.eq((m:currentShow(start + 14.999) :: any).slot, 5)
-		t.eq((m:currentShow(start + 20) :: any).unlockAt, start + 20)
-		t.eq(m:currentShow(start + 45), nil)
-		t.eq(m:currentShow(start - 1), nil)
+		t.eq(m:endsAt(), start + LEAD + 45)
+		t.eq(show[2], {
+			slot = 6,
+			startsAt = start + LEAD + 15,
+			afterAt = start + LEAD + 18,
+			unlockAt = start + LEAD + 20,
+			endsAt = start + LEAD + 30,
+		})
+		t.eq(m:currentShow(start + LEAD).slot, 5)
+		t.eq((m:currentShow(start + LEAD + 15) :: any).startsAt, start + LEAD + 15)
+		t.eq((m:currentShow(start + LEAD + 15) :: any).slot, 6)
+		t.eq((m:currentShow(start + LEAD + 14.999) :: any).slot, 5)
+		t.eq((m:currentShow(start + LEAD + 20) :: any).unlockAt, start + LEAD + 20)
+		t.eq(m:currentShow(start + LEAD + 45), nil)
+		t.eq(m:currentShow(start + LEAD - 1), nil)
 	end)
 
 	t.test("shuffle is Fisher-Yates and does not mutate input", function()
@@ -145,9 +151,9 @@ return function(t: T.Api)
 		local start = c.t
 		local show = m:beginShowcase({ 9 }, identity)
 		t.eq(#show, 1)
-		t.eq(m:endsAt(), start + 15)
-		t.eq((m:currentShow(start + 14.5) :: any).slot, 9)
-		t.eq(m:currentShow(start + 15), nil)
+		t.eq(m:endsAt(), start + LEAD + 15)
+		t.eq((m:currentShow(start + LEAD + 14.5) :: any).slot, 9)
+		t.eq(m:currentShow(start + LEAD + 15), nil)
 	end)
 
 	t.test("showcase without beginShowcase ends at once", function()
@@ -175,11 +181,12 @@ return function(t: T.Api)
 		m:tick(1)
 		local start = c.t
 		local show = m:beginShowcase({ 1, 2 }, identity)
-		t.eq(m:endsAt(), start + 12)
-		t.eq(show[1].afterAt, start + 1)
-		t.eq(show[1].unlockAt, start + 2)
-		t.eq(show[1].endsAt, start + 6)
-		c.t += 12
+		t.eq(m:endsAt(), start + FAST_LEAD + 12)
+		t.eq(show[1].startsAt, start + FAST_LEAD)
+		t.eq(show[1].afterAt, start + FAST_LEAD + 1)
+		t.eq(show[1].unlockAt, start + FAST_LEAD + 2)
+		t.eq(show[1].endsAt, start + FAST_LEAD + 6)
+		c.t += FAST_LEAD + 12
 		m:tick(1)
 		t.eq(m:endsAt(), c.t + 12)
 	end)

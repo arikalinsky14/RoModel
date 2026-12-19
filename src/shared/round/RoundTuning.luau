@@ -6,6 +6,7 @@ export type Lengths = {
 	lobby: number,
 	brief: number,
 	renovate: number,
+	showcaseLead: number, -- the showcase phase starts this long before the first house, so clients can set it up
 	showcasePerHouse: number,
 	showcaseBefore: number, -- before view ends this long after a house starts
 	showcaseUnlock: number, -- voting opens this long after a house starts
@@ -16,6 +17,7 @@ local normal: Lengths = {
 	lobby = 30,
 	brief = 12,
 	renovate = 480,
+	showcaseLead = 2,
 	showcasePerHouse = 15,
 	showcaseBefore = 3,
 	showcaseUnlock = 5,
@@ -27,6 +29,7 @@ local fast: Lengths = {
 	lobby = 5,
 	brief = 3,
 	renovate = 30,
+	showcaseLead = 1,
 	showcasePerHouse = 6,
 	showcaseBefore = 1,
 	showcaseUnlock = 2,
