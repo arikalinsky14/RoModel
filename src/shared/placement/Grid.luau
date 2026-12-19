@@ -18,6 +18,8 @@ export type WallGeo = {
 	walls: { Types.Wall },
 	interiorThickness: number,
 	doorways: { [string]: Types.Doorway }?,
+	read wallThickness: number?, -- exterior; outdoor rooms inset their house-side edge by it
+	read size: Vec2?, -- zone bounding box; an outdoor rect that starts at its far edge touches the house
 }
 
 -- Wall lookups per walls array (a house has about a hundred virtual walls, and every check reads
@@ -229,19 +231,35 @@ local function coveredBy(corners: { Vec2 }, rects: { RoomRect }): boolean
 	return true
 end
 
+-- An outdoor room's rect for placement: the house-side edge (the edge on the grid's north line,
+-- where the exterior wall stands) moves in by the wall thickness so nothing sits inside the wall.
+local function deckRect(r: RoomRect, zone: WallGeo): RoomRect
+	local t = zone.wallThickness or 0
+	local gridDepth = if zone.size then zone.size.z else r.min.z
+	if t > 0 and r.min.z <= gridDepth + EPS and r.size.z > t then
+		local inset = table.clone(r)
+		inset.min = { x = r.min.x, z = r.min.z + t }
+		inset.size = { x = r.size.x, z = r.size.z - t }
+		return inset
+	end
+	return r
+end
+
 -- True only when the whole footprint lies inside one and the same room. A room may be several
 -- rects (greedy cover of a merged or L shaped room), so a footprint may span rects of one room.
-function Grid.inBounds(corners: { Vec2 }, zone: WallGeo): boolean
+-- Indoor rooms by default; with `outdoor` true only the outdoor rooms (the deck, inset) count.
+function Grid.inBounds(corners: { Vec2 }, zone: WallGeo, outdoor: boolean?): boolean
 	if #corners == 0 then
 		return false
 	end
 	for _, r in zone.rooms do
-		if r.outdoor == true then
-			continue -- phase 7: nothing is placeable outdoors until task 2 adds outdoor items
+		if (r.outdoor == true) ~= (outdoor == true) then
+			continue
 		end
+		local rect = if outdoor == true then deckRect(r, zone) else r
 		local all = true
 		for _, p in corners do
-			if not inRect(p, r) then
+			if not inRect(p, rect) then
 				all = false
 				break
 			end
@@ -249,6 +267,9 @@ function Grid.inBounds(corners: { Vec2 }, zone: WallGeo): boolean
 		if all then
 			return true
 		end
+	end
+	if outdoor == true then
+		return false
 	end
 	for _, rects in splitGroups(zone.rooms) do
 		if coveredBy(corners, rects) then
@@ -559,6 +580,21 @@ function Grid.blockingOpenings(
 			end
 		end
 	end
+	-- the deck side of a door (the sliding door): the same swing depth outside, past the wall
+	for _, w in zone.walls do
+		if w.openings and w.interior ~= true then
+			for _, o in w.openings do
+				if o.kind == "door" then
+					local depth = Openings.depthOf(o) + (zone.wallThickness or 0)
+					local region = Openings.region(w.a, w.b, w.normal, o, -depth)
+					if Grid.overlaps(corners, region) then
+						table.insert(out, w.id)
+						break
+					end
+				end
+			end
+		end
+	end
 	-- the strip in front of an interior doorway stays clear like an exterior door's swing
 	for _, c in zone.clearances or {} do
 		if Grid.overlaps(corners, c.poly) then
@@ -680,8 +716,19 @@ function Grid.check(
 		return "out_of_bounds", nil
 	end
 	local mine = Grid.corners(center, fp, candidate.rot)
+	local outdoor = if info then info.outdoor else nil
 	if not Grid.inBounds(mine, zone) then
-		return "out_of_bounds", nil
+		-- phase 7: an outdoor room takes only items flagged outdoor, standing on the floor (or on
+		-- a surface); never wall or ceiling mounts, rugs or doors
+		local onDeck = outdoor ~= nil
+			and (mount == "floor" or mount == "surface")
+			and candidate.wall == nil
+			and Grid.inBounds(mine, zone, true)
+		if not onDeck then
+			return "out_of_bounds", nil
+		end
+	elseif outdoor == "only" then
+		return "out_of_bounds", nil -- an outdoor-only item never stands indoors
 	end
 	if info ~= nil and info.window == true then
 		-- curtains: an exterior wall, centred on one of its windows, at least 0.2 m wider than it

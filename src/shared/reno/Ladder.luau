@@ -29,6 +29,8 @@ export type Target = {
 	-- ceilings: the finish id the surface shows now (Ladder.ceilingFinish); a refinish to it is
 	-- refused as no change
 	current: string?,
+	-- floors: the deck (phase 7), which takes the deck finishes and boards only
+	deck: boolean?,
 }
 
 local RANK: { [string]: number } = { broken = 1, damaged = 2, worn = 3, good = 4 }
@@ -218,7 +220,7 @@ local function swatchOption(target: Target, option: any): boolean
 end
 
 -- Is the option valid for this tier and target kind? Returns true when so.
-local function optionOk(kind: string, tier: string, option: any, upholsteryOk: boolean): boolean
+local function optionOk(kind: string, tier: string, option: any, upholsteryOk: boolean, deck: boolean?): boolean
 	-- item replace goes through the Replace remote, so it takes no Reno option here
 	if tier == "keep" or tier == "clean" or tier == "remove" or (tier == "replace" and kind == "item") then
 		return option == nil
@@ -237,6 +239,9 @@ local function optionOk(kind: string, tier: string, option: any, upholsteryOk: b
 		elseif kind == "ceiling" then
 			return Palette.ceilingFinishes.byId[id] ~= nil
 		end
+		if deck == true then
+			return Palette.deckFinishes.byId[id] ~= nil
+		end
 		return Palette.floorFinishes.byId[id] ~= nil
 	elseif tier == "reface" then
 		return Palette.fronts.byId[id] ~= nil or upholsteryOk
@@ -246,6 +251,9 @@ local function optionOk(kind: string, tier: string, option: any, upholsteryOk: b
 		elseif kind == "ceiling" then
 			return Palette.surfaceReplace.ceiling.byId[id] ~= nil
 		elseif kind == "floor" then
+			if deck == true then
+				return Palette.surfaceReplace.deck.byId[id] ~= nil
+			end
 			local opt = Palette.surfaceReplace.floor.byId[id]
 			return opt ~= nil and opt.hidden ~= true
 		end
@@ -314,7 +322,7 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 			return "locked", nil
 		end
 	end
-	if not optionOk(kind, t, option, swatchOption(target, option)) then
+	if not optionOk(kind, t, option, swatchOption(target, option), target.deck == true and kind == "floor") then
 		return "bad_args", nil
 	end
 	if kind == "ceiling" and t == "refinish" and target.current ~= nil and option == target.current then
@@ -403,6 +411,12 @@ function Ladder.ceilingFinish(reno: Reno?, startMaterial: string?, startMaterial
 	return "smooth"
 end
 
+-- The deck floor piece (phase 7): its ladder takes the deck finishes and boards only.
+function Ladder.isDeck(surfaceId: string): boolean
+	local at = string.find(surfaceId, "@", 1, true)
+	return (if at then string.sub(surfaceId, 1, at - 1) else surfaceId) == "floor_deck"
+end
+
 -- Option ids for pickers, in display order. `current` (ceiling refinish only) is the finish the
 -- ceiling already has: it is not offered, a refinish to it would only charge for no change.
 -- itemId (items only) lets reface list swatch indices for upholstered items without fronts.
@@ -410,7 +424,8 @@ function Ladder.options(
 	kind: "item" | "wall" | "floor" | "ceiling",
 	tier: Tier,
 	itemId: string?,
-	current: string?
+	current: string?,
+	deck: boolean?
 ): { string }
 	local out: { string } = {}
 	local function ids(list: any)
@@ -433,6 +448,8 @@ function Ladder.options(
 					table.remove(out, at)
 				end
 			end
+		elseif deck == true then
+			ids(Palette.deckFinishes.list)
 		else
 			ids(Palette.floorFinishes.list)
 		end
@@ -449,6 +466,8 @@ function Ladder.options(
 		ids(Palette.surfaceReplace.wall.list)
 	elseif tier == "replace" and kind == "ceiling" then
 		ids(Palette.surfaceReplace.ceiling.list)
+	elseif tier == "replace" and kind == "floor" and deck == true then
+		ids(Palette.surfaceReplace.deck.list)
 	elseif tier == "replace" and kind == "floor" then
 		for _, entry in Palette.surfaceReplace.floor.list do
 			if entry.hidden ~= true then

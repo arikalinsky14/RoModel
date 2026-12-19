@@ -238,6 +238,7 @@ local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): s
 			and item.dated ~= true
 			and item.mount ~= "doorway"
 			and item.mount ~= "ceiling" -- ceiling lights come only from addCeilingLight, one per room
+			and item.outdoor ~= "only" -- patio items go on the deck only (buyPatio)
 			and (cats == nil or table.find(cats, item.category) ~= nil)
 		then
 			table.insert(ids, item.id)
@@ -299,8 +300,8 @@ local function chooseReplacement(ctx: Ctx, oldId: string): string?
 	return pick(ctx.rng, ids)
 end
 
--- The scope rooms a bot may buy for. Outdoor rooms (the deck) are skipped until phase 7 task 2
--- gives bots patio items.
+-- The scope rooms a bot may buy indoor items for. Outdoor rooms (the deck) are skipped:
+-- bots furnish them only through buyPatio.
 local function indoorRooms(ctx: Ctx): { Types.RoomRect }
 	local out: { Types.RoomRect } = {}
 	for _, r in Scope.rooms(ctx.scratch:zone()) do
@@ -461,7 +462,8 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 			})
 		end
 	end
-	local finishes = Ladder.options(kind, "refinish")
+	local isDeck = Ladder.isDeck(targetId)
+	local finishes = Ladder.options(kind, "refinish", nil, nil, isDeck)
 	if kind == "ceiling" then
 		-- a bot never textures a ceiling with popcorn, and a refinish to what is there is no change
 		local kept: { string } = {}
@@ -476,7 +478,7 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 	if #finishes > 0 then
 		add(0.4 + (1 - t) * 1.5, { renoRaw(targetId, "refinish", pick(rng, finishes)) })
 	end
-	local swaps = Ladder.options(kind, "replace")
+	local swaps = Ladder.options(kind, "replace", nil, nil, isDeck)
 	if #swaps > 0 then
 		add((1 - t) ^ 2 * 1.5 + (if upgrade then 0.5 else 0), { renoRaw(targetId, "replace", pick(rng, swaps)) })
 	end
@@ -849,6 +851,69 @@ local function buy(ctx: Ctx): boolean
 	return false
 end
 
+-- Patio items (phase 7). In a round whose scope holds an outdoor room (the kitchen scope's deck) a
+-- bot places 0 to 2 items there: patio items, or floor plants flagged outdoor "also". Positions
+-- are seeded cells inside the deck; the scratch house (Grid.check) decides what fits or overlaps.
+local PATIO_COUNT_CHANCE = { 0.3, 0.45, 0.25 } -- 0, 1, 2 items
+
+local function patioItems(): { string }
+	local ids: { string } = {}
+	for _, item in Catalog.items do
+		if item.outdoor ~= nil and item.dated ~= true and (item.mount or "floor") == "floor" then
+			table.insert(ids, item.id)
+		end
+	end
+	return ids
+end
+
+local function deckRooms(ctx: Ctx): { Types.RoomRect }
+	local decks: { Types.RoomRect } = {}
+	for _, r in Scope.rooms(ctx.scratch:zone()) do
+		if r.outdoor == true then
+			table.insert(decks, r)
+		end
+	end
+	return decks
+end
+
+local function buyPatio(ctx: Ctx)
+	local decks = deckRooms(ctx)
+	if #decks == 0 then
+		return
+	end
+	local pool = patioItems()
+	local roll = ctx.rng:NextNumber()
+	local count = if roll < PATIO_COUNT_CHANCE[1]
+		then 0
+		elseif roll < PATIO_COUNT_CHANCE[1] + PATIO_COUNT_CHANCE[2] then 1
+		else 2
+	for _ = 1, count do
+		local deck = pick(ctx.rng, decks)
+		local itemId = pick(ctx.rng, pool)
+		if spentNow(ctx) + Budget.itemPrice(itemId) > ctx.cap then
+			continue
+		end
+		local swatch = randomSwatch(ctx, itemId)
+		for _ = 1, 20 do
+			local mid = {
+				x = deck.min.x + deck.size.x * (0.1 + 0.8 * ctx.rng:NextNumber()),
+				z = deck.min.z + deck.size.z * (0.15 + 0.7 * ctx.rng:NextNumber()),
+			}
+			local cx, cz = Grid.snap(mid)
+			local rot = pick(ctx.rng, { 0, 6, 12, 18 })
+			local args = { itemId, swatch, cx, cz, rot, nil, nil, nil, nil }
+			if
+				attempt(ctx, { { op = "place", args = args } }, function(snap: Types.Snapshot): boolean
+					return snap.spent <= ctx.cap
+				end)
+			then
+				ctx.bought += 1
+				break
+			end
+		end
+	end
+end
+
 -- Wall edits (phase 5 decision 15) -----------------------------------------------------------
 
 -- The run an open plan removes, by scope: kitchen to dining, living to entry.
@@ -1120,6 +1185,15 @@ function BotPlanner.plan(
 				if spentNow(ctx) < ctx.cap then
 					buy(ctx)
 				end
+			end,
+		})
+	end
+
+	if #deckRooms(ctx) > 0 then
+		table.insert(intents, {
+			cat = "buy",
+			run = function()
+				buyPatio(ctx)
 			end,
 		})
 	end

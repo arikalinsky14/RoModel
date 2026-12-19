@@ -280,9 +280,17 @@ return function(t: T.Api)
 		t.ok(#HouseCheck.problems(bad2) > 0)
 	end)
 
-	t.test("no catalog item is outdoor yet", function()
+	t.test("only patio items and floor plants are outdoor", function()
+		local want: { [string]: string } = {
+			patio_armchair = "only",
+			fire_pit_table = "only",
+			patio_side_table = "only",
+			plant_fiddle = "also",
+			plant_snake = "also",
+			plant_stand_tiered = "also",
+		}
 		for _, item in Catalog.items do
-			t.eq(item.outdoor, nil, item.id)
+			t.eq(item.outdoor, want[item.id], item.id)
 		end
 	end)
 
@@ -311,12 +319,8 @@ return function(t: T.Api)
 		t.eq(TourShot.focusPoint(geo.zone.rooms, { "deck" }), nil)
 	end)
 
-	t.test("nothing is placeable on the deck yet, for players or bots", function()
+	t.test("bots never place indoor items on the deck", function()
 		local zone = Zones.get("kitchen")
-		local s = HouseState.new(zone, zone, nil, Zones.house)
-		s:unlock()
-		t.ok(s:place("sofa_curved", 1, 58, 67, 0).reason ~= "ok", "sofa")
-		t.ok(s:place("pendant_glass", 1, 58, 67, 0).reason ~= "ok", "pendant")
 		local deckZ = House.cells.z * 0.15
 		for seed = 1, 20 do
 			local st = seed * 7919
@@ -331,8 +335,10 @@ return function(t: T.Api)
 			}
 			local p = BotPlanner.personality(rng)
 			for _, a in BotPlanner.plan(zone, p, rng, 480) do
-				if a.op == "place" then
-					t.ok((a.args[4] :: number) * 0.15 < deckZ, "bot places on the deck (seed " .. seed .. ")")
+				if a.op == "place" and (a.args[4] :: number) * 0.15 >= deckZ then
+					local item = Catalog.byId[a.args[1] :: string]
+					t.ok(item.outdoor ~= nil, "outdoor item on the deck (seed " .. seed .. ")")
+					t.ok(item.mount == nil or item.mount == "floor", "floor item on the deck")
 				end
 			end
 		end

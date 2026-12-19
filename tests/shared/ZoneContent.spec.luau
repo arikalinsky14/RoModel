@@ -139,7 +139,11 @@ return function(t: T.Api)
 					t.ok(ok, f.id .. " has a sold item that fits")
 				else
 					local floor = string.sub(f.target, 1, 6) == "floor_"
-					local r = house:renovate(f.target, "replace", if floor then "plank" else "drywall")
+					local r = house:renovate(
+						f.target,
+						"replace",
+						if f.target == "floor_deck" then "deck_cedar" elseif floor then "plank" else "drywall"
+					)
 					t.ok(r.ok, f.id .. " replace surface: " .. tostring(r.reason))
 				end
 			end

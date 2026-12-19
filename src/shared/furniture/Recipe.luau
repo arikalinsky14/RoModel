@@ -421,6 +421,7 @@ function Recipe.mountInfo(itemId: string): Types.MountInfo?
 		top = top,
 		fan = if item.mount == "ceiling" and item.fan == true then true else nil,
 		window = if item.window == true then true else nil,
+		outdoor = item.outdoor,
 	}
 	mountCache[itemId] = deepFreeze(info)
 	return info

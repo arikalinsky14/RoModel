@@ -85,6 +85,7 @@ export type MountInfo = {
 	top: TopRect?,
 	fan: boolean?,
 	window: boolean?,
+	outdoor: ("only" | "also")?, -- phase 7, from the catalog item
 }
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
@@ -106,7 +107,7 @@ export type RoomRect = {
 	min: Vec2,
 	size: Vec2,
 	category: Category?,
-	outdoor: boolean?, -- phase 7: an outdoor room (the deck); nothing is placeable on it until task 2
+	outdoor: boolean?, -- phase 7: an outdoor room (the deck); takes only items with CatalogItem.outdoor
 }
 export type Placement = {
 	id: string,

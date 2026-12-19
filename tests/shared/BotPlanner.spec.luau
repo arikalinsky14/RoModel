@@ -113,7 +113,7 @@ return function(t: T.Api)
 						decor += 1
 						t.ok(state:get(pl.surface) ~= nil, "seed " .. seed .. " decor host exists")
 					end
-					local rug = mount == "rug" or mount == "ceiling"
+					local rug = mount == "rug" or mount == "ceiling" or pl.cellZ >= 57 -- 57: the deck (phase 7) stands free
 					t.ok(rug or pl.wall ~= nil or pl.surface ~= nil, "seed " .. seed .. " free-standing " .. pl.itemId)
 				end
 			end

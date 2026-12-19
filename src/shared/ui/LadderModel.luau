@@ -175,7 +175,9 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 		if tier == "keep" and unchanged(reno) then
 			continue
 		end
-		local reason, lockIcon = Ladder.check(ladderTarget, tier, (Ladder.options(kind, tier, itemId))[1])
+		local isDeck = surface ~= nil and Ladder.isDeck(surface.id)
+		ladderTarget.deck = if isDeck then true else nil
+		local reason, lockIcon = Ladder.check(ladderTarget, tier, (Ladder.options(kind, tier, itemId, nil, isDeck))[1])
 		local locked = reason == "locked"
 		local cost: number? = nil
 		local fixes: { number } = {}
@@ -197,7 +199,8 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 				kind,
 				tier,
 				itemId,
-				if tier == "refinish" and surface ~= nil then ceilingCurrent(zone, surface) else nil
+				if tier == "refinish" and surface ~= nil then ceilingCurrent(zone, surface) else nil,
+				isDeck
 			)
 			local candidates: { any } = if #options > 0 then options else { false }
 			for _, raw in candidates do
@@ -276,8 +279,10 @@ function LadderModel.fits(targetId: string, snapshot: Budget.SnapshotLike, tier:
 			if tier == "keep" and unchanged(s.reno) then
 				return false
 			end
-			local target = { kind = s.kind, cond = s.cond, reno = s.reno } :: Ladder.Target
-			return (Ladder.check(target, tier, (Ladder.options(s.kind, tier))[1])) == "ok"
+			local deck = Ladder.isDeck(s.id)
+			local target =
+				{ kind = s.kind, cond = s.cond, reno = s.reno, deck = if deck then true else nil } :: Ladder.Target
+			return (Ladder.check(target, tier, (Ladder.options(s.kind, tier, nil, nil, deck))[1])) == "ok"
 		end
 	end
 	return false

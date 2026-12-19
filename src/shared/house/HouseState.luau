@@ -1043,13 +1043,17 @@ local function planRenovate(self: Internal, targetId: any, tier: any, option: an
 	if many and tier == "refinish" and current ~= nil and option == current then
 		return nil, nil -- already that finish: a batch leaves it as it is, no charge
 	end
-	local reason = Ladder.check({ kind = s.kind, cond = s.cond, reno = s.reno, current = current }, tier, option)
+	local reason = Ladder.check(
+		{ kind = s.kind, cond = s.cond, reno = s.reno, current = current, deck = Ladder.isDeck(s.id) },
+		tier,
+		option
+	)
 	if reason ~= "ok" then
 		return result(reason, targetId), nil
 	end
 	local after = copySurface(s)
 	local stored: any = option
-	if tier == "replace" and s.kind == "floor" then
+	if tier == "replace" and s.kind == "floor" and not Ladder.isDeck(s.id) then
 		-- a wood pick over a floor with hidden hardwood builds the refinished original instead
 		local opt = Palette.surfaceReplace.floor.byId[option]
 		if opt ~= nil and opt.wood == true and hasHiddenHardwood(self, s.id) then

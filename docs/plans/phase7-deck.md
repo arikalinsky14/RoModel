@@ -55,7 +55,7 @@ Reports: docs/plans/reports/phase7-deck-<n>.md. Checks: `SELENE_CONFIG=.cache/se
 | Task | Status | Base | Commit |
 |---|---|---|---|
 | 1 | done (round 1 b744d4c, round 2 see report) | 082f757 | b744d4c |
-| 2 | todo | | |
+| 2 | done (see report phase7-deck-2) | 2fca1ae | see git log |
 | 3 | todo | | |
 | 4 | todo | | |
 | 5 | todo | | |
@@ -63,4 +63,4 @@ Reports: docs/plans/reports/phase7-deck-<n>.md. Checks: `SELENE_CONFIG=.cache/se
 Notes:
 - Tasks 2 and 3 must land before any kitchen playtest: until then the deck floor ladder and the `floor_deck` build do not exist, so the kitchen scope lists a fix and a surface nobody can finish or see built.
 - Decision 1 addendum (Opus, round 2): the deck rect stays as is (30 to 85 by 57 to 76, matching the lot, 25.2 m2). Task 2 insets the house-side edge by wallThickness for placement.
-- Until task 2, every placement on an outdoor room is rejected (`RoomRect.outdoor`), and bots, the tour focus and wall adds ignore the deck.
+- Task 2 done: outdoor rooms take only items with `CatalogItem.outdoor`; bots place 0 to 2 patio items. The tour focus and wall adds still ignore the deck (task 3 for the tour).

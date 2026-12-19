@@ -279,6 +279,7 @@ local items: { CatalogItem } = {
 	{
 		id = "plant_stand_tiered",
 		category = "decor",
+		outdoor = "also",
 		name = "Plant stand",
 		footprint = { x = 0.6, z = 0.62 },
 		parts = {

@@ -159,7 +159,8 @@ return function(t: T.Api)
 
 	t.test("rooms: a door fits any room; furniture categories still need their own", function()
 		for _, room in Zones.get("kitchen").rooms do
-			t.ok(RoomFit.fits("door", room), room.id)
+			-- the deck (phase 7) has no doorway: it takes patio and outdoor items only
+			t.eq(RoomFit.fits("door", room), room.outdoor ~= true, room.id)
 		end
 		t.ok(
 			not RoomFit.fits(

@@ -104,13 +104,13 @@ return function(t: T.Api)
 		end
 	end)
 
-	t.test("patio pieces are registered and uploaded, patio items are not in the catalog", function()
+	t.test("patio pieces are registered and uploaded, patio items are sold", function()
 		for _, id in PATIO_PIECES do
 			t.ok(Pieces.byId[id] ~= nil, id)
 			t.ok(dumped[id] == true, id .. " not in pieces.json")
 		end
 		for _, id in PATIO_ITEMS do
-			t.eq(Catalog.byId[id], nil, id)
+			t.ok(Catalog.byId[id] ~= nil, id)
 		end
 	end)
 end

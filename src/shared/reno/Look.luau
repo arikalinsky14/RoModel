@@ -248,6 +248,9 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 			elseif surface.kind == "ceiling" then Palette.surfaceReplace.ceiling
 			else Palette.surfaceReplace.floor
 		local opt = group.byId[reno.replaced]
+		if opt == nil and surface.kind == "floor" then
+			opt = Palette.surfaceReplace.deck.byId[reno.replaced] -- the deck's boards (phase 7)
+		end
 		if opt ~= nil and opt.match ~= true then
 			-- "match" keeps the patch's own start look
 			color, material, materialId = opt.color, opt.material, opt.materialId
@@ -259,6 +262,9 @@ function Look.surface(surface: SurfaceInput): SurfaceLook
 			elseif surface.kind == "ceiling" then Palette.ceilingFinishes
 			else Palette.floorFinishes
 		local f = group.byId[reno.finish]
+		if f == nil and surface.kind == "floor" then
+			f = Palette.deckFinishes.byId[reno.finish] -- deck stains (phase 7)
+		end
 		if f ~= nil then
 			color = f.color or color
 			material = f.material
