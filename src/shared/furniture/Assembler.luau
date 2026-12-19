@@ -58,6 +58,8 @@ local function styleParts(root: Instance, finish: Types.Finish, ghost: boolean)
 			p.CanQuery = false
 			p.CastShadow = false
 			p.Transparency = GHOST_TRANSPARENCY
+		else
+			p.Transparency = finish.transparency or 0
 		end
 	end
 	if root:IsA("BasePart") then
@@ -126,7 +128,8 @@ function Assembler.build(itemId: string, swatchIndex: number, opts: Options?): M
 	local topIndex = if ext ~= nil then CounterJoin.topPartIndex(resolved.parts) else nil
 	for i, part in resolved.parts do
 		local pl = look.parts[i]
-		local finish: Types.Finish = { color = pl.color, material = pl.material, materialId = pl.materialId }
+		local finish: Types.Finish =
+			{ color = pl.color, material = pl.material, materialId = pl.materialId, transparency = pl.transparency }
 		local ox, oy, oz = Units.toStuds(part.offset.x), Units.toStuds(part.offset.y), Units.toStuds(part.offset.z)
 		local w, h, d = Units.toStuds(part.size.x), Units.toStuds(part.size.y), Units.toStuds(part.size.z)
 		local template = if folder then folder:FindFirstChild(part.piece) else nil

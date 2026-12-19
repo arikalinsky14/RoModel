@@ -18,6 +18,7 @@ export type PartLook = {
 	color: string,
 	material: string,
 	materialId: string?,
+	transparency: number?,
 	flaw: Flaw?,
 	paintedOver: boolean?,
 }
@@ -132,7 +133,7 @@ local function slotFinish(slot: string, base: Types.Finish, reno: Reno): Types.F
 	if paint ~= nil and (slot == "paint" or slot == "wood") then
 		color = paint.color
 	end
-	return { color = color, material = material, materialId = materialId }
+	return { color = color, material = material, materialId = materialId, transparency = base.transparency }
 end
 
 -- The top swatch an item shows for a placement's index: nil for items without topSwatches, the
@@ -195,6 +196,7 @@ function Look.item(
 			color = flawColor(finish.color, flaw, over),
 			material = finish.material,
 			materialId = finish.materialId,
+			transparency = finish.transparency,
 			flaw = flaw,
 			paintedOver = if over then true else nil,
 		})

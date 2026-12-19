@@ -1,0 +1,199 @@
+{
+ "family": "softseat",
+ "pieces": [
+  {
+   "id": "curved_sofa_body",
+   "slot": "fabric",
+   "tris": 1184,
+   "size": {
+    "x": 2.3864,
+    "y": 0.65,
+    "z": 0.9983
+   }
+  },
+  {
+   "id": "curved_sofa_seat",
+   "slot": "fabric",
+   "tris": 692,
+   "size": {
+    "x": 1.9723,
+    "y": 0.175,
+    "z": 0.711
+   }
+  },
+  {
+   "id": "curved_sofa_legs",
+   "slot": "wood",
+   "tris": 112,
+   "size": {
+    "x": 1.6892,
+    "y": 0.17,
+    "z": 0.5921
+   }
+  },
+  {
+   "id": "pouf_round",
+   "slot": "fabric",
+   "tris": 704,
+   "size": {
+    "x": 0.5,
+    "y": 0.4,
+    "z": 0.5
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "sofa_curved",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "one rounded arc, no arms; seat cushion separate, seat top 0.47 m, back 0.80 m; front at -z",
+   "tris": 1988,
+   "parts": [
+    {
+     "piece": "curved_sofa_body",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.15,
+      "z": 0.0009
+     }
+    },
+    {
+     "piece": "curved_sofa_seat",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.295,
+      "z": -0.1055
+     }
+    },
+    {
+     "piece": "curved_sofa_legs",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": -0.0,
+      "z": -0.0355
+     }
+    }
+   ],
+   "size": {
+    "x": 2.3864,
+    "y": 0.8,
+    "z": 0.9983
+   },
+   "bounds": {
+    "min": [
+     -1.1932,
+     -0.0,
+     -0.4983
+    ],
+    "max": [
+     1.1932,
+     0.8,
+     0.5
+    ]
+   },
+   "looks": [
+    {
+     "name": "Cream",
+     "colors": {
+      "fabric": "#E6DCC3",
+      "wood": "#6B4528"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#B4552D",
+      "wood": "#6B4528"
+     }
+    },
+    {
+     "name": "Olive",
+     "colors": {
+      "fabric": "#6B6B35",
+      "wood": "#C98E4B"
+     }
+    },
+    {
+     "name": "Charcoal",
+     "colors": {
+      "fabric": "#3C3E42",
+      "wood": "#C98E4B"
+     }
+    }
+   ]
+  },
+  {
+   "id": "pouf_round",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "soft drum 0.5 across, 0.4 tall, seam at mid height",
+   "tris": 704,
+   "parts": [
+    {
+     "piece": "pouf_round",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.5,
+    "y": 0.4,
+    "z": 0.5
+   },
+   "bounds": {
+    "min": [
+     -0.25,
+     0.0,
+     -0.25
+    ],
+    "max": [
+     0.25,
+     0.4,
+     0.25
+    ]
+   },
+   "looks": [
+    {
+     "name": "Cream",
+     "colors": {
+      "fabric": "#E6DCC3",
+      "wood": "#6B4528"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#B4552D",
+      "wood": "#6B4528"
+     }
+    },
+    {
+     "name": "Olive",
+     "colors": {
+      "fabric": "#6B6B35",
+      "wood": "#C98E4B"
+     }
+    },
+    {
+     "name": "Charcoal",
+     "colors": {
+      "fabric": "#3C3E42",
+      "wood": "#C98E4B"
+     }
+    }
+   ]
+  }
+ ]
+}

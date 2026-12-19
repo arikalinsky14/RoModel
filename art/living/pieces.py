@@ -471,6 +471,25 @@ BUILDERS = {
 ITEM_COORDS = ("cushion_sofa3", "cushion_sofa2", "cushion_overstuffed", "cushion_lounge", "cushion_recliner")
 
 
+# smooth shading (crease angle in degrees) for the rounded pieces; every other piece stays flat shaded
+SMOOTH = {
+    "cushion_sofa3": 50,
+    "cushion_sofa2": 50,
+    "cushion_overstuffed": 50,
+    "cushion_lounge": 50,
+    "cushion_recliner": 50,
+    "arm_rolled": 50,
+    "arm_recliner": 50,
+    "arm_slim": 50,
+    "arm_track": 50,
+    "base_coffee_drum": 50,
+    "top_coffee_round": 50,
+    "top_coffee_oak": 50,
+    "top_coffee_rect": 50,
+    "top_side": 50,
+}
+
+
 def own(spec):
     return [p for p in spec["pieces"] if p.get("family") == FAMILY]
 
@@ -481,6 +500,8 @@ def build_all():
     for p in own(spec):
         ob = BUILDERS[p["id"]](p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         out[p["id"]] = ob
     return spec, out
 
@@ -519,6 +540,8 @@ def main(out_root):
     for p in own(spec):
         ob = BUILDERS[p["id"]](p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         problems = K.check_piece(ob, p)
         mats = [m.name.split(".")[0] for m in ob.data.materials]
         if mats != [p["slot"]]:
@@ -526,7 +549,7 @@ def main(out_root):
         if problems:
             failed = True
             print("PIECE FAIL", p["id"], problems)
-        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"))
+        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"), smooth=p["id"] in SMOOTH)
         mat = ob.data.materials[0]
         bpy.data.objects.remove(ob)
         bpy.data.materials.remove(mat)

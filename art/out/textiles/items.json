@@ -1,0 +1,400 @@
+{
+ "family": "textiles",
+ "pieces": [
+  {
+   "id": "throw_fold",
+   "slot": "fabric",
+   "tris": 1284,
+   "size": {
+    "x": 0.4481,
+    "y": 0.0487,
+    "z": 0.25
+   }
+  },
+  {
+   "id": "throw_pillow_flat",
+   "slot": "fabric",
+   "tris": 768,
+   "size": {
+    "x": 0.4326,
+    "y": 0.4209,
+    "z": 0.2304
+   }
+  },
+  {
+   "id": "throw_pillow_lean",
+   "slot": "fabric",
+   "tris": 768,
+   "size": {
+    "x": 0.4326,
+    "y": 0.4209,
+    "z": 0.2304
+   }
+  },
+  {
+   "id": "curtain_rod_160",
+   "slot": "metal",
+   "tris": 548,
+   "size": {
+    "x": 1.5985,
+    "y": 0.06,
+    "z": 0.06
+   }
+  },
+  {
+   "id": "curtain_panels_160",
+   "slot": "fabric",
+   "tris": 1840,
+   "size": {
+    "x": 1.51,
+    "y": 2.252,
+    "z": 0.0781
+   }
+  },
+  {
+   "id": "curtain_rod_240",
+   "slot": "metal",
+   "tris": 548,
+   "size": {
+    "x": 2.3985,
+    "y": 0.06,
+    "z": 0.06
+   }
+  },
+  {
+   "id": "curtain_panels_240",
+   "slot": "fabric",
+   "tris": 2288,
+   "size": {
+    "x": 2.31,
+    "y": 2.252,
+    "z": 0.0781
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "throw_blanket",
+   "category": "decor",
+   "dated": false,
+   "mount": "floor",
+   "kind": "decor",
+   "note": "surface item; folded throw lying flat, 0.45 x 0.25 x 0.05, base at y 0",
+   "tris": 1284,
+   "parts": [
+    {
+     "piece": "throw_fold",
+     "slot": "fabric",
+     "at": {
+      "x": -0.0007,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.4481,
+    "y": 0.0487,
+    "z": 0.25
+   },
+   "bounds": {
+    "min": [
+     -0.2248,
+     0.0,
+     -0.125
+    ],
+    "max": [
+     0.2233,
+     0.0487,
+     0.125
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oatmeal",
+     "colors": {
+      "fabric": "#D9CBB0",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#A9502C",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "fabric": "#9CAF88",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Navy",
+     "colors": {
+      "fabric": "#2B3A5C",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Blush",
+     "colors": {
+      "fabric": "#E3B9B0",
+      "metal": "#B08D3A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "throw_pillow_pair",
+   "category": "decor",
+   "dated": false,
+   "mount": "floor",
+   "kind": "decor",
+   "note": "surface item; two cushions side by side, both leaning back (+z)",
+   "tris": 1536,
+   "parts": [
+    {
+     "piece": "throw_pillow_flat",
+     "slot": "fabric",
+     "at": {
+      "x": -0.225,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "throw_pillow_lean",
+     "slot": "fabric",
+     "at": {
+      "x": 0.225,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.8826,
+    "y": 0.4209,
+    "z": 0.2304
+   },
+   "bounds": {
+    "min": [
+     -0.4413,
+     0.0,
+     -0.1152
+    ],
+    "max": [
+     0.4413,
+     0.4209,
+     0.1152
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oatmeal",
+     "colors": {
+      "fabric": "#D9CBB0",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#A9502C",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "fabric": "#9CAF88",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Navy",
+     "colors": {
+      "fabric": "#2B3A5C",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Blush",
+     "colors": {
+      "fabric": "#E3B9B0",
+      "metal": "#B08D3A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "curtains_160",
+   "category": "decor",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "origin bottom centre, wall at +z, rod at the top, panels floor length, height 2.3",
+   "tris": 2388,
+   "parts": [
+    {
+     "piece": "curtain_rod_160",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 2.242,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "curtain_panels_160",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0027,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.5985,
+    "y": 2.302,
+    "z": 0.0781
+   },
+   "bounds": {
+    "min": [
+     -0.7992,
+     0.0,
+     -0.039
+    ],
+    "max": [
+     0.7992,
+     2.302,
+     0.039
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oatmeal",
+     "colors": {
+      "fabric": "#D9CBB0",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#A9502C",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "fabric": "#9CAF88",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Navy",
+     "colors": {
+      "fabric": "#2B3A5C",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Blush",
+     "colors": {
+      "fabric": "#E3B9B0",
+      "metal": "#1F1F20"
+     }
+    }
+   ]
+  },
+  {
+   "id": "curtains_240",
+   "category": "decor",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "origin bottom centre, wall at +z, rod at the top, panels floor length, height 2.3",
+   "tris": 2836,
+   "parts": [
+    {
+     "piece": "curtain_rod_240",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 2.242,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "curtain_panels_240",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0038,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 2.3985,
+    "y": 2.302,
+    "z": 0.0781
+   },
+   "bounds": {
+    "min": [
+     -1.1992,
+     0.0,
+     -0.039
+    ],
+    "max": [
+     1.1992,
+     2.302,
+     0.039
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oatmeal",
+     "colors": {
+      "fabric": "#D9CBB0",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#A9502C",
+      "metal": "#1F1F20"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "fabric": "#9CAF88",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Navy",
+     "colors": {
+      "fabric": "#2B3A5C",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Blush",
+     "colors": {
+      "fabric": "#E3B9B0",
+      "metal": "#1F1F20"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -75,6 +75,7 @@ end
 local EPS = 1e-4
 
 local Grid = {}
+Grid.EPS = EPS
 
 -- Ceiling items (phase 6): the footprint grown by this much on every side must stay inside the
 -- room (so the fixture keeps this far from every wall); fans need more room for the blades.
@@ -476,11 +477,36 @@ function Grid.elevation(p: Placement, mountOf: MountOf?, placements: { Placement
 	return 0
 end
 
+Grid.WINDOW_TOL = 0.08 -- a curtain's centre may be this far from its window's centre (half a grid step), metres
+Grid.WINDOW_MARGIN = 0.2 -- a curtain is at least this much wider than its window, metres
+
+-- Distance along wall w (from its a end) of the point c, metres.
+function Grid.alongOf(w: Types.Wall, c: Vec2): number
+	local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
+	return ((c.x - w.a.x) * dx + (c.z - w.a.z) * dz) / math.sqrt(dx * dx + dz * dz)
+end
+
+-- The window a curtain centred at c on wall w hangs on: the exterior wall's "window" opening whose
+-- centre is within WINDOW_TOL of c along the wall. Nil on an interior wall or off every window.
+function Grid.windowAt(w: Types.Wall, c: Vec2): Types.Opening?
+	if w.interior == true then
+		return nil
+	end
+	local along = Grid.alongOf(w, c)
+	for _, o in w.openings or {} do
+		if o.kind == "window" and math.abs(along - o.along) <= Grid.WINDOW_TOL + EPS then
+			return o
+		end
+	end
+	return nil
+end
+
 -- The walls whose opening the placement blocks (empty when none). A wall item must stay out of an
 -- opening's rectangle on its own wall (along and height). A floor item must stay out of the swing
 -- in front of a door (0.8 m) and, when taller than the sill, out of the strip against a window;
 -- items below the sill may stand there. Rugs and surface decor never block an opening. This is
--- the rule Grid.check applies; the client reads it to show which wall is in the way.
+-- the rule Grid.check applies; the client reads it to show which wall is in the way. A window item
+-- (curtains) is exempt from the window it is centred on and from no other opening.
 function Grid.blockingOpenings(
 	zone: ZoneDef,
 	candidate: Placement,
@@ -489,7 +515,8 @@ function Grid.blockingOpenings(
 	fp: Vec2,
 	corners: { Vec2 },
 	height: number,
-	lo: number
+	lo: number,
+	window: boolean?
 ): { string }
 	local out: { string } = {}
 	if mount == "wall" then
@@ -497,10 +524,12 @@ function Grid.blockingOpenings(
 		if not w or w.interior == true then
 			return out
 		end
-		local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
-		local len = math.sqrt(dx * dx + dz * dz)
-		local along = ((center.x - w.a.x) * dx + (center.z - w.a.z) * dz) / len
+		local along = Grid.alongOf(w, center)
+		local own = if window == true then Grid.windowAt(w, center) else nil
 		for _, o in w.openings or {} do
+			if o == own then
+				continue
+			end
 			local across = math.abs(along - o.along) < (o.width + fp.x) / 2 - EPS
 			if across and lo < Openings.head(o) - EPS and o.sill < lo + height - EPS then
 				table.insert(out, w.id)
@@ -649,6 +678,14 @@ function Grid.check(
 	if not Grid.inBounds(mine, zone) then
 		return "out_of_bounds", nil
 	end
+	if info ~= nil and info.window == true then
+		-- curtains: an exterior wall, centred on one of its windows, at least 0.2 m wider than it
+		local w = if mount == "wall" then Grid.wallFor(zone, candidate) else nil
+		local win = if w then Grid.windowAt(w, center) else nil
+		if win == nil or fp.x < win.width + Grid.WINDOW_MARGIN - EPS then
+			return "bad_args", nil
+		end
+	end
 	if mount == "ceiling" and info then
 		-- hangs from the ceiling of the room under it, and keeps its distance from every wall
 		if info.height > zone.wallHeight + EPS then
@@ -669,7 +706,8 @@ function Grid.check(
 			fp,
 			mine,
 			if info then info.height else 0,
-			Grid.elevation(candidate, mountOf, placements)
+			Grid.elevation(candidate, mountOf, placements),
+			info ~= nil and info.window == true
 		) > 0
 	then
 		return "overlap", "opening"
@@ -708,7 +746,9 @@ function Grid.check(
 			local own = other.id == surfaceId or other.surface == candidate.id
 			-- A ceiling item overlaps only other ceiling items.
 			local ceilingMix = (ok == "ceiling" or mount == "ceiling") and ok ~= mount
-			if own or ceilingMix then
+			-- Curtains hang behind furniture: a window item never conflicts with floor items or decor.
+			local curtain = (info ~= nil and info.window == true) or (oi ~= nil and oi.window == true)
+			if own or ceilingMix or (curtain and (ok == "wall") ~= (mount == "wall")) then
 				check = false
 			elseif ok == "rug" or mount == "rug" then
 				check = ok == mount

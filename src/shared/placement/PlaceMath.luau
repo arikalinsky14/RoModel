@@ -324,6 +324,51 @@ end
 
 local WALL_ITEM_REACH = 3
 
+-- A window item (curtains) on an exterior wall: the grid point along the wall nearest the
+-- centre of the closest window the item is wide enough for (Grid.WINDOW_MARGIN wider). The cell
+-- across the wall and the room stay as they were; a wall without such a window leaves the cell alone.
+local function snapToWindow(zone: ZoneDef, cx: number, cz: number, wallId: string, footprint: Vec2): (number, number)
+	local wall: Types.Wall? = nil
+	for _, w in zone.walls do
+		if w.id == wallId and w.interior ~= true then
+			wall = w
+			break
+		end
+	end
+	if wall == nil then
+		return cx, cz
+	end
+	local dx, dz = wall.b.x - wall.a.x, wall.b.z - wall.a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	local here = Grid.cellCenter(cx, cz)
+	local along = Grid.alongOf(wall, here)
+	local best: Types.Opening? = nil
+	for _, o in wall.openings or {} do
+		if
+			o.kind == "window"
+			and footprint.x >= o.width + Grid.WINDOW_MARGIN - Grid.EPS
+			and (best == nil or math.abs(o.along - along) < math.abs(best.along - along))
+		then
+			best = o
+		end
+	end
+	if best == nil then
+		return cx, cz
+	end
+	local px, pz = wall.a.x + dx / len * best.along, wall.a.z + dz / len * best.along
+	local nx, nz = cx, cz
+	if math.abs(dx) > math.abs(dz) then
+		nx = math.floor(px / Units.GRID + 0.5)
+	else
+		nz = math.floor(pz / Units.GRID + 0.5)
+	end
+	local was, now = Grid.roomAt(zone, here), Grid.roomAt(zone, Grid.cellCenter(nx, nz))
+	if was == nil or now == nil or was.id ~= now.id then
+		return cx, cz
+	end
+	return nx, nz
+end
+
 -- Where a wall-mounted item goes for the point p (the ray's hit on the wall, or its floor
 -- projection): flush to the nearest wall face (within 3 m) of the room under p. Returns cellX,
 -- cellZ, rot and the wall id, or nil when no face takes the item.
@@ -331,11 +376,15 @@ function PlaceMath.wallTarget(
 	zone: ZoneDef,
 	p: Vec2,
 	footprint: Vec2,
-	currentWall: string?
+	currentWall: string?,
+	window: boolean?
 ): (number?, number?, number?, string?)
 	local cx, cz, r, w = dragCore(zone, p, footprint, 0, true, currentWall, WALL_ITEM_REACH)
 	if w == nil then
 		return nil, nil, nil, nil
+	end
+	if window == true and cx ~= nil and cz ~= nil then
+		cx, cz = snapToWindow(zone, cx, cz, w, footprint)
 	end
 	return cx, cz, r, w
 end

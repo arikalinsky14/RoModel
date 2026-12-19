@@ -191,6 +191,19 @@ BUILDERS = {
 ITEM_COORDS = ("back_spindle", "pad_dchair", "posts_dchair", "back_dchair")
 
 
+# smooth shading (crease angle in degrees) for the rounded pieces; every other piece stays flat shaded
+SMOOTH = {
+    "base_pedestal": 50,
+    "top_pedestal": 50,
+    "leg_spindle": 50,
+    "back_spindle": 50,
+    "top_trestle": 50,
+    "top_dtable": 50,
+    "pad_dchair": 50,
+    "back_dchair": 50,
+}
+
+
 def own(spec):
     return [p for p in spec["pieces"] if p.get("family") == FAMILY]
 
@@ -201,6 +214,8 @@ def build_all():
     for p in own(spec):
         ob = BUILDERS[p["id"]](p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         out[p["id"]] = ob
     return spec, out
 
@@ -237,6 +252,8 @@ def main(out_root, measure=False):
     for p in own(spec):
         ob = BUILDERS[p["id"]](p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         problems = K.check_piece(ob, p)
         mats = [m.name.split(".")[0] for m in ob.data.materials]
         if mats != [p["slot"]]:
@@ -246,7 +263,7 @@ def main(out_root, measure=False):
             print("PIECE FAIL", p["id"], problems)
         (x0, x1), (u0, u1), (d0, d1) = K.bbox(ob)
         print("SIZE", p["id"], round(x1 - x0, 3), round(u1 - u0, 3), round(d1 - d0, 3))
-        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"))
+        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"), smooth=p["id"] in SMOOTH)
         mat = ob.data.materials[0]
         bpy.data.objects.remove(ob)
         bpy.data.materials.remove(mat)

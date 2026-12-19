@@ -49,7 +49,8 @@ export type PieceDef = {
 export type RecipePart = { piece: string, to: number?, socket: string?, at: Vec3? }
 -- color is hex "#RRGGBB", material is an Enum.Material name
 -- materialId (optional) names a Materials entry that adds a texture when its MaterialVariant exists
-export type Finish = { color: string, material: string, materialId: string? }
+-- transparency (optional, 0..1) is for glass and water; ghosts ignore it
+export type Finish = { color: string, material: string, materialId: string?, transparency: number? }
 -- finishes is keyed by slot
 export type Swatch = { name: string, finishes: { [string]: Finish } }
 -- Real light a catalog item casts (phase 6 decision 6); color is hex "#RRGGBB".
@@ -69,11 +70,20 @@ export type CatalogItem = {
 	doorKind: DoorKind?, -- doorway mounts only: how the slab moves ("hinged" now; other kinds may follow)
 	light: LightDef?, -- lamps and ceiling lights: the light the viewed house shows (client only)
 	fan: boolean?, -- ceiling mounts only: a ceiling fan, kept 0.45 m from walls instead of 0.3 m
+	decorTop: TopRect?, -- item-local metres, y above the item base: the seat or mattress top decor may sit on; implies hostsDecor
+	window: boolean?, -- wall mounts only: curtains, placed only centred on a window of an exterior wall (Grid.check)
 }
 -- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
 -- the base centre; y is the top's height above the floor (mountHeight included).
 export type TopRect = { cx: number, cz: number, sx: number, sz: number, y: number }
-export type MountInfo = { mount: Mount, mountHeight: number, height: number, top: TopRect?, fan: boolean? }
+export type MountInfo = {
+	mount: Mount,
+	mountHeight: number,
+	height: number,
+	top: TopRect?,
+	fan: boolean?,
+	window: boolean?,
+}
 export type ResolvedPart = { piece: string, offset: Vec3, size: Vec3, slot: string }
 export type Resolved = { parts: { ResolvedPart }, footprint: Vec2, height: number, price: number }
 export type Condition = "good" | "worn" | "damaged" | "broken"

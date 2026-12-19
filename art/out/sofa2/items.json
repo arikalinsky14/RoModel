@@ -1,0 +1,230 @@
+{
+ "family": "sofa2",
+ "pieces": [
+  {
+   "id": "sf_sec_body",
+   "slot": "fabric",
+   "tris": 752,
+   "size": {
+    "x": 2.6,
+    "y": 0.6,
+    "z": 1.9
+   }
+  },
+  {
+   "id": "sf_sec_seat",
+   "slot": "fabric",
+   "tris": 564,
+   "size": {
+    "x": 2.4,
+    "y": 0.14,
+    "z": 1.505
+   }
+  },
+  {
+   "id": "sf_sec_back",
+   "slot": "fabric",
+   "tris": 564,
+   "size": {
+    "x": 2.4,
+    "y": 0.38,
+    "z": 0.2553
+   }
+  },
+  {
+   "id": "sf_sec_legs",
+   "slot": "wood",
+   "tris": 72,
+   "size": {
+    "x": 2.42,
+    "y": 0.15,
+    "z": 1.72
+   }
+  },
+  {
+   "id": "sf_ychair_frame",
+   "slot": "wood",
+   "tris": 404,
+   "size": {
+    "x": 0.455,
+    "y": 0.88,
+    "z": 0.534
+   }
+  },
+  {
+   "id": "sf_ychair_seat",
+   "slot": "fabric",
+   "tris": 188,
+   "size": {
+    "x": 0.4,
+    "y": 0.06,
+    "z": 0.4
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "sectional_corner",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "L sectional, chaise on the left to the front, right arm, back along +z",
+   "tris": 1952,
+   "parts": [
+    {
+     "piece": "sf_sec_body",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.14,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sf_sec_seat",
+     "slot": "fabric",
+     "at": {
+      "x": -0.09,
+      "y": 0.4,
+      "z": -0.1975
+     }
+    },
+    {
+     "piece": "sf_sec_back",
+     "slot": "fabric",
+     "at": {
+      "x": -0.09,
+      "y": 0.5,
+      "z": 0.69
+     }
+    },
+    {
+     "piece": "sf_sec_legs",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 2.6,
+    "y": 0.88,
+    "z": 1.9
+   },
+   "bounds": {
+    "min": [
+     -1.3,
+     0.0,
+     -0.95
+    ],
+    "max": [
+     1.3,
+     0.88,
+     0.95
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oatmeal",
+     "colors": {
+      "fabric": "#CFC3AA",
+      "wood": "#5E3F2C"
+     }
+    },
+    {
+     "name": "Slate",
+     "colors": {
+      "fabric": "#5D6670",
+      "wood": "#D8C3A0"
+     }
+    },
+    {
+     "name": "Moss",
+     "colors": {
+      "fabric": "#6F7A52",
+      "wood": "#5E3F2C"
+     }
+    },
+    {
+     "name": "Rust",
+     "colors": {
+      "fabric": "#A9553A",
+      "wood": "#2E2E30"
+     }
+    }
+   ]
+  },
+  {
+   "id": "chair_yback",
+   "category": "dining",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "Y splat, curved top rail, woven seat in the fabric slot",
+   "tris": 592,
+   "parts": [
+    {
+     "piece": "sf_ychair_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sf_ychair_seat",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.4,
+      "z": -0.0445
+     }
+    }
+   ],
+   "size": {
+    "x": 0.455,
+    "y": 0.88,
+    "z": 0.534
+   },
+   "bounds": {
+    "min": [
+     -0.2275,
+     0.0,
+     -0.267
+    ],
+    "max": [
+     0.2275,
+     0.88,
+     0.267
+    ]
+   },
+   "looks": [
+    {
+     "name": "Cane",
+     "colors": {
+      "fabric": "#CDB27A",
+      "wood": "#5E3F2C"
+     }
+    },
+    {
+     "name": "Sage",
+     "colors": {
+      "fabric": "#8E9B7C",
+      "wood": "#D8C3A0"
+     }
+    },
+    {
+     "name": "Ink",
+     "colors": {
+      "fabric": "#3A3F4A",
+      "wood": "#2E2E30"
+     }
+    }
+   ]
+  }
+ ]
+}

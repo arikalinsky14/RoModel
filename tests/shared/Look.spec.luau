@@ -159,6 +159,19 @@ return function(t: T.Api)
 		t.eq(Look.frontColors("nope", sw, nil, "raised_oak"), nil)
 	end)
 
+	t.test("glass transparency reaches the part look and survives a refinish", function()
+		local shower = Catalog.byId["spa_shower"]
+		local lk = Look.item("spa_shower", shower.swatches[1], nil, { finish = "walnut" }, nil) :: Look.ItemLook
+		local seen = false
+		for _, p in lk.parts do
+			if p.transparency ~= nil then
+				seen = true
+				t.eq(p.transparency, 0.6)
+			end
+		end
+		t.ok(seen, "glass part carries transparency")
+	end)
+
 	t.test("material ids follow the finish; porcelain keeps its own and is never repainted", function()
 		local lk = Look.item(ITEM, SWATCH, nil, { finish = "walnut" }, nil) :: Look.ItemLook
 		t.eq(lk.parts[6].materialId, "granite")
