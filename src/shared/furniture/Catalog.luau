@@ -1419,6 +1419,8 @@ end
 table.move(require("./CatalogB1"), 1, #require("./CatalogB1"), #items + 1, items) -- furniture batch 1
 local b2 = require("./CatalogB2")
 table.move(b2, 1, #b2, #items + 1, items) -- furniture batch 2
+local b3 = require("./CatalogB3")
+table.move(b3, 1, #b3, #items + 1, items) -- furniture batch 3
 
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do

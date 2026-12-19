@@ -6582,6 +6582,10 @@
               "color": "#E6DCC3",
               "material": "Fabric"
             },
+            "paint": {
+              "color": "#E6DCC3",
+              "material": "Fabric"
+            },
             "wood": {
               "color": "#6B4A33",
               "material": "Wood"
@@ -6592,6 +6596,10 @@
         {
           "finishes": {
             "fabric": {
+              "color": "#B4552D",
+              "material": "Fabric"
+            },
+            "paint": {
               "color": "#B4552D",
               "material": "Fabric"
             },
@@ -6608,6 +6616,10 @@
               "color": "#6B6B35",
               "material": "Fabric"
             },
+            "paint": {
+              "color": "#6B6B35",
+              "material": "Fabric"
+            },
             "wood": {
               "color": "#6B4A33",
               "material": "Wood"
@@ -6618,6 +6630,10 @@
         {
           "finishes": {
             "fabric": {
+              "color": "#3C3E42",
+              "material": "Fabric"
+            },
+            "paint": {
               "color": "#3C3E42",
               "material": "Fabric"
             },
@@ -6632,10 +6648,6 @@
     },
     {
       "category": "bedroom",
-      "footprint": {
-        "x": 2.14,
-        "z": 1.06
-      },
       "id": "daybed",
       "parts": [
         {
@@ -6674,6 +6686,10 @@
               "color": "#EFE8D8",
               "material": "Fabric"
             },
+            "paint": {
+              "color": "#E6DCC3",
+              "material": "Fabric"
+            },
             "wood": {
               "color": "#6B4A33",
               "material": "Wood"
@@ -6689,6 +6705,10 @@
             },
             "linen": {
               "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#B4552D",
               "material": "Fabric"
             },
             "wood": {
@@ -6708,6 +6728,10 @@
               "color": "#EFE8D8",
               "material": "Fabric"
             },
+            "paint": {
+              "color": "#6B6B35",
+              "material": "Fabric"
+            },
             "wood": {
               "color": "#6B4A33",
               "material": "Wood"
@@ -6723,6 +6747,10 @@
             },
             "linen": {
               "color": "#EFE8D8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#3C3E42",
               "material": "Fabric"
             },
             "wood": {
@@ -6873,7 +6901,7 @@
       },
       "id": "scroll_wall_tall",
       "mount": "wall",
-      "mountHeight": 1.1,
+      "mountHeight": 1.09,
       "parts": [
         {
           "at": {
@@ -6955,7 +6983,7 @@
       ]
     },
     {
-      "category": "living",
+      "category": "dining",
       "id": "bench_dining",
       "parts": [
         {
@@ -7242,7 +7270,7 @@
             },
             "metal": {
               "color": "#1F1F20",
-              "material": "SmoothPlastic"
+              "material": "Metal"
             },
             "wood": {
               "color": "#D8C3A0",
@@ -7375,23 +7403,6 @@
             }
           },
           "name": "Sage"
-        },
-        {
-          "finishes": {
-            "metal": {
-              "color": "#B08D3A",
-              "material": "Metal"
-            },
-            "paint": {
-              "color": "#6B4A33",
-              "material": "Wood"
-            },
-            "wood": {
-              "color": "#6B4A33",
-              "material": "Wood"
-            }
-          },
-          "name": "Walnut"
         }
       ]
     },
@@ -7457,19 +7468,6 @@
             }
           },
           "name": "Matte black"
-        },
-        {
-          "finishes": {
-            "metal": {
-              "color": "#1F1F20",
-              "material": "Metal"
-            },
-            "wood": {
-              "color": "#EFEBE3",
-              "material": "SmoothPlastic"
-            }
-          },
-          "name": "White"
         },
         {
           "finishes": {
@@ -7606,16 +7604,1436 @@
               "material": "SmoothPlastic"
             },
             "wood": {
-              "color": "#EFEBE3",
+              "color": "#9CAE95",
               "material": "SmoothPlastic"
             }
           },
-          "name": "White"
+          "name": "Sage"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "footprint": {
+        "x": 2.6,
+        "z": 1.9
+      },
+      "id": "sectional_corner",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.14,
+            "z": 0
+          },
+          "piece": "sf_sec_body"
+        },
+        {
+          "at": {
+            "x": -0.09,
+            "y": 0.4,
+            "z": -0.1975
+          },
+          "piece": "sf_sec_seat"
+        },
+        {
+          "at": {
+            "x": -0.09,
+            "y": 0.5,
+            "z": 0.69
+          },
+          "piece": "sf_sec_back"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "sf_sec_legs"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC3AA",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CFC3AA",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Oatmeal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#5D6670",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#5D6670",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Slate"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#6F7A52",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#6F7A52",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Moss"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#A9553A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#A9553A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#2E2E30",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Rust"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "footprint": {
+        "x": 0.455,
+        "z": 0.534
+      },
+      "id": "chair_yback",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "sf_ychair_frame"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.4,
+            "z": -0.0445
+          },
+          "piece": "sf_ychair_seat"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CDB27A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#CDB27A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Cane"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#8E9B7C",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#8E9B7C",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#3A3F4A",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#3A3F4A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#2E2E30",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Ink"
+        }
+      ]
+    },
+    {
+      "category": "bedroom",
+      "footprint": {
+        "x": 1.88,
+        "z": 2.285
+      },
+      "id": "bed_upholstered_queen",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.14,
+            "z": 0
+          },
+          "piece": "ub_frame"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": -0.06
+          },
+          "piece": "ub_legs"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.28,
+            "z": -0.055
+          },
+          "piece": "bed_bedding_queen"
+        },
+        {
+          "at": {
+            "x": -0.37,
+            "y": 0.605,
+            "z": 0.7775
+          },
+          "piece": "bed_pillow"
+        },
+        {
+          "at": {
+            "x": 0.37,
+            "y": 0.605,
+            "z": 0.7775
+          },
+          "piece": "bed_pillow"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#6F7F8E",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#6F7F8E",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Slate velvet"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#C9A3A0",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#C9A3A0",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Blush velvet"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#3F5E4A",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#3F5E4A",
+              "material": "Fabric"
+            },
+            "wood": {
+              "color": "#2B2B2B",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Forest velvet"
+        }
+      ]
+    },
+    {
+      "category": "bedroom",
+      "footprint": {
+        "x": 1.77,
+        "z": 2.205
+      },
+      "id": "bed_canopy_queen",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "cn_frame"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 2,
+            "z": 0
+          },
+          "piece": "cn_finials"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.28,
+            "z": -0.015
+          },
+          "piece": "bed_bedding_queen"
+        },
+        {
+          "at": {
+            "x": -0.37,
+            "y": 0.605,
+            "z": 0.8175
+          },
+          "piece": "bed_pillow"
+        },
+        {
+          "at": {
+            "x": 0.37,
+            "y": 0.605,
+            "z": 0.8175
+          },
+          "piece": "bed_pillow"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#E6DCC3",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#202020",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#D9D2C2",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#CFC8B8",
+              "material": "Fabric"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "metal": {
+              "color": "#C9A13A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#2B2B2B",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Matte black"
+        }
+      ]
+    },
+    {
+      "category": "bedroom",
+      "footprint": {
+        "x": 1.21,
+        "z": 2.235
+      },
+      "id": "bed_kids_twin",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.15,
+            "z": 0
+          },
+          "piece": "kd_frame"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": -0.035
+          },
+          "piece": "kd_legs"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 1.025,
+            "z": 1.0825
+          },
+          "piece": "kd_knobs"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.28,
+            "z": -0.03
+          },
+          "piece": "bed_bedding_twin"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.605,
+            "z": 0.8025
+          },
+          "piece": "bed_pillow"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#E3EBF0",
+              "material": "Fabric"
+            },
+            "knob": {
+              "color": "#F3EFE6",
+              "material": "SmoothPlastic"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#9CC3DA",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Sky blue"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#F1E6C4",
+              "material": "Fabric"
+            },
+            "knob": {
+              "color": "#F3EFE6",
+              "material": "SmoothPlastic"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#EBCB6B",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Sunny"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#E0EBDF",
+              "material": "Fabric"
+            },
+            "knob": {
+              "color": "#F3EFE6",
+              "material": "SmoothPlastic"
+            },
+            "linen": {
+              "color": "#F2EFE8",
+              "material": "Fabric"
+            },
+            "paint": {
+              "color": "#A9D4B8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Mint"
+        }
+      ]
+    },
+    {
+      "category": "dining",
+      "footprint": {
+        "x": 1,
+        "z": 0.45
+      },
+      "id": "hutch_china",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0.014
+          },
+          "piece": "cab2_hutch_body"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.9,
+            "z": 0
+          },
+          "piece": "cab2_hutch_top"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.98,
+            "z": -0.135
+          },
+          "piece": "cab2_hutch_glass"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.58,
+            "z": -0.1812
+          },
+          "piece": "cab2_hutch_pulls"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#BFD6DD",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFEBE3",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Cream"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#BFD6DD",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAE95",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Sage"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#BFD6DD",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#33425B",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Navy"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#BFD6DD",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C4C8CC",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#1F1F20",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Matte black"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "footprint": {
+        "x": 0.56,
+        "z": 0.45
+      },
+      "id": "sink_pedestal",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "cab2_sink_basin"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.85,
+            "z": 0.1547
+          },
+          "piece": "cab2_sink_tap"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F4F2EC",
+              "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#F4F2EC",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            }
+          },
+          "name": "White brass"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C4C8CC",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#F4F2EC",
+              "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#F4F2EC",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            }
+          },
+          "name": "White chrome"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#C4C8CC",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#2B2B2E",
+              "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#2B2B2E",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            }
+          },
+          "name": "Black chrome"
+        }
+      ]
+    },
+    {
+      "category": "living",
+      "footprint": {
+        "x": 1.8,
+        "z": 0.45
+      },
+      "id": "tv_media_wall",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0.2085
+          },
+          "piece": "cab2_media_panel"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": -0.015
+          },
+          "piece": "cab2_media_console"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.19,
+            "z": -0.2135
+          },
+          "piece": "cab2_media_pulls"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.49,
+            "z": 0
+          },
+          "piece": "cab2_tv_bezel"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.59,
+            "z": -0.006
+          },
+          "piece": "cab2_tv_screen"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#15181B",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#E8DEC8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#5E3F2C",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#15181B",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1F1F20",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#EFEBE3",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "White oak"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#15181B",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C4C8CC",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#555559",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#3A3A3D",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Charcoal"
+        }
+      ]
+    },
+    {
+      "category": "bedroom",
+      "footprint": {
+        "x": 0.6441,
+        "z": 0.6158
+      },
+      "id": "chair_office",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.425,
+            "z": 0.0055
+          },
+          "piece": "cab2_chair_seat"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.063,
+            "z": -0.0035
+          },
+          "piece": "cab2_chair_frame"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "cab2_chair_casters"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#44474C",
+              "material": "Fabric"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C4C8CC",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#44474C",
+              "material": "Fabric"
+            }
+          },
+          "name": "Charcoal"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#33425B",
+              "material": "Fabric"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#1F1F20",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#33425B",
+              "material": "Fabric"
+            }
+          },
+          "name": "Navy"
+        },
+        {
+          "finishes": {
+            "fabric": {
+              "color": "#9CAE95",
+              "material": "Fabric"
+            },
+            "knob": {
+              "color": "#1C1C1E",
+              "material": "SmoothPlastic"
+            },
+            "metal": {
+              "color": "#C4C8CC",
+              "material": "Metal"
+            },
+            "paint": {
+              "color": "#9CAE95",
+              "material": "Fabric"
+            }
+          },
+          "name": "Sage"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 0.9,
+        "z": 0.35
+      },
+      "id": "bench_shoe",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "sm_shoe_wood"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.148,
+            "z": 0
+          },
+          "piece": "sm_shoe_shelf"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "paint": {
+              "color": "#F2EFE8",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E0C9A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Pine white"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#6B4A33",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut sage"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#D8C3A0",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#2A2A2C",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Black oak"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 0.82,
+        "z": 0.12
+      },
+      "id": "hooks_wall_coat",
+      "mount": "wall",
+      "mountHeight": 1.6,
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "sm_hooks_wood"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.054,
+            "z": -0.0057
+          },
+          "piece": "sm_hooks_metal"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B08D3A",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#D8C3A0",
+              "material": "Wood"
+            }
+          },
+          "name": "Oak brass"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#2A2A2C",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#6B4A33",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut black"
+        },
+        {
+          "finishes": {
+            "metal": {
+              "color": "#B8BBBE",
+              "material": "Metal"
+            },
+            "wood": {
+              "color": "#F2EFE8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White steel"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 0.3405,
+        "z": 0.2815
+      },
+      "id": "vase_set",
+      "mount": "surface",
+      "parts": [
+        {
+          "at": {
+            "x": -0.0978,
+            "y": 0,
+            "z": 0.0683
+          },
+          "piece": "sm_vase_a"
+        },
+        {
+          "at": {
+            "x": 0.0822,
+            "y": 0,
+            "z": 0.0383
+          },
+          "piece": "sm_vase_b"
+        },
+        {
+          "at": {
+            "x": -0.0278,
+            "y": 0,
+            "z": -0.0867
+          },
+          "piece": "sm_vase_c"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "paint": {
+              "color": "#C26A47",
+              "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#F2EFE8",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
+            "stone": {
+              "color": "#D9C9A6",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Terracotta"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#F2EFE8",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
+            "stone": {
+              "color": "#F2E8D0",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Sage cream"
+        },
+        {
+          "finishes": {
+            "paint": {
+              "color": "#243252",
+              "material": "SmoothPlastic"
+            },
+            "porcelain": {
+              "color": "#F2E8D0",
+              "material": "SmoothPlastic",
+              "materialId": "porcelain"
+            },
+            "stone": {
+              "color": "#8C9094",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Navy stone"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 0.68,
+        "z": 0.025
+      },
+      "id": "plates_wall",
+      "mount": "wall",
+      "mountHeight": 1.3,
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "sm_plates"
+        },
+        {
+          "at": {
+            "x": -0.0029,
+            "y": 0.0493,
+            "z": 0.002
+          },
+          "piece": "sm_plate_inlay"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "linen": {
+              "color": "#F2E8D0",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#8FB0C8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Blue cream"
+        },
+        {
+          "finishes": {
+            "linen": {
+              "color": "#9CAF88",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#F2EFE8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White sage"
+        },
+        {
+          "finishes": {
+            "linen": {
+              "color": "#D9C9A6",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#C26A47",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "Terra sand"
+        }
+      ]
+    },
+    {
+      "category": "bath",
+      "footprint": {
+        "x": 0.52,
+        "z": 0.474
+      },
+      "id": "hamper_laundry",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "sm_hamper_body"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.58,
+            "z": 0
+          },
+          "piece": "sm_hamper_lid"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.435,
+            "z": 0
+          },
+          "piece": "sm_hamper_trim"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "knob": {
+              "color": "#6B4A33",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#D9C9A6",
+              "material": "Wood"
+            }
+          },
+          "name": "Natural"
         },
         {
           "finishes": {
             "knob": {
-              "color": "#3A2A1E",
+              "color": "#2A2A2C",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#8A6A4A",
+              "material": "Wood"
+            }
+          },
+          "name": "Walnut"
+        },
+        {
+          "finishes": {
+            "knob": {
+              "color": "#9A7B52",
+              "material": "SmoothPlastic"
+            },
+            "wood": {
+              "color": "#E8E2D4",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White wash"
+        }
+      ]
+    },
+    {
+      "category": "decor",
+      "footprint": {
+        "x": 0.5,
+        "z": 0.26
+      },
+      "id": "fish_tank",
+      "mount": "surface",
+      "parts": [
+        {
+          "at": {
+            "x": 0,
+            "y": 0.016,
+            "z": 0
+          },
+          "piece": "sm_tank_glass"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "piece": "sm_tank_frame"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.044,
+            "z": 0
+          },
+          "piece": "sm_tank_water"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.016,
+            "z": 0
+          },
+          "piece": "sm_tank_gravel"
+        },
+        {
+          "at": {
+            "x": 0,
+            "y": 0.04,
+            "z": 0.015
+          },
+          "piece": "sm_tank_plants"
+        },
+        {
+          "at": {
+            "x": 0.0465,
+            "y": 0.13,
+            "z": -0.0055
+          },
+          "piece": "sm_tank_fish"
+        }
+      ],
+      "swatches": [
+        {
+          "finishes": {
+            "glass": {
+              "color": "#6FB6C9",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#2A2A2C",
               "material": "SmoothPlastic"
             },
             "leaf": {
@@ -7623,15 +9041,40 @@
               "material": "SmoothPlastic"
             },
             "paint": {
-              "color": "#EFEBE3",
+              "color": "#E8812E",
               "material": "SmoothPlastic"
             },
-            "wood": {
-              "color": "#9CAE95",
+            "stone": {
+              "color": "#8A8378",
               "material": "SmoothPlastic"
             }
           },
-          "name": "Sage"
+          "name": "Black frame"
+        },
+        {
+          "finishes": {
+            "glass": {
+              "color": "#7FC8C0",
+              "material": "SmoothPlastic"
+            },
+            "knob": {
+              "color": "#F2EFE8",
+              "material": "SmoothPlastic"
+            },
+            "leaf": {
+              "color": "#5C9A44",
+              "material": "SmoothPlastic"
+            },
+            "paint": {
+              "color": "#E8C23A",
+              "material": "SmoothPlastic"
+            },
+            "stone": {
+              "color": "#C8BFA8",
+              "material": "SmoothPlastic"
+            }
+          },
+          "name": "White frame"
         }
       ]
     }
@@ -10649,7 +12092,7 @@
     {
       "family": "lounge",
       "id": "lg_barrel_shell",
-      "kind": "body",
+      "kind": "frame",
       "size": {
         "x": 0.7484,
         "y": 0.58,
@@ -11040,6 +12483,546 @@
         "z": 0.6197
       },
       "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "sofa2",
+      "id": "sf_sec_body",
+      "kind": "frame",
+      "size": {
+        "x": 2.6,
+        "y": 0.6,
+        "z": 1.9
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "sofa2",
+      "id": "sf_sec_seat",
+      "kind": "cushion",
+      "size": {
+        "x": 2.4,
+        "y": 0.14,
+        "z": 1.505
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "sofa2",
+      "id": "sf_sec_back",
+      "kind": "cushion",
+      "size": {
+        "x": 2.4,
+        "y": 0.38,
+        "z": 0.2553
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "sofa2",
+      "id": "sf_sec_legs",
+      "kind": "leg",
+      "size": {
+        "x": 2.42,
+        "y": 0.15,
+        "z": 1.72
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "sofa2",
+      "id": "sf_ychair_frame",
+      "kind": "frame",
+      "size": {
+        "x": 0.455,
+        "y": 0.88,
+        "z": 0.534
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "sofa2",
+      "id": "sf_ychair_seat",
+      "kind": "cushion",
+      "size": {
+        "x": 0.4,
+        "y": 0.06,
+        "z": 0.4
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "beds2",
+      "id": "ub_frame",
+      "kind": "frame",
+      "size": {
+        "x": 1.88,
+        "y": 1.16,
+        "z": 2.285
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "beds2",
+      "id": "ub_legs",
+      "kind": "leg",
+      "size": {
+        "x": 1.67,
+        "y": 0.15,
+        "z": 2.035
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "beds2",
+      "id": "cn_frame",
+      "kind": "frame",
+      "size": {
+        "x": 1.77,
+        "y": 2,
+        "z": 2.205
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "beds2",
+      "id": "cn_finials",
+      "kind": "fixture",
+      "size": {
+        "x": 1.7671,
+        "y": 0.06,
+        "z": 2.2021
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "beds2",
+      "id": "kd_frame",
+      "kind": "frame",
+      "size": {
+        "x": 1.21,
+        "y": 0.9,
+        "z": 2.235
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "beds2",
+      "id": "kd_legs",
+      "kind": "leg",
+      "size": {
+        "x": 1.21,
+        "y": 0.16,
+        "z": 2.065
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "beds2",
+      "id": "kd_knobs",
+      "kind": "fixture",
+      "size": {
+        "x": 0.7266,
+        "y": 0.07,
+        "z": 0.0666
+      },
+      "slot": "knob",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_hutch_body",
+      "kind": "frame",
+      "size": {
+        "x": 1,
+        "y": 2,
+        "z": 0.422
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_hutch_top",
+      "kind": "frame",
+      "size": {
+        "x": 1,
+        "y": 0.035,
+        "z": 0.45
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_hutch_glass",
+      "kind": "fixture",
+      "size": {
+        "x": 0.915,
+        "y": 0.925,
+        "z": 0.006
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_hutch_pulls",
+      "kind": "fixture",
+      "size": {
+        "x": 0.112,
+        "y": 0.877,
+        "z": 0.0725
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_sink_basin",
+      "kind": "fixture",
+      "size": {
+        "x": 0.56,
+        "y": 0.85,
+        "z": 0.45
+      },
+      "slot": "porcelain",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_sink_tap",
+      "kind": "fixture",
+      "size": {
+        "x": 0.22,
+        "y": 0.1103,
+        "z": 0.1146
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_media_panel",
+      "kind": "frame",
+      "size": {
+        "x": 1.8,
+        "y": 2.1,
+        "z": 0.033
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_media_console",
+      "kind": "frame",
+      "size": {
+        "x": 1.8,
+        "y": 0.5,
+        "z": 0.42
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_media_pulls",
+      "kind": "fixture",
+      "size": {
+        "x": 0.9995,
+        "y": 0.12,
+        "z": 0.01
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_tv_bezel",
+      "kind": "fixture",
+      "size": {
+        "x": 1.3,
+        "y": 0.845,
+        "z": 0.2
+      },
+      "slot": "knob",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_tv_screen",
+      "kind": "fixture",
+      "size": {
+        "x": 1.27,
+        "y": 0.73,
+        "z": 0.014
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_chair_seat",
+      "kind": "cushion",
+      "size": {
+        "x": 0.5,
+        "y": 0.575,
+        "z": 0.5693
+      },
+      "slot": "fabric",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_chair_frame",
+      "kind": "frame",
+      "size": {
+        "x": 0.5876,
+        "y": 0.617,
+        "z": 0.5588
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "cabinets2",
+      "id": "cab2_chair_casters",
+      "kind": "leg",
+      "size": {
+        "x": 0.6441,
+        "y": 0.083,
+        "z": 0.6158
+      },
+      "slot": "knob",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_shoe_wood",
+      "kind": "frame",
+      "size": {
+        "x": 0.9,
+        "y": 0.45,
+        "z": 0.35
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_shoe_shelf",
+      "kind": "shelf",
+      "size": {
+        "x": 0.8,
+        "y": 0.022,
+        "z": 0.29
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_hooks_wood",
+      "kind": "frame",
+      "size": {
+        "x": 0.82,
+        "y": 0.158,
+        "z": 0.12
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_hooks_metal",
+      "kind": "fixture",
+      "size": {
+        "x": 0.5712,
+        "y": 0.0785,
+        "z": 0.0935
+      },
+      "slot": "metal",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_vase_a",
+      "kind": "decor",
+      "size": {
+        "x": 0.145,
+        "y": 0.3,
+        "z": 0.145
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_vase_b",
+      "kind": "decor",
+      "size": {
+        "x": 0.176,
+        "y": 0.222,
+        "z": 0.176
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_vase_c",
+      "kind": "decor",
+      "size": {
+        "x": 0.108,
+        "y": 0.15,
+        "z": 0.108
+      },
+      "slot": "porcelain",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_plates",
+      "kind": "decor",
+      "size": {
+        "x": 0.68,
+        "y": 0.435,
+        "z": 0.025
+      },
+      "slot": "paint",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_plate_inlay",
+      "kind": "decor",
+      "size": {
+        "x": 0.5698,
+        "y": 0.3335,
+        "z": 0.004
+      },
+      "slot": "linen",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_hamper_body",
+      "kind": "frame",
+      "size": {
+        "x": 0.466,
+        "y": 0.58,
+        "z": 0.466
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_hamper_lid",
+      "kind": "frame",
+      "size": {
+        "x": 0.474,
+        "y": 0.07,
+        "z": 0.474
+      },
+      "slot": "wood",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_hamper_trim",
+      "kind": "fixture",
+      "size": {
+        "x": 0.52,
+        "y": 0.2456,
+        "z": 0.09
+      },
+      "slot": "knob",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_tank_glass",
+      "kind": "decor",
+      "size": {
+        "x": 0.496,
+        "y": 0.276,
+        "z": 0.256
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_tank_frame",
+      "kind": "decor",
+      "size": {
+        "x": 0.5,
+        "y": 0.3,
+        "z": 0.26
+      },
+      "slot": "knob",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_tank_water",
+      "kind": "decor",
+      "size": {
+        "x": 0.486,
+        "y": 0.206,
+        "z": 0.246
+      },
+      "slot": "glass",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_tank_gravel",
+      "kind": "decor",
+      "size": {
+        "x": 0.488,
+        "y": 0.07,
+        "z": 0.248
+      },
+      "slot": "stone",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_tank_plants",
+      "kind": "decor",
+      "size": {
+        "x": 0.428,
+        "y": 0.18,
+        "z": 0.1324
+      },
+      "slot": "leaf",
+      "sockets": {}
+    },
+    {
+      "family": "smalls",
+      "id": "sm_tank_fish",
+      "kind": "decor",
+      "size": {
+        "x": 0.203,
+        "y": 0.076,
+        "z": 0.059
+      },
+      "slot": "paint",
       "sockets": {}
     }
   ]
