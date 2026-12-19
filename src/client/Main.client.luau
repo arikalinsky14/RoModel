@@ -164,10 +164,12 @@ DollhouseCamera.onEyeChanged(function(on: boolean)
 	end
 	PlacementController.setEye(on)
 	if not on then
-		-- a ceiling cannot be seen or tapped outside eye mode: its selection, label and ladder go
+		-- a ceiling cannot be seen or tapped outside eye mode: its selection, outline, label and
+		-- ladder go. select(nil) puts the HUD back to idle (clear() leaves the mode alone, so the
+		-- belt would stay up with the ceiling's costs)
 		for _, id in SelectionController.selectedAll() do
-			if string.sub(id, 1, #CeilingId.PREFIX) == CeilingId.PREFIX then
-				SelectionController.clear()
+			if CeilingId.is(id) then
+				SelectionController.select(nil)
 				break
 			end
 		end
