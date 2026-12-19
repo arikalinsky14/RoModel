@@ -12,9 +12,13 @@ local Look = require(ReplicatedStorage.Shared.reno.Look)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
 local ChipLook = require(ReplicatedStorage.Shared.ui.ChipLook)
+local OptionNames = require(ReplicatedStorage.Shared.ui.OptionNames)
 local Materials = require(ReplicatedStorage.Shared.reno.Materials)
 local Palette = require(ReplicatedStorage.Shared.reno.Palette)
 local ZoneClient = require("../../round/ZoneClient")
+local InputActions = require("../../input/InputActions")
+local RenovateController = require("../../renovate/RenovateController")
+local Icon = require("./Icon")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
@@ -25,6 +29,21 @@ local useTheme = require("./useTheme")
 local e = React.createElement
 
 local GAP = 8
+local CLOSE = 44 -- close X target, a full touch target
+local TAG_H = 24
+local useState: any = React.useState
+local useEffect: any = React.useEffect
+local useRef: any = React.useRef
+
+local function usePreferred(): string
+	local value, setValue = useState(InputActions.preferred())
+	useEffect(function()
+		return InputActions.onPreferredChanged(function(p: string)
+			setValue(p)
+		end)
+	end, {})
+	return value
+end
 
 export type Props = {
 	kind: "item" | "wall" | "floor" | "ceiling",
@@ -243,6 +262,15 @@ end
 local function OptionPicker(props: Props)
 	local theme = useTheme()
 	local edges = useEdges()
+	local preferred = usePreferred()
+	local tag, setTag = useState(nil :: { name: string, x: number }?)
+	local scrollRef = useRef(nil :: ScrollingFrame?)
+	local holdToken = useRef(0)
+	local heldShown = useRef(false)
+	-- the name tag clears when the options change under it
+	useEffect(function()
+		setTag(nil)
+	end, { props.preview.tier, props.target })
 	local tier = props.preview.tier
 	local placement: Types.Placement? = nil
 	if props.kind == "item" then
@@ -282,7 +310,20 @@ local function OptionPicker(props: Props)
 	local chipW = props.size
 	local rowH = props.size + (if differ then Metrics.COST_H else 0)
 	local contentW = #options * (chipW + GAP) - GAP
-	local width = math.min(contentW + 16, props.maxWidth)
+	local width = math.min(contentW + 16 + CLOSE + GAP, props.maxWidth)
+	local swatchList = if placement ~= nil and Catalog.byId[placement.itemId] ~= nil
+		then Catalog.byId[placement.itemId].swatches
+		else nil
+	local function showName(id: string, index: number)
+		local scroll = scrollRef.current
+		local canvasX = if scroll ~= nil then scroll.CanvasPosition.X else 0
+		local x = 8 + (index - 1) * (chipW + GAP) + chipW / 2 - canvasX
+		setTag({ name = OptionNames.name(id, swatchList), x = x })
+	end
+	local function hideName()
+		holdToken.current += 1
+		setTag(nil)
+	end
 	local children: { [string]: any } = {
 		Layout = e("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -336,7 +377,45 @@ local function OptionPicker(props: Props)
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(chipW, rowH),
+			[React.Event.MouseEnter] = function()
+				if preferred == "KeyboardAndMouse" then
+					showName(id, i)
+				end
+			end,
+			[React.Event.MouseLeave] = function()
+				if preferred == "KeyboardAndMouse" then
+					hideName()
+				end
+			end,
+			[React.Event.InputBegan] = function(_: any, input: InputObject)
+				if input.UserInputType ~= Enum.UserInputType.Touch then
+					return
+				end
+				holdToken.current += 1
+				local mine = holdToken.current
+				local scroll = scrollRef.current
+				local startX = if scroll ~= nil then scroll.CanvasPosition.X else 0
+				heldShown.current = false
+				task.delay(OptionNames.HOLD_SECONDS, function()
+					local now = scrollRef.current
+					local moved = now ~= nil and math.abs(now.CanvasPosition.X - startX) > 4
+					if holdToken.current == mine and not moved then
+						heldShown.current = true
+						showName(id, i)
+					end
+				end)
+			end,
+			[React.Event.InputEnded] = function(_: any, input: InputObject)
+				if input.UserInputType == Enum.UserInputType.Touch then
+					hideName()
+				end
+			end,
 			[React.Event.Activated] = function()
+				-- a press held long enough to show the name only looked; releasing it changes nothing
+				if heldShown.current then
+					heldShown.current = false
+					return
+				end
 				UiStore.set({
 					preview = { tier = tier, option = id, delta = costs[id] },
 					mode = "previewing",
@@ -354,10 +433,50 @@ local function OptionPicker(props: Props)
 		BorderSizePixel = 0,
 	}, {
 		Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),
-		Scroll = e("ScrollingFrame", {
+		Tag = if tag ~= nil
+			then e("TextLabel", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0, tag.x, 0, -4),
+				Size = UDim2.fromOffset(0, TAG_H),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = theme.tagBg,
+				BorderSizePixel = 0,
+				FontFace = Theme.fontBold,
+				Text = tag.name,
+				TextSize = 14,
+				TextColor3 = theme.tagInk,
+				ZIndex = 10,
+			}, {
+				Corner = e("UICorner", { CornerRadius = UDim.new(0, 6) }),
+				Pad = e("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+			})
+			else nil,
+		Close = e("TextButton", {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -4, 1, -4),
+			Size = UDim2.fromOffset(CLOSE, CLOSE),
+			Text = "",
+			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
+			ZIndex = 5,
+			[React.Event.Activated] = function()
+				RenovateController.cancelPreview()
+			end,
+		}, {
+			Glyph = e(Icon, {
+				name = "cross",
+				size = 22,
+				color = theme.muted,
+				anchor = Vector2.new(0.5, 0.5),
+				position = UDim2.fromScale(0.5, 0.5),
+			}),
+		}),
+		Scroll = e("ScrollingFrame", {
+			ref = scrollRef,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, -(CLOSE + GAP), 1, 0),
 			CanvasSize = UDim2.fromOffset(contentW + 16, 0),
 			ScrollingDirection = Enum.ScrollingDirection.X,
 			ScrollBarThickness = 3,
