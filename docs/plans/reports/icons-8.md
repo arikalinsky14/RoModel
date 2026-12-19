@@ -13,3 +13,13 @@ Status: done. Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash sc
 - The drawn fallback for the keep tier is `Icons.revert`, which is itself wrapped, so if `hud/keep` is uploaded before `tool/keep` the keep tile would show the HUD glyph in cream. Uploading both together avoids it.
 - `hud/same` is shared by worn, damaged and broken as specified; `view` has no Icons function yet.
 - Not checked in Studio. Not pushed.
+
+## Round 3
+
+Review fixes.
+
+- IconNames: worn, damaged and broken now map to hud/worn, hud/damaged, hud/broken. No Icons.view function exists, so view stays unmapped (hud/view is in IconAssets but unused). The spec checks the new names and that every IconNames hud key exists in IconAssets.
+- Icons.starFilled now builds on the drawn star captured before the wrapping loop, so spokes no longer land on the hud/star image. No other internal caller adds children to a wrapped function's result (good calls check, kitchen calls counter, structure calls wallTool, and none of those add children).
+- react/Icon.luau: the effect deps now include whether the fade is set, so the glyph is rebuilt when the host switches between Frame and CanvasGroup.
+- Icons wrapper: when the caller colour equals the theme accentInk, the accent layer uses that same colour, so the glyph is one colour on the accent Confirm button. Other colours keep the theme accent.
+- Checks: check.sh passes (cloud selene config, SKIP_ART=1).

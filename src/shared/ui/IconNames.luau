@@ -4,7 +4,7 @@ local Types = require("../Types")
 
 local IconNames = {}
 
--- Icons function name to "hud/<name>" key. Worn, damaged and broken share one glyph.
+-- Icons function name to "hud/<name>" key.
 IconNames.hud = {
 	check = "hud/confirm",
 	cross = "hud/cancel",
@@ -16,9 +16,9 @@ IconNames.hud = {
 	rotate = "hud/rotate",
 	star = "hud/star",
 	undo = "hud/undo",
-	worn = "hud/same",
-	damaged = "hud/same",
-	broken = "hud/same",
+	worn = "hud/worn",
+	damaged = "hud/damaged",
+	broken = "hud/broken",
 } :: { [string]: string }
 
 function IconNames.toolKey(tier: Types.Tier): string

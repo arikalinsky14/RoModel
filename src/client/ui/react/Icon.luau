@@ -40,7 +40,7 @@ local function Icon(
 		return function()
 			icon:Destroy()
 		end
-	end, { props.make, props.name, props.color } :: { any })
+	end, { props.make, props.name, props.color, props.transparency ~= nil } :: { any })
 	local fade = props.transparency
 	return React.createElement(if fade ~= nil then "CanvasGroup" else "Frame", {
 		ref = ref,

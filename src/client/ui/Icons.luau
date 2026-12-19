@@ -656,9 +656,11 @@ function Icons.star(color: Color3?): Frame
 end
 
 -- Star filled: the outline with spokes to every point, so the shape reads as solid.
+local drawnStar = Icons.star
+
 function Icons.starFilled(color: Color3?): Frame
 	local c = color or Theme.tokens().ink
-	local f = Icons.star(c)
+	local f = drawnStar(c)
 	for i = 0, 9 do
 		local r = if i % 2 == 0 then 0.4 else 0.17
 		local a = math.rad(-90 + i * 36)
@@ -807,7 +809,10 @@ for fnName, key in IconNames.hud do
 	local drawn = (Icons :: any)[fnName] :: (Color3?) -> Frame
 	(Icons :: any)[fnName] = function(color: Color3?): Frame
 		local tokens = Theme.tokens()
-		local img = Icons.image(key, color or tokens.ink, tokens.accent)
+		local ink = color or tokens.ink
+		-- On an accent background the caller passes accentInk; the accent layer would vanish, so match it.
+		local accent = if ink == tokens.accentInk then ink else tokens.accent
+		local img = Icons.image(key, ink, accent)
 		if img ~= nil then
 			return img
 		end
