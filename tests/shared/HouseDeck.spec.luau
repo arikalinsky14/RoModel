@@ -1,6 +1,7 @@
 --!strict
 -- Phase 7 task 1: the deck is an outdoor room beside the grid. Everything that existed before it
--- (room ids, room cells, start items, start surfaces, seeds, runs, exterior walls) must stay as it
+-- (room ids, room cells, start items, start surfaces with condition and flaw, seeds, runs, doors,
+-- exterior walls and openings, the living and bath scopes and the kitchen fixes) must stay as it
 -- was: the fingerprints below were taken from the house before the deck was added.
 local T = require("../T")
 local Types = require("../../src/shared/Types")
@@ -10,6 +11,10 @@ local HouseGeo = require("../../src/shared/house/HouseGeo")
 local HouseCheck = require("../../src/shared/house/HouseCheck")
 local CellMap = require("../../src/shared/house/CellMap")
 local Catalog = require("../../src/shared/furniture/Catalog")
+local Zones = require("../../src/shared/zones/Zones")
+local HouseState = require("../../src/shared/house/HouseState")
+local TourShot = require("../../src/shared/round/TourShot")
+local BotPlanner = require("../../src/shared/round/BotPlanner")
 
 local function copy(v: any): any
 	if type(v) ~= "table" then
@@ -55,7 +60,19 @@ local function fingerprint()
 	local surfaces = {}
 	for _, s in House.startSurfaces do
 		if s.id ~= "floor_deck" then
-			table.insert(surfaces, s.id .. "=" .. s.kind .. "=" .. s.ref .. "=" .. s.color .. "=" .. s.material)
+			table.insert(
+				surfaces,
+				table.concat({
+					s.id,
+					s.kind,
+					s.ref,
+					s.color,
+					s.material,
+					tostring(s.materialId),
+					s.cond,
+					tostring(s.flaw),
+				}, "=")
+			)
 		end
 	end
 	table.sort(surfaces)
@@ -73,7 +90,38 @@ local function fingerprint()
 	for _, e in House.exterior do
 		table.insert(ext, e.id .. ":" .. e.a.x .. "," .. e.a.z .. "," .. e.b.x .. "," .. e.b.z .. "," .. e.room)
 	end
+	local doors = {}
+	for _, d in House.doors do
+		table.insert(doors, d.id .. ":" .. d.run .. "," .. d.at .. "," .. d.width)
+	end
+	local openings = {}
+	for _, e in House.exterior do
+		for _, o in e.openings or {} do
+			table.insert(
+				openings,
+				table.concat({ e.id, o.kind, o.along, o.width, o.sill, o.height, tostring(o.frosted) }, ",")
+			)
+		end
+	end
+	-- every scope except the kitchen's seeds, reference and deck fix, which the deck changed on purpose
+	local scopes = {}
+	for _, id in { "kitchen", "living", "bath" } do
+		local sc = House.scopes[id :: Types.ScopeId]
+		table.insert(scopes, id .. ":" .. sc.scopeId .. ":" .. sc.icon)
+		if id ~= "kitchen" then
+			table.insert(scopes, table.concat(sc.seeds, ",") .. ":" .. sc.reference)
+		end
+		for _, f in sc.fixes do
+			if f.id ~= "deck" then
+				table.insert(scopes, f.id .. "=" .. f.target .. "=" .. tostring(f.part) .. "=" .. f.icon)
+			end
+		end
+	end
 	return {
+		doors = hash(doors),
+		openings = hash(openings),
+		nOpenings = #openings,
+		scopes = hash(scopes),
 		rooms = hash(rooms),
 		cells = hash(cells),
 		items = hash(items),
@@ -89,15 +137,19 @@ end
 
 local BASELINE = {
 	cells = 1014464271,
+	doors = 206879359,
 	exterior = 196744810,
 	items = 579270161,
 	nItems = 87,
+	nOpenings = 14,
 	nRooms = 13,
 	nSurfaces = 84,
+	openings = 1979936773,
 	rooms = 691066211,
 	runs = 423721937,
+	scopes = 2001827490,
 	seeds = 1821458852,
-	surfaces = 1687580363,
+	surfaces = 1633070838,
 }
 
 return function(t: T.Api)
@@ -231,6 +283,58 @@ return function(t: T.Api)
 	t.test("no catalog item is outdoor yet", function()
 		for _, item in Catalog.items do
 			t.eq(item.outdoor, nil, item.id)
+		end
+	end)
+
+	t.test("the zone rect of the deck is flagged outdoor, indoor rects are not", function()
+		local geo = HouseGeo.build(House)
+		for _, r in geo.zone.rooms do
+			t.eq(r.outdoor, if r.id == "deck" then true else nil, r.id)
+		end
+	end)
+
+	t.test("adding a wall beside or on the deck is refused as before", function()
+		local zone = Zones.get("kitchen")
+		local s = HouseState.new(zone, zone, nil, Zones.house)
+		s:unlock()
+		t.eq(s:editWall("add", 31, 56, 40, 56).reason, "out_of_scope")
+		t.eq(s:editWall("add", 31, 58, 40, 58).reason, "out_of_bounds")
+	end)
+
+	t.test("the tour focus skips the deck", function()
+		local geo = HouseGeo.build(House)
+		local rooms = HouseGeo.scopeRooms(geo, House.scopes.kitchen.seeds)
+		local f = TourShot.focusPoint(geo.zone.rooms, rooms)
+		t.ok(f ~= nil)
+		-- the deck centre is north of the grid; the focus must be inside the house
+		t.ok((f :: Types.Vec2).z < House.cells.z * 0.15)
+		t.eq(TourShot.focusPoint(geo.zone.rooms, { "deck" }), nil)
+	end)
+
+	t.test("nothing is placeable on the deck yet, for players or bots", function()
+		local zone = Zones.get("kitchen")
+		local s = HouseState.new(zone, zone, nil, Zones.house)
+		s:unlock()
+		t.ok(s:place("sofa_curved", 1, 58, 67, 0).reason ~= "ok", "sofa")
+		t.ok(s:place("pendant_glass", 1, 58, 67, 0).reason ~= "ok", "pendant")
+		local deckZ = House.cells.z * 0.15
+		for seed = 1, 20 do
+			local st = seed * 7919
+			local rng = {
+				NextNumber = function(_self: any): number
+					st = (st * 1103515245 + 12345) % 2147483648
+					return st / 2147483648
+				end,
+				NextInteger = function(self: any, a: number, b: number): number
+					return a + math.floor(self:NextNumber() * (b - a + 1))
+				end,
+			}
+			local p = BotPlanner.personality(rng)
+			for _, a in BotPlanner.plan(zone, p, rng, 480) do
+				if a.op == "place" then
+					t.ok((a.args[4] :: number) * 0.15 < deckZ, "bot places on the deck (seed " .. seed .. ")")
+				end
+			end
 		end
 	end)
 end

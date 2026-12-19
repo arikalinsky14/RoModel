@@ -58,9 +58,11 @@ local function splitGroups(rooms: { RoomRect }): { [string]: { RoomRect } }
 	end
 	local all: { [string]: { RoomRect } } = {}
 	for _, r in rooms do
-		local list = all[r.id] or {}
-		table.insert(list, r)
-		all[r.id] = list
+		if r.outdoor ~= true then
+			local list = all[r.id] or {}
+			table.insert(list, r)
+			all[r.id] = list
+		end
 	end
 	local out: { [string]: { RoomRect } } = {}
 	for id, list in all do
@@ -234,6 +236,9 @@ function Grid.inBounds(corners: { Vec2 }, zone: WallGeo): boolean
 		return false
 	end
 	for _, r in zone.rooms do
+		if r.outdoor == true then
+			continue -- phase 7: nothing is placeable outdoors until task 2 adds outdoor items
+		end
 		local all = true
 		for _, p in corners do
 			if not inRect(p, r) then

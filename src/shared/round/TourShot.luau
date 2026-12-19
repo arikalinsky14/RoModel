@@ -60,11 +60,11 @@ function TourShot.obstacle(cx: number, cz: number, fx: number, fz: number, yaw: 
 	return { x0 = cx - hx, z0 = cz - hz, x1 = cx + hx, z1 = cz + hz }
 end
 
--- The centre of the largest scope room (ties by id), nil when none of them exists.
+-- The centre of the largest indoor scope room (ties by id; the tour skips outdoor rooms until task 3), nil when none of them exists.
 function TourShot.focusPoint(rooms: { Types.RoomRect }, scopeRooms: { string }): Types.Vec2?
 	local best: Types.RoomRect? = nil
 	for _, r in rooms do
-		if table.find(scopeRooms, r.id) then
+		if r.outdoor ~= true and table.find(scopeRooms, r.id) then
 			local b = best
 			local area = r.size.x * r.size.z
 			if b == nil or area > b.size.x * b.size.z or (area == b.size.x * b.size.z and r.id < b.id) then

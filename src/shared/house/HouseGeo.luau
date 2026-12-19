@@ -224,6 +224,7 @@ function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
 				id = r.id,
 				name = if seed then seed.name else r.id,
 				category = if seed then seed.category else nil,
+				outdoor = if r.outdoor == true then true else nil,
 				min = { x = rc.x0 * GRID, z = rc.z0 * GRID },
 				size = { x = (rc.x1 - rc.x0 + 1) * GRID, z = (rc.z1 - rc.z0 + 1) * GRID },
 			})

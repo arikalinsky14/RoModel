@@ -13,6 +13,8 @@ catalog item uses them yet.
    Task 1 picks how: grow the house grid north by the deck depth (20 cells) and bound the deck with runs that are
    never drawn as walls (kind "rail"), or give outdoor rooms their own cell rect. Choose the smaller change and say
    why in the report; nothing else may change for existing rooms (same cell keys, same room ids, same start data).
+   Round 2 decision: the deck rect keeps the lot footprint (25.2 m2); task 2 insets its house-side edge by
+   wallThickness for placement.
 2. **No walls, no ceiling.** The deck edge is a low railing (0.9 m, drawn from a shared piece or plain parts at the
    same cost as a stub), never cut, never paintable, no wall mounts, not removable. The house wall on the deck side
    stays an exterior wall (fixed). No ceiling piece over the deck. No wall edit tools can target deck edges.
@@ -52,8 +54,13 @@ Reports: docs/plans/reports/phase7-deck-<n>.md. Checks: `SELENE_CONFIG=.cache/se
 
 | Task | Status | Base | Commit |
 |---|---|---|---|
-| 1 | todo | | |
+| 1 | done (round 1 b744d4c, round 2 see report) | 082f757 | b744d4c |
 | 2 | todo | | |
 | 3 | todo | | |
 | 4 | todo | | |
 | 5 | todo | | |
+
+Notes:
+- Tasks 2 and 3 must land before any kitchen playtest: until then the deck floor ladder and the `floor_deck` build do not exist, so the kitchen scope lists a fix and a surface nobody can finish or see built.
+- Decision 1 addendum (Opus, round 2): the deck rect stays as is (30 to 85 by 57 to 76, matching the lot, 25.2 m2). Task 2 insets the house-side edge by wallThickness for placement.
+- Until task 2, every placement on an outdoor room is rejected (`RoomRect.outdoor`), and bots, the tour focus and wall adds ignore the deck.

@@ -216,6 +216,7 @@ local function copyRooms(rooms: { Types.RoomRect }): { Types.RoomRect }
 			id = r.id,
 			name = r.name,
 			category = r.category,
+			outdoor = r.outdoor,
 			min = { x = r.min.x, z = r.min.z },
 			size = { x = r.size.x, z = r.size.z },
 		})

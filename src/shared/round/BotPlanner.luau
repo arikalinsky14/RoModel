@@ -299,6 +299,18 @@ local function chooseReplacement(ctx: Ctx, oldId: string): string?
 	return pick(ctx.rng, ids)
 end
 
+-- The scope rooms a bot may buy for. Outdoor rooms (the deck) are skipped until phase 7 task 2
+-- gives bots patio items.
+local function indoorRooms(ctx: Ctx): { Types.RoomRect }
+	local out: { Types.RoomRect } = {}
+	for _, r in Scope.rooms(ctx.scratch:zone()) do
+		if r.outdoor ~= true then
+			table.insert(out, r)
+		end
+	end
+	return out
+end
+
 -- An item for a room: mostly its own category, otherwise light or decor, rarely anything.
 local function chooseForRoom(ctx: Ctx, room: Types.RoomRect): string
 	local rng = ctx.rng
@@ -720,7 +732,7 @@ local function addCeilingLight(ctx: Ctx): boolean
 			table.insert(entries, { w = 1, v = item.id })
 		end
 	end
-	local rooms = Scope.rooms(ctx.scratch:zone())
+	local rooms = indoorRooms(ctx)
 	if #entries == 0 or #rooms == 0 then
 		return false
 	end
@@ -774,7 +786,11 @@ end
 -- stands against a wall (wall items hang on it). The server (here the scratch house) decides where
 -- it fits. Never free-standing in open floor, except rugs.
 local function buy(ctx: Ctx): boolean
-	local room = pick(ctx.rng, Scope.rooms(ctx.scratch:zone()))
+	local rooms = indoorRooms(ctx)
+	if #rooms == 0 then
+		return false
+	end
+	local room = pick(ctx.rng, rooms)
 	local itemId = chooseForRoom(ctx, room)
 	local fp = Recipe.footprintOf(itemId)
 	if fp == nil then

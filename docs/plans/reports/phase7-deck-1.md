@@ -57,3 +57,16 @@ one floor piece), and `roomAt` and `patchAt` no longer clip `z >= map.h`. Core c
   from `deck.z + wallThickness`.
 - BotContent excludes the `deck` category until patio items exist (task 2 should drop that exception).
 - A kitchen round now has a fix and surface on `floor_deck`; its ladder (Palette deck materials) is task 2.
+
+## Round 2
+
+Opus review changes, all done.
+
+- Wall adds (`WallEdit.luau`): new `indoorRoomAt` treats outdoor rooms as no room, so the cell and side checks no longer see the deck at z = 57. Adding 31,56 to 40,56 in kitchen scope is out_of_scope as before (spec). A wall at z = 58 is out_of_bounds.
+- Tour focus (`TourShot.focusPoint`) skips outdoor rooms; spec with the real house (kitchen scope focus is inside the grid, deck only gives nil).
+- Placement: `Grid.inBounds` ignores outdoor rects (also in the multi rect groups), so every placement whose cells fall on the deck is rejected for players and bots (spec: sofa_curved and pendant_glass at 58,67). `BotPlanner` buys and ceiling lights pick only indoor rooms (`indoorRooms`); spec runs 20 seeded kitchen plans and checks no place action has cellZ in the deck. HouseState needed only `copyRooms` to carry `outdoor`.
+- `RoomRect.outdoor: boolean?` added to Types and set in `HouseGeo.build` from `RoomInfo.outdoor`; used by Grid, TourShot, BotPlanner and `TourPath.spec` `scopeOf` (one lookup over zone rects).
+- Decision: deck rect kept as is (matches lot, 25.2 m2); task 2 insets the house-side edge by wallThickness. Written into plan decision 1 and notes; ledger row 1 updated, plus the note that tasks 2 and 3 must land before any kitchen playtest (deck floor ladder, floor_deck build).
+- `HouseDeck.spec` fingerprint now also covers House.doors, exterior openings (and count), living and bath scopes plus the kitchen fixes other than deck, and surface materialId, cond and flaw. Baseline recomputed from b744d4c^ in a temporary git worktree (removed afterwards); the old surfaces hash changed because it now includes the new fields, all other old hashes stayed equal.
+- Check: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh` passes.
+- Not changed: the `RoomMarks` client still draws the deck as a scope room (Scope.rooms unchanged); task 3 concern.

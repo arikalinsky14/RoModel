@@ -18,15 +18,15 @@ end
 
 local function scopeOf(geo: HouseGeo.Geo, id: Types.ScopeId): { string }
 	-- the tour does not visit outdoor rooms yet (phase 7 task 3 routes it through the sliding door)
+	local outdoor: { [string]: boolean } = {}
+	for _, r in geo.zone.rooms do
+		if r.outdoor == true then
+			outdoor[r.id] = true
+		end
+	end
 	local out: { string } = {}
 	for _, room in HouseGeo.scopeRooms(geo, House.scopes[id].seeds) do
-		local info: Types.RoomInfo? = nil
-		for _, r in geo.graph.rooms do
-			if r.id == room then
-				info = r
-			end
-		end
-		if info == nil or info.outdoor ~= true then
+		if not outdoor[room] then
 			table.insert(out, room)
 		end
 	end
