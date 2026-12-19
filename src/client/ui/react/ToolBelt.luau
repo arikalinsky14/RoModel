@@ -197,7 +197,8 @@ local function ToolBelt(props: Props)
 	local small = not Metrics.isBig(viewport.Y)
 	local size = Metrics.beltSize(viewport.Y)
 	local beltH = size + Metrics.LABEL_H
-	local tagEl = if tag ~= nil
+	-- the store dock covers the belt row: no tag over it (a Replace tag would sit behind the dock)
+	local tagEl = if tag ~= nil and not ui.drawerOpen
 		then e("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0, tag.x, 1, -(edges.bottomLeft.y - Metrics.PAD + beltH + 2 * Metrics.PAD + 2)),
