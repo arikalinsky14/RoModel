@@ -26,4 +26,4 @@ Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh
 | 7 tier colours + tile belt | done (rounds 2-3) | 298d2b3 | a9cc9d0 |
 | 8 image icons with fallback | done (sonnet review, round 3 read by controller) | a9cc9d0 | 7891bb7 |
 | 9 rasterize + upload pipeline | done (preview read by controller) | a850eb9 | afb7dc8 |
-| 10 upload + Studio check (after new glyphs) | uploaded 35 images to the group; Studio check pending | afb7dc8 | see log |
+| 10 upload + Studio check | done: uploaded, rechecks store-5r and store-5r2 pass (B; C not rerun for r2) | afb7dc8 | f2eb068 |
