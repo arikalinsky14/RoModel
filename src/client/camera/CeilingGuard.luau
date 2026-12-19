@@ -4,7 +4,8 @@
 -- sits in was shown with setShown: the eye mode and the walk-through (task 6) show their house's
 -- ceilings and hide them again on leaving. Every plot is hidden by default, so the roofs-down
 -- showcase never covers a house with ceiling slabs either. Hidden slabs also stay out of
--- SelectionController's tap rays (it skips them while hidden).
+-- SelectionController's tap rays (it skips them while hidden). Shown slabs cast shadows (local
+-- CastShadow), hidden ones do not, so the sun never leaks through a visible ceiling.
 local CollectionService = game:GetService("CollectionService")
 
 local TAG = "Ceiling"
@@ -29,7 +30,11 @@ local function apply(inst: Instance)
 	if inst:IsA("BasePart") then
 		-- a stain the renovation preview replaced stays hidden until the preview ends
 		local previewHidden = inst:GetAttribute("PreviewHidden") == true
-		inst.LocalTransparencyModifier = if isShown(inst) and not previewHidden then 0 else 1
+		local visible = isShown(inst) and not previewHidden
+		inst.LocalTransparencyModifier = if visible then 0 else 1
+		-- HouseBuilder builds slabs with CastShadow off so the dollhouse stays sunlit. A shown
+		-- ceiling must block the sun, or light leaks through it in eye mode and the walk-through.
+		inst.CastShadow = visible
 	end
 end
 

@@ -1323,7 +1323,10 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 	local wanted: { [string]: { Types.CellRect } } = {}
 	for _, list in graph.floorPieces do
 		for _, piece in list do
-			wanted[piece.id] = piece.rects
+			-- outdoor pieces (the deck, phase 7) are built by a later task; the lot deck stands for now
+			if piece.outdoor ~= true then
+				wanted[piece.id] = piece.rects
+			end
 		end
 	end
 	for id in st.floorSig do

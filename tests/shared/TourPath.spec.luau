@@ -16,7 +16,20 @@ local function geoWith(edits: Types.WallEdits?): HouseGeo.Geo
 end
 
 local function scopeOf(geo: HouseGeo.Geo, id: Types.ScopeId): { string }
-	return HouseGeo.scopeRooms(geo, House.scopes[id].seeds)
+	-- the tour does not visit outdoor rooms yet (phase 7 task 3 routes it through the sliding door)
+	local out: { string } = {}
+	for _, room in HouseGeo.scopeRooms(geo, House.scopes[id].seeds) do
+		local info: Types.RoomInfo? = nil
+		for _, r in geo.graph.rooms do
+			if r.id == room then
+				info = r
+			end
+		end
+		if info == nil or info.outdoor ~= true then
+			table.insert(out, room)
+		end
+	end
+	return out
 end
 
 local function build(
@@ -455,6 +468,9 @@ return function(t: T.Api)
 		local all: { string } = {}
 		local tiny = 0
 		for _, r in geo.graph.rooms do
+			if r.outdoor == true then
+				continue -- the tour skips outdoor rooms for now
+			end
 			table.insert(all, r.id)
 			if #r.cells < 400 then
 				tiny += 1

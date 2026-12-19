@@ -675,7 +675,8 @@ local function buildOnce(
 	end
 	local pending: { string } = {}
 	for _, id in scopeRooms do
-		if infoOf[id] ~= nil and not table.find(pending, id) then
+		-- outdoor rooms (the deck, phase 7) have no door cells to route through yet
+		if infoOf[id] ~= nil and infoOf[id].outdoor ~= true and not table.find(pending, id) then
 			table.insert(pending, id)
 		end
 	end

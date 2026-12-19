@@ -22,6 +22,7 @@ local Freeze = require("../furniture/Freeze")
 
 local GRID = 0.15
 local W, H = 122, 57
+local DECK_W, DECK_D = 56, 20 -- cells: 8.4 x 3.0 m
 
 export type Shell = {
 	id: string,
@@ -101,6 +102,17 @@ local seeds: { Types.RoomSeed } = {
 	{ id = "bed_3", name = "Bedroom 3", cell = c(14, 46) },
 	{ id = "laundry", name = "Laundry", cell = c(88, 10) },
 	{ id = "hall_main", name = "Main hall", cell = c(100, 24) },
+	-- Phase 7: the back deck is an outdoor room beside the grid (no walls, no ceiling). Its cells are
+	-- the lot.deck footprint (x 30..85, z 57..76, below), north of the dining room and kitchen wall.
+	-- It joins no run and no door, so wall edits never reach it.
+	{
+		id = "deck",
+		name = "Deck",
+		category = "deck",
+		cell = c(58, 66),
+		outdoor = true,
+		rect = { x0 = 30, z0 = H, x1 = 30 + DECK_W - 1, z1 = H + DECK_D - 1 },
+	},
 }
 
 -- Exterior walls: inner face segments covering each side of the grid from cell boundary c0 to c1.
@@ -175,7 +187,7 @@ local lot: Types.LotDef = {
 	frontYard = 12,
 	houseX = 5.85,
 	garage = { x = 82 * GRID, z = -6.0, w = 6.0, d = 6.0 },
-	deck = { x = 30 * GRID, z = H * GRID, w = 8.4, d = 3.0 },
+	deck = { x = 30 * GRID, z = H * GRID, w = DECK_W * GRID, d = DECK_D * GRID },
 }
 
 local shell: Shell = {

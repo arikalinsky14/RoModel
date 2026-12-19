@@ -115,7 +115,35 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 				add("seed " .. s.id .. " uses the reserved prefix " .. prefix)
 			end
 		end
-		if not cellOk(s.cell, gridW, gridH) then
+		local rect = s.rect
+		if s.outdoor == true then
+			-- an outdoor seed lies beside the grid: its rect starts at or past the north edge
+			if
+				rect == nil
+				or not (isInt(rect.x0) and isInt(rect.z0) and isInt(rect.x1) and isInt(rect.z1))
+				or rect.x0 < 0
+				or rect.x1 >= gridW
+				or rect.z0 < gridH
+				or rect.x0 > rect.x1
+				or rect.z0 > rect.z1
+			then
+				add("outdoor seed " .. s.id .. " has no rect north of the grid")
+			elseif
+				not (
+					type(s.cell) == "table"
+					and isInt(s.cell.x)
+					and isInt(s.cell.z)
+					and s.cell.x >= rect.x0
+					and s.cell.x <= rect.x1
+					and s.cell.z >= rect.z0
+					and s.cell.z <= rect.z1
+				)
+			then
+				add("outdoor seed " .. s.id .. " has its cell outside its rect")
+			end
+		elseif rect ~= nil then
+			add("seed " .. s.id .. " has a rect but is not outdoor")
+		elseif not cellOk(s.cell, gridW, gridH) then
 			add("seed " .. s.id .. " is off the grid")
 		end
 	end
@@ -139,7 +167,14 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 	-- exactly one seed per start room
 	local seeded: { [string]: number } = {}
 	for _, s in def.seeds do
-		if CellMap.kindAt(graph.map, s.cell.x, s.cell.z) ~= "floor" then
+		if s.outdoor == true then
+			local room = RoomGraph.roomAt(graph, s.cell.x, s.cell.z)
+			if room ~= s.id then
+				add(("outdoor seed %s is not in its own room (found %s)"):format(s.id, tostring(room)))
+			else
+				seeded[s.id] = (seeded[s.id] or 0) + 1
+			end
+		elseif CellMap.kindAt(graph.map, s.cell.x, s.cell.z) ~= "floor" then
 			add("seed " .. s.id .. " is not on a floor cell")
 		else
 			local room = RoomGraph.roomAt(graph, s.cell.x, s.cell.z) :: string
@@ -322,12 +357,15 @@ function HouseCheck.problems(def: Types.HouseDef): { string }
 			if surfaceIds[piece.id] == nil then
 				add("no surface for floor piece " .. piece.id)
 			end
-			-- phase 6: every floor piece has a ceiling above it (never door thresholds)
-			local ceilingId = CeilingId.fromFloor(piece.id) :: string
-			known[ceilingId] = "ceiling"
-			pieceRoom[ceilingId] = room
-			if surfaceIds[ceilingId] == nil then
-				add("no surface for ceiling piece " .. ceilingId)
+			-- phase 6: every floor piece has a ceiling above it (never door thresholds); outdoor
+			-- pieces (phase 7) have none
+			if piece.outdoor ~= true then
+				local ceilingId = CeilingId.fromFloor(piece.id) :: string
+				known[ceilingId] = "ceiling"
+				pieceRoom[ceilingId] = room
+				if surfaceIds[ceilingId] == nil then
+					add("no surface for ceiling piece " .. ceilingId)
+				end
 			end
 		end
 	end

@@ -103,11 +103,14 @@ local function checkCeilings(t: T.Api, room: Model, edits: any, label: string)
 	local wantCells = 0
 	for _, list in graph.floorPieces do
 		for _, piece in list do
-			for _, r in piece.rects do
-				for x = r.x0, r.x1 do
-					for z = r.z0, r.z1 do
-						want[Units.cellKey(x, z)] = 0
-						wantCells += 1
+			-- no ceiling over outdoor pieces (the deck, phase 7)
+			if piece.outdoor ~= true then
+				for _, r in piece.rects do
+					for x = r.x0, r.x1 do
+						for z = r.z0, r.z1 do
+							want[Units.cellKey(x, z)] = 0
+							wantCells += 1
+						end
 					end
 				end
 			end

@@ -473,18 +473,21 @@ local function rebuildSurfaces(
 				cond = "damaged",
 				flaw = "crack",
 			})
-			-- the ceiling above follows the floor piece it mirrors (same patch rule)
-			local ceilingId = CeilingId.fromFloor(piece.id) :: string
-			local patch = (CeilingId.parse(ceilingId) :: CeilingId.Parsed).patch
-			emit(ceilingId, "ceiling", patch, if from then CeilingId.fromFloor(from) else nil, {
-				id = ceilingId,
-				kind = "ceiling",
-				ref = patch,
-				color = STRIP_CEILING_LOOK.color,
-				material = STRIP_CEILING_LOOK.material,
-				cond = "good",
-				flaw = nil,
-			})
+			-- the ceiling above follows the floor piece it mirrors (same patch rule); outdoor
+			-- floor pieces have none
+			if piece.outdoor ~= true then
+				local ceilingId = CeilingId.fromFloor(piece.id) :: string
+				local patch = (CeilingId.parse(ceilingId) :: CeilingId.Parsed).patch
+				emit(ceilingId, "ceiling", patch, if from then CeilingId.fromFloor(from) else nil, {
+					id = ceilingId,
+					kind = "ceiling",
+					ref = patch,
+					color = STRIP_CEILING_LOOK.color,
+					material = STRIP_CEILING_LOOK.material,
+					cond = "good",
+					flaw = nil,
+				})
+			end
 		end
 	end
 	for id, piece in RoomGraph.allFacePieces(newGeo.graph) do

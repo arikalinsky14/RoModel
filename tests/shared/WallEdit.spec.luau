@@ -481,7 +481,7 @@ return function(t: T.Api)
 		end
 		t.ok(surface(s, "floor_kitchen") == nil, "no piece keeps the whole patch id")
 		-- both halves are in the kitchen scope (origins), so the new part takes edits too
-		t.eq(#s:zone().scopeRooms :: { string }, 3)
+		t.eq(#s:zone().scopeRooms :: { string }, 4) -- both kitchen halves, dining and the deck
 		-- the new wall's own faces are surfaces of the two halves
 		t.ok(has(surfaceIds(s), "wall_w_add_1_a") and has(surfaceIds(s), "wall_w_add_1_b"))
 		-- money is the same as before the split plus the walls (area is split, not changed)

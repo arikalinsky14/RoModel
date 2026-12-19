@@ -101,7 +101,7 @@ return function(t: T.Api)
 				items[p.id] = p
 			end
 			local fixes = zone.fixes or {}
-			t.ok(#fixes >= 3 and #fixes <= 4)
+			t.ok(#fixes >= 3 and #fixes <= 5)
 			for _, f in fixes do
 				local target = items[f.target]
 				if target ~= nil then

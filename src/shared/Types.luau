@@ -17,6 +17,7 @@ export type Category =
 	| "bedroom"
 	| "laundry"
 	| "closet"
+	| "deck"
 export type DoorKind = "hinged"
 -- doorway: sits in a door cut (phase 5); ceiling: hangs from the ceiling plane (phase 6)
 export type Mount = "floor" | "wall" | "surface" | "rug" | "doorway" | "ceiling"
@@ -72,6 +73,7 @@ export type CatalogItem = {
 	fan: boolean?, -- ceiling mounts only: a ceiling fan, kept 0.45 m from walls instead of 0.3 m
 	decorTop: TopRect?, -- item-local metres, y above the item base: the seat or mattress top decor may sit on; implies hostsDecor
 	window: boolean?, -- wall mounts only: curtains, placed only centred on a window of an exterior wall (Grid.check)
+	outdoor: ("only" | "also")?, -- phase 7: "only" is placeable on outdoor rooms only, "also" on outdoor and indoor rooms; omitted means indoor only
 }
 -- What placement rules read about an item (Recipe.mountInfo). top is in item-local metres from
 -- the base centre; y is the top's height above the floor (mountHeight included).
@@ -246,7 +248,17 @@ export type Cell = { x: number, z: number } -- integer cell indices
 export type CellKind = "floor" | "wall" | "door"
 -- cells inclusive, axis aligned
 export type RunDef = { id: string, a: Cell, b: Cell, loadBearing: boolean? }
-export type RoomSeed = { id: string, name: string, category: Category?, cell: Cell }
+-- An outdoor seed (phase 7: the deck) names a room that lies beside the grid instead of inside it:
+-- `rect` is its cells (inclusive, north of the grid, z >= cells.z) and `cell` is any cell of it.
+-- Outdoor rooms have no walls, no ceiling and are never touched by wall edits.
+export type RoomSeed = {
+	id: string,
+	name: string,
+	category: Category?,
+	cell: Cell,
+	outdoor: boolean?,
+	rect: CellRect?,
+}
 export type ScopeId = ZoneId
 export type ScopeDef = {
 	scopeId: ScopeId,
@@ -303,10 +315,11 @@ export type RoomInfo = {
 	origins: { string },
 	cells: { number },
 	rects: { CellRect },
+	outdoor: boolean?, -- phase 7: an outdoor seed room (no ceiling, no walls)
 }
 -- One floor surface in one room. id is the patch id, or `<patchId>@<roomId>` when the patch
 -- spans several rooms.
-export type FloorPiece = { patch: string, id: string, rects: { CellRect } }
+export type FloorPiece = { patch: string, id: string, rects: { CellRect }, outdoor: boolean? }
 
 -- Phase 3: round loop. Tables crossing remotes are arrays or have only string keys.
 export type RoundPhase = "lobby" | "brief" | "renovate" | "showcase" | "results"

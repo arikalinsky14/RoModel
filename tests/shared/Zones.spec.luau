@@ -30,7 +30,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("scopeRooms follow decision 5a origins", function()
-		t.eq(Zones.get("kitchen").scopeRooms, { "dining", "kitchen" })
+		t.eq(Zones.get("kitchen").scopeRooms, { "deck", "dining", "kitchen" })
 		t.eq(Zones.get("living").scopeRooms, { "entry", "living" })
 		t.eq(Zones.get("bath").scopeRooms, { "bath", "hall" })
 	end)

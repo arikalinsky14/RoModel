@@ -10,6 +10,8 @@ local kitchen = Zones.get("kitchen")
 local living = Zones.get("living")
 local bath = Zones.get("bath")
 local W, D = kitchen.size.x, kitchen.size.z
+-- every room, the deck (z to 77 cells, phase 7) included: the house grid plus the deck depth
+local ALL_D = 77 * 0.15
 local bounds = CameraMath.panBounds(kitchen.size, nil)
 
 local function roomOf(zone: Types.ZoneDef, id: string): Types.RoomRect
@@ -50,7 +52,7 @@ return function(t: T.Api)
 		t.near(b.x0, 30 * 0.15, 1e-9)
 		t.near(b.x1, 95 * 0.15, 1e-9)
 		t.near(b.z0, 29 * 0.15, 1e-9)
-		t.near(b.z1, 57 * 0.15, 1e-9)
+		t.near(b.z1, 77 * 0.15, 1e-9) -- the scope includes the deck, north of the dining room
 	end)
 
 	t.test("a zone without scope rooms frames every room", function()
@@ -58,7 +60,7 @@ return function(t: T.Api)
 		all.scopeRooms = nil
 		local s = CameraMath.default(all)
 		t.near(s.focus.x, W / 2, 1e-9)
-		t.near(s.focus.z, D / 2, 1e-9)
+		t.near(s.focus.z, ALL_D / 2, 1e-9)
 		t.ok(s.distance > CameraMath.default(kitchen).distance)
 		-- a scope that names no room of the house falls back the same way
 		local none = table.clone(kitchen)
@@ -70,8 +72,8 @@ return function(t: T.Api)
 		local all = table.clone(kitchen)
 		all.scopeRooms = nil
 		local s = CameraMath.default(all)
-		t.ok(math.sqrt(W * W + D * D) * 1.25 <= CameraMath.MAX_DISTANCE, "diagonal fits")
-		t.near(s.distance, math.sqrt(W * W + D * D) * 1.25, 1e-9)
+		t.ok(math.sqrt(W * W + ALL_D * ALL_D) * 1.25 <= CameraMath.MAX_DISTANCE, "diagonal fits")
+		t.near(s.distance, math.sqrt(W * W + ALL_D * ALL_D) * 1.25, 1e-9)
 	end)
 
 	t.test("fitRoom centres on each room and keeps yaw and pitch", function()
