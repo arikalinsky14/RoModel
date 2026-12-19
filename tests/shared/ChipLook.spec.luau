@@ -20,4 +20,45 @@ return function(t: T.Api)
 		t.ok(ChipLook.imageTransparency("ceiling") > 0 and ChipLook.imageTransparency("ceiling") < 0.5)
 		t.eq(ChipLook.imageTransparency("wall"), 0)
 	end)
+
+	t.test("knockdown is a few big blobs, popcorn is many small dots, smooth is flat", function()
+		local knock = ChipLook.ceilingStyle("knockdown_ceiling")
+		local pop = ChipLook.ceilingStyle("popcorn_ceiling")
+		t.ok(knock ~= nil and pop ~= nil)
+		t.eq(ChipLook.ceilingStyle(nil), nil)
+		t.eq(ChipLook.ceilingStyle("smooth"), nil)
+		if knock == nil or pop == nil then
+			return
+		end
+		t.ok(#knock.dots <= 8, "few knockdown blobs")
+		t.ok(#pop.dots >= 40, "dense popcorn")
+		local function meanR(dots: { ChipLook.Dot }): number
+			local sum = 0
+			for _, d in dots do
+				sum += d.r
+			end
+			return sum / #dots
+		end
+		t.ok(meanR(knock.dots) >= 4 * meanR(pop.dots), "blobs far larger than dots")
+		for _, style in { knock, pop } do
+			for _, d in style.dots do
+				t.ok(d.x >= 0 and d.x <= 1 and d.y >= 0 and d.y <= 1 and d.r > 0)
+			end
+		end
+	end)
+
+	t.test("popcorn is darker than knockdown and layouts are stable", function()
+		local function lum(hex: string): number
+			local r = tonumber(string.sub(hex, 2, 3), 16) :: number
+			local g = tonumber(string.sub(hex, 4, 5), 16) :: number
+			local b = tonumber(string.sub(hex, 6, 7), 16) :: number
+			return (r + g + b) / 3
+		end
+		local knock = ChipLook.ceilingStyle("knockdown_ceiling") :: ChipLook.Style
+		local pop = ChipLook.ceilingStyle("popcorn_ceiling") :: ChipLook.Style
+		t.ok(lum(pop.backdrop) < lum(knock.backdrop))
+		t.ok(lum(pop.dotColor) < lum(pop.backdrop), "popcorn dots are darker than their ground")
+		t.ok(lum(knock.dotColor) > lum(knock.backdrop), "knockdown blobs are lighter than their ground")
+		t.eq(ChipLook.ceilingStyle("popcorn_ceiling"), pop)
+	end)
 end

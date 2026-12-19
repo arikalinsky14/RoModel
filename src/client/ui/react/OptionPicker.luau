@@ -188,6 +188,29 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 		color = if f ~= nil then f.color else nil
 		materialId = if f ~= nil then f.materialId else nil
 	end
+	-- knockdown and popcorn ceilings are drawn from shapes (big soft blobs against dense fine dots)
+	local style = if kind == "ceiling" then ChipLook.ceilingStyle(materialId) else nil
+	if style ~= nil then
+		local dots: { [string]: any } = { Round = e("UICorner", { CornerRadius = UDim.new(0, 6) }) }
+		for i, d in style.dots do
+			dots["D" .. i] = e("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(d.x, d.y),
+				Size = UDim2.fromScale(d.r * 2, d.r * 2),
+				BackgroundColor3 = hex(style.dotColor),
+				BackgroundTransparency = style.dotTransparency,
+				BorderSizePixel = 0,
+			}, { Round = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		end
+		return e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.66, 0.66),
+			BackgroundColor3 = hex(style.backdrop),
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+		}, dots)
+	end
 	-- a textured option shows its colour map tiled, so popcorn, knockdown and smooth read apart
 	local material = if materialId ~= nil then Materials.byId[materialId] else nil
 	if material ~= nil and material.colorMap ~= nil then
