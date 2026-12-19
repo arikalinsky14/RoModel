@@ -123,4 +123,29 @@ return function(t: T.Api)
 		end
 		t.eq(StoreModel.CATEGORY_NAME.structure, "Structure")
 	end)
+
+	t.test("orderTab puts ceiling items last and reports the divider position", function()
+		local items = {
+			{ id = "a" },
+			{ id = "c1", mount = "ceiling" },
+			{ id = "b", mount = "floor" },
+			{ id = "c2", mount = "ceiling" },
+		}
+		local ordered, after = StoreModel.orderTab(items)
+		local ids = {}
+		for _, item in ordered do
+			table.insert(ids, item.id)
+		end
+		t.eq(table.concat(ids, ","), "a,b,c1,c2")
+		t.eq(after, 2)
+	end)
+
+	t.test("orderTab has no divider without ceiling items", function()
+		local ordered, after = StoreModel.orderTab({ { id = "a" }, { id = "b" } })
+		t.eq(#ordered, 2)
+		t.eq(after, nil)
+		local none, noneAfter = StoreModel.orderTab({})
+		t.eq(#none, 0)
+		t.eq(noneAfter, nil)
+	end)
 end

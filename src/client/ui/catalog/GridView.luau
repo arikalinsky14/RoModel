@@ -114,7 +114,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 
 	local tiles: { [string]: Tile } = {}
 	local tabIds: { [string]: { string } } = {}
-	local tabTiles: { [string]: { TextButton } } = {}
+	local tabTiles: { [string]: { GuiObject } } = {}
 	local used: { string } = {} -- item ids whose thumbnail sits in this view
 	local selected: string? = nil
 
@@ -399,6 +399,32 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		return tile
 	end
 
+	-- Non-interactive tile heading the ceiling fixtures. Not in tiles or tabIds, so it is never
+	-- selected, picked or the first item on open.
+	local function addCeilingDivider(order: number, cat: string)
+		local frame = Instance.new("Frame")
+		frame.Name = "CeilingRow"
+		frame.LayoutOrder = order
+		frame.BorderSizePixel = 0
+		Parts.corner(frame)
+		deps.bind(function()
+			local now = Theme.tokens()
+			frame.BackgroundColor3 = now.track
+			frame.BackgroundTransparency = now.trackTransparency
+			local old = frame:FindFirstChild("Icon")
+			if old then
+				old:Destroy()
+			end
+			local icon = Icons.ceiling(now.ink)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Size = UDim2.fromScale(0.6, 0.6)
+			icon.Parent = frame
+		end)
+		frame.Parent = scroll
+		table.insert(tabTiles[cat], frame)
+	end
+
 	local function buildTab(cat: string)
 		if tabIds[cat] ~= nil then
 			return
@@ -420,12 +446,22 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 				icon.Parent = tile.pic
 			end)
 		end
-		for index, item in Catalog.items do
-			if item.dated == true or CatalogTabs.tabOf(item.category) ~= cat then
-				continue
+		local sold: { Types.CatalogItem } = {}
+		for _, item in Catalog.items do
+			if item.dated ~= true and CatalogTabs.tabOf(item.category) == cat then
+				table.insert(sold, item)
 			end
+		end
+		local ordered, dividerAfter = StoreModel.orderTab(sold)
+		local order = 0
+		for index, item in ordered do
+			if dividerAfter ~= nil and index == dividerAfter + 1 then
+				order += 1
+				addCeilingDivider(order, cat)
+			end
+			order += 1
 			Parts.initChoice(deps.choice, item)
-			local tile = addTile(item.id, index, cat)
+			local tile = addTile(item.id, order, cat)
 			tile.price.Text = Money.format(Budget.itemPrice(item.id))
 			local viewport = deps.thumbs.thumb(item.id)
 			viewport.Parent = tile.pic

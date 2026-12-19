@@ -122,6 +122,29 @@ function StoreModel.dockRect(input: DockIn, variant: Variant): Rect
 	}
 end
 
+-- Orders a tab's items for display: non-ceiling items first in catalog order, then ceiling items
+-- (mount == "ceiling"). dividerAfter is how many items come before the ceiling divider, or nil when
+-- the tab has no ceiling item (no divider then).
+function StoreModel.orderTab<T>(items: { T }): ({ T }, number?)
+	local ordered: { any } = {}
+	local ceiling: { any } = {}
+	for _, item in items do
+		if (item :: any).mount == "ceiling" then
+			table.insert(ceiling, item)
+		else
+			table.insert(ordered, item)
+		end
+	end
+	if #ceiling == 0 then
+		return ordered, nil
+	end
+	local before = #ordered
+	for _, item in ceiling do
+		table.insert(ordered, item)
+	end
+	return ordered, before
+end
+
 -- A tap on the selected tile or card picks it; any other tap selects it.
 function StoreModel.tap(selected: string?, id: string): TapResult
 	if selected == id then

@@ -18,6 +18,8 @@ local Parts = require("./Parts")
 local CardsView = {}
 
 local WALL = "@wall" -- id of the Wall card (not a catalog id)
+local DIVIDER = "@ceiling" -- id of the ceiling divider card (not selectable)
+local DIVIDER_W = 44
 local MIN_TEXT = 11
 local HIT = 44 -- header hit areas
 local GROUP_GAP = 12 -- between the main and the top swatch dots
@@ -298,12 +300,27 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 				end)
 			)
 		end
-		for index, item in Catalog.items do
-			if item.dated == true or CatalogTabs.tabOf(item.category) ~= tab then
-				continue
+		local sold: { Types.CatalogItem } = {}
+		for _, item in Catalog.items do
+			if item.dated ~= true and CatalogTabs.tabOf(item.category) == tab then
+				table.insert(sold, item)
 			end
+		end
+		local ordered, dividerAfter = StoreModel.orderTab(sold)
+		local order = 0
+		for index, item in ordered do
+			if dividerAfter ~= nil and index == dividerAfter + 1 then
+				order += 1
+				local div = addCard(DIVIDER, tab, order)
+				div.button.Active = false
+				div.button.Selectable = false
+				div.footer.Visible = false
+				putIcon(div.pic, Icons.ceiling, 0.7)
+				table.insert(list, div)
+			end
+			order += 1
 			Parts.initChoice(deps.choice, item)
-			local card = addCard(item.id, tab, index)
+			local card = addCard(item.id, tab, order)
 			footerLabel(card, "Name", item.name, 0, 0.5, Enum.TextXAlignment.Center)
 			footerLabel(card, "Price", Money.format(Budget.itemPrice(item.id)), 0.5, 0.5, Enum.TextXAlignment.Center)
 			local viewport = deps.thumbs.thumb(item.id)
@@ -387,13 +404,16 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 		end
 		for _, list in itemCards do
 			for _, card in list do
-				local w = if card.id == state.selected then m.selectedW else m.cardW
+				local w = if card.id == DIVIDER
+					then DIVIDER_W
+					elseif card.id == state.selected then m.selectedW
+					else m.cardW
 				card.button.Size = UDim2.fromOffset(w, m.cardH)
 			end
 		end
 		local maxText = if m.footer < 36 then 12 else 13
 		local function fit(card: Card)
-			card.pic.Size = UDim2.new(1, 0, 1, -m.footer)
+			card.pic.Size = if card.id == DIVIDER then UDim2.fromScale(1, 1) else UDim2.new(1, 0, 1, -m.footer)
 			card.footer.Size = UDim2.new(1, 0, 0, m.footer)
 			for _, l in card.names do
 				local limit = l:FindFirstChildOfClass("UITextSizeConstraint")
@@ -436,7 +456,7 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 		end
 		local left = 2
 		for _, card in list do
-			local w = if card.id == id then m.selectedW else m.cardW
+			local w = if card.id == DIVIDER then DIVIDER_W elseif card.id == id then m.selectedW else m.cardW
 			if card.id == id then
 				local right = left + w
 				local viewW = scroll.AbsoluteSize.X
