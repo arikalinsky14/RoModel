@@ -1186,15 +1186,15 @@
   },
   "throw_fold": {
     "assetId": 137274250339307,
-    "sha256": "4552793250660146079dd908da28b8856c70df59163dce9b3bbeab9367a090f4"
+    "sha256": "f73364e0921bbde7ce1f8b5a4ccecd137e6dec494f2080cd13df32f9b6359cb2"
   },
   "throw_pillow_flat": {
     "assetId": 82812999340195,
-    "sha256": "8327a11b280f3f8337b5b6027f0ad568e9531582797978dbb00e9c6d71c25ff3"
+    "sha256": "babdfeaf4a6e8b244499d1c92942745c3e99c07de14732fcd3ed36fd1d460a88"
   },
   "throw_pillow_lean": {
     "assetId": 100435476641714,
-    "sha256": "6731e5b3f7d3d96773b7102c5dfe1d3011ee8fcc4f9f6170fe9890a6b3a7f4ee"
+    "sha256": "2ff4b467356083c699374938eafef516044bea522a86dada7ca9bcaeb5aded7c"
   },
   "toilet_body_elong": {
     "assetId": 80263377286984,
