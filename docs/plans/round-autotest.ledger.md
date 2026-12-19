@@ -7,7 +7,7 @@ Cloud tools: release zips in ~/.local/bin; `.cache/robloxish.yml` std (luau + Ro
 | Task | Status | Base | Commit |
 |---|---|---|---|
 | 1 boot and seams | done (controller read: APPROVE) | f47fa04 | 512da85 |
-| 2 RoundProbe | todo | | |
+| 2 RoundProbe | done (controller read: APPROVE; plan takes a ZoneId; door then remove same run, assert doorway between) | 3861ad9 | 4ef6f76 |
 | 3 FullRound engine spec | todo | | |
 | 4 Studio AutoPlay + runbook | todo | | |
 | 5 first Studio run (needs-studio) | todo | | |
