@@ -10,16 +10,16 @@ Plan written on Claude's defaults (decisions 1 to 11); amend by number if Ari di
 | 2 ceiling geometry and rules | done (Opus review; round 2 read by controller) | 10697a4 | f4f22e8 |
 | D debug menu (Ari 21:49 UTC) | done (Opus APPROVE; should-fixes folded into task 3) | f4f22e8 | 61acf0b |
 | 3 ceiling items | done (Opus review; round 2 read by controller) | 347e59d | 787db23 |
-| 4 HouseBuilder ceilings | review CHANGES (1 must-fix), round 2 running | cf8405c | 9bf0257 |
-| 5 lights runtime | todo | | |
-| 6 eye mode camera | todo | | |
-| 7 ceiling UI | todo | | |
+| 4 HouseBuilder ceilings | done (Opus review; round 2 3ec8f03) | cf8405c | 9bf0257 |
+| 5 lights runtime | done (Sonnet review; round 2 read by controller) | 986ccdb | fcc6aaf |
+| 6 eye mode camera | done (Sonnet review; round 2 read by controller) | 986ccdb | fcc6aaf |
+| 7 ceiling UI | done (review folded into Studio pass) | c1dc02a | bb96b45 |
 | 8 TourPath | done (Opus APPROVE; should-fixes folded into task 4 round 2) | 9bf0257 | 199679d |
-| 9 walk-through showcase | todo | | |
-| 10 bots | todo | | |
+| 9 walk-through showcase | built, Sonnet review + Studio pass | fcc6aaf | f58569b |
+| 10 bots | done (Opus review; round 2 read by controller) | bb96b45 | fdd3e69 |
 | 11 art: ceiling fixtures | done (14 pieces uploaded; registered in 11b) | 787db23 | e3a0f4c |
 | 12 art: ceiling textures | done (popcorn, knockdown + normals, stain overlay uploaded) | 787db23 | e3a0f4c |
-| 13 engine tests | todo | | |
+| 13 engine tests | 90/90 pass (place v15) | | fdd3e69 |
 | 14 Studio pass (Sonnet RC) | todo | | |
 | 15 fixes | todo | | |
 | 16 taste check + Gate B (needs-ari) | todo | | |
