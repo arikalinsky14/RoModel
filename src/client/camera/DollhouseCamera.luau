@@ -622,6 +622,16 @@ function DollhouseCamera.handleGesture(e: Gestures.Event): boolean
 	return false
 end
 
+-- Replaces the dollhouse view at once (the showcase's overhead framing). Not in eye mode.
+function DollhouseCamera.setView(s: CameraMath.State)
+	if eyeTarget or target == nil then
+		return
+	end
+	target, current = s, s
+	applyPose()
+	fire()
+end
+
 -- Slow continuous yaw spin around the current focus (about 6 degrees per second), for lobby and
 -- brief. stop() clears it, so a restarted camera starts without a spin.
 function DollhouseCamera.orbit(on: boolean)

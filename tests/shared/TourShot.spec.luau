@@ -1,5 +1,7 @@
 --!strict
 local T = require("../T")
+local CameraMath = require("../../src/shared/camera/CameraMath")
+local Zones = require("../../src/shared/zones/Zones")
 local TourShot = require("../../src/shared/round/TourShot")
 
 local slot = { slot = 1, startsAt = 100, afterAt = 103, unlockAt = 105, endsAt = 115 }
@@ -97,5 +99,23 @@ return function(t: T.Api)
 		t.eq(TourShot.walkRooms(rooms, { "kitchen" }, { { x0 = 1, z0 = 9, x1 = 2, z1 = 9.5 } }, 8.55), { "kitchen" })
 		t.eq(TourShot.walkRooms(rooms, scope, {}, 8.55, true), { "kitchen", "deck" })
 		t.eq(TourShot.walkRooms(rooms, scope, {}, 8.55, false), { "kitchen" })
+	end)
+
+	t.test("overhead orbit: steeper and tighter than the dollhouse, still fitting the scope rooms", function()
+		for _, id in { "kitchen", "living", "bath" } do
+			local zone = Zones.get(id)
+			local base = CameraMath.default(zone)
+			local o = TourShot.overheadState(zone)
+			local b = CameraMath.frameBounds(zone) :: CameraMath.Bounds
+			local diag = math.sqrt((b.x1 - b.x0) ^ 2 + (b.z1 - b.z0) ^ 2)
+			t.ok(o.pitch >= 58 and o.pitch <= CameraMath.MAX_PITCH, id .. " pitch " .. o.pitch)
+			t.ok(o.distance <= base.distance + 1e-9, id .. " not wider than the dollhouse frame")
+			t.ok(
+				o.distance >= math.min(diag * 1.0, base.distance) - 1e-9 or o.distance == CameraMath.MIN_DISTANCE,
+				id .. " fits"
+			)
+			t.near(o.focus.x, base.focus.x)
+			t.near(o.focus.z, base.focus.z)
+		end
 	end)
 end

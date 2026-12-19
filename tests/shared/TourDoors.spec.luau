@@ -26,10 +26,12 @@ return function(t: T.Api)
 
 	t.test("the leaf swings to the side the walk spends less time on", function()
 		-- comes from -z, passes the door and lingers on +z: the leaf goes to the -z side (positive angle)
-		local lingers = { { x = 5, z = 3.5 }, { x = 5, z = 5 }, { x = 5, z = 5.8 }, { x = 5.5, z = 6.5 }, { x = 6, z = 7 } }
+		local lingers =
+			{ { x = 5, z = 3.5 }, { x = 5, z = 5 }, { x = 5, z = 5.8 }, { x = 5.5, z = 6.5 }, { x = 6, z = 7 } }
 		t.near(TourDoors.plan(lingers, { door }).dr_a, TourDoors.ANGLE)
 		-- the mirror: lingers on -z, the leaf goes to +z (negative angle)
-		local mirror = { { x = 5, z = 6.5 }, { x = 5, z = 5 }, { x = 5, z = 4.2 }, { x = 5.5, z = 3.5 }, { x = 6, z = 3 } }
+		local mirror =
+			{ { x = 5, z = 6.5 }, { x = 5, z = 5 }, { x = 5, z = 4.2 }, { x = 5.5, z = 3.5 }, { x = 6, z = 3 } }
 		t.near(TourDoors.plan(mirror, { door }).dr_a, -TourDoors.ANGLE)
 	end)
 

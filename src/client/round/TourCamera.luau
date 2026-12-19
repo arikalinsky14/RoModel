@@ -37,6 +37,7 @@ function TourCamera.start(zone: Types.ZoneDef, origin: CFrame)
 	TourCamera.stop()
 	DollhouseCamera.start(zone, origin)
 	DollhouseCamera.setControlEnabled(false)
+	DollhouseCamera.setView(TourShot.overheadState(zone))
 	DollhouseCamera.orbit(true)
 end
 

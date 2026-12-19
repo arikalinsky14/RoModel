@@ -6,6 +6,7 @@
 -- the focus room and a frame rate independent low pass for the look direction.
 
 local Types = require("../Types")
+local CameraMath = require("../camera/CameraMath")
 
 export type Rect = { x0: number, z0: number, x1: number, z1: number }
 export type Shot = {
@@ -20,6 +21,25 @@ local TourShot = {}
 TourShot.ESTABLISH = 2 -- seconds of overhead shot at the start of a slot
 TourShot.MIN_WALK = 2 -- the walk never gets less than this
 TourShot.EYE_HEIGHT = 1.6 -- metres
+
+-- The overhead orbit (task 16a): steeper than the dollhouse and tighter on the toured rooms, so the
+-- house fills the frame and the neighbours' roofs stay out of it. Distance is DIAG_FIT times the
+-- diagonal of the scope bounds, clamped to the camera's own zoom range.
+TourShot.OVERHEAD_PITCH = 62
+TourShot.DIAG_FIT = 1.05
+
+function TourShot.overheadState(zone: Types.ZoneDef): CameraMath.State
+	local s = CameraMath.default(zone)
+	local b = CameraMath.frameBounds(zone)
+	local state = table.clone(s)
+	state.pitch = TourShot.OVERHEAD_PITCH
+	if b ~= nil then
+		local diag = math.sqrt((b.x1 - b.x0) ^ 2 + (b.z1 - b.z0) ^ 2)
+		state.distance =
+			math.clamp(diag * TourShot.DIAG_FIT, CameraMath.MIN_DISTANCE, math.min(s.distance, CameraMath.MAX_DISTANCE))
+	end
+	return state
+end
 
 -- Seconds of establishing shot for a slot lasting `total` seconds (shorter slots shorten it).
 function TourShot.establishing(total: number): number
