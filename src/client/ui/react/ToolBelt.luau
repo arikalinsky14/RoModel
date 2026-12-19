@@ -15,6 +15,7 @@ local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local IconNames = require(ReplicatedStorage.Shared.ui.IconNames)
 local TierStyle = require(ReplicatedStorage.Shared.ui.TierStyle)
 local WallModel = require(ReplicatedStorage.Shared.ui.WallModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
@@ -61,6 +62,20 @@ local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	replace = Icons.crate,
 	remove = Icons.sledgehammer,
 }
+
+-- Tier tile glyph: the uploaded mask drawn in one colour, else the drawn icon. Cached per tier so the
+-- Icon host sees a stable `make`.
+local DRAWN_TIER_ICON = TIER_ICON
+TIER_ICON = {}
+for tier, drawn in DRAWN_TIER_ICON do
+	TIER_ICON[tier] = function(color: Color3?): Frame
+		local img = Icons.image(IconNames.toolKey(tier :: Types.Tier), color or Theme.tokens().tileInk)
+		if img ~= nil then
+			return img
+		end
+		return drawn(color)
+	end
+end
 
 -- Structural actions of a selected wall face, in the same row as its surface tiers.
 local WALL_ICON: { [string]: (Color3?) -> Frame } = {

@@ -1,7 +1,10 @@
 --!strict
 -- Placeholder icons drawn from Frames and UIStroke in the ink family style, one stroke
 -- weight. Each function returns a square Frame that fills its parent. No glyphs, no images.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require("./Theme")
+local IconAssets = require(ReplicatedStorage.Shared.ui.IconAssets)
+local IconNames = require(ReplicatedStorage.Shared.ui.IconNames)
 
 local W = Theme.iconStroke
 
@@ -15,6 +18,33 @@ local function root(): Frame
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.Parent = f
+	return f
+end
+
+-- Image icon (icons plan decision 1): the same root Frame as the drawn icons, holding two white-mask
+-- ImageLabels tinted by ink and accent. Accent nil draws both layers in ink. Nil when no asset exists for the key.
+function Icons.image(key: string, ink: Color3, accent: Color3?): Frame?
+	local entry = IconAssets[key]
+	if entry == nil then
+		return nil
+	end
+	local f = root()
+	local function layer(name: string, id: string, color: Color3, order: number)
+		local img = Instance.new("ImageLabel")
+		img.Name = name
+		img.BackgroundTransparency = 1
+		img.BorderSizePixel = 0
+		img.Size = UDim2.fromScale(1, 1)
+		img.Image = id
+		img.ImageColor3 = color
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = order
+		img.Parent = f
+	end
+	layer("Ink", entry.ink, ink, 1)
+	if entry.accent ~= nil then
+		layer("Accent", entry.accent, accent or ink, 2)
+	end
 	return f
 end
 
@@ -770,6 +800,19 @@ function Icons.story(parent: Instance): ScreenGui?
 	end
 	gui.Parent = parent
 	return gui
+end
+
+-- Mapped icons try the uploaded image first and fall back to the drawing above (decision 6).
+for fnName, key in IconNames.hud do
+	local drawn = (Icons :: any)[fnName] :: (Color3?) -> Frame
+	(Icons :: any)[fnName] = function(color: Color3?): Frame
+		local tokens = Theme.tokens()
+		local img = Icons.image(key, color or tokens.ink, tokens.accent)
+		if img ~= nil then
+			return img
+		end
+		return drawn(color)
+	end
 end
 
 return Icons
