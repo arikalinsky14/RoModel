@@ -102,6 +102,21 @@ return function(t: T.Api)
 		end)
 	end)
 
+	t.test("finish transparency must be a number in 0..1", function()
+		local function withAlpha(a: any): { string }
+			local sw = swatch()
+			sw.finishes.paint.transparency = a
+			local item: any =
+				{ id = "x", category = "decor", name = "x", parts = { { piece = "frame_base60" } }, swatches = { sw } }
+			return Recipe.validate(item)
+		end
+		t.ok(not hasProblem(withAlpha(0.5), "transparency"), "0.5 ok")
+		t.ok(not hasProblem(withAlpha(nil), "transparency"), "nil ok")
+		t.ok(hasProblem(withAlpha(1.5), "transparency"), "above 1")
+		t.ok(hasProblem(withAlpha(-0.1), "transparency"), "below 0")
+		t.ok(hasProblem(withAlpha("0.5"), "transparency"), "string")
+	end)
+
 	t.test("validate fails closed", function()
 		t.ok(#Recipe.validate(nil) > 0)
 		t.ok(#Recipe.validate("x") > 0)

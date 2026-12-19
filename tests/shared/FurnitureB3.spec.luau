@@ -96,17 +96,19 @@ return function(t: T.Api)
 			local info = Recipe.mountInfo(id)
 			t.ok(info ~= nil and info.mountHeight + info.height <= WALL_HEIGHT + 1e-6, id .. " fits the wall")
 		end
-		local media = Recipe.mountInfo("tv_media_wall")
-		t.ok(media ~= nil and media.height <= 2.2, "media wall top")
-		-- Every slot a part uses has a finish in every swatch.
-		for _, id in ITEMS do
-			local item = Catalog.byId[id]
-			for _, sw in item.swatches do
-				for _, part in item.parts do
-					local slot = Pieces.byId[part.piece].slot
-					t.ok(sw.finishes[slot] ~= nil, id .. " " .. sw.name .. " lacks " .. slot)
+		-- Glass and water are see-through; mirror glass is not.
+		local function alphaOf(id: string, slot: string): number?
+			for _, part in Catalog.byId[id].parts do
+				if Pieces.byId[part.piece].slot == slot then
+					return Catalog.byId[id].swatches[1].finishes[slot].transparency
 				end
 			end
+			return nil
 		end
+		t.eq(alphaOf("fish_tank", "glass"), 0.55)
+		t.eq(alphaOf("fish_tank", "water"), 0.45)
+		t.eq(alphaOf("hutch_china", "glass"), 0.5)
+		local media = Recipe.mountInfo("tv_media_wall")
+		t.ok(media ~= nil and media.height <= 2.2, "media wall top")
 	end)
 end

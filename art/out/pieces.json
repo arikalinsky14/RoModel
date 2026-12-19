@@ -6222,7 +6222,8 @@
           "finishes": {
             "glass": {
               "color": "#BFD6DD",
-              "material": "SmoothPlastic"
+              "material": "SmoothPlastic",
+              "transparency": 0.6
             },
             "metal": {
               "color": "#1F1F21",
@@ -6239,7 +6240,8 @@
           "finishes": {
             "glass": {
               "color": "#BFD6DD",
-              "material": "SmoothPlastic"
+              "material": "SmoothPlastic",
+              "transparency": 0.6
             },
             "metal": {
               "color": "#C9A13A",
@@ -6256,7 +6258,8 @@
           "finishes": {
             "glass": {
               "color": "#BFD6DD",
-              "material": "SmoothPlastic"
+              "material": "SmoothPlastic",
+              "transparency": 0.6
             },
             "metal": {
               "color": "#C4C8CC",
@@ -7856,7 +7859,7 @@
         {
           "finishes": {
             "fabric": {
-              "color": "#6F7F8E",
+              "color": "#E9E4D8",
               "material": "Fabric"
             },
             "linen": {
@@ -7864,6 +7867,10 @@
               "material": "Fabric"
             },
             "paint": {
+              "color": "#6F7F8E",
+              "material": "Fabric"
+            },
+            "velvet": {
               "color": "#6F7F8E",
               "material": "Fabric"
             },
@@ -7877,7 +7884,7 @@
         {
           "finishes": {
             "fabric": {
-              "color": "#C9A3A0",
+              "color": "#E9E4D8",
               "material": "Fabric"
             },
             "linen": {
@@ -7885,6 +7892,10 @@
               "material": "Fabric"
             },
             "paint": {
+              "color": "#C9A3A0",
+              "material": "Fabric"
+            },
+            "velvet": {
               "color": "#C9A3A0",
               "material": "Fabric"
             },
@@ -7898,7 +7909,7 @@
         {
           "finishes": {
             "fabric": {
-              "color": "#3F5E4A",
+              "color": "#E9E4D8",
               "material": "Fabric"
             },
             "linen": {
@@ -7906,6 +7917,10 @@
               "material": "Fabric"
             },
             "paint": {
+              "color": "#3F5E4A",
+              "material": "Fabric"
+            },
+            "velvet": {
               "color": "#3F5E4A",
               "material": "Fabric"
             },
@@ -8206,7 +8221,8 @@
           "finishes": {
             "glass": {
               "color": "#BFD6DD",
-              "material": "SmoothPlastic"
+              "material": "SmoothPlastic",
+              "transparency": 0.5
             },
             "metal": {
               "color": "#B08D3A",
@@ -8227,7 +8243,8 @@
           "finishes": {
             "glass": {
               "color": "#BFD6DD",
-              "material": "SmoothPlastic"
+              "material": "SmoothPlastic",
+              "transparency": 0.5
             },
             "metal": {
               "color": "#B08D3A",
@@ -8248,7 +8265,8 @@
           "finishes": {
             "glass": {
               "color": "#BFD6DD",
-              "material": "SmoothPlastic"
+              "material": "SmoothPlastic",
+              "transparency": 0.5
             },
             "metal": {
               "color": "#B08D3A",
@@ -8269,7 +8287,8 @@
           "finishes": {
             "glass": {
               "color": "#BFD6DD",
-              "material": "SmoothPlastic"
+              "material": "SmoothPlastic",
+              "transparency": 0.5
             },
             "metal": {
               "color": "#C4C8CC",
@@ -8339,16 +8358,16 @@
               "material": "Metal"
             },
             "paint": {
-              "color": "#F4F2EC",
+              "color": "#A9B8A0",
               "material": "SmoothPlastic"
             },
             "porcelain": {
-              "color": "#F4F2EC",
+              "color": "#A9B8A0",
               "material": "SmoothPlastic",
               "materialId": "porcelain"
             }
           },
-          "name": "White chrome"
+          "name": "Sage chrome"
         },
         {
           "finishes": {
@@ -8435,7 +8454,7 @@
               "material": "Metal"
             },
             "paint": {
-              "color": "#E8DEC8",
+              "color": "#7B5638",
               "material": "SmoothPlastic"
             },
             "wood": {
@@ -8624,7 +8643,7 @@
       "swatches": [
         {
           "finishes": {
-            "paint": {
+            "trim": {
               "color": "#F2EFE8",
               "material": "SmoothPlastic"
             },
@@ -8637,7 +8656,7 @@
         },
         {
           "finishes": {
-            "paint": {
+            "trim": {
               "color": "#9CAF88",
               "material": "SmoothPlastic"
             },
@@ -8650,7 +8669,7 @@
         },
         {
           "finishes": {
-            "paint": {
+            "trim": {
               "color": "#D8C3A0",
               "material": "SmoothPlastic"
             },
@@ -9028,50 +9047,62 @@
       "swatches": [
         {
           "finishes": {
-            "glass": {
-              "color": "#6FB6C9",
+            "accent": {
+              "color": "#E8812E",
               "material": "SmoothPlastic"
             },
-            "knob": {
-              "color": "#2A2A2C",
-              "material": "SmoothPlastic"
+            "glass": {
+              "color": "#DDEBEE",
+              "material": "SmoothPlastic",
+              "transparency": 0.55
             },
             "leaf": {
               "color": "#3F7A3A",
               "material": "SmoothPlastic"
             },
-            "paint": {
-              "color": "#E8812E",
+            "metal": {
+              "color": "#2A2A2C",
               "material": "SmoothPlastic"
             },
-            "stone": {
+            "rock": {
               "color": "#8A8378",
               "material": "SmoothPlastic"
+            },
+            "water": {
+              "color": "#6FB6C9",
+              "material": "SmoothPlastic",
+              "transparency": 0.45
             }
           },
           "name": "Black frame"
         },
         {
           "finishes": {
-            "glass": {
-              "color": "#7FC8C0",
+            "accent": {
+              "color": "#E8C23A",
               "material": "SmoothPlastic"
             },
-            "knob": {
-              "color": "#F2EFE8",
-              "material": "SmoothPlastic"
+            "glass": {
+              "color": "#DDEBEE",
+              "material": "SmoothPlastic",
+              "transparency": 0.55
             },
             "leaf": {
               "color": "#5C9A44",
               "material": "SmoothPlastic"
             },
-            "paint": {
-              "color": "#E8C23A",
+            "metal": {
+              "color": "#F2EFE8",
               "material": "SmoothPlastic"
             },
-            "stone": {
+            "rock": {
               "color": "#C8BFA8",
               "material": "SmoothPlastic"
+            },
+            "water": {
+              "color": "#7FC8C0",
+              "material": "SmoothPlastic",
+              "transparency": 0.45
             }
           },
           "name": "White frame"
@@ -12566,7 +12597,7 @@
         "y": 1.16,
         "z": 2.285
       },
-      "slot": "fabric",
+      "slot": "velvet",
       "sockets": {}
     },
     {
@@ -12830,7 +12861,7 @@
         "y": 0.022,
         "z": 0.29
       },
-      "slot": "paint",
+      "slot": "trim",
       "sockets": {}
     },
     {
@@ -12974,7 +13005,7 @@
         "y": 0.3,
         "z": 0.26
       },
-      "slot": "knob",
+      "slot": "metal",
       "sockets": {}
     },
     {
@@ -12986,7 +13017,7 @@
         "y": 0.206,
         "z": 0.246
       },
-      "slot": "glass",
+      "slot": "water",
       "sockets": {}
     },
     {
@@ -12998,7 +13029,7 @@
         "y": 0.07,
         "z": 0.248
       },
-      "slot": "stone",
+      "slot": "rock",
       "sockets": {}
     },
     {
@@ -13022,7 +13053,7 @@
         "y": 0.076,
         "z": 0.059
       },
-      "slot": "paint",
+      "slot": "accent",
       "sockets": {}
     }
   ]

@@ -219,6 +219,10 @@ function Recipe.validate(item: any, pieces: PieceMap?): { string }
 			if type(finish.material) ~= "string" or not ALLOWED_MATERIALS[finish.material] then
 				add(fl .. ": material not allowed")
 			end
+			local tr: any = finish.transparency
+			if tr ~= nil and (type(tr) ~= "number" or tr ~= tr or tr < 0 or tr > 1) then
+				add(fl .. ": transparency not in 0..1")
+			end
 		end
 	end
 	return problems

@@ -37,3 +37,7 @@ bookcase, fireplace, pendant cluster, patio items.
 Price tiers: sectional $$$, upholstered bed $$$, canopy bed $$$, hutch $$$, media wall $$,
 Y-back chair $$, office chair $, kids bed $$, pedestal sink $, shoe bench $, coat hooks $, vases
 $, plate wall $$, hamper $, fish tank $$.
+
+Note: the shoe bench sets `hostsDecor` (beyond the art note), so decor can sit on its slats; the
+Studio check should place decor on it. Glass uses `Finish.transparency` (tank glass 0.55, water
+0.45, hutch glass 0.5, shower glass 0.6).

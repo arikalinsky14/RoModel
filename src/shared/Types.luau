@@ -49,7 +49,8 @@ export type PieceDef = {
 export type RecipePart = { piece: string, to: number?, socket: string?, at: Vec3? }
 -- color is hex "#RRGGBB", material is an Enum.Material name
 -- materialId (optional) names a Materials entry that adds a texture when its MaterialVariant exists
-export type Finish = { color: string, material: string, materialId: string? }
+-- transparency (optional, 0..1) is for glass and water; ghosts ignore it
+export type Finish = { color: string, material: string, materialId: string?, transparency: number? }
 -- finishes is keyed by slot
 export type Swatch = { name: string, finishes: { [string]: Finish } }
 -- Real light a catalog item casts (phase 6 decision 6); color is hex "#RRGGBB".

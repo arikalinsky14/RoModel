@@ -76,14 +76,13 @@ local function tubSwatch(name: string, porcelain: string, metal: string): Swatch
 	}
 end
 
--- Glass has no transparency field in Finish, so it reads as a pale tinted solid until the
--- Assembler gains one; the same limit applies to the existing mirror and dryer glass.
+-- Shower glass is see-through (Finish.transparency); mirror glass stays opaque.
 local function showerSwatch(name: string, stone: string, metal: string): Swatch
 	return {
 		name = name,
 		finishes = {
 			stone = fin(stone, "Marble"),
-			glass = fin("#BFD6DD", "SmoothPlastic"),
+			glass = { color = "#BFD6DD", material = "SmoothPlastic", transparency = 0.6 },
 			metal = fin(metal, "Metal"),
 		},
 	}

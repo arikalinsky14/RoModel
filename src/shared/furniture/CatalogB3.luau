@@ -1,9 +1,10 @@
 --!strict
 -- Furniture batch 3 items (docs/plans/furniture-b3.md). Sold items, modern themed swatches.
 -- Offsets come from art/out/<family>/items.json and the beds2 report; footprints are the mesh bounds,
--- centred on the origin. Local art slots map to shared ones: velvet to fabric, water to glass,
--- rock to stone. Price tiers (sum of piece prices): $ under 800, $$ 800 to 2,000, $$$ over 2,000.
--- Fabric-led items add a `paint` finish equal to the fabric colour so the drawer dot shows it.
+-- centred on the origin. Art slots are kept where the swatch dot or reface would misread them:
+-- velvet, water and rock stay their own slots. Price tiers (sum of piece prices): $ under 800,
+-- $$ 800 to 2,000, $$$ over 2,000. Fabric-led items add a `paint` finish equal to the fabric colour
+-- (or the porcelain colour on the sink) so the drawer dot shows it.
 
 local Types = require("../Types")
 
@@ -20,6 +21,9 @@ local WALNUT = "#5E3F2C"
 local BRASS = "#B08D3A"
 local CHROME = "#C4C8CC"
 local GLASS = "#BFD6DD"
+local GLASS_ALPHA = 0.5
+local TANK_GLASS_ALPHA = 0.55
+local WATER_ALPHA = 0.45
 local LINEN = "#F2E8D0"
 
 -- Oak and walnut read as wood; black, white and sage are painted, so they are SmoothPlastic.
@@ -33,6 +37,10 @@ end
 
 local function metal(color: string): Finish
 	return fin(color, "Metal")
+end
+
+local function clear(color: string, alpha: number): Finish
+	return { color = color, material = "SmoothPlastic", transparency = alpha }
 end
 
 local function fabric(color: string): Finish
@@ -55,8 +63,13 @@ local function bedSwatch(name: string, cloth: string, pillow: string, extra: { [
 	return sw(name, finishes)
 end
 
+-- Frame velvet has its own slot so reupholstering the bedding never recolours the headboard.
+local function upholsteredSwatch(name: string, cloth: string, legs: Finish): Swatch
+	return bedSwatch(name, "#E9E4D8", "#F2EFE8", { velvet = fabric(cloth), wood = legs, paint = fabric(cloth) })
+end
+
 local function hutchSwatch(name: string, body: string, w: Finish, m: Finish): Swatch
-	return sw(name, { paint = flat(body), wood = w, glass = flat(GLASS), metal = m })
+	return sw(name, { paint = flat(body), wood = w, glass = clear(GLASS, GLASS_ALPHA), metal = m })
 end
 
 local function mediaSwatch(name: string, w: Finish, console: string, m: Finish): Swatch
@@ -103,11 +116,12 @@ local function tankSwatch(
 	fish: string
 ): Swatch
 	return sw(name, {
-		knob = flat(frame),
-		glass = flat(water),
-		stone = flat(gravel),
+		metal = flat(frame),
+		glass = clear("#DDEBEE", TANK_GLASS_ALPHA),
+		water = clear(water, WATER_ALPHA),
+		rock = flat(gravel),
 		leaf = flat(leaf),
-		paint = flat(fish),
+		accent = flat(fish),
 	})
 end
 
@@ -158,9 +172,9 @@ local items: { CatalogItem } = {
 			{ piece = "bed_pillow", at = { x = 0.37, y = 0.605, z = 0.7775 } },
 		},
 		swatches = {
-			bedSwatch("Slate velvet", "#6F7F8E", "#F2EFE8", { wood = wood(WALNUT), paint = fabric("#6F7F8E") }),
-			bedSwatch("Blush velvet", "#C9A3A0", "#F2EFE8", { wood = wood(OAK), paint = fabric("#C9A3A0") }),
-			bedSwatch("Forest velvet", "#3F5E4A", "#F2EFE8", { wood = flat("#2B2B2B"), paint = fabric("#3F5E4A") }),
+			upholsteredSwatch("Slate velvet", "#6F7F8E", wood(WALNUT)),
+			upholsteredSwatch("Blush velvet", "#C9A3A0", wood(OAK)),
+			upholsteredSwatch("Forest velvet", "#3F5E4A", flat("#2B2B2B")),
 		},
 	},
 	{
@@ -243,7 +257,7 @@ local items: { CatalogItem } = {
 		},
 		swatches = {
 			sinkSwatch("White brass", "#F4F2EC", BRASS),
-			sinkSwatch("White chrome", "#F4F2EC", CHROME),
+			sinkSwatch("Sage chrome", "#A9B8A0", CHROME),
 			sinkSwatch("Black chrome", "#2B2B2E", CHROME),
 		},
 	},
@@ -260,7 +274,7 @@ local items: { CatalogItem } = {
 			{ piece = "cab2_tv_screen", at = { x = 0, y = 0.59, z = -0.006 } },
 		},
 		swatches = {
-			mediaSwatch("Walnut", wood(WALNUT), "#E8DEC8", metal(BRASS)),
+			mediaSwatch("Walnut", wood(WALNUT), "#7B5638", metal(BRASS)),
 			mediaSwatch("White oak", wood(OAK), "#EFEBE3", metal("#1F1F20")),
 			mediaSwatch("Charcoal", flat("#3A3A3D"), "#555559", metal(CHROME)),
 		},
@@ -292,9 +306,9 @@ local items: { CatalogItem } = {
 			{ piece = "sm_shoe_shelf", at = { x = 0, y = 0.148, z = 0 } },
 		},
 		swatches = {
-			sw("Pine white", { wood = wood("#E0C9A0"), paint = flat("#F2EFE8") }),
-			sw("Walnut sage", { wood = wood("#6B4A33"), paint = flat("#9CAF88") }),
-			sw("Black oak", { wood = flat("#2A2A2C"), paint = flat(OAK) }),
+			sw("Pine white", { wood = wood("#E0C9A0"), trim = flat("#F2EFE8") }),
+			sw("Walnut sage", { wood = wood("#6B4A33"), trim = flat("#9CAF88") }),
+			sw("Black oak", { wood = flat("#2A2A2C"), trim = flat(OAK) }),
 		},
 	},
 	{
