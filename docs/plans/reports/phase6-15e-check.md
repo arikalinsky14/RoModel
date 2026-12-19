@@ -39,9 +39,10 @@ Walk speed on deck routes is 0.77 to 1.13 m/s, above the 0.7 target and within t
 |---|---|---|---|---|
 | 1 | 0.70 m/s | -25 | 0 | 2.5..3.7, 3.7..4.1 |
 | 2 | 0.62 m/s | -135 | 0 | 2.6..4.0, 3.8..4.0 |
-| 3 | 0.62 m/s | -76 | 0 | about 2.9..3.8, 3.8..4.1 |
+| 3 | 0.62 m/s | -76 | 0 | 2.7..3.8, 3.8..4.1 |
 | 4 | 0.63 m/s | 64 | 28 | 2.6..4.0, 3.8..4.1 |
 
+- One frame at the cut into house 3 still had the camera at the previous plot (not seen on screen, data only).
 - Every walk moves for 12.7 of 13.0 s. Consecutive start yaws differ by 110, 59 and 140 degrees.
 - The path is a straight line about 1.4 m long between the bath (x under 3.15) and the hall, so the camera turns around about every 2 s: house 2 samples at seconds 4 to 9 are x 3.0, 3.0, 3.7, 3.0, 2.9, 3.5. It is no longer static, but it may read as pacing. Not judged by eye, no bath screenshot.
 
