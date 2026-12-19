@@ -476,7 +476,7 @@ function Grid.elevation(p: Placement, mountOf: MountOf?, placements: { Placement
 	return 0
 end
 
-Grid.WINDOW_TOL = 0.01 -- a curtain's centre may be this far from its window's centre, metres
+Grid.WINDOW_TOL = 0.08 -- a curtain's centre may be this far from its window's centre (half a grid step), metres
 Grid.WINDOW_MARGIN = 0.2 -- a curtain is at least this much wider than its window, metres
 
 -- Distance along wall w (from its a end) of the point c, metres.

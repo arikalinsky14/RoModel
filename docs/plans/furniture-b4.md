@@ -12,7 +12,7 @@ side table. Pendant cluster stays with the Phase 6 ceiling-lights work.
    curved sofa, daybed and all beds (seat or mattress top, kept clear of the back cushion).
    Throws and pillows are ordinary `surface` items. No Grid change.
 2. **Curtains** (`window = true` on a `wall` item): may be placed only on an exterior wall face
-   with a window, centred on the window (along within 1 cm, snapped by the client), item width at
+   with a window, centred on the window (along within 0.08 m, half a grid step, snapped by the client), item width at
    least the window width plus 0.2 m, and the item is exempt from the opening-block rule for that
    window only. Floor-length panels: mountHeight 0.02, height about 2.3 (rod at the top). Grid
    gains one branch in `blockingOpenings` and one check in `Grid.check`; the client snap goes in
