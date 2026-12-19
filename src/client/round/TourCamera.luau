@@ -15,6 +15,7 @@ local Units = require(ReplicatedStorage.Shared.Units)
 local TourPath = require(ReplicatedStorage.Shared.round.TourPath)
 local TourShot = require(ReplicatedStorage.Shared.round.TourShot)
 local DollhouseCamera = require("../camera/DollhouseCamera")
+local DoorSwing = require("./DoorSwing")
 
 local TourCamera = {}
 
@@ -60,6 +61,7 @@ local function frame(dt: number)
 	local flat = math.cos(lookPitch)
 	local ahead = walkOrigin:VectorToWorldSpace(Vector3.new(lookX * flat, math.sin(lookPitch), lookZ * flat))
 	cam.CFrame = CFrame.lookAt(eye, eye + ahead)
+	DoorSwing.fadeNear(eye)
 end
 
 -- Takes the camera for the walk along `path` (room-local metres under origin). The dollhouse

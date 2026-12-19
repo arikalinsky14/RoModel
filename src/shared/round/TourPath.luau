@@ -37,6 +37,8 @@ local EASE = 0.08 -- fraction of the walk time spent speeding up, and again slow
 local TURN_IN = 1.6 -- metres over which the view turns from the seeded start facing to the route heading
 local GLANCE_WIDTH = 1.4 -- metres over which a mid-route glance (a turn of the head, maybe up) swells and fades
 local GLANCE_UP = math.rad(32) -- how far a glance up at the ceiling tilts the view
+local DEPTH_WEIGHT = 12 -- score per metre a stand point lies past the point the room was entered at
+local DEPTH_CAP = 2.5 -- metres of that depth that still count
 local STAND_SPREAD = 1.4 -- metres: how far a seeded stand point may lie from the room middle
 
 export type Rect = { x0: number, z0: number, x1: number, z1: number } -- metres, item footprints
@@ -484,7 +486,15 @@ local function legTo(g: Grid, wp: { Types.Vec2 }, to: Types.Vec2): boolean
 end
 
 -- The room's best standing spot: roomy, near its middle. Cells are scanned in a fixed order.
-local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?, spread: Types.Vec2?): Types.Vec2
+-- deepFrom (the point the room is entered at) rewards stand points deeper in the room, so the view
+-- reaches past the door side to the middle and the far wall (task 16a).
+local function standPoint(
+	g: Grid,
+	room: Types.RoomInfo,
+	near: Types.Vec2?,
+	spread: Types.Vec2?,
+	deepFrom: Types.Vec2?
+): Types.Vec2
 	local sx, sz, n = 0, 0, 0
 	for _, r in room.rects do
 		for cz = r.z0, r.z1 do
@@ -514,6 +524,9 @@ local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?, spre
 						- dist2({ x = x, z = z }, { x = mx, z = mz })
 					if near ~= nil then
 						score -= dist2({ x = x, z = z }, near) * 0.05
+					end
+					if deepFrom ~= nil then
+						score += math.min(dist2({ x = x, z = z }, deepFrom), DEPTH_CAP) * DEPTH_WEIGHT
 					end
 					if score > bestScore + 1e-9 then
 						bestScore = score
@@ -912,7 +925,7 @@ local function buildOnce(
 	local function enterRoom(id: string)
 		table.insert(visited, id)
 		local spread = { x = (random() - 0.5) * STAND_SPREAD, z = (random() - 0.5) * STAND_SPREAD }
-		local at = standPoint(g, infoOf[id], pos, spread)
+		local at = standPoint(g, infoOf[id], pos, spread, if infoOf[id].outdoor == true then nil else pos)
 		if dist2(at, wp[#wp]) > GRID then
 			legTo(g, wp, at)
 		end

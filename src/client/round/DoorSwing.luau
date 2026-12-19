@@ -91,8 +91,38 @@ function DoorSwing.warm(furniture: Instance?)
 	end
 end
 
+-- Hides a swung leaf while the camera is within TourDoors.HIDE_NEAR of it (this client only), so an
+-- open leaf never blocks the view. `eye` is the camera position in world space.
+local hiding: { [Model]: boolean } = {}
+function DoorSwing.fadeNear(eye: Vector3)
+	for model, pivots in opened do
+		if model.Parent ~= nil then
+			local near = TourDoors.hides(Units.toMeters((model:GetPivot().Position - eye).Magnitude))
+				or TourDoors.hides(Units.toMeters((pivots.swung.Position - eye).Magnitude))
+			if near ~= (hiding[model] == true) then
+				hiding[model] = if near then true else nil
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.LocalTransparencyModifier = if near then 1 else 0
+					end
+				end
+			end
+		end
+	end
+end
+
 -- Puts every swung leaf back.
 function DoorSwing.restore()
+	for model in hiding do
+		if model.Parent ~= nil then
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
+	table.clear(hiding)
 	for _, h in hiddenSlabs do
 		if h.part.Parent == nil and h.parent.Parent ~= nil then
 			h.part.Parent = h.parent

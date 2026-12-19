@@ -190,4 +190,40 @@ return function(t: T.Api)
 			end
 		end
 	end)
+
+	t.test("walks go deep: the route comes near the middle of every indoor room it visits", function()
+		for _, scope in { "kitchen", "living", "bath" } :: { Types.ScopeId } do
+			local sum, n, worst = 0, 0, 0
+			for round = 1, 12 do
+				for index = 0, 3 do
+					local path = live(geo, scope, round, index, TourPlan.startRects(Zones.get(scope)), false)
+					for _, r in geo.zone.rooms do
+						if table.find(path.rooms, r.id) and r.outdoor ~= true and r.size.x * r.size.z > 5 then
+							local cx, cz = r.min.x + r.size.x / 2, r.min.z + r.size.z / 2
+							local best = math.huge
+							for _, smp in path.samples do
+								if
+									smp.x >= r.min.x
+									and smp.x <= r.min.x + r.size.x
+									and smp.z >= r.min.z
+									and smp.z <= r.min.z + r.size.z
+								then
+									best = math.min(best, math.sqrt((smp.x - cx) ^ 2 + (smp.z - cz) ^ 2))
+								end
+							end
+							local ratio = best / (math.min(r.size.x, r.size.z) / 2)
+							sum += ratio
+							n += 1
+							worst = math.max(worst, ratio)
+						end
+					end
+				end
+			end
+			t.ok(n > 0, scope .. " has rooms")
+			t.ok(sum / n <= 0.4, scope .. " mean closest approach " .. sum / n)
+			if scope == "bath" then
+				t.ok(worst <= 0.5, "bath worst " .. worst)
+			end
+		end
+	end)
 end
