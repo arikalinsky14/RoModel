@@ -33,7 +33,7 @@ local TIER_ICON: { [string]: string } = {
 	repaint = "roller",
 	refinish = "sander",
 	reface = "cabinetDoor",
-	replace = "crate",
+	replace = "catalog",
 	remove = "sledgehammer",
 }
 

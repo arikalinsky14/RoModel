@@ -68,7 +68,7 @@ export type Hud = {
 	shake: (self: Hud, control: string) -> (),
 	-- Where the drawer gets the category of the room in view each time it opens (nil: keep the last tab).
 	setFocusCategory: (self: Hud, fn: () -> Types.Category?) -> (),
-	openCatalog: (self: Hud) -> (),
+	openCatalog: (self: Hud, tab: string?) -> (),
 	closeCatalog: (self: Hud) -> (),
 	destroy: (self: Hud) -> (),
 }
@@ -457,8 +457,8 @@ local function Hud_new(): Hud
 	})
 	table.insert(cleanups, dock.destroy)
 	local hideTag: () -> ()
-	local function setDrawerOpen(open: boolean)
-		dock.setOpen(open)
+	local function setDrawerOpen(open: boolean, tab: string?)
+		dock.setOpen(open, tab)
 		if open then
 			hideTag()
 		end
@@ -708,8 +708,8 @@ local function Hud_new(): Hud
 	self.setFocusCategory = function(_: Hud, fn: () -> Types.Category?)
 		dock.setFocusCategory(fn)
 	end
-	self.openCatalog = function(_: Hud)
-		setDrawerOpen(true)
+	self.openCatalog = function(_: Hud, tab: string?)
+		setDrawerOpen(true, tab)
 	end
 	self.closeCatalog = function(_: Hud)
 		setDrawerOpen(false)

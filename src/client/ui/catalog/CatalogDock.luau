@@ -27,7 +27,7 @@ export type Props = {
 }
 
 export type Dock = {
-	setOpen: (open: boolean) -> (),
+	setOpen: (open: boolean, tab: string?) -> (),
 	isOpen: () -> boolean,
 	setFocusCategory: (fn: () -> Types.Category?) -> (),
 	relayout: (edges: SafeEdges.Edges) -> (),
@@ -65,7 +65,7 @@ function CatalogDock.new(props: Props): Dock
 
 	local view: Parts.View? = nil
 	local binder: Parts.Binder? = nil
-	local setOpen: (boolean) -> ()
+	local setOpen: (boolean, string?) -> ()
 
 	-- One repaint hooked into Hud's theme list, forwarded to the live view only.
 	props.bind(function()
@@ -145,7 +145,7 @@ function CatalogDock.new(props: Props): Dock
 	end
 	buildView()
 
-	setOpen = function(want: boolean)
+	setOpen = function(want: boolean, tab: string?)
 		local was = open
 		open = want
 		frame.Visible = want
@@ -155,7 +155,9 @@ function CatalogDock.new(props: Props): Dock
 			props.onClosed()
 		end
 		if want and not was then
-			local cat = CatalogTabs.defaultTab(tabs, if focusCategory then focusCategory() else nil, lastTab)
+			local cat = if tab ~= nil and table.find(tabs, tab)
+				then tab
+				else CatalogTabs.defaultTab(tabs, if focusCategory then focusCategory() else nil, lastTab)
 			if view then
 				view.show(cat)
 			end

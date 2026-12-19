@@ -59,7 +59,7 @@ local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	repaint = Icons.roller,
 	refinish = Icons.sander,
 	reface = Icons.cabinetDoor,
-	replace = Icons.crate,
+	replace = Icons.catalog,
 	remove = Icons.sledgehammer,
 }
 
@@ -69,7 +69,10 @@ local DRAWN_TIER_ICON = TIER_ICON
 TIER_ICON = {}
 for tier, drawn in DRAWN_TIER_ICON do
 	TIER_ICON[tier] = function(color: Color3?): Frame
-		local img = Icons.image(IconNames.toolKey(tier :: Types.Tier), color or Theme.tokens().tileInk)
+		local ink = color or Theme.tokens().tileInk
+		-- Replace routes to the store, so it wears the catalog glyph
+		local key = if tier == "replace" then IconNames.hud.catalog else IconNames.toolKey(tier :: Types.Tier)
+		local img = Icons.image(key, ink, ink)
 		if img ~= nil then
 			return img
 		end
