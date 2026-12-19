@@ -411,8 +411,8 @@ return function(t: T.Api)
 		t.near(back.distance, out.zoom)
 		t.eq(back.distance > CameraMath.EYE_ENTER, true, "leaving lands above EYE_ENTER")
 		t.near(back.focus.x, out.pos.x)
-		-- zooming in stops at MIN_DISTANCE
-		t.eq(CameraMath.eyeZoom(e, 0.01).zoom, CameraMath.MIN_DISTANCE)
+		-- zooming in stops at EYE_MIN_ZOOM (nothing changes on screen under it)
+		t.eq(CameraMath.eyeZoom(e, 0.01).zoom, CameraMath.EYE_MIN_ZOOM)
 		t.eq(CameraMath.eyeZoom(e, -1), e)
 	end)
 
@@ -480,9 +480,79 @@ return function(t: T.Api)
 		t.ok(biggest < 0.8, "largest step per 0.1 m of zoom " .. biggest)
 	end)
 
-	t.test("blend: wheel steps halve inside the blend zone only", function()
-		t.near(CameraMath.stepFactor(5, 0.9), math.sqrt(0.9))
-		t.eq(CameraMath.stepFactor(20, 0.9), 0.9)
-		t.eq(CameraMath.stepFactor(math.huge, 0.9), 0.9)
+	t.test("zoom steps: every notch out of eye mode moves the camera", function()
+		local e = CameraMath.enterEye({
+			yaw = 0,
+			pitch = 40,
+			distance = 3,
+			focus = { x = kRoom.min.x + kRoom.size.x / 2, z = kRoom.min.z + kRoom.size.z / 2 },
+		}, kRoom) :: CameraMath.Eye
+		-- zooming in never goes under the zoom the pose stops changing at
+		for _ = 1, 30 do
+			e = CameraMath.eyeZoom(e, 0.9)
+		end
+		t.near(e.zoom, CameraMath.EYE_MIN_ZOOM)
+		local prevEye, prevLook = CameraMath.eyeBlendedPose(e)
+		local notches = 0
+		while not CameraMath.eyeLeaves(e) and notches < 60 do
+			e = CameraMath.eyeZoom(e, 1 / 0.9)
+			notches += 1
+			local eye, look = CameraMath.eyeBlendedPose(e)
+			local moved = math.abs(eye.x - prevEye.x)
+				+ math.abs(eye.y - prevEye.y)
+				+ math.abs(eye.z - prevEye.z)
+				+ math.abs(look.y - prevLook.y)
+				+ math.abs(look.x - prevLook.x)
+				+ math.abs(look.z - prevLook.z)
+			t.ok(moved > 0.01, "notch " .. notches .. " moved " .. moved)
+			prevEye, prevLook = eye, look
+		end
+		t.ok(notches <= 8, "eye to dollhouse takes " .. notches .. " notches")
+	end)
+
+	t.test("zoom steps: the dollhouse zoom clamps into eye entry at the floor, not under it", function()
+		local e = CameraMath.enterEye({
+			yaw = 0,
+			pitch = 40,
+			distance = CameraMath.MIN_DISTANCE,
+			focus = { x = kRoom.min.x + 1, z = kRoom.min.z + 1 },
+		}, kRoom) :: CameraMath.Eye
+		t.near(e.zoom, CameraMath.EYE_MIN_ZOOM)
+	end)
+
+	t.test("smoothAlpha: frame rate independent and bounded", function()
+		local tau = 0.17
+		local one = CameraMath.smoothAlpha(1 / 30, tau)
+		local half = CameraMath.smoothAlpha(1 / 60, tau)
+		t.near(1 - (1 - half) * (1 - half), one)
+		t.near(CameraMath.smoothAlpha(tau, tau), 1 - math.exp(-1))
+		t.eq(CameraMath.smoothAlpha(0, tau), 0)
+		t.eq(CameraMath.smoothAlpha(-1, tau), 0)
+		t.eq(CameraMath.smoothAlpha(0.1, 0), 1)
+		t.eq(CameraMath.smoothAlpha(0 / 0, tau), 0)
+	end)
+
+	t.test("smoothAlpha: a wheel notch glides, with no big first step and no stall", function()
+		-- 60 fps: one notch from 10 to 9 m with a 0.17 s time constant
+		local from: CameraMath.State = { yaw = 0, pitch = 40, distance = 10, focus = { x = 0, z = 0 } }
+		local to = CameraMath.zoom(from, 0.9)
+		local cur = from
+		local steps: { number } = {}
+		for _ = 1, 60 do
+			local nxt = CameraMath.ease(cur, to, 0.5, CameraMath.smoothAlpha(1 / 60, 0.17))
+			table.insert(steps, cur.distance - nxt.distance)
+			cur = nxt
+		end
+		t.ok(steps[1] < 0.15, "first frame moves " .. steps[1])
+		t.ok(steps[1] > 0, "first frame moves")
+		t.ok(cur.distance - to.distance < 0.01, "arrives")
+		for i = 2, 30 do
+			t.ok(steps[i] <= steps[i - 1] + 1e-9, "never speeds up again")
+			t.ok(steps[i] > 0, "no stall in the first half second")
+		end
+		-- the zoom ease leaves yaw on its own, faster alpha
+		local turned = CameraMath.ease(from, { yaw = 90, pitch = 40, distance = 9, focus = { x = 0, z = 0 } }, 0.5, 0.1)
+		t.near(turned.yaw, 45)
+		t.near(turned.distance, 9.9)
 	end)
 end

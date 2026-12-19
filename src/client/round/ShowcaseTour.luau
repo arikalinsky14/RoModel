@@ -50,6 +50,7 @@ local beforeOn = false
 local atHome = false
 local homeFn: (() -> ())? = nil
 local walking = false
+local ownSlot: number? = nil -- the viewer's slot: the lead and the lobby hand-off look at this house
 local cloneRoot: Instance? = nil -- the before clone's container while it is up
 local PREBUILD = 0.4 -- seconds into the slot when the walk path gets built
 local PREBUILD_OTHER = 1.0 -- seconds into the slot when the other (before or after) path gets built
@@ -511,6 +512,12 @@ local function reconcile()
 	local inLead = first ~= nil and workspace:GetServerTimeNow() < first.startsAt
 	frameEnd = os.clock() + (if inLead then LEAD_SLICE else SLICE)
 	if first ~= nil and inLead then
+		-- the camera orbits the own house through the lead: its roof is off from the first frame
+		-- (a lobby walk stopping on the same frame must not bring it back)
+		local mine = if ownSlot ~= nil then plotOf(ownSlot) else nil
+		if mine ~= nil and tourSlot == nil then
+			RoofGuard.setToured(mine)
+		end
 		prepareSlot(first)
 		return
 	end
@@ -623,8 +630,10 @@ local function reconcile()
 	end
 end
 
--- The viewer's own slot (the lead before the first house keeps looking at it).
-function ShowcaseTour.setOwnSlot(_slot: number) end
+-- The viewer's own slot (the lead before the first house keeps looking at it, roof off).
+function ShowcaseTour.setOwnSlot(slot: number)
+	ownSlot = slot
+end
 
 -- Called when the tour has no plot left to frame: the caller puts the camera on the player's own
 -- house. Runs once per such stretch.
@@ -650,6 +659,10 @@ function ShowcaseTour.begin(list: { Types.ShowSlot })
 	active = true
 	tourBeganAt = os.clock()
 	table.clear(seen)
+	local mine = if ownSlot ~= nil then plotOf(ownSlot) else nil
+	if mine ~= nil then
+		RoofGuard.setToured(mine) -- before the first frame of the lead
+	end
 	conn = RunService.Heartbeat:Connect(reconcile)
 	reconcile()
 end

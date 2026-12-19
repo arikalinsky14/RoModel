@@ -287,7 +287,7 @@ function CameraMath.pose(s: State): (Types.Vec3, Types.Vec3)
 end
 
 -- Moves `from` toward `to` by alpha (0..1). Yaw takes the short way round.
-function CameraMath.ease(from: State, to: State, alpha: number): State
+function CameraMath.ease(from: State, to: State, alpha: number, zoomAlpha: number?): State
 	if not (validState(from) and validState(to) and finite(alpha)) then
 		return from
 	end
@@ -296,7 +296,8 @@ function CameraMath.ease(from: State, to: State, alpha: number): State
 	return {
 		yaw = wrap(from.yaw + dyaw * t),
 		pitch = from.pitch + (to.pitch - from.pitch) * t,
-		distance = from.distance + (to.distance - from.distance) * t,
+		distance = from.distance
+			+ (to.distance - from.distance) * (if zoomAlpha ~= nil then clamp(zoomAlpha, 0, 1) else t),
 		focus = {
 			x = from.focus.x + (to.focus.x - from.focus.x) * t,
 			z = from.focus.z + (to.focus.z - from.focus.z) * t,
@@ -450,17 +451,22 @@ function CameraMath.ceilingFade(y: number, ceilingY: number): number
 	return clamp((ceilingY - y) / CameraMath.CEILING_FADE_BAND, 0, 1)
 end
 
--- Wheel and pinch zoom factor near the blend: half the step (the square root of the factor) from a
--- metre outside the blend up to a metre inside it, so the blend plays out over several eased steps.
-function CameraMath.stepFactor(distance: number, factor: number): number
-	if not finite(distance) or not finite(factor) or factor <= 0 then
-		return factor
+-- Fraction of the way a value moves toward its target in dt seconds for a smoothing time constant
+-- tau (exponential smoothing, the discrete form of a critically damped follow). Frame rate
+-- independent: two steps of dt/2 reach the same place as one step of dt. 0 when dt or tau is bad.
+function CameraMath.smoothAlpha(dt: number, tau: number): number
+	if not (finite(dt) and finite(tau)) or dt <= 0 then
+		return 0
 	end
-	if distance >= CameraMath.EYE_ENTER - 1 and distance <= CameraMath.EYE_LEAVE + 1 then
-		return math.sqrt(factor)
+	if tau <= 0 then
+		return 1
 	end
-	return factor
+	return 1 - math.exp(-dt / tau)
 end
+
+-- The smallest eye zoom. Under EYE_ENTER the pose is the pure eye pose (blendWeight 1), so a zoom
+-- below it would show nothing and eat wheel notches when zooming back out.
+CameraMath.EYE_MIN_ZOOM = CameraMath.EYE_ENTER
 
 local function lerpVec(a: Types.Vec3, b: Types.Vec3, w: number): Types.Vec3
 	return { x = a.x + (b.x - a.x) * w, y = a.y + (b.y - a.y) * w, z = a.z + (b.z - a.z) * w }
@@ -523,7 +529,7 @@ function CameraMath.enterEye(s: State, rect: Types.RoomRect): Eye?
 	return {
 		yaw = s.yaw,
 		pitch = 0,
-		zoom = s.distance,
+		zoom = math.max(s.distance, CameraMath.EYE_MIN_ZOOM),
 		pos = clampFocus(b, s.focus.x, s.focus.z),
 		roomId = rect.id,
 		bounds = b,
@@ -570,13 +576,13 @@ function CameraMath.eyeMove(e: Eye, dRight: number, dForward: number): Eye
 	return out
 end
 
--- Zoom in eye mode: below 1 zooms in (down to MIN_DISTANCE), above 1 out. See eyeLeaves.
+-- Zoom in eye mode: below 1 zooms in (down to EYE_MIN_ZOOM), above 1 out. See eyeLeaves.
 function CameraMath.eyeZoom(e: Eye, factor: number): Eye
 	if not finite(factor) or factor <= 0 then
 		return e
 	end
 	local out = table.clone(e)
-	out.zoom = clamp(e.zoom * factor, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE)
+	out.zoom = clamp(e.zoom * factor, CameraMath.EYE_MIN_ZOOM, CameraMath.MAX_DISTANCE)
 	return out
 end
 
@@ -616,7 +622,7 @@ function CameraMath.eyePose(e: Eye): (Types.Vec3, Types.Vec3)
 		}
 end
 
-function CameraMath.easeEye(from: Eye, to: Eye, alpha: number): Eye
+function CameraMath.easeEye(from: Eye, to: Eye, alpha: number, zoomAlpha: number?): Eye
 	if not finite(alpha) then
 		return from
 	end
@@ -625,7 +631,7 @@ function CameraMath.easeEye(from: Eye, to: Eye, alpha: number): Eye
 	local out = table.clone(to)
 	out.yaw = wrap(from.yaw + dyaw * t)
 	out.pitch = from.pitch + (to.pitch - from.pitch) * t
-	out.zoom = from.zoom + (to.zoom - from.zoom) * t
+	out.zoom = from.zoom + (to.zoom - from.zoom) * (if zoomAlpha ~= nil then clamp(zoomAlpha, 0, 1) else t)
 	out.pos = {
 		x = from.pos.x + (to.pos.x - from.pos.x) * t,
 		z = from.pos.z + (to.pos.z - from.pos.z) * t,

@@ -539,6 +539,45 @@ local function standPoint(
 	return best
 end
 
+-- The free cell nearest a small room's middle (nil for a roomy room or when no cell is free). A
+-- small room (the bath) is only worth a walk if the camera gets to its middle: a stand point by
+-- clearance alone can sit at the door when items crowd the room.
+local SMALL_ROOM = 9 -- square metres
+local MIDDLE_OK = 0.6 -- metres: a stand point this near the middle needs no correction
+local function middleOf(g: Grid, room: Types.RoomInfo): Types.Vec2?
+	local sx, sz, n = 0, 0, 0
+	for _, r in room.rects do
+		for cz = r.z0, r.z1 do
+			for cx = r.x0, r.x1 do
+				sx += cx + 0.5
+				sz += cz + 0.5
+				n += 1
+			end
+		end
+	end
+	if n == 0 or n * GRID * GRID > SMALL_ROOM then
+		return nil
+	end
+	local mx, mz = sx / n * GRID, sz / n * GRID
+	local best: Types.Vec2? = nil
+	local bestScore = math.huge
+	for _, r in room.rects do
+		for cz = r.z0, r.z1 do
+			for cx = r.x0, r.x1 do
+				local i = idxOf(g, cx, cz)
+				if g.pass[i] and not g.soft[i] then
+					local p = { x = (cx + 0.5) * GRID, z = (cz + 0.5) * GRID }
+					local score = dist2(p, { x = mx, z = mz }) + math.max(TourPath.CLEARANCE - clearIdx(g, i), 0) * 2
+					if score < bestScore - 1e-9 then
+						bestScore, best = score, p
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
 -- Where a doorway meets room `roomId` on one side: a point past the door cells, in that room.
 local function approachPoint(g: Grid, dw: Types.Doorway, roomId: string): Types.Vec2?
 	for _, sign in { -1, 1 } do
@@ -926,6 +965,10 @@ local function buildOnce(
 		table.insert(visited, id)
 		local spread = { x = (random() - 0.5) * STAND_SPREAD, z = (random() - 0.5) * STAND_SPREAD }
 		local at = standPoint(g, infoOf[id], pos, spread, if infoOf[id].outdoor == true then nil else pos)
+		local middle = if infoOf[id].outdoor == true then nil else middleOf(g, infoOf[id])
+		if middle ~= nil and dist2(at, middle) > MIDDLE_OK then
+			at = middle
+		end
 		if dist2(at, wp[#wp]) > GRID then
 			legTo(g, wp, at)
 		end

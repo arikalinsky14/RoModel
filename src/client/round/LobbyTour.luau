@@ -148,6 +148,9 @@ local function loop(mine: number)
 	end
 end
 
+-- True while the phase changing to is the showcase: its tour takes the own house's roof over.
+local handoff = false
+
 local function stop()
 	generation += 1
 	running = false
@@ -158,7 +161,9 @@ local function stop()
 	DoorSwing.restore()
 	TourCamera.stop() -- also stops the dollhouse camera, which starts again below
 	LightController.setEye(false)
-	RoofGuard.setToured(nil)
+	if not handoff then
+		RoofGuard.setToured(nil) -- the showcase keeps the own roof off through its lead
+	end
 	local house = plot
 	if house == nil then
 		return
@@ -191,6 +196,7 @@ end
 
 -- Call first thing on every phase change. The lobby and the brief share one running walk.
 function LobbyTour.setPhase(to: Types.RoundPhase?)
+	handoff = to == "showcase"
 	if to == "lobby" or to == "brief" then
 		if not running then
 			start()

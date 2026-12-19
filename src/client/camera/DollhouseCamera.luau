@@ -17,6 +17,7 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local DEG_PER_PIXEL = 0.3
 local WHEEL_STEP = 0.9 -- distance factor per wheel notch
 local EASE_TAU = 0.04 -- seconds; about 95 percent of the way in 0.12 s
+local ZOOM_TAU = 0.17 -- seconds; wheel and pinch glide: 95 percent of the way in about 0.5 s
 local KEY_SPEED = 0.9 -- pan speed in meters per second for each meter of camera distance
 local KEY_TURN_SPEED = 90 -- degrees per second while Q or E is held
 local ORBIT_DEG_PER_SEC = 6 -- idle spin in lobby and brief
@@ -271,44 +272,22 @@ local function orbitPixels(dx: number, dy: number)
 	end
 end
 
--- First time eye mode is within reach: a short gentle zoom in and back (no text, hard rule 3).
--- About 0.5 m over 0.4 s, once per session. It stays above EYE_ENTER and gives way to the player.
-local NUDGE_METERS = 0.5
-local NUDGE_SECONDS = 0.4
-local function nudge()
-	local t = target
-	if not t or eyeTarget then
-		return
-	end
-	local start = t
-	local inward = table.clone(t)
-	inward.distance = math.max(t.distance - NUDGE_METERS, CameraMath.EYE_ENTER + 0.05)
-	setTarget(inward)
-	task.delay(NUDGE_SECONDS / 2, function()
-		-- the player zoomed meanwhile: leave their pose alone
-		if target == inward and not eyeTarget then
-			setTarget(start)
-		end
-	end)
-end
-
 local function zoomFactor(rawFactor: number)
 	local e = eyeTarget
 	if e then
-		setEye(CameraMath.eyeZoom(e, CameraMath.stepFactor(e.zoom, rawFactor)))
+		setEye(CameraMath.eyeZoom(e, rawFactor))
 		return
 	end
 	local t = target
 	if t then
-		local factor = CameraMath.stepFactor(t.distance, rawFactor)
+		local factor = rawFactor
 		local zoomed = CameraMath.zoom(t, factor)
 		setTarget(zoomed)
 		if factor < 1 and room ~= nil and CameraMath.nearestScopeRoom(room, zoomed.focus.x, zoomed.focus.z) ~= nil then
 			if zoomed.distance < CameraMath.EYE_ENTER then
 				tryEnterEye()
 			elseif not hinted and zoomed.distance < EYE_HINT_DISTANCE then
-				hinted = true
-				nudge()
+				hinted = true -- a pulse only, never camera motion (it read as a jump mid scroll)
 				for _, fn in hintListeners do
 					fn()
 				end
@@ -373,7 +352,12 @@ local function step(dt: number)
 					applyPose()
 				end
 			else
-				eyeCurrent = CameraMath.easeEye(ec, et, 1 - math.exp(-dt / EASE_TAU))
+				eyeCurrent = CameraMath.easeEye(
+					ec,
+					et,
+					CameraMath.smoothAlpha(dt, EASE_TAU),
+					CameraMath.smoothAlpha(dt, ZOOM_TAU)
+				)
 				applyPose()
 				fire()
 			end
@@ -443,7 +427,7 @@ local function step(dt: number)
 		end
 		return
 	end
-	current = CameraMath.ease(c, t, 1 - math.exp(-dt / EASE_TAU))
+	current = CameraMath.ease(c, t, CameraMath.smoothAlpha(dt, EASE_TAU), CameraMath.smoothAlpha(dt, ZOOM_TAU))
 	applyPose()
 	fire()
 end

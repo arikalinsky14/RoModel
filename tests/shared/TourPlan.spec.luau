@@ -100,6 +100,70 @@ return function(t: T.Api)
 		end
 	end)
 
+	t.test("every bath walk reaches the bath room centre, or its deepest free cell", function()
+		local room: Types.RoomRect? = nil
+		for _, r in geo.zone.rooms do
+			if r.id == "bath" then
+				room = r
+			end
+		end
+		local bath = room :: Types.RoomRect
+		local cx, cz = bath.min.x + bath.size.x / 2, bath.min.z + bath.size.z / 2
+		local base = TourPlan.startRects(Zones.get("bath"))
+		local function covered(o: { TourPath.Rect }, x: number, z: number): boolean
+			for _, r in o do
+				if x >= math.min(r.x0, r.x1) and x <= math.max(r.x0, r.x1) then
+					if z >= math.min(r.z0, r.z1) and z <= math.max(r.z0, r.z1) then
+						return true
+					end
+				end
+			end
+			return false
+		end
+		for round = 1, 12 do
+			for index = 0, 3 do
+				-- the start items plus up to three items a player could have left in the room
+				local obstacles = table.clone(base)
+				local state = round * 7919 + index * 104729
+				local function rnd(): number
+					state = (state * 1103515245 + 12345) % 2147483648
+					return state / 2147483648
+				end
+				for _ = 1, math.floor(rnd() * 4) do
+					table.insert(
+						obstacles,
+						TourShot.obstacle(
+							bath.min.x + rnd() * bath.size.x,
+							bath.min.z + rnd() * bath.size.z,
+							0.6,
+							0.6,
+							0
+						)
+					)
+				end
+				-- the nearest free spot to the centre, on the 0.15 m grid
+				local goal = math.huge
+				for gz = 0, math.floor(bath.size.z / GRID) - 1 do
+					for gx = 0, math.floor(bath.size.x / GRID) - 1 do
+						local x, z = bath.min.x + (gx + 0.5) * GRID, bath.min.z + (gz + 0.5) * GRID
+						if not covered(obstacles, x, z) then
+							goal = math.min(goal, math.sqrt((x - cx) ^ 2 + (z - cz) ^ 2))
+						end
+					end
+				end
+				local path = live(geo, "bath", round, index, obstacles, false)
+				local best = math.huge
+				for _, s in path.samples do
+					best = math.min(best, math.sqrt((s.x - cx) ^ 2 + (s.z - cz) ^ 2))
+				end
+				t.ok(
+					best <= math.max(goal, 0) + 0.6,
+					"round " .. round .. " index " .. index .. " gets within " .. best .. " (free spot " .. goal .. ")"
+				)
+			end
+		end
+	end)
+
 	t.test("consecutive houses start facing 45 degrees or more apart, in every zone", function()
 		for _, scope in { "kitchen", "living", "bath" } :: { Types.ScopeId } do
 			for round = 1, 12 do
