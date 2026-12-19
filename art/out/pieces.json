@@ -9112,8 +9112,8 @@
     {
       "category": "decor",
       "footprint": {
-        "x": 0.5,
-        "z": 0.35
+        "x": 0.448,
+        "z": 0.25
       },
       "id": "throw_blanket",
       "mount": "surface",
@@ -9185,25 +9185,25 @@
     {
       "category": "decor",
       "footprint": {
-        "x": 0.552,
-        "z": 0.686
+        "x": 0.883,
+        "z": 0.23
       },
       "id": "throw_pillow_pair",
       "mount": "surface",
       "parts": [
         {
           "at": {
-            "x": -0.0383,
+            "x": -0.225,
             "y": 0,
-            "z": -0.105
+            "z": 0
           },
           "piece": "throw_pillow_flat"
         },
         {
           "at": {
-            "x": 0.0417,
+            "x": 0.225,
             "y": 0,
-            "z": 0.175
+            "z": 0
           },
           "piece": "throw_pillow_lean"
         }
@@ -13659,9 +13659,9 @@
       "id": "throw_fold",
       "kind": "decor",
       "size": {
-        "x": 0.4981,
-        "y": 0.0489,
-        "z": 0.35
+        "x": 0.4481,
+        "y": 0.0487,
+        "z": 0.25
       },
       "slot": "fabric",
       "sockets": {}
@@ -13671,9 +13671,9 @@
       "id": "throw_pillow_flat",
       "kind": "decor",
       "size": {
-        "x": 0.474,
-        "y": 0.1625,
-        "z": 0.474
+        "x": 0.4326,
+        "y": 0.4209,
+        "z": 0.2304
       },
       "slot": "fabric",
       "sockets": {}
@@ -13683,9 +13683,9 @@
       "id": "throw_pillow_lean",
       "kind": "decor",
       "size": {
-        "x": 0.4669,
-        "y": 0.4311,
-        "z": 0.335
+        "x": 0.4326,
+        "y": 0.4209,
+        "z": 0.2304
       },
       "slot": "fabric",
       "sockets": {}
@@ -13879,7 +13879,7 @@
         "y": 0.12,
         "z": 0.4
       },
-      "slot": "linen",
+      "slot": "glow",
       "sockets": {}
     },
     {

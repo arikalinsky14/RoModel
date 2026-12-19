@@ -5,6 +5,8 @@ local PlaceMath = require("../../src/shared/placement/PlaceMath")
 local Types = require("../../src/shared/Types")
 local Recipe = require("../../src/shared/furniture/Recipe")
 local Catalog = require("../../src/shared/furniture/Catalog")
+local HouseGeo = require("../../src/shared/house/HouseGeo")
+local House = require("../../src/shared/house/House1994")
 
 -- Exterior wall S along x (8.1 m). Window centres sit on grid points (k * 0.15), where a wall item's centre can stand.
 local WIN_A: Types.Opening = { kind = "window", along = 3.9, width = 1.2, sill = 0.9, height = 1.2 } -- cell 26
@@ -145,12 +147,107 @@ return function(t: T.Api)
 			t.ok(info ~= nil and info.window == true and info.mount == "wall")
 			t.ok(info ~= nil and info.mountHeight + info.height <= 2.4)
 		end
-		t.ok(Recipe.validate(Catalog.byId.sofa_track) ~= nil)
+		t.eq(Recipe.validate(Catalog.byId.sofa_track), {})
 		local bad = table.clone(Catalog.byId.curtains_160) :: any
 		bad.mount = "floor"
 		t.ok(#Recipe.validate(bad) > 0, "window on a floor item")
 		bad = table.clone(Catalog.byId.curtains_160) :: any
 		bad.window = false
 		t.ok(#Recipe.validate(bad) > 0, "window must be true")
+	end)
+
+	t.test("a sofa under the window and its curtains both place, in either order", function()
+		local zone = zoneWith({ WIN_A })
+		local sofaFp = Recipe.footprintOf("sofa_track")
+		t.ok(sofaFp ~= nil)
+		local function fpOf(id: string): Types.Vec2?
+			if id == "sofa_track" then
+				return sofaFp
+			end
+			return sizes[id]
+		end
+		local function info(id: string): Types.MountInfo?
+			if id == "sofa_track" then
+				return Recipe.mountInfo(id)
+			end
+			return infos[id]
+		end
+		local curtains = at("c160", 26)
+		local sofa: Types.Placement =
+			{ id = "s", itemId = "sofa_track", swatch = 1, cellX = 26, cellZ = 0, rot = 12, wall = "S" }
+		t.eq((Grid.check(zone, fpOf, { sofa }, curtains, nil, info)), "ok", "curtains after the sofa")
+		curtains.id = "c"
+		t.eq((Grid.check(zone, fpOf, { curtains }, sofa, nil, info)), "ok", "sofa after the curtains")
+		-- a plain wall item at the same spot still conflicts with the sofa by height
+		local hang = at("hang", 10)
+		hang.id = "h"
+		local lowSofa: Types.Placement = table.clone(sofa)
+		lowSofa.cellX = 10
+		t.ok(Recipe.mountInfo("sofa_track") ~= nil)
+		infos.hang.mountHeight = 0.2
+		local reason = Grid.check(zone, fpOf, { lowSofa }, hang, nil, info)
+		infos.hang.mountHeight = 1.0
+		t.eq(reason, "overlap")
+		-- curtains still conflict with another curtain on the same window
+		local c2 = at("c160", 26)
+		c2.id = "c2"
+		local reason2 = Grid.check(zone, fpOf, { curtains }, c2, nil, info)
+		t.eq(reason2, "overlap")
+	end)
+
+	local geo = HouseGeo.build(House)
+
+	t.test("every House1994 exterior window takes a wide enough curtain through the snap and Grid.check", function()
+		local zone = geo.zone
+		local count = 0
+		for _, w in zone.walls do
+			for _, o in w.openings or {} do
+				if o.kind ~= "window" or w.interior == true then
+					continue
+				end
+				local item = if o.width + Grid.WINDOW_MARGIN <= 1.6 + 1e-6
+					then "curtains_160"
+					elseif o.width + Grid.WINDOW_MARGIN <= 2.4 + 1e-6 then "curtains_240"
+					else nil
+				if item == nil then
+					t.ok(false, w.id .. " window " .. o.width .. " m has no curtain wide enough")
+					continue
+				end
+				count += 1
+				local cfp = Recipe.footprintOf(item) :: Types.Vec2
+				local len = math.sqrt((w.b.x - w.a.x) ^ 2 + (w.b.z - w.a.z) ^ 2)
+				local ux, uz = (w.b.x - w.a.x) / len, (w.b.z - w.a.z) / len
+				-- the point on the floor 0.4 m in front of the window's centre
+				local p = {
+					x = w.a.x + ux * o.along - w.normal.x * 0.4,
+					z = w.a.z + uz * o.along - w.normal.z * 0.4,
+				}
+				local cx, cz, r, wid = PlaceMath.wallTarget(zone, p, cfp, nil, true)
+				t.ok(cx ~= nil and cz ~= nil and r ~= nil and wid ~= nil, w.id .. " snap target")
+				if cx and cz and r and wid then
+					local reason = Grid.check(zone, Recipe.footprintOf, {}, {
+						id = "x",
+						itemId = item,
+						swatch = 1,
+						cellX = cx,
+						cellZ = cz,
+						rot = r,
+						wall = wid,
+					}, nil, Recipe.mountInfo)
+					t.eq(reason, "ok", w.id .. " at " .. o.along)
+				end
+			end
+		end
+		t.ok(count >= 11, "windows covered")
+	end)
+
+	t.test("an interior wall refuses curtains even with a window in it", function()
+		local zone = zoneWith({ WIN_A })
+		local wall = zone.walls[1]
+		local interior: Types.Wall = table.clone(wall)
+		interior.interior = true
+		local z2 = table.clone(zone)
+		z2.walls = { interior }
+		t.eq((chk(z2, at("c160", 26))), "bad_args")
 	end)
 end

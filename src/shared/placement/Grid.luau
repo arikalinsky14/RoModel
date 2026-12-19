@@ -75,6 +75,7 @@ end
 local EPS = 1e-4
 
 local Grid = {}
+Grid.EPS = EPS
 
 -- Ceiling items (phase 6): the footprint grown by this much on every side must stay inside the
 -- room (so the fixture keeps this far from every wall); fans need more room for the blades.
@@ -480,7 +481,7 @@ Grid.WINDOW_TOL = 0.08 -- a curtain's centre may be this far from its window's c
 Grid.WINDOW_MARGIN = 0.2 -- a curtain is at least this much wider than its window, metres
 
 -- Distance along wall w (from its a end) of the point c, metres.
-local function alongOf(w: Types.Wall, c: Vec2): number
+function Grid.alongOf(w: Types.Wall, c: Vec2): number
 	local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
 	return ((c.x - w.a.x) * dx + (c.z - w.a.z) * dz) / math.sqrt(dx * dx + dz * dz)
 end
@@ -491,7 +492,7 @@ function Grid.windowAt(w: Types.Wall, c: Vec2): Types.Opening?
 	if w.interior == true then
 		return nil
 	end
-	local along = alongOf(w, c)
+	local along = Grid.alongOf(w, c)
 	for _, o in w.openings or {} do
 		if o.kind == "window" and math.abs(along - o.along) <= Grid.WINDOW_TOL + EPS then
 			return o
@@ -523,7 +524,7 @@ function Grid.blockingOpenings(
 		if not w or w.interior == true then
 			return out
 		end
-		local along = alongOf(w, center)
+		local along = Grid.alongOf(w, center)
 		local own = if window == true then Grid.windowAt(w, center) else nil
 		for _, o in w.openings or {} do
 			if o == own then
@@ -740,7 +741,9 @@ function Grid.check(
 			local byHeight = false
 			-- Decor and its own host never conflict by height.
 			local own = other.id == surfaceId or other.surface == candidate.id
-			if own then
+			-- Curtains hang behind furniture: a window item never conflicts with floor items or decor.
+			local curtain = (info ~= nil and info.window == true) or (oi ~= nil and oi.window == true)
+			if own or (curtain and (ok == "wall") ~= (mount == "wall")) then
 				check = false
 			elseif ok == "rug" or mount == "rug" then
 				check = ok == mount

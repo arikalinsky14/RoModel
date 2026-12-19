@@ -19,9 +19,9 @@ end
 
 local list: { PieceDef } = {
 	-- textiles
-	p("textiles", "throw_fold", "decor", v(0.4981, 0.0489, 0.35), "fabric", 250),
-	p("textiles", "throw_pillow_flat", "decor", v(0.474, 0.1625, 0.474), "fabric", 150),
-	p("textiles", "throw_pillow_lean", "decor", v(0.4669, 0.4311, 0.335), "fabric", 150),
+	p("textiles", "throw_fold", "decor", v(0.4481, 0.0487, 0.25), "fabric", 250),
+	p("textiles", "throw_pillow_flat", "decor", v(0.4326, 0.4209, 0.2304), "fabric", 150),
+	p("textiles", "throw_pillow_lean", "decor", v(0.4326, 0.4209, 0.2304), "fabric", 150),
 	p("textiles", "curtain_rod_160", "fixture", v(1.5985, 0.06, 0.06), "metal", 300),
 	p("textiles", "curtain_panels_160", "decor", v(1.51, 2.252, 0.0781), "fabric", 700),
 	p("textiles", "curtain_rod_240", "fixture", v(2.3985, 0.06, 0.06), "metal", 350),
@@ -39,7 +39,7 @@ local list: { PieceDef } = {
 	p("patio", "pt_chair_cushions", "cushion", v(0.56, 0.47, 0.6995), "fabric", 250),
 	p("patio", "pt_pit_body", "frame", v(0.9, 0.5, 0.9), "paint", 600),
 	p("patio", "pt_pit_ring", "fixture", v(0.53, 0.105, 0.53), "metal", 250),
-	p("patio", "pt_pit_flame", "lamp", v(0.4, 0.12, 0.4), "linen", 150),
+	p("patio", "pt_pit_flame", "lamp", v(0.4, 0.12, 0.4), "glow", 150),
 	p("patio", "pt_side_table", "frame", v(0.45, 0.5, 0.45), "metal", 300),
 }
 

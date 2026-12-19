@@ -331,6 +331,7 @@ local function snapToWindow(zone: ZoneDef, cx: number, cz: number, wallId: strin
 	for _, w in zone.walls do
 		if w.id == wallId and w.interior ~= true then
 			wall = w
+			break
 		end
 	end
 	if wall == nil then
@@ -339,12 +340,12 @@ local function snapToWindow(zone: ZoneDef, cx: number, cz: number, wallId: strin
 	local dx, dz = wall.b.x - wall.a.x, wall.b.z - wall.a.z
 	local len = math.sqrt(dx * dx + dz * dz)
 	local here = Grid.cellCenter(cx, cz)
-	local along = ((here.x - wall.a.x) * dx + (here.z - wall.a.z) * dz) / len
+	local along = Grid.alongOf(wall, here)
 	local best: Types.Opening? = nil
 	for _, o in wall.openings or {} do
 		if
 			o.kind == "window"
-			and footprint.x >= o.width + Grid.WINDOW_MARGIN - 1e-6
+			and footprint.x >= o.width + Grid.WINDOW_MARGIN - Grid.EPS
 			and (best == nil or math.abs(o.along - along) < math.abs(best.along - along))
 		then
 			best = o
