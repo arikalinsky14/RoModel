@@ -918,7 +918,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "shade_floor_drum", to = 1, socket = "ShadeSocket" },
 		},
 		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
-		light = { kind = "point", range = 14, brightness = 0.7, color = "#FFE2A8" },
+		light = { kind = "point", range = 12, brightness = 0.5, color = "#FFE2A8" },
 	},
 	{
 		id = "floor_lamp_arc",
@@ -934,7 +934,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "shade_arc_dome", to = 2, socket = "ShadeSocket" },
 		},
 		swatches = { lamp("Black", "#1C1C1E", "#2A2B2E"), lamp("Brass", "#C2A25B", "#E8E4DA") },
-		light = { kind = "point", range = 16, brightness = 0.8, color = "#FFE2A8" },
+		light = { kind = "point", range = 12, brightness = 0.6, color = "#FFE2A8" },
 	},
 	{
 		id = "table_lamp",
@@ -950,7 +950,7 @@ local decorItems: { CatalogItem } = {
 			ceramic("Sage", "#8E9F7E"),
 			ceramic("Terracotta", "#C0734F"),
 		},
-		light = { kind = "point", range = 10, brightness = 0.5, color = "#FFE2A8" },
+		light = { kind = "point", range = 9, brightness = 0.4, color = "#FFE2A8" },
 	},
 	{
 		id = "wall_sconce",
@@ -992,7 +992,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "flush_bowl_frost", at = { x = 0.0, y = 0.016, z = 0.0 } },
 		},
 		swatches = { ceilingLamp("Brass", { metal = "#B5A642", glass = "#F2EAD3" }) },
-		light = { kind = "point", range = 16, brightness = 0.8, color = "#FFE2A8" },
+		light = { kind = "point", range = 12, brightness = 0.5, color = "#FFE2A8" },
 	},
 	{
 		id = "fan_oak_brass",
@@ -1008,7 +1008,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "fan_light_frost", at = { x = 0.0, y = 0.0, z = 0.0 } },
 		},
 		swatches = { ceilingLamp("Oak and brass", { metal = "#B5A642", wood = "#C98E4B", glass = "#F2EAD3" }) },
-		light = { kind = "point", range = 14, brightness = 0.6, color = "#FFE2A8" },
+		light = { kind = "point", range = 12, brightness = 0.4, color = "#FFE2A8" },
 	},
 	{
 		id = "flush_drum",
@@ -1024,7 +1024,7 @@ local decorItems: { CatalogItem } = {
 			ceilingLamp("White", { linen = "#EDE8DC", metal = "#E8E4DA" }),
 			ceilingLamp("Black", { linen = "#2A2B2E", metal = "#1C1C1E" }),
 		},
-		light = { kind = "point", range = 18, brightness = 1, color = "#FFF3D6" },
+		light = { kind = "point", range = 14, brightness = 0.6, color = "#FFF3D6" },
 	},
 	{
 		id = "pendant_glass",
@@ -1040,7 +1040,7 @@ local decorItems: { CatalogItem } = {
 			ceilingLamp("Black", { metal = "#1C1C1E", glass = "#E9EEF0" }),
 			ceilingLamp("Brass", { metal = "#C2A25B", glass = "#E9EEF0" }),
 		},
-		light = { kind = "point", range = 18, brightness = 1, color = "#FFF3D6" },
+		light = { kind = "point", range = 14, brightness = 0.6, color = "#FFF3D6" },
 	},
 	{
 		id = "can_trim",
@@ -1053,7 +1053,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "can_trim_lens", at = { x = 0.0, y = 0.01, z = 0.0 } },
 		},
 		swatches = { ceilingLamp("White", { paint = "#E8E4DA", glass = "#FFF3D6" }) },
-		light = { kind = "spot", range = 14, brightness = 1.2, color = "#FFF3D6" },
+		light = { kind = "spot", range = 12, brightness = 0.8, color = "#FFF3D6" },
 	},
 	{
 		id = "chandelier_brass",
@@ -1068,7 +1068,7 @@ local decorItems: { CatalogItem } = {
 			{ piece = "chandelier_tulips", at = { x = 0.0, y = 0.236, z = 0.0284 } },
 		},
 		swatches = { ceilingLamp("Brass", { metal = "#C2A25B", paint = "#EFE8D8", glass = "#F6EEDC" }) },
-		light = { kind = "point", range = 22, brightness = 1.2, color = "#FFE2A8" },
+		light = { kind = "point", range = 12, brightness = 0.5, color = "#FFE2A8" },
 	},
 	{
 		id = "plant_silk",

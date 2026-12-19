@@ -313,4 +313,13 @@ return function(t: T.Api)
 		t.eq(s:undo().reason, "ok") -- the wall removal
 		t.eq(s:redo().reason, "ok")
 	end)
+
+	t.test("ceiling lights are tuned down and the pendant hangs no lower than 2 m", function()
+		for _, id in IDS do
+			local item = Catalog.byId[id]
+			t.ok(item.light ~= nil and item.light.brightness <= 0.8 and item.light.range <= 14, id)
+		end
+		local info = Recipe.mountInfo("pendant_glass") :: Recipe.MountInfo
+		t.ok(Units.WALL_HEIGHT - info.height >= 2.0 - 1e-6, "pendant bottom " .. (Units.WALL_HEIGHT - info.height))
+	end)
 end

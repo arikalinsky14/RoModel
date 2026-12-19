@@ -6,12 +6,18 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Look = require("./Look")
+local Units = require("../Units")
 local MaterialAssets = require("./MaterialAssets")
 local Materials = require("./Materials")
 
 local STAIN_COLOR = "#2E2620"
 local FLAW_NAME = "Flaw"
 local CEILING_STAIN = "ceiling_stain"
+-- Decal.Texture wants the Decal asset the upload created (art/out/uploads.json decalId of
+-- ceiling_stain), not the Image id MaterialAssets holds for MaterialVariant maps; the Image id fails
+-- to load as a Decal texture.
+local CEILING_STAIN_DECAL = 133442516258973
+local CEILING_STAIN_SIZE = 1.2 -- metres, one patch per ceiling piece
 
 local SurfacePainter = {}
 
@@ -59,9 +65,13 @@ local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
 			-- a small Flaw part under the slab carries the decal, so it keeps its size on any slab
 			local flaw = Instance.new("Part")
 			flaw.Name = FLAW_NAME
-			flaw.Size = Vector3.new(0.6, 0.01, 0.6)
-			flaw.Color = Color3.fromHex(STAIN_COLOR)
-			flaw.Material = Enum.Material.SmoothPlastic
+			local edge = math.min(Units.toStuds(CEILING_STAIN_SIZE), size.X, size.Z)
+			flaw.Size = Vector3.new(edge, 0.01, edge)
+			-- the patch wears the slab's own colour, material and texture, so only the stain's alpha
+			-- shows and the patch has no edge of its own
+			flaw.Color = part.Color
+			flaw.Material = part.Material
+			flaw.MaterialVariant = part.MaterialVariant
 			flaw.Anchored = true
 			flaw.CanTouch = false
 			flaw.CanCollide = false
@@ -71,7 +81,8 @@ local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
 			local decal = Instance.new("Decal")
 			decal.Name = "Stain"
 			decal.Face = Enum.NormalId.Bottom
-			decal.Texture = "rbxassetid://" .. tostring(asset)
+			decal.Texture = "rbxassetid://" .. tostring(CEILING_STAIN_DECAL)
+			decal.Transparency = 0
 			decal.Parent = flaw
 			CollectionService:AddTag(flaw, "Ceiling")
 			flaw.Parent = part

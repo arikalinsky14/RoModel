@@ -78,4 +78,10 @@ return function(t: T.Api)
 		local rx, rz = TourShot.smoothDir(1, 0, -1, 0, 1 / 60, 8)
 		t.near(rx * rx + rz * rz, 1, 1e-9)
 	end)
+
+	t.test("walkClock at an infinite time gives the walk length (the path budget)", function()
+		local at, walk = TourShot.walkClock(slot, math.huge)
+		t.near(at, 13)
+		t.near(walk, 13)
+	end)
 end

@@ -14,7 +14,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local LightController = {}
 
 local SCAN_SECONDS = 0.25
-local EYE_BRIGHTNESS = 1.5 -- eye mode multiplies brightness (task 6 sets it through setEye)
+local EYE_BRIGHTNESS = 1.2 -- eye mode multiplies brightness (task 6 sets it through setEye)
 local FLOOR_Y = 1 -- studs: the focus ray meets this plane when the camera looks down
 local LIGHT_NAME = "RoLight"
 local ATTACH_NAME = "RoLightAt"
@@ -45,10 +45,12 @@ local function keyOf(model: Model): string
 	return model:GetFullName()
 end
 
--- Where the light sits: the top of the item (shade, bulb), or its bottom for a ceiling fixture.
+-- Where the light sits: the top of the item (shade, bulb), or a little below the bottom of a
+-- ceiling fixture, so the glass or shade is lit from outside and does not blow out white.
+local CEILING_DROP = 0.6 -- studs below a ceiling fixture
 local function lightPosition(model: Model, mount: string?): Vector3
 	local cf, size = model:GetBoundingBox()
-	local y = if mount == "ceiling" then -size.Y / 2 + 0.1 else size.Y / 2 - 0.2
+	local y = if mount == "ceiling" then -size.Y / 2 - CEILING_DROP else size.Y / 2 - 0.2
 	local world: Vector3 = cf:PointToWorldSpace(Vector3.new(0, y, 0))
 	return world
 end

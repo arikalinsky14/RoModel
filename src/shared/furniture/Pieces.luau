@@ -509,7 +509,7 @@ local list: { PieceDef } = {
 	familyPiece("ceiling", "fan_light_frost", "fixture", v(0.21, 0.112, 0.21), {}, "glass", 15),
 	familyPiece("ceiling", "drum_shade_fabric", "body", v(0.392, 0.126, 0.392), {}, "linen", 15),
 	familyPiece("ceiling", "drum_trim", "fixture", v(0.4, 0.14, 0.4), {}, "metal", 30),
-	familyPiece("ceiling", "pendant_rod", "fixture", v(0.11, 0.62, 0.11), {}, "metal", 30),
+	familyPiece("ceiling", "pendant_rod", "fixture", v(0.11, 0.15, 0.11), {}, "metal", 30),
 	familyPiece("ceiling", "pendant_globe_glass", "fixture", v(0.26, 0.245, 0.26), {}, "glass", 15),
 	familyPiece("ceiling", "can_trim_ring", "body", v(0.18, 0.02, 0.18), {}, "paint", 10),
 	familyPiece("ceiling", "can_trim_lens", "fixture", v(0.112, 0.006, 0.112), {}, "glass", 15),

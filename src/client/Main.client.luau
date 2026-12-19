@@ -12,6 +12,7 @@ local React = require(ReplicatedStorage.Packages.React)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
+local CeilingId = require(ReplicatedStorage.Shared.zones.CeilingId)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local ZoneClient = require("./round/ZoneClient")
@@ -162,6 +163,15 @@ DollhouseCamera.onEyeChanged(function(on: boolean)
 		LightController.setEye(on) -- the tour sets the light eye itself while it walks
 	end
 	PlacementController.setEye(on)
+	if not on then
+		-- a ceiling cannot be seen or tapped outside eye mode: its selection, label and ladder go
+		for _, id in SelectionController.selectedAll() do
+			if string.sub(id, 1, #CeilingId.PREFIX) == CeilingId.PREFIX then
+				SelectionController.clear()
+				break
+			end
+		end
+	end
 	SelectionController.refreshVisibility()
 end)
 -- Wall edits change the rooms: every module that reads them takes the rebuilt live zone. (The wall
