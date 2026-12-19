@@ -91,4 +91,15 @@ return function(t: T.Api)
 		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("renovate"), false), false)
 		t.eq(RoundTuning.roofVisible(RoundTuning.roofShown("renovate"), true), false)
 	end)
+
+	t.test("plots are shared with everyone except early in renovate", function()
+		local pre = RoundTuning.PRELOAD_SECONDS
+		t.eq(RoundTuning.plotsShared("renovate", 480), false)
+		t.eq(RoundTuning.plotsShared("renovate", pre + 1), false)
+		t.eq(RoundTuning.plotsShared("renovate", pre), true)
+		t.eq(RoundTuning.plotsShared("renovate", 0), true)
+		for _, phase in { "lobby", "brief", "showcase", "results" } do
+			t.eq(RoundTuning.plotsShared(phase, 999), true, phase)
+		end
+end)
 end

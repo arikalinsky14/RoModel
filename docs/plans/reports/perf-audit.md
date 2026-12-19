@@ -86,3 +86,20 @@ Measuring tools and guards only, no game code and no asset changes:
 2. A real phone measurement once, with the Developer Console (memory by tag, frame time) in a bot
    round with 12 plots. This is the number the cloud cannot give.
 3. Optional: lighter leaves meshes for the three plant pieces if the phone number is tight.
+
+## Update: plots now stream (follow-up 1, code in this PR)
+
+- Plots use `PersistentPerPlayer` instead of `Persistent`. A plot is held by its owner always, and by
+  every player whenever `RoundTuning.plotsShared(phase, secondsLeft)` is true: every phase except
+  renovate, plus the last 25 s of renovate so the showcase tour finds all houses streamed in.
+  `PlotService.setShared` applies it; `RoundService` calls it on every phase change and each
+  heartbeat during renovate. New players are added to the plots they should hold.
+- Workspace `StreamingTargetRadius` 256 and `StreamingMinRadius` 64 (plots are 520 studs apart and
+  each player's `ReplicationFocus` is their own floor), so neighbours stay out of range in renovate.
+- Expected effect: during the 8 minute renovate a phone holds 1 of 12 houses (about 570 parts
+  instead of about 6,800) and the other houses' furniture.
+- Not verifiable in the cloud (no players): needs a Studio session with 2 or more clients. Checks:
+  (1) renovate: `workspace.Plots` on a client holds only its own `Plot_n`; (2) 25 s before renovate
+  ends the other plots appear; (3) the showcase tour visits every house with no pop-in or pause;
+  (4) results, then the next round's renovate drops them again; (5) a player joining mid-renovate
+  gets their own plot and, when shared, the others.

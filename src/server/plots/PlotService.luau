@@ -42,6 +42,7 @@ local attachFn: AttachFn? = nil
 local detachFn: DetachFn? = nil
 local LOBBY_ZONE: Types.ZoneId = "kitchen"
 local currentZone: Types.ZoneId = LOBBY_ZONE -- plots built from now on use this zone
+local plotsShared = false -- every player holds every plot (see setShared); false means own plot only
 local roofShown = true -- the lobby shows the whole house with its roof; renovate hides it
 
 local function freeSlot(): number?
@@ -105,7 +106,9 @@ local function buildPlot(slot: number, origin: CFrame, zoneId: Types.ZoneId): (M
 	room:SetAttribute("ZoneId", zoneId) -- clients wait for this tag before restarting on a new zone
 	local foundation = room:FindFirstChild("Foundation")
 	assert(foundation and foundation:IsA("Part"), "PlotService: HouseBuilder produced no foundation")
-	plot.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	-- Perf audit: only the owner (and everyone, while shared) keeps this plot loaded; the other
+	-- plots stream out of range during renovate. Owners are added in refreshPersistent.
+	plot.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 
 	room.Parent = plot
 	local furniture = Instance.new("Folder")
@@ -114,6 +117,23 @@ local function buildPlot(slot: number, origin: CFrame, zoneId: Types.ZoneId): (M
 	applyRoof(plot, roofShown)
 	plot.Parent = workspace:FindFirstChild("Plots") or error("PlotService: workspace.Plots missing")
 	return plot, foundation
+end
+
+-- Who keeps which plot loaded: its owner always, every player while plotsShared. Idempotent.
+local function refreshPersistent(record: Record)
+	for _, p in Players:GetPlayers() do
+		local want = plotsShared or record.player == p
+		local ok, err = pcall(function()
+			if want then
+				record.plot:AddPersistentPlayer(p)
+			else
+				record.plot:RemovePersistentPlayer(p)
+			end
+		end)
+		if not ok then
+			warn("PlotService: persistent player update failed: " .. tostring(err))
+		end
+	end
 end
 
 local function create(player: Player?, name: string): Record?
@@ -135,6 +155,7 @@ local function create(player: Player?, name: string): Record?
 		bot = player == nil,
 	}
 	slots[slot] = record
+	refreshPersistent(record)
 	return record
 end
 
@@ -219,6 +240,18 @@ function PlotService.setRoofShown(shown: boolean)
 	roofShown = shown
 	for _, record in slots do
 		applyRoof(record.plot, shown)
+	end
+end
+
+-- Share every plot with every player (showcase, results, lobby, brief and the end of renovate) or
+-- only with its owner (renovate). RoundService calls it from RoundTuning.plotsShared.
+function PlotService.setShared(shared: boolean)
+	if plotsShared == shared then
+		return
+	end
+	plotsShared = shared
+	for _, record in slots do
+		refreshPersistent(record)
 	end
 end
 
@@ -319,6 +352,9 @@ function PlotService.start(remotes: Remotes.Remotes, onAttach: AttachFn, onDetac
 		local record = assign(player)
 		if not record then
 			return
+		end
+		for _, other in slots do
+			refreshPersistent(other) -- the new player holds their own plot, and all of them while shared
 		end
 		record.conn = player.CharacterAdded:Connect(function(character)
 			onCharacter(player, character)

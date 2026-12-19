@@ -348,6 +348,7 @@ local function onPhase(phase: Types.RoundPhase)
 	phaseStartedAt = now()
 	entering = true
 	PlotService.setRoofShown(RoundTuning.roofShown(phase))
+	PlotService.setShared(RoundTuning.plotsShared(phase, machine:endsAt() - now()))
 	local ok, err = pcall(function()
 		if phase == "brief" then
 			enterBrief()
@@ -544,6 +545,8 @@ function RoundService.start(remotes: Remotes.Remotes)
 		local changed = machine:tick(humanCount())
 		if changed ~= nil then
 			onPhase(changed)
+		elseif phase == "renovate" then
+			PlotService.setShared(RoundTuning.plotsShared(phase, machine:endsAt() - now()))
 		elseif phase == "lobby" then
 			local ok, listChanged = pcall(stepLobbyBots)
 			if not ok then

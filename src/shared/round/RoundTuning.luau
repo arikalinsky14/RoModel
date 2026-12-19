@@ -66,6 +66,16 @@ function RoundTuning.roofShown(phase: string): boolean
 	return phase ~= "renovate"
 end
 
+-- Seconds before renovate ends when every player starts receiving every plot, so the showcase
+-- tour finds the houses already streamed in (perf audit, PR 16).
+RoundTuning.PRELOAD_SECONDS = 25
+
+-- Whether every player gets every plot (PersistentPerPlayer). During renovate each phone holds only
+-- its own house; the last PRELOAD_SECONDS and every other phase share all of them.
+function RoundTuning.plotsShared(phase: string, secondsLeft: number): boolean
+	return phase ~= "renovate" or secondsLeft <= RoundTuning.PRELOAD_SECONDS
+end
+
 -- Whether a roof shows to this viewer. `serverShown` is the plot's RoofShown (from roofShown(phase));
 -- `toured` is true for the plot the showcase tour orbits from above, whose roof would hide the
 -- rooms the voter is there to see. Other plots keep their roof in the showcase.
