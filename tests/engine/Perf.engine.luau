@@ -22,7 +22,15 @@ local function mem(): number
 	return if ok then v else -1
 end
 
-type Counts = { parts: number, mesh: number, wedge: number, other: number, inst: number, textures: number, lights: number }
+type Counts = {
+	parts: number,
+	mesh: number,
+	wedge: number,
+	other: number,
+	inst: number,
+	textures: number,
+	lights: number,
+}
 
 local function count(root: Instance): Counts
 	local c: Counts = { parts = 0, mesh = 0, wedge = 0, other = 0, inst = 0, textures = 0, lights = 0 }
@@ -79,7 +87,13 @@ return function(t: T.Api)
 			plot.Name = "Plot_" .. slot
 			local room = Instance.new("Model")
 			room.Name = "Room"
-			HouseBuilder.build(room, Zones.house, CellMap.noEdits(), surfaces, CFrame.new(RoundTuning.slotX(slot), 0, 0))
+			HouseBuilder.build(
+				room,
+				Zones.house,
+				CellMap.noEdits(),
+				surfaces,
+				CFrame.new(RoundTuning.slotX(slot), 0, 0)
+			)
 			room.Parent = plot
 			local f = Instance.new("Folder")
 			f.Name = "Furniture"
@@ -149,12 +163,26 @@ return function(t: T.Api)
 			sumParts += c.parts
 			model:Destroy()
 		end
-		table.sort(itemCounts, function(a, b)
+		table.sort(itemCounts, function(a: any, b: any)
 			return a.parts > b.parts
 		end)
-		print(string.format("PERF catalog_items=%d total_parts=%d avg_parts=%.2f", #Catalog.items, sumParts, sumParts / #Catalog.items))
+		print(
+			string.format(
+				"PERF catalog_items=%d total_parts=%d avg_parts=%.2f",
+				#Catalog.items,
+				sumParts,
+				sumParts / #Catalog.items
+			)
+		)
 		for i = 1, math.min(15, #itemCounts) do
-			print(string.format("PERF top_parts %s parts=%d inst=%d", itemCounts[i].id, itemCounts[i].parts, itemCounts[i].inst))
+			print(
+				string.format(
+					"PERF top_parts %s parts=%d inst=%d",
+					itemCounts[i].id,
+					itemCounts[i].parts,
+					itemCounts[i].inst
+				)
+			)
 		end
 	end)
 
@@ -169,7 +197,7 @@ return function(t: T.Api)
 			for _, plot in plots:GetChildren() do
 				local furniture = plot:FindFirstChild("Furniture")
 				if furniture ~= nil then
-					for i = 1, per do
+					for _ = 1, per do
 						n += 1
 						local item = items[(n * 7) % #items + 1]
 						local model = Assembler.build(item.id, 1)

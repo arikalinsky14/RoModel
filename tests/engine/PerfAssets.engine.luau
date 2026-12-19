@@ -64,7 +64,7 @@ return function(t: T.Api)
 			for _, tag in
 				{
 					Enum.DeveloperMemoryTag.Instances,
-					Enum.DeveloperMemoryTag.PhysicsParts,
+					(Enum.DeveloperMemoryTag :: any).PhysicsParts,
 					Enum.DeveloperMemoryTag.GraphicsMeshParts,
 					Enum.DeveloperMemoryTag.Script,
 				}
@@ -74,7 +74,9 @@ return function(t: T.Api)
 				end)
 				table.insert(out, string.format("%s=%.1f", tag.Name, if ok then v else -1))
 			end
-			print(string.format("PERF mem %s total=%.1f %s", label, Stats:GetTotalMemoryUsageMb(), table.concat(out, " ")))
+			print(
+				string.format("PERF mem %s total=%.1f %s", label, Stats:GetTotalMemoryUsageMb(), table.concat(out, " "))
+			)
 		end
 
 		tags("before_pieces")
@@ -102,7 +104,14 @@ return function(t: T.Api)
 		end
 		done = done or allThere()
 		local pieces = (ReplicatedStorage:FindFirstChild("Assets") :: Instance):FindFirstChild("Pieces") :: Instance
-		print(string.format("PERF piece_load done=%s pieces=%d seconds=%.1f", tostring(done), #pieces:GetChildren(), os.clock() - t0))
+		print(
+			string.format(
+				"PERF piece_load done=%s pieces=%d seconds=%.1f",
+				tostring(done),
+				#pieces:GetChildren(),
+				os.clock() - t0
+			)
+		)
 		tags("after_pieces")
 
 		local surfaces: { [string]: any } = {}
@@ -116,7 +125,13 @@ return function(t: T.Api)
 		for slot = 0, RoundTuning.MAX_SLOTS - 1 do
 			local plot = Instance.new("Model")
 			local room = Instance.new("Model")
-			HouseBuilder.build(room, Zones.house, CellMap.noEdits(), surfaces, CFrame.new(RoundTuning.slotX(slot), 0, 0))
+			HouseBuilder.build(
+				room,
+				Zones.house,
+				CellMap.noEdits(),
+				surfaces,
+				CFrame.new(RoundTuning.slotX(slot), 0, 0)
+			)
 			room.Parent = plot
 			local f = Instance.new("Folder")
 			f.Parent = plot
