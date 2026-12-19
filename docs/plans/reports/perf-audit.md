@@ -113,3 +113,10 @@ one per plot) as soon as plots become shared and for players who join while shar
 `ShowcaseTour` counts a plot as gone only once it was seen and vanished, or 30 s after the tour began.
 A plot is a whole model when it arrives (PersistentPerPlayer models stream atomically), so floorRects,
 zoneOf, DoorSwing.list and LightController.warm, which run only on a plot `plotOf` returned, see all of it.
+
+### StreamOutBehavior (Studio recheck, 2026-12-19)
+
+The recheck showed plots never unloaded: the default StreamOutBehavior only streams out when the device
+is low on memory. `default.project.json` now sets `StreamOutBehavior` to `Opportunistic`, which streams
+out whatever is beyond the radius. In a throwaway Studio window that setting made renovate hold only
+the own plot, with all plots back 25 s before the showcase.
