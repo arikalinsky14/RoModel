@@ -1,0 +1,13 @@
+# Round autotest ledger
+
+Branch: claude/project-thread-kiiuc5 (cut from claude/project-thread-88zi52 at 070a7f1; PR into it).
+Checks: `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh`.
+Cloud tools: release zips in ~/.local/bin; `.cache/robloxish.yml` std (luau + Roblox globals as any), copied to repo root (excluded from git).
+
+| Task | Status | Base | Commit |
+|---|---|---|---|
+| 1 boot and seams | todo | | |
+| 2 RoundProbe | todo | | |
+| 3 FullRound engine spec | todo | | |
+| 4 Studio AutoPlay + runbook | todo | | |
+| 5 first Studio run (needs-studio) | todo | | |
