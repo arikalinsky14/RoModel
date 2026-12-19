@@ -46,7 +46,9 @@ export type Options = {
 	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
 	maxLength: number?, -- metres: a longer route is rebuilt with fewer rooms (the focus room stays)
 	minLength: number?, -- metres: a shorter route lingers, walking back through its rooms by other lines
-	viewIndex: number?, -- the slot's place in the tour (same on every client): spreads the start facings; default from the seed
+	viewIndex: number?,
+	required: { string }?, -- rooms the length cap never drops (the deck after it changed): others go first
+	hardMax: number?, -- metres: a route that would collapse to under half of maxLength keeps its rooms if it fits this -- the slot's place in the tour (same on every client): spreads the start facings; default from the seed
 	tick: (() -> ())?, -- called often while building (never changes the result): a caller may yield here to spread the work over frames
 }
 -- x, z metres; dx, dz the unit look direction; s metres walked; pitch radians up (0 level)
@@ -1171,11 +1173,13 @@ function TourPath.build(
 			focusRoom = r
 		end
 	end
+	local required = if opts ~= nil and opts.required ~= nil then opts.required else {}
+	local full = path
 	while path.length > maxLength and #rooms > 1 do
 		local drop: string? = nil
 		for i = #path.rooms, 1, -1 do
 			local id = path.rooms[i]
-			if id ~= focusRoom and table.find(rooms, id) then
+			if id ~= focusRoom and table.find(rooms, id) and not table.find(required, id) then
 				drop = id
 				break
 			end
@@ -1189,6 +1193,12 @@ function TourPath.build(
 			break
 		end
 		path = shorter
+	end
+	-- dropping rooms left almost nothing to walk (a bath without its hall): keep every room and let
+	-- the camera walk a little faster, up to the hard cap
+	local hardMax = if opts ~= nil then opts.hardMax else nil
+	if path ~= full and path.length < maxLength * 0.5 and hardMax ~= nil and full.length <= hardMax then
+		return full
 	end
 	return path
 end

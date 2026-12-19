@@ -12,10 +12,10 @@ local RunService = game:GetService("RunService")
 
 local RoundTuning = require(ReplicatedStorage.Shared.round.RoundTuning)
 local TourPath = require(ReplicatedStorage.Shared.round.TourPath)
+local TourPlan = require(ReplicatedStorage.Shared.round.TourPlan)
 local TourShot = require(ReplicatedStorage.Shared.round.TourShot)
 local TourSchedule = require(ReplicatedStorage.Shared.round.TourSchedule)
 local Types = require(ReplicatedStorage.Shared.Types)
-local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local EditsCodec = require(ReplicatedStorage.Shared.house.EditsCodec)
 local HouseGeo = require(ReplicatedStorage.Shared.house.HouseGeo)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
@@ -59,14 +59,12 @@ local pathsOf: { [number]: Paths } = {}
 -- `job` is the step's coroutine while a path build is spread over frames.
 local SLICE = 0.004
 local LEAD_SLICE = 0.010 -- the showcase lead: the camera only orbits, so more work fits a frame
-local HIDE_AHEAD = 1 -- seconds before a slot that its real parts are hidden ahead
 type Job = { job: thread? } -- a coroutine spread over frames (Prep and the live path builds are Jobs)
 type Prep = { slot: number, step: number, job: thread?, ready: boolean }
 local prepared: Prep? = nil
 local frameEnd = 0 -- os.clock() deadline of this frame's slice work, set once at the top of reconcile; every step shares it
 local sliceEnd: number? = nil -- set while a prepare slice runs: the path build yields once it has passed
 local lightsOf: { [number]: { Instance } } = {} -- plots (and before clones) whose light items were listed ahead (LightController.warm)
-local ownSlot = -1 -- the viewer's own plot: the camera is on it during the lead, so it is not hidden ahead
 local beforeGeo: { scope: Types.ScopeId, geo: HouseGeo.Geo }? = nil
 
 local function plotOf(slot: number): Model?
@@ -120,19 +118,6 @@ local function floorRects(origin: CFrame, folder: Instance?): { TourPath.Rect }
 	return out
 end
 
-local function startRects(zone: Types.ZoneDef): { TourPath.Rect }
-	local out: { TourPath.Rect } = {}
-	for _, p in zone.startItems or {} do
-		local info = Recipe.mountInfo(p.itemId)
-		local fp = Recipe.footprintOf(p.itemId)
-		local c = if fp then Grid.center(p, fp, zone) else nil
-		if info and fp and c and info.mount == "floor" then
-			table.insert(out, TourShot.obstacle(c.x, c.z, fp.x, fp.z, Grid.angle(p.rot)))
-		end
-	end
-	return out
-end
-
 local function buildPath(
 	geo: HouseGeo.Geo,
 	scope: Types.ScopeId,
@@ -146,29 +131,17 @@ local function buildPath(
 	if def == nil then
 		return false
 	end
-	local scoped = HouseGeo.scopeRooms(geo, def.seeds)
-	-- the deck joins the walk only when something stands on it or its floor was renovated
-	local rooms = TourShot.walkRooms(geo.zone.rooms, scoped, obstacles, geo.zone.size.z, deckRenovated)
-	local focus = TourShot.focusPoint(geo.zone.rooms, rooms)
-	-- 0.7 m/s over the walk: a short route lingers, a long one drops its farthest rooms (not faster);
-	-- only a route that cannot shrink further (one room, or the focus room) walks above 0.7, up to 1.2
-	local opts: TourPath.Options = {
-		focus = focus,
-		obstacles = obstacles,
-		eagerClear = nil,
-		maxLength = TourPath.lengthFor(walk),
-		minLength = TourPath.lengthFor(walk),
-		viewIndex = index,
-		tick = if sliceEnd ~= nil
-			then function()
-				local limit = sliceEnd
-				if limit ~= nil and os.clock() >= limit and coroutine.isyieldable() then
-					coroutine.yield()
-				end
+	-- TourPlan builds what the specs feed TourPath too (rooms, deck rule, length caps, view index)
+	local tick = if sliceEnd ~= nil
+		then function()
+			local limit = sliceEnd
+			if limit ~= nil and os.clock() >= limit and coroutine.isyieldable() then
+				coroutine.yield()
 			end
-			else nil,
-	}
-	local ok, path = pcall(TourPath.build, geo, rooms, seed, opts)
+		end
+		else nil
+	local plan = TourPlan.inputs(geo, def.seeds, obstacles, walk, index, deckRenovated, tick)
+	local ok, path = pcall(TourPath.build, geo, plan.rooms, seed, plan.opts)
 	if not ok then
 		warn("ShowcaseTour: tour path failed: " .. tostring(path))
 		return false
@@ -215,7 +188,7 @@ local function pathOf(
 			bg = { scope = scope, geo = HouseGeo.build(Zones.house, nil) }
 			beforeGeo = bg
 		end
-		made = buildPath((bg :: any).geo, scope, seed, startRects(Zones.get(scope)), walk, index, false)
+		made = buildPath((bg :: any).geo, scope, seed, TourPlan.startRects(Zones.get(scope)), walk, index, false)
 		mine.before = made
 	else
 		local room = plot:FindFirstChild("Room")
@@ -349,9 +322,8 @@ end
 -- Builds a slot's zone, paths, before clone, hidden real parts, wall reads and light list ahead of
 -- its turn, one step at a time and a slice of a frame each, so the cut to the house has little left
 -- to do (task 15c: no step takes more than about SLICE seconds of a frame; task 15d: the clone is
--- in the world already, the real parts are hidden and the walls are read). `hideReal` is false
--- while the camera still looks at that very house (the lead before the first house).
-local function prepareSlot(entry: Types.ShowSlot, hideReal: boolean)
+-- in the world already and the walls are read; task 15e: the real parts are hidden in the cut frame).
+local function prepareSlot(entry: Types.ShowSlot)
 	local plot = plotOf(entry.slot)
 	if plot == nil then
 		return
@@ -424,15 +396,9 @@ local function prepareSlot(entry: Types.ShowSlot, hideReal: boolean)
 			prep.step = 9
 		end
 	elseif prep.step == 9 then
-		-- the real house is hidden behind the before view at the cut: do the writes in the last
-		-- moment before it, so a house that is not on show yet never reads as roof only
-		if not hideReal then
-			prep.step = 10
-		elseif entry.startsAt - workspace:GetServerTimeNow() <= HIDE_AHEAD then
-			if BeforeView.preHide(plot, frameEnd) then
-				prep.step = 10
-			end
-		end
+		-- the real parts are hidden in the cut frame (BeforeView.show), not ahead: hidden ahead, the
+		-- next house showed as an empty plot for about a second at 500 studs (task 15e)
+		prep.step = 10
 	end
 end
 
@@ -442,7 +408,7 @@ local function prepareNext(frame: TourSchedule.Frame, now: number)
 	if nextEntry == nil or nextEntry.startsAt - now > PRELOAD_TAIL or nextEntry.startsAt <= now then
 		return
 	end
-	prepareSlot(nextEntry, true)
+	prepareSlot(nextEntry)
 end
 
 local function cutawayOn(room: Model?, origin: CFrame, zone: Types.ZoneDef)
@@ -536,7 +502,7 @@ local function reconcile()
 	local inLead = first ~= nil and workspace:GetServerTimeNow() < first.startsAt
 	frameEnd = os.clock() + (if inLead then LEAD_SLICE else SLICE)
 	if first ~= nil and inLead then
-		prepareSlot(first, first.slot ~= ownSlot)
+		prepareSlot(first)
 		return
 	end
 	local slot, plot = targetFor(frame)
@@ -649,9 +615,7 @@ local function reconcile()
 end
 
 -- The viewer's own slot (the lead before the first house keeps looking at it).
-function ShowcaseTour.setOwnSlot(slot: number)
-	ownSlot = slot
-end
+function ShowcaseTour.setOwnSlot(_slot: number) end
 
 -- Called when the tour has no plot left to frame: the caller puts the camera on the player's own
 -- house. Runs once per such stretch.
