@@ -102,7 +102,7 @@ local function LobbyScreen()
 		Dim = e("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = theme.panel,
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.78, -- a light scrim: the walk-through shows through
 			BorderSizePixel = 0,
 			Active = false,
 		}, {
@@ -128,6 +128,7 @@ local function LobbyScreen()
 						Text = tostring(seconds),
 						TextScaled = true,
 						TextColor3 = theme.accent,
+						TextStrokeTransparency = 0.5, -- readable over the walk
 					}, { Limit = e("UITextSizeConstraint", { MinTextSize = 24, MaxTextSize = 160 }) })
 					else e("Frame", {
 						Name = "Waiting",

@@ -65,6 +65,10 @@ land; the plan is written on Claude's defaults below (amend by number if Ari dif
     | eye mode | tap catalog card with mount ceiling | placing (ghost on the ceiling plane under the pointer) |
     | dollhouse | tap floor while placing a ceiling item | ghost at ceiling height above that cell |
     | any | phase leaves renovate | idle, dollhouse |
+    | dollhouse (lobby, results to lobby) | phase becomes lobby or brief | lobby walk: eye level walk through the own house, ceilings and lights on, doors open, no input |
+    | lobby walk | lobby to brief | same walk keeps going (no cut) |
+    | lobby walk | zone changes (new brief zone) | stop, dollhouse restarts, a fresh walk starts |
+    | lobby walk | phase becomes renovate, showcase or results | stop at once: dollhouse orbit, cutaway, roof, ceilings hidden, doors restored, lights back to dollhouse |
 
 12. **Bath hall extension dropped (task 15d).** The idea was to extend bath tours into the hall so
     the three bath walks differ more. The bath scope already includes the hall room, and the route

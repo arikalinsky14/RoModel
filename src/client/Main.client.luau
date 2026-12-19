@@ -34,6 +34,7 @@ local RevealEffect = require("./renovate/RevealEffect")
 local RoundClient = require("./round/RoundClient")
 local AutoPlay = require("./dev/AutoPlay")
 local ShowcaseTour = require("./round/ShowcaseTour")
+local LobbyTour = require("./round/LobbyTour")
 local AvatarHider = require("./round/AvatarHider")
 local SelectionController = require("./selection/SelectionController")
 local WallToolController = require("./wall/WallToolController")
@@ -113,6 +114,7 @@ if not ZoneClient.apply(roomId) and roomId ~= ZoneClient.id() then
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
 ShowcaseTour.setOwnSlot(slot :: number)
+LobbyTour.setHouse(plot, origin)
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 
@@ -159,7 +161,7 @@ CeilingGuard.start()
 -- camera is under the plane.
 local ceilingsHidden = true
 local function updateCeilings()
-	if not ShowcaseTour.isActive() then
+	if not ShowcaseTour.isActive() and not LobbyTour.isWalking() then
 		local fade = DollhouseCamera.ceilingFade()
 		CeilingGuard.setFade(plot, fade)
 		Cutaway.setSuspended(DollhouseCamera.underCeiling())
@@ -589,6 +591,8 @@ local function applyPhase(phase: Types.RoundPhase?)
 	phaseApplied = true
 	lastPhase = phase
 	inRenovate = renovating
+	-- walk-throughs while waiting: ends (and restores the dollhouse) before the phase sets up
+	LobbyTour.setPhase(phase)
 	AvatarHider.setHidden(not renovating) -- no owners or bots to spot while houses are on show
 	if renovating then
 		reactHandle.root:render(buildTree(phase))
@@ -679,6 +683,7 @@ ZoneClient.onChanged(function(zone: Types.ZoneDef)
 		DollhouseCamera.orbit(not inRenovate)
 		Cutaway.start(roomModel, origin, zone)
 		RoomMarks.start(zone, origin)
+		LobbyTour.zoneChanged()
 	end)
 end)
 
