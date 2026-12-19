@@ -7,6 +7,7 @@ local BotPlanner = require("../../src/shared/round/BotPlanner")
 local BotVoter = require("../../src/shared/round/BotVoter")
 local HouseState = require("../../src/shared/house/HouseState")
 local Zones = require("../../src/shared/zones/Zones")
+local Scope = require("../../src/shared/zones/Scope")
 local Catalog = require("../../src/shared/furniture/Catalog")
 local CounterJoin = require("../../src/shared/furniture/CounterJoin")
 local Recipe = require("../../src/shared/furniture/Recipe")
@@ -47,7 +48,7 @@ local function build(zone: Types.ZoneDef, seed: number): Result
 	local budget = (zone.budget or zone.reference) * (0.75 + 0.5 * rng:NextNumber())
 	local p = BotPlanner.personality(rng)
 	local plan = BotPlanner.plan(zone, p, rng, RENOVATE, budget)
-	local state = HouseState.new(zone, zone)
+	local state = HouseState.new(zone, zone, nil, Zones.house)
 	local ok = BotPlanner.run(state, plan, 0, 1e9)
 	return { seed = seed, budget = budget, plan = plan, state = state, ok = ok }
 end
@@ -143,11 +144,12 @@ return function(t: T.Api)
 						local item = Catalog.byId[pl.itemId]
 						local fp = Recipe.footprintOf(pl.itemId)
 						if pl.start ~= true and pl.replaces == nil and item ~= nil and fp ~= nil then
-							local c = Grid.center(pl, fp, zone)
-							local room = if c then Grid.roomAt(zone, c) else nil
+							local live = r.state:zone()
+							local c = Grid.center(pl, fp, live)
+							local room = if c then Grid.roomAt(live, c) else nil
 							if room ~= nil then
 								bought += 1
-								if RoomFit.fits(item.category, room) then
+								if RoomFit.fits(item.category, room, item.outdoor) then
 									fits += 1
 								end
 								if RoomFit.lightRoom(room) then
@@ -167,7 +169,7 @@ return function(t: T.Api)
 
 		t.test(zoneId .. ": every category of the zone is used across seeds", function()
 			local want: { [string]: boolean } = { light = true, decor = true }
-			for _, room in zone.rooms do
+			for _, room in Scope.rooms(zone) do
 				if room.category ~= nil and not RoomFit.lightRoom(room) then
 					want[room.category] = true
 				end
@@ -255,7 +257,9 @@ return function(t: T.Api)
 		end)
 
 		t.test(zoneId .. ": content term is zero untouched and negative when everything is misfit", function()
-			t.eq(BotVoter.content(HouseState.new(zone, zone):snapshot(), zone), 0)
+			-- untouched, the only term is the popcorn dock (the start house keeps its dated ceilings)
+			local fresh = HouseState.new(zone, zone):snapshot()
+			t.eq(BotVoter.content(fresh, zone), BotVoter.popcornTerm(fresh, zone))
 			-- a house of lone mismatched items: take the first room with a category and buy an
 			-- item of a different category from the catalog into it
 			local misfit = HouseState.new(zone, zone)

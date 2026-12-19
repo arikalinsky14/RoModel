@@ -24,6 +24,8 @@ export type Machine = {
 	round: (self: Machine) -> number,
 	beginShowcase: (self: Machine, slots: { number }, shuffle: (n: number) -> number) -> { ShowSlot },
 	currentShow: (self: Machine, at: number) -> ShowSlot?,
+	skip: (self: Machine) -> boolean,
+	addTime: (self: Machine, seconds: number) -> boolean,
 }
 
 type Impl = Machine & {
@@ -113,6 +115,25 @@ function RoundMachine.tick(self: Impl, humans: number): RoundPhase?
 	return nextPhase
 end
 
+-- Debug: end the current phase now; the next tick advances. False while a lobby waits for a human
+-- (endsAt 0), where there is nothing to cut short.
+function RoundMachine.skip(self: Impl): boolean
+	if self._endsAt == 0 then
+		return false
+	end
+	self._endsAt = math.min(self._endsAt, self._now())
+	return true
+end
+
+-- Debug: push the current phase end back. False while a lobby waits for a human.
+function RoundMachine.addTime(self: Impl, seconds: number): boolean
+	if self._endsAt == 0 or seconds ~= seconds or seconds == math.huge or seconds <= 0 then
+		return false
+	end
+	self._endsAt += seconds
+	return true
+end
+
 function RoundMachine.beginShowcase(self: Impl, slots: { number }, shuffle: (n: number) -> number): { ShowSlot }
 	local order = table.clone(slots)
 	for i = #order, 2, -1 do
@@ -120,7 +141,8 @@ function RoundMachine.beginShowcase(self: Impl, slots: { number }, shuffle: (n: 
 		order[i], order[j] = order[j], order[i]
 	end
 	local L = self._lengths
-	local start = self._showStart
+	-- the first house starts after the lead (no houses, no lead: nothing to prepare)
+	local start = self._showStart + (if #order > 0 then L.showcaseLead else 0)
 	local show: { ShowSlot } = {}
 	for i, slot in order do
 		local startsAt = start + (i - 1) * L.showcasePerHouse

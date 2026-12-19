@@ -7,34 +7,65 @@ export type Remotes = {
 	Place: RemoteFunction,
 	Move: RemoteFunction,
 	Renovate: RemoteFunction,
+	RenovateMany: RemoteFunction,
 	Replace: RemoteFunction,
 	Remove: RemoteFunction,
 	Undo: RemoteFunction,
 	Redo: RemoteFunction,
+	EditWall: RemoteFunction,
 	PlotAssigned: RemoteEvent,
 	PlacementsChanged: RemoteEvent,
 	SetTheme: RemoteEvent,
 	RoundState: RemoteEvent,
 	GetRound: RemoteFunction,
 	Vote: RemoteFunction,
+	Debug: RemoteFunction,
 }
 
 local FOLDER_NAME = "Remotes"
 local WAIT_SECONDS = 10
 
-local FUNCTIONS = { "Place", "Move", "Renovate", "Replace", "Remove", "Undo", "Redo", "GetRound", "Vote" }
+local FUNCTIONS = {
+	"Place",
+	"Move",
+	"Renovate",
+	"RenovateMany",
+	"Replace",
+	"Remove",
+	"Undo",
+	"Redo",
+	"EditWall",
+	"GetRound",
+	"Vote",
+	"Debug",
+}
 local EVENTS = { "PlotAssigned", "PlacementsChanged", "SetTheme", "RoundState" }
 
--- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
+-- Place(itemId, swatch, cellX, cellZ, rot, wall: string?, face: string?, surface: string?, topSwatch: number?) -> Result
 --   topSwatch is an index into the item's topSwatches (items that have them only); default 1
--- Move(id, cellX, cellZ, rot, wall: string?, surface: string?) -> Result
+--   wall is a run id plus face "a" or "b" (interior wall mounts) or an exterior wall id with face nil
+-- Move(id, cellX, cellZ, rot, wall: string?, face: string?, surface: string?) -> Result
 --   surface is the id of the item a decor piece sits on; nil for everything else
 -- Renovate(targetId: string, tier: Types.Tier, option: string?) -> Result
+-- RenovateMany(targets: {string}, tier: Types.Tier, option: string?) -> Result
+--   1 to 32 distinct target ids, one tier and option; all or nothing, one undo step, one Renovate token
 -- SetTheme(theme: "dark" | "light") client to server, event
 -- RoundState(state: Types.RoundPublic) server to all clients, event
 -- GetRound() -> Types.RoundPublic? (nil when rate limited; retry)
 -- Vote(slot: number, stars: number) -> Result
--- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, surface: string?, topSwatch: number?) -> Result
+-- EditWall(action: "remove" | "add" | "door" | "close" | "move", ...args) -> Result
+--   remove(runId) | add(ax, az, bx, bz) | door(runId, at) | close(doorId) | move(runId, ax, az, bx, bz)
+--   at = cell offset from the run's a end to the door's first cell; width is fixed server side
+--   (6 cells = 0.9 metres). Run endpoints: a <= b on the varying axis (server normalises added runs).
+--   Clients pass exactly the action's arguments and nothing more: the server counts trailing
+--   arguments (select("#")) and refuses an extra one, even a nil, as bad_args.
+-- Undo() and Redo(): a step that holds a wall edit draws from the EditWall rate limit (2 per second,
+--   burst 5), the rest from the normal one.
+-- Debug(action: string, arg: any) -> Result  (alpha debug menu, docs/debug-menu.md)
+--   skip | addTime(seconds 10..600) | setRenovate(seconds 10..900) | fast(boolean) | clear. Refused with
+--   "forbidden" unless DebugAccess allows the player; rate limited to 2 per second.
+-- Replace(oldId, itemId, swatch, cellX, cellZ, rot, wall: string?, face: string?, surface: string?, topSwatch: number?)
+--   -> Result
 
 local Remotes = {}
 

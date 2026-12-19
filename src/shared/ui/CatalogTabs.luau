@@ -7,23 +7,49 @@ type Category = Types.Category
 
 local CatalogTabs = {}
 
+-- The structure tab holds the Wall card and the door items (category "door"). It is the only tab
+-- that is not a category, and it always exists.
+CatalogTabs.STRUCTURE = "structure"
+
 -- Fixed tab order, left to right.
-CatalogTabs.ORDER = { "kitchen", "dining", "living", "bath", "light", "decor" } :: { Category }
+CatalogTabs.ORDER = { "kitchen", "dining", "living", "bedroom", "bath", "light", "decor", "deck", "structure" }
+
+-- The tab an item of this category sits on.
+function CatalogTabs.tabOf(category: Category): string
+	if category == "door" then
+		return CatalogTabs.STRUCTURE
+	end
+	return category
+end
 
 type Item = { category: Category, dated: boolean? }
-type Room = { id: string, category: Category? }
+type Room = { id: string, category: Category?, outdoor: boolean? }
 
--- One tab per category with at least one sold (not dated) item, in ORDER.
-function CatalogTabs.tabs(items: { read Item }): { Category }
-	local has: { [string]: boolean } = {}
-	for _, item in items do
-		if item.dated ~= true then
-			has[item.category] = true
+-- The Patio tab (category deck) shows only when the round's scope has an outdoor room.
+CatalogTabs.OUTDOOR_TAB = "deck"
+
+-- True when any of the scope's rooms is outdoors (the deck).
+function CatalogTabs.hasOutdoor(rooms: { read Room }): boolean
+	for _, r in rooms do
+		if r.outdoor == true then
+			return true
 		end
 	end
-	local out: { Category } = {}
+	return false
+end
+
+-- One tab per category with at least one sold (not dated) item, in ORDER, and the structure tab
+-- (the Wall card needs no item). The Patio tab needs `outdoor` (an outdoor room in scope).
+function CatalogTabs.tabs(items: { read Item }, outdoor: boolean?): { string }
+	local has: { [string]: boolean } = { [CatalogTabs.STRUCTURE] = true }
+	for _, item in items do
+		if item.dated ~= true then
+			has[CatalogTabs.tabOf(item.category)] = true
+		end
+	end
+	local out: { string } = {}
 	for _, c in CatalogTabs.ORDER do
-		if has[c] then
+		if has[c] and (c ~= CatalogTabs.OUTDOOR_TAB or outdoor == true) then
 			table.insert(out, c)
 		end
 	end
@@ -42,7 +68,7 @@ end
 
 -- The tab to open on: the category of the room in view when it has a tab, else the last tab
 -- (falling back to the first tab on a fresh session). nil when there are no tabs.
-function CatalogTabs.defaultTab(tabs: { Category }, roomCategory: Category?, last: Category?): Category?
+function CatalogTabs.defaultTab(tabs: { string }, roomCategory: Category?, last: string?): string?
 	if roomCategory ~= nil and table.find(tabs, roomCategory) then
 		return roomCategory
 	end

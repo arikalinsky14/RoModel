@@ -1,0 +1,82 @@
+{
+ "family": "closet",
+ "pieces": [
+  {
+   "id": "closet_wire_shelf",
+   "slot": "paint",
+   "tris": 352,
+   "size": {
+    "x": 1.2,
+    "y": 0.2495,
+    "z": 0.305
+   }
+  },
+  {
+   "id": "closet_rod",
+   "slot": "steel",
+   "tris": 44,
+   "size": {
+    "x": 1.172,
+    "y": 0.025,
+    "z": 0.025
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "closet_shelf_rod",
+   "category": "closet",
+   "dated": true,
+   "mount": "wall",
+   "kind": null,
+   "note": "back at +z (wall); origin at the rod bottom, centre x; mount so the deck sits about 1.75 m up",
+   "tris": 396,
+   "parts": [
+    {
+     "piece": "closet_wire_shelf",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "closet_rod",
+     "slot": "steel",
+     "at": {
+      "x": 0.0,
+      "y": -0.0,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.2,
+    "y": 0.2495,
+    "z": 0.305
+   },
+   "bounds": {
+    "min": [
+     -0.6,
+     -0.0,
+     -0.1525
+    ],
+    "max": [
+     0.6,
+     0.2495,
+     0.1525
+    ]
+   },
+   "looks": [
+    {
+     "name": "White wire",
+     "colors": {
+      "paint": "#F2F0EA",
+      "steel": "#C9CCCE"
+     }
+    }
+   ]
+  }
+ ]
+}

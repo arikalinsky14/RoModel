@@ -3,8 +3,22 @@ local T = require("../T")
 local Catalog = require("../../src/shared/furniture/Catalog")
 local Pieces = require("../../src/shared/furniture/Pieces")
 
-local CATEGORIES = { kitchen = true, dining = true, living = true, bath = true, light = true, decor = true }
-local MOUNTS = { floor = true, wall = true, surface = true, rug = true }
+local CATEGORIES = {
+	kitchen = true,
+	dining = true,
+	living = true,
+	bath = true,
+	light = true,
+	decor = true,
+	door = true,
+	deck = true,
+	bedroom = true,
+	laundry = true,
+	closet = true,
+}
+local MOUNTS = { floor = true, wall = true, surface = true, rug = true, doorway = true, ceiling = true }
+-- Start-only categories: the 1994 house ships these items, nothing of them is for sale yet.
+local START_ONLY = { bedroom = true, laundry = true, closet = true }
 
 return function(t: T.Api)
 	t.test("every item has a valid category", function()
@@ -52,6 +66,16 @@ return function(t: T.Api)
 		end
 	end)
 
+	t.test("doorKind is hinged and only on doorway mounts, which all carry it", function()
+		for _, item in Catalog.items do
+			if item.mount == "doorway" then
+				t.eq(item.doorKind, "hinged", item.id)
+			else
+				t.eq(item.doorKind, nil, item.id)
+			end
+		end
+	end)
+
 	t.test("mountHeight only on wall mounts and positive", function()
 		for _, item in Catalog.items do
 			if item.mountHeight ~= nil then
@@ -69,7 +93,7 @@ return function(t: T.Api)
 			end
 		end
 		for _, item in Catalog.items do
-			t.ok(live[item.category] == true, item.id)
+			t.ok(live[item.category] == true or START_ONLY[item.category] == true, item.id)
 		end
 	end)
 end

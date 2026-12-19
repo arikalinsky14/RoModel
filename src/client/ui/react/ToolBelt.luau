@@ -1,25 +1,28 @@
 --!strict
 -- The renovation belt for the selected target, bottom left after the catalog button: Move and Rotate (items), the
--- ladder left to right, Remove apart. Every button is a panel with a secondaryIcon glyph; the armed
--- tier is accent (decision F8) and Remove keeps its glyph in the over colour. It only renders
+-- ladder left to right, Remove apart. Move and Rotate are panel buttons with a secondaryIcon glyph.
+-- Tier buttons (Remove included) are tiles in a tier colour (TierStyle) with a cream glyph; the armed
+-- tier keeps its colour and gains a 3 px accent ring and 1.08 scale (icons plan decisions 3 and 4,
+-- amending F8). Wall actions keep panel styling. It only renders
 -- LadderModel. Picking a tier arms it and writes UiStore.preview and mode "previewing"; showing the
 -- preview and sending Renovate belong to the renovate controller. No words except a tool name in a
 -- tag over a pressed button for about a second (decision F7); prices stay.
 -- While previewing only the option picker shows, so nothing competes with the Hud's commit cluster.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local React = require(ReplicatedStorage.Packages.React)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
-local Money = require(ReplicatedStorage.Shared.ui.Money)
+local IconNames = require(ReplicatedStorage.Shared.ui.IconNames)
+local TierStyle = require(ReplicatedStorage.Shared.ui.TierStyle)
+local WallModel = require(ReplicatedStorage.Shared.ui.WallModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local InputActions = require("../../input/InputActions")
-local Icon = require("./Icon")
+local ToolButton = require("./ToolButton")
 local Icons = require("../Icons")
 local Metrics = require("./Metrics")
 local Shake = require("../Shake")
@@ -44,6 +47,11 @@ local LOCK_SLOP = 10
 local PULSE_SECONDS = 1
 local TAG_SECONDS = 1
 local TAG_H = 22
+local ARMED_SCALE = 1.08
+
+local function tierColor(theme: Theme.Tokens, tier: Types.Tier): Color3
+	return (theme :: any)[TierStyle.colorKey(tier)]
+end
 
 local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	keep = Icons.revert,
@@ -51,15 +59,33 @@ local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	repaint = Icons.roller,
 	refinish = Icons.sander,
 	reface = Icons.cabinetDoor,
-	replace = Icons.crate,
+	replace = Icons.catalog,
 	remove = Icons.sledgehammer,
 }
 
-local LOCK_ICON: { [string]: (Color3?) -> Frame } = {
-	good = Icons.good,
-	worn = Icons.worn,
-	damaged = Icons.damaged,
-	broken = Icons.broken,
+-- Tier tile glyph: the uploaded mask drawn in one colour, else the drawn icon. Cached per tier so the
+-- Icon host sees a stable `make`.
+local DRAWN_TIER_ICON = TIER_ICON
+TIER_ICON = {}
+for tier, drawn in DRAWN_TIER_ICON do
+	TIER_ICON[tier] = function(color: Color3?): Frame
+		local ink = color or Theme.tokens().tileInk
+		-- Replace routes to the store, so it wears the catalog glyph
+		local key = if tier == "replace" then IconNames.hud.catalog else IconNames.toolKey(tier :: Types.Tier)
+		local img = Icons.image(key, ink, ink)
+		if img ~= nil then
+			return img
+		end
+		return drawn(color)
+	end
+end
+
+-- Structural actions of a selected wall face, in the same row as its surface tiers.
+local WALL_ICON: { [string]: (Color3?) -> Frame } = {
+	remove = Icons.sledgehammer,
+	cutDoor = Icons.doorCut,
+	closeDoor = Icons.doorClose,
+	move = Icons.move,
 }
 
 export type Props = {
@@ -68,151 +94,13 @@ export type Props = {
 	onRemove: () -> (),
 	-- items only: opens the catalog in a pick-to-replace state
 	onReplace: (() -> ())?,
+	-- a structural action of the selected wall face (remove, cut door, close door, move); `refused`
+	-- is true for a dimmed button
+	onWallAction: ((tool: WallModel.Tool, refused: boolean) -> ())?,
 }
 
 local function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
-end
-
-type ToolButtonProps = {
-	order: number,
-	keyCap: string?,
-	size: number,
-	width: number,
-	make: (Color3?) -> Frame,
-	bg: Color3,
-	fg: Color3,
-	cost: number?,
-	locked: boolean?,
-	lockIcon: string?,
-	pulse: boolean?,
-	onActivated: (button: GuiObject) -> (),
-	onPress: (() -> ())?,
-	onInputBegan: ((_rbx: GuiObject, input: InputObject) -> ())?,
-	onInputEnded: ((_rbx: GuiObject, input: InputObject) -> ())?,
-	onInputChanged: ((_rbx: GuiObject, input: InputObject) -> ())?,
-	onMouseEnter: (() -> ())?,
-	onMouseLeave: (() -> ())?,
-}
-
-local function ToolButton(props: ToolButtonProps)
-	local theme = useTheme()
-	local ref = useRef(nil :: TextButton?)
-	local scaleRef = useRef(nil :: UIScale?)
-	useEffect(function()
-		local scale = scaleRef.current
-		if not props.pulse or scale == nil then
-			return function() end
-		end
-		local info = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-		local tween = TweenService:Create(scale, info, { Scale = 1.12 })
-		tween:Play()
-		return function()
-			tween:Cancel()
-			tween:Destroy()
-			scale.Scale = 1
-		end
-	end, { props.pulse } :: { any })
-
-	local locked = props.locked == true
-	local width = props.width
-	local children: { [string]: any } = {
-		Layout = e("UIListLayout", {
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Bottom,
-		}),
-		Face = e("Frame", {
-			LayoutOrder = 1,
-			Size = UDim2.fromOffset(props.size, props.size),
-			BackgroundColor3 = props.bg,
-			BackgroundTransparency = if locked then 0.55 else 0,
-			BorderSizePixel = 0,
-		}, {
-			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
-			Stroke = e("UIStroke", {
-				Color = if props.pulse then theme.accent else theme.stroke,
-				Thickness = if props.pulse then 4 else 2,
-				Transparency = if props.pulse then 0 else theme.strokeTransparency,
-			}),
-			Scale = e("UIScale", { ref = scaleRef }),
-			Glyph = e(Icon, {
-				make = props.make,
-				color = if locked then theme.muted else props.fg,
-				size = math.floor(props.size * 0.6),
-				anchor = Vector2.new(0.5, 0.5),
-				position = UDim2.fromScale(0.5, 0.5),
-			}),
-			Key = if props.keyCap ~= nil
-				then e("TextLabel", {
-					AnchorPoint = Vector2.new(0, 1),
-					Position = UDim2.new(0, 3, 1, -3),
-					Size = UDim2.fromOffset(16, 16),
-					BackgroundColor3 = theme.panel,
-					BorderSizePixel = 0,
-					FontFace = Theme.fontMedium,
-					Text = props.keyCap,
-					TextSize = 11,
-					TextColor3 = theme.ink,
-				}, {
-					Corner = e("UICorner", { CornerRadius = UDim.new(0, 3) }),
-					Stroke = e(
-						"UIStroke",
-						{ Color = theme.stroke, Thickness = 1, Transparency = theme.strokeTransparency }
-					),
-				})
-				else nil,
-			Lock = if locked
-					and props.lockIcon ~= nil
-					and LOCK_ICON[props.lockIcon] ~= nil
-				then e(Icon, {
-					make = LOCK_ICON[props.lockIcon],
-					color = theme.over,
-					size = 18,
-					anchor = Vector2.new(1, 0),
-					position = UDim2.new(1, -2, 0, 2),
-				})
-				else nil,
-		}),
-	}
-	if props.cost ~= nil then
-		children.Cost = e("TextLabel", {
-			LayoutOrder = 0,
-			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(width, Metrics.LABEL_H),
-			FontFace = Theme.fontMedium,
-			Text = Money.format(props.cost),
-			TextSize = 12,
-			TextColor3 = if locked then theme.muted else theme.ink,
-		})
-	end
-	return e("TextButton", {
-		ref = ref,
-		LayoutOrder = props.order,
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(width, props.size + Metrics.LABEL_H),
-		[React.Event.Activated] = function()
-			local button = ref.current
-			if button ~= nil then
-				props.onActivated(button)
-			end
-		end,
-		[React.Event.InputBegan] = function(rbx: GuiObject, input: InputObject)
-			if isPress(input) and props.onPress ~= nil then
-				props.onPress()
-			end
-			if props.onInputBegan ~= nil then
-				props.onInputBegan(rbx, input)
-			end
-		end,
-		[React.Event.InputEnded] = props.onInputEnded,
-		[React.Event.InputChanged] = props.onInputChanged,
-		[React.Event.MouseEnter] = props.onMouseEnter,
-		[React.Event.MouseLeave] = props.onMouseLeave,
-	}, children)
 end
 
 local function usePreferred(): string
@@ -231,10 +119,12 @@ local function ToolBelt(props: Props)
 		return {
 			mode = s.mode,
 			target = s.target,
+			targets = s.targets,
 			snapshot = s.snapshot,
 			preview = s.preview,
 			drawerOpen = s.drawerOpen,
 			armed = s.armed,
+			wallActions = s.wallActions,
 		}
 	end)
 	local viewport = useViewport()
@@ -245,6 +135,7 @@ local function ToolBelt(props: Props)
 	local tagToken = useRef(0)
 	local holdToken = useRef(0)
 	local held = useRef(false)
+	local hovering = useRef(false) -- a mouse is over a button: its tag stays until it leaves
 	local scrollRef = useRef(nil :: ScrollingFrame?)
 	-- width of the safe area, which a notch makes narrower than the camera viewport
 	local areaW, setAreaW = useState(0)
@@ -261,8 +152,11 @@ local function ToolBelt(props: Props)
 		if not active then
 			return nil
 		end
+		if ui.targets ~= nil then
+			return LadderModel.buildMany(ui.targets :: { string }, ui.snapshot, ZoneClient.get())
+		end
 		return LadderModel.build(ui.target :: string, ui.snapshot, ZoneClient.get())
-	end, { active, ui.target, ui.snapshot } :: { any })
+	end, { active, ui.target, ui.targets, ui.snapshot } :: { any })
 
 	-- leaving the target or the mode cancels a pending pulse
 	useEffect(function()
@@ -303,7 +197,8 @@ local function ToolBelt(props: Props)
 	local small = not Metrics.isBig(viewport.Y)
 	local size = Metrics.beltSize(viewport.Y)
 	local beltH = size + Metrics.LABEL_H
-	local tagEl = if tag ~= nil
+	-- the store dock covers the belt row: no tag over it (a Replace tag would sit behind the dock)
+	local tagEl = if tag ~= nil and not ui.drawerOpen
 		then e("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0, tag.x, 1, -(edges.bottomLeft.y - Metrics.PAD + beltH + 2 * Metrics.PAD + 2)),
@@ -330,7 +225,8 @@ local function ToolBelt(props: Props)
 	end
 	local m = model :: LadderModel.Model
 	local target = ui.target :: string
-	local kind: "item" | "wall" | "floor" = "floor"
+	local targets: { string } = ui.targets or { target }
+	local kind: "item" | "wall" | "floor" | "ceiling" = "floor"
 	for _, p in ui.snapshot.placements do
 		if p.id == target then
 			kind = "item"
@@ -366,10 +262,26 @@ local function ToolBelt(props: Props)
 		local mine = tagToken.current
 		setTag({ name = name, x = SafeEdges.beltLeft(edges) - Metrics.PAD + x - canvasX + width / 2 })
 		task.delay(TAG_SECONDS, function()
-			if tagToken.current == mine then
+			if tagToken.current == mine and not hovering.current then
 				setTag(nil)
 			end
 		end)
+	end
+	-- mouse hover shows the same tag the press shows and keeps it until the cursor leaves
+	local function hoverTag(tool: string, x: number)
+		if preferred ~= "KeyboardAndMouse" then
+			return
+		end
+		hovering.current = true
+		showTag(tool, x)
+	end
+	local function hoverLeave()
+		if not hovering.current then
+			return
+		end
+		hovering.current = false
+		tagToken.current += 1
+		setTag(nil)
 	end
 
 	-- first button x of each tier inside the row, filled while building; used to scroll to it
@@ -412,8 +324,9 @@ local function ToolBelt(props: Props)
 
 	local function onTier(b: LadderModel.Button, button: GuiObject)
 		-- tapping the armed tier again puts it down, even when it is now locked for this target
-		-- (a confirmed Clean leaves the target good, so Clean locks while still armed)
-		if ui.armed == b.tier then
+		-- (a confirmed Clean leaves the target good, so Clean locks while still armed). With no
+		-- preview up (after a confirm, the tier stays armed) a tap on the armed tier previews it again.
+		if LadderModel.armedTierTap(ui.armed, b.tier, ui.mode, b.locked) == "disarm" then
 			lockHeld.current = false
 			UiStore.set({ armed = Store.CLEAR })
 			return
@@ -440,12 +353,20 @@ local function ToolBelt(props: Props)
 			end
 			return
 		end
-		local options = Ladder.options(kind, b.tier, itemId)
+		local options = Ladder.options(
+			kind,
+			b.tier,
+			itemId,
+			if kind == "ceiling"
+				then LadderModel.currentCeilingFinish(targets, ui.snapshot, ZoneClient.startLook)
+				else nil,
+			LadderModel.isDeckTargets(targets, ui.snapshot)
+		)
 		if #options > 0 then
 			startPreview(
 				b.tier,
 				options[1],
-				LadderModel.optionCost(target, ui.snapshot, ZoneClient.get(), b.tier, options[1])
+				LadderModel.optionCostMany(targets, ui.snapshot, ZoneClient.get(), b.tier, options[1])
 			)
 		else
 			startPreview(b.tier, nil, b.cost)
@@ -532,6 +453,10 @@ local function ToolBelt(props: Props)
 			onPress = function()
 				showTag("move", moveX)
 			end,
+			onMouseEnter = function()
+				hoverTag("move", moveX)
+			end,
+			onMouseLeave = hoverLeave,
 			onActivated = function()
 				props.onMove()
 			end,
@@ -551,6 +476,10 @@ local function ToolBelt(props: Props)
 				showTag("rotate", rotateX)
 			end,
 			keyCap = if preferred == "KeyboardAndMouse" then "R" else nil,
+			onMouseEnter = function()
+				hoverTag("rotate", rotateX)
+			end,
+			onMouseLeave = hoverLeave,
 			onActivated = function()
 				if not held.current then
 					props.onRotate("tap")
@@ -599,8 +528,11 @@ local function ToolBelt(props: Props)
 			size = size,
 			width = width,
 			make = TIER_ICON[b.tier],
-			bg = if isArmed then theme.accent else theme.panel,
-			fg = if isArmed then theme.accentInk else theme.secondaryIcon,
+			bg = if b.locked then theme.tierLocked else tierColor(theme, b.tier),
+			fg = theme.tileInk,
+			tile = true,
+			ring = if isArmed then theme.accent else nil,
+			scale = if isArmed then ARMED_SCALE else nil,
 			cost = b.cost,
 			locked = b.locked,
 			lockIcon = b.lockIcon,
@@ -619,11 +551,57 @@ local function ToolBelt(props: Props)
 			end,
 			onInputChanged = onLockMove,
 			onMouseEnter = function()
+				hoverTag(b.tier, buttonX)
 				onLockEnter(b)
 			end,
-			onMouseLeave = onLockLeave,
+			onMouseLeave = function()
+				hoverLeave()
+				onLockLeave()
+			end,
 		})
 		contentW += width + layout.gap
+	end
+	-- a wall face selected in idle mode: its structural actions follow the surface tiers, one row
+	local wallButtons: { WallModel.Button } = {}
+	if kind == "wall" and ui.mode == "selected" and ui.wallActions ~= nil and ui.targets == nil then
+		wallButtons = (ui.wallActions :: WallModel.Model).buttons
+	end
+	if #wallButtons > 0 then
+		contentW += layout.spacer + layout.gap
+		children.WallGap = e("Frame", {
+			LayoutOrder = nextOrder(),
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(layout.spacer, 1),
+		})
+		for _, wb in wallButtons do
+			local wallX = contentW + Metrics.PAD
+			children["Wall_" .. wb.tool] = e(ToolButton, {
+				order = nextOrder(),
+				size = size,
+				width = width,
+				make = WALL_ICON[wb.tool],
+				bg = theme.panel,
+				fg = if wb.tool == "remove" then theme.over else theme.secondaryIcon,
+				cost = wb.cost,
+				locked = wb.refused,
+				onPress = function()
+					showTag(wb.tool, wallX)
+				end,
+				onMouseEnter = function()
+					hoverTag(wb.tool, wallX)
+				end,
+				onMouseLeave = hoverLeave,
+				onActivated = function(button: GuiObject)
+					if wb.refused then
+						Shake.play(button)
+					end
+					if props.onWallAction ~= nil then
+						props.onWallAction(wb.tool, wb.refused)
+					end
+				end,
+			})
+			contentW += width + layout.gap
+		end
 	end
 	if removeButton ~= nil then
 		local rb = removeButton :: LadderModel.Button
@@ -639,8 +617,11 @@ local function ToolBelt(props: Props)
 			size = size,
 			width = width,
 			make = TIER_ICON.remove,
-			bg = theme.panel,
-			fg = theme.over,
+			bg = if rb.locked then theme.tierLocked else tierColor(theme, "remove"),
+			fg = theme.tileInk,
+			tile = true,
+			ring = if ui.armed == "remove" then theme.accent else nil,
+			scale = if ui.armed == "remove" then ARMED_SCALE else nil,
 			cost = rb.cost,
 			locked = rb.locked,
 			onPress = function()
@@ -658,9 +639,13 @@ local function ToolBelt(props: Props)
 			end,
 			onInputChanged = onLockMove,
 			onMouseEnter = function()
+				hoverTag("remove", removeX)
 				onLockEnter(rb)
 			end,
-			onMouseLeave = onLockLeave,
+			onMouseLeave = function()
+				hoverLeave()
+				onLockLeave()
+			end,
 		})
 		contentW += width + layout.gap
 	end
@@ -672,7 +657,16 @@ local function ToolBelt(props: Props)
 
 	local showPicker = ui.mode == "previewing"
 		and ui.preview ~= nil
-		and #Ladder.options(kind, ui.preview.tier, itemId) > 0
+		and #Ladder.options(
+				kind,
+				ui.preview.tier,
+				itemId,
+				if kind == "ceiling" and ui.target ~= nil
+					then LadderModel.currentCeilingFinish({ ui.target }, ui.snapshot, ZoneClient.startLook)
+					else nil,
+				ui.target ~= nil and LadderModel.isDeckTargets({ ui.target }, ui.snapshot)
+			)
+			> 0
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
@@ -682,7 +676,7 @@ local function ToolBelt(props: Props)
 		end,
 	}, {
 		Belt = e("ScrollingFrame", {
-			Visible = BeltLayout.beltVisible(ui.mode),
+			Visible = BeltLayout.beltVisible(ui.mode, ui.drawerOpen),
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0, 1),
 			-- the belt buttons line up with the catalog button; the cost labels sit above them
@@ -707,6 +701,7 @@ local function ToolBelt(props: Props)
 			then e(OptionPicker, {
 				kind = kind,
 				target = target,
+				targets = targets,
 				snapshot = ui.snapshot,
 				preview = ui.preview,
 				size = size,

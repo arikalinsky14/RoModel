@@ -11,6 +11,7 @@ local Recipe = require("../furniture/Recipe")
 local Ladder = require("./Ladder")
 local Palette = require("./Palette")
 local Scoring = require("../Scoring")
+local Units = require("../Units")
 
 type ZoneDef = Types.ZoneDef
 type Surface = Types.Surface
@@ -30,11 +31,24 @@ local Tuning = table.freeze({
 	wallRate = 30,
 	floorRate = 45,
 	bandBounds = table.freeze({ 250, 1000, 3000 }),
+	-- phase 5 decision 10: wall edits (placeholders, tuned at Gate B)
+	demolishPerMetre = 120,
+	beam = 1800,
+	newWallPerMetre = 220,
+	doorwayCut = 450,
+	doorwayClose = 380,
+	stripPerMetre = 40,
+	-- refinishing the hardwood found under a floor costs this share of the oak price of the area
+	foundShare = 1 / 3,
 })
 
 local Budget = {}
 Budget.Tuning = Tuning
 Budget.PREVIEW_STARS = 4.0
+
+-- The surprise id of hidden hardwood and the replace option id the server stores for it.
+Budget.HARDWOOD = "hardwood"
+Budget.FOUND_OAK = "found_oak"
 
 local function pct(basis: number, percent: number): number
 	return math.floor(basis * percent / 100 + 0.5)
@@ -95,6 +109,11 @@ function Budget.demolition(itemId: string): number
 end
 
 local function surfaceArea(zone: ZoneDef, surface: Surface): number
+	-- a house scope view knows the area of every start surface (face pieces, floor pieces)
+	local known = if zone.surfaceInfo then zone.surfaceInfo[surface.id] else nil
+	if known ~= nil then
+		return known.area
+	end
 	if surface.kind == "wall" then
 		for _, w in zone.walls do
 			if w.id == surface.ref then
@@ -112,27 +131,88 @@ local function surfaceArea(zone: ZoneDef, surface: Surface): number
 	return 0
 end
 
--- Area times rate: walls use length x wall height at wallRate, floors the room area at floorRate.
+-- Area times rate: walls use length x wall height at wallRate, floors the room area at floorRate,
+-- ceilings the piece area at wallRate (used for clean only; other tiers have per m2 ceiling rates).
 function Budget.surfaceBasis(zone: ZoneDef, surface: Surface): number
-	return surfaceArea(zone, surface) * (if surface.kind == "wall" then Tuning.wallRate else Tuning.floorRate)
+	local rate = if surface.kind == "floor" then Tuning.floorRate else Tuning.wallRate -- a ceiling cleans like a wall
+	return surfaceArea(zone, surface) * rate
 end
 
-function Budget.surfaceCost(zone: ZoneDef, surface: Surface): number
+local STRIP_PREFIX = "floor_strip_"
+
+local function isStrip(id: string): boolean
+	return string.sub(id, 1, #STRIP_PREFIX) == STRIP_PREFIX
+end
+
+-- A strip patch (the floor left by a removed wall) is patched at a flat rate per metre of strip,
+-- whatever the fix, and costs nothing when every other floor piece of its room is replaced.
+local function stripCost(zone: ZoneDef, surface: Surface, all: { Surface }?): number
+	local reno = surface.reno
+	if reno == nil or not (reno.cleaned or reno.finish ~= nil or reno.replaced ~= nil or reno.paint ~= nil) then
+		return 0
+	end
+	local info = if zone.surfaceInfo then zone.surfaceInfo[surface.id] else nil
+	if info == nil then
+		return 0
+	end
+	if all ~= nil then
+		local others, replaced = 0, 0
+		for _, o in all do
+			local oi = if zone.surfaceInfo then zone.surfaceInfo[o.id] else nil
+			if o.kind == "floor" and not isStrip(o.id) and oi ~= nil and oi.room == info.room then
+				others += 1
+				if o.reno ~= nil and o.reno.replaced ~= nil then
+					replaced += 1
+				end
+			end
+		end
+		if others > 0 and replaced == others then
+			return 0
+		end
+	end
+	return pct(info.area / Units.GRID * Tuning.stripPerMetre, 100)
+end
+
+function Budget.surfaceCost(zone: ZoneDef, surface: Surface, all: { Surface }?): number
 	local reno = surface.reno
 	if reno == nil then
 		return 0
 	end
+	if surface.kind == "floor" and isStrip(surface.id) then
+		return stripCost(zone, surface, all)
+	end
 	local basis = Budget.surfaceBasis(zone, surface)
 	local total = 0
 	if reno.replaced ~= nil then
-		local list = if surface.kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
-		local option = list.byId[reno.replaced]
+		local replace = Palette.surfaceReplace
+		local list = if surface.kind == "wall"
+			then replace.wall
+			elseif surface.kind == "ceiling" then replace.ceiling
+			else replace.floor
+		-- hardwood found under the floor charges the option the player picked (reno.pick)
+		local option = list.byId[(reno.pick and reno.replaced == Budget.FOUND_OAK and reno.pick) or reno.replaced]
+		if option == nil and surface.kind == "floor" and Ladder.isDeck(surface.id) then
+			option = replace.deck.byId[reno.replaced] -- the deck's boards (phase 7)
+		end
 		if option ~= nil then
 			total += pct(surfaceArea(zone, surface) * option.rate, 100)
 		end
 	end
 	if reno.cleaned then
 		total += pct(basis, Tuning.cleanPct)
+	end
+	if surface.kind == "ceiling" then
+		-- ceilings are priced per m2 (phase 6 decision 2): repaint at one rate, refinish at the
+		-- texture's rate
+		local area = surfaceArea(zone, surface)
+		if reno.paint ~= nil then
+			total += pct(area * Palette.ceilingRepaintRate, 100)
+		end
+		local finish = if reno.finish ~= nil then Palette.ceilingFinishes.byId[reno.finish] else nil
+		if finish ~= nil and finish.rate ~= nil then
+			total += pct(area * finish.rate, 100)
+		end
+		return total
 	end
 	if reno.paint ~= nil and surface.kind == "wall" then
 		total += pct(basis, Tuning.repaintPct)
@@ -143,21 +223,107 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface): number
 	return total
 end
 
-function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }): { Revealed }
+-- The id of a surface patch or face without its room suffix: text before `@`.
+function Budget.baseId(id: string): string
+	local at = string.find(id, "@", 1, true)
+	return if at then string.sub(id, 1, at - 1) else id
+end
+local baseId = Budget.baseId
+
+-- The start run a face piece id (`wall_<run>_<a|b>[@room]`) belongs to, nil for other ids.
+local function runOfFace(id: string): string?
+	local base = baseId(id)
+	if string.sub(base, 1, 5) ~= "wall_" or string.sub(base, -2, -2) ~= "_" then
+		return nil
+	end
+	return string.sub(base, 6, -3)
+end
+
+-- A surprise shows once any piece of its target is replaced. A good one (negative cost) is a refund
+-- sized for the whole target, so with `zone` it is scaled by the replaced pieces' share of the
+-- target's area: a wall edit that splits the target cannot earn the full refund by replacing a
+-- sliver. A refund rounds down to whole dollars; costs are never scaled.
+function Budget.revealed(snapshotLike: SnapshotLike, surprises: { Surprise }, zone: ZoneDef?): { Revealed }
 	local out: { Revealed } = {}
 	for _, s in surprises do
-		for _, surface in snapshotLike.surfaces do
-			if surface.id == s.target and surface.reno ~= nil and surface.reno.replaced ~= nil then
-				table.insert(out, { id = s.id, target = s.target, cost = s.cost })
-				break
+		local base = baseId(s.target)
+		if s.id == Budget.HARDWOOD then
+			-- hidden hardwood shows only on pieces the player replaced with a wood option (the server
+			-- stored them as found_oak, with the picked option in reno.pick). Those were charged the picked
+			-- option's price, so the reveal refunds all but a third of the oak price. The drawn cost is not used.
+			local refund = 0
+			local found = false
+			for _, surface in snapshotLike.surfaces do
+				if baseId(surface.id) == base and surface.reno ~= nil and surface.reno.replaced == Budget.FOUND_OAK then
+					found = true
+					local option = Palette.surfaceReplace.floor.byId[Budget.FOUND_OAK]
+					local area = if zone then surfaceArea(zone, surface) else 1
+					-- the player was charged the picked option (the oak price without a pick), so the
+					-- refund leaves exactly a third of the oak price for the area
+					local pickedOption = if surface.reno.pick
+						then Palette.surfaceReplace.floor.byId[surface.reno.pick]
+						else nil
+					local paid = if pickedOption then pickedOption.rate else option.rate
+					refund += math.max(0, math.floor(area * (paid - option.rate * Tuning.foundShare)))
+				end
 			end
+			if found then
+				table.insert(out, { id = s.id, target = s.target, cost = -refund })
+			end
+			continue
+		end
+		local total, replaced, found = 0, 0, false
+		for _, surface in snapshotLike.surfaces do
+			if baseId(surface.id) == base then
+				local area = if zone then surfaceArea(zone, surface) else 1
+				total += area
+				if surface.reno ~= nil and surface.reno.replaced ~= nil then
+					replaced += area
+					found = true
+				end
+			end
+		end
+		if found then
+			local cost = s.cost
+			if zone ~= nil and cost < 0 and total > 0 and replaced < total then
+				cost = -math.floor(-cost * replaced / total)
+			end
+			table.insert(out, { id = s.id, target = s.target, cost = cost })
 		end
 	end
 	return out
 end
 
-function Budget.spent(zone: ZoneDef, snapshotLike: SnapshotLike, surprises: { Surprise }): number
+-- Cost of the player's wall edits, from the edits themselves (so undo refunds exactly and order
+-- never matters). `runs` are the house's start runs (length and load bearing flag of a removed run).
+-- Removing a run you added this round just drops it from `added`, so it costs nothing.
+function Budget.wallCost(runs: { Types.RunDef }, edits: Types.WallEdits): number
 	local total = 0
+	local function metres(r: Types.RunDef): number
+		return (math.abs(r.b.x - r.a.x) + math.abs(r.b.z - r.a.z) + 1) * Units.GRID
+	end
+	for _, r in runs do
+		if edits.removed[r.id] then
+			total += pct(metres(r) * Tuning.demolishPerMetre, 100)
+			if r.loadBearing == true then
+				total += Tuning.beam
+			end
+		end
+	end
+	for _, r in edits.added do
+		total += pct(metres(r) * Tuning.newWallPerMetre, 100)
+	end
+	total += #edits.doors * Tuning.doorwayCut
+	for _, closed in edits.closed do
+		if closed then
+			total += Tuning.doorwayClose
+		end
+	end
+	return total
+end
+
+function Budget.spent(zone: ZoneDef, snapshotLike: SnapshotLike, surprises: { Surprise }, wallCost: number?): number
+	local total = wallCost or 0
 	local present: { [string]: boolean } = {}
 	local replacedIds: { [string]: boolean } = {}
 	for _, p in snapshotLike.placements do
@@ -176,15 +342,17 @@ function Budget.spent(zone: ZoneDef, snapshotLike: SnapshotLike, surprises: { Su
 		end
 	end
 	for _, surface in snapshotLike.surfaces do
-		total += Budget.surfaceCost(zone, surface)
+		total += Budget.surfaceCost(zone, surface, snapshotLike.surfaces)
 	end
-	for _, r in Budget.revealed(snapshotLike, surprises) do
+	for _, r in Budget.revealed(snapshotLike, surprises, zone) do
 		total += r.cost
 	end
 	return total
 end
 
-function Budget.fixStatus(zone: ZoneDef, snapshotLike: SnapshotLike): { FixStatus }
+-- `removed` is the set of start run ids the player took down (WallEdits.removed): a wall surface
+-- fix whose pieces are gone counts as done only when its run is in it.
+function Budget.fixStatus(zone: ZoneDef, snapshotLike: SnapshotLike, removed: { [string]: boolean }?): { FixStatus }
 	local out: { FixStatus } = {}
 	for _, fix in zone.fixes or {} do
 		local done = false
@@ -207,10 +375,24 @@ function Budget.fixStatus(zone: ZoneDef, snapshotLike: SnapshotLike): { FixStatu
 				done = state ~= nil and state.cond == "good"
 			end
 		else
+			-- a wall edit can split, merge or rename the pieces of the target (`@room` suffix): every
+			-- piece of the same base must be good. A target counts as gone only when the player took
+			-- its run down.
+			local found, allGood = false, true
+			local base = baseId(fix.target)
 			for _, surface in snapshotLike.surfaces do
-				if surface.id == fix.target then
-					done = Ladder.surfaceEffective(surface.cond, surface.reno) == "good"
+				if baseId(surface.id) == base then
+					found = true
+					if Ladder.surfaceEffective(surface.cond, surface.reno) ~= "good" then
+						allGood = false
+					end
 				end
+			end
+			if found then
+				done = allGood
+			else
+				local run = runOfFace(fix.target)
+				done = run ~= nil and removed ~= nil and removed[run] == true
 			end
 		end
 		table.insert(out, { id = fix.id, done = done })

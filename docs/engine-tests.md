@@ -62,6 +62,24 @@ Things to know about the server a task runs on:
 - Meshes imported by hand in Studio (`ReplicatedStorage.Assets.Pieces`) are not in the Rojo
   build, so the assembler falls back to boxes here. Specs check structure, not looks.
 
+## FullRound: a whole round
+
+`tests/engine/FullRound.engine.luau` boots the real server (`Boot.start` with a human count of 1) and
+lets `RoundService` run on its own Heartbeat with fast lengths. Four bots fill the houses; the lowest
+slot is held (`BotService.hold`) and driven with the `RoundProbe` plan through `HouseService.state`
+and `republish`. Phases are skipped with `RoundService.debug`, except the showcase, which runs in real
+time (4 x 6 s). It checks the phase order, lobby names, roofs, the held house's model (doorway,
+removed wall, repaint, furniture), the show timings, locked houses, 4 result rows with votes, and that
+the bots and plots are gone in the next lobby. Any warn or error from RoundService, HouseService,
+BotService, PlotService or ZoneSurprises fails it. Run: `python3 scripts/engine_test.py --filter FullRound`.
+About 30 s of task time (45 s with upload).
+
+Reading a failure: each problem prints `FULLROUND FAIL <what>` and the last line
+`FULLROUND phases=... steps=... votes=... fails=N time=...s` summarizes the run. `run stopped:` means
+a wait timed out (the message names what it waited for). `logged:` lines are game warnings. The test
+boots the game once per task, so run it alone or with the other specs, never twice in one task. It
+cannot call remote handlers (the remote path is for the Studio AutoPlay run).
+
 ## Limits (Open Cloud, December 2026)
 
 | What | Limit |
@@ -140,3 +158,16 @@ Rokit may be missing in a cloud container. Then install rojo from its GitHub rel
 | HTTP 403 | The key lacks a scope, or is limited to another experience. |
 | `task FAILED: SCRIPT_ERROR` | `task.luau` itself broke (a spec error is a FAIL line instead). |
 | `DEADLINE_EXCEEDED` | The run took over 5 minutes; split specs with `--filter`. |
+
+## Studio sync without clicking
+
+Connecting the Rojo plugin needs clicks in Studio. Without them, build the place and open it:
+
+```powershell
+rojo build default.project.json -o $env:TEMP\romodel-storecheck.rbxlx
+Start-Process "$env:LOCALAPPDATA\Roblox\Versions\<version>\RobloxStudioBeta.exe" -ArgumentList $env:TEMP\romodel-storecheck.rbxlx
+```
+
+It worked on 2026-12-19: a second Studio window opened about 40 seconds later and showed up in `list_roblox_studios`, and Play ran with
+furniture and the store working. Never build over `RoModel.rbxlx`. Close the extra window without saving. Coordinate mouse clicks
+through the MCP were offset from screenshot pixels, so click by `instance_path`.

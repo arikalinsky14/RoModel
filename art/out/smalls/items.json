@@ -1,0 +1,657 @@
+{
+ "family": "smalls",
+ "pieces": [
+  {
+   "id": "sm_shoe_wood",
+   "slot": "wood",
+   "tris": 764,
+   "size": {
+    "x": 0.9,
+    "y": 0.45,
+    "z": 0.35
+   }
+  },
+  {
+   "id": "sm_shoe_shelf",
+   "slot": "paint",
+   "tris": 108,
+   "size": {
+    "x": 0.8,
+    "y": 0.022,
+    "z": 0.29
+   }
+  },
+  {
+   "id": "sm_hooks_wood",
+   "slot": "wood",
+   "tris": 216,
+   "size": {
+    "x": 0.82,
+    "y": 0.158,
+    "z": 0.12
+   }
+  },
+  {
+   "id": "sm_hooks_metal",
+   "slot": "metal",
+   "tris": 896,
+   "size": {
+    "x": 0.5712,
+    "y": 0.0785,
+    "z": 0.0935
+   }
+  },
+  {
+   "id": "sm_vase_a",
+   "slot": "paint",
+   "tris": 760,
+   "size": {
+    "x": 0.145,
+    "y": 0.3,
+    "z": 0.145
+   }
+  },
+  {
+   "id": "sm_vase_b",
+   "slot": "stone",
+   "tris": 680,
+   "size": {
+    "x": 0.176,
+    "y": 0.222,
+    "z": 0.176
+   }
+  },
+  {
+   "id": "sm_vase_c",
+   "slot": "porcelain",
+   "tris": 600,
+   "size": {
+    "x": 0.108,
+    "y": 0.15,
+    "z": 0.108
+   }
+  },
+  {
+   "id": "sm_plates",
+   "slot": "paint",
+   "tris": 1200,
+   "size": {
+    "x": 0.68,
+    "y": 0.435,
+    "z": 0.025
+   }
+  },
+  {
+   "id": "sm_plate_inlay",
+   "slot": "linen",
+   "tris": 480,
+   "size": {
+    "x": 0.5698,
+    "y": 0.3335,
+    "z": 0.004
+   }
+  },
+  {
+   "id": "sm_hamper_body",
+   "slot": "wood",
+   "tris": 1728,
+   "size": {
+    "x": 0.466,
+    "y": 0.58,
+    "z": 0.466
+   }
+  },
+  {
+   "id": "sm_hamper_lid",
+   "slot": "wood",
+   "tris": 288,
+   "size": {
+    "x": 0.474,
+    "y": 0.07,
+    "z": 0.474
+   }
+  },
+  {
+   "id": "sm_hamper_trim",
+   "slot": "knob",
+   "tris": 384,
+   "size": {
+    "x": 0.52,
+    "y": 0.2456,
+    "z": 0.09
+   }
+  },
+  {
+   "id": "sm_tank_glass",
+   "slot": "glass",
+   "tris": 176,
+   "size": {
+    "x": 0.496,
+    "y": 0.276,
+    "z": 0.256
+   }
+  },
+  {
+   "id": "sm_tank_frame",
+   "slot": "knob",
+   "tris": 284,
+   "size": {
+    "x": 0.5,
+    "y": 0.3,
+    "z": 0.26
+   }
+  },
+  {
+   "id": "sm_tank_water",
+   "slot": "water",
+   "tris": 44,
+   "size": {
+    "x": 0.486,
+    "y": 0.206,
+    "z": 0.246
+   }
+  },
+  {
+   "id": "sm_tank_gravel",
+   "slot": "rock",
+   "tris": 348,
+   "size": {
+    "x": 0.488,
+    "y": 0.07,
+    "z": 0.248
+   }
+  },
+  {
+   "id": "sm_tank_plants",
+   "slot": "leaf",
+   "tris": 180,
+   "size": {
+    "x": 0.428,
+    "y": 0.18,
+    "z": 0.1324
+   }
+  },
+  {
+   "id": "sm_tank_fish",
+   "slot": "paint",
+   "tris": 72,
+   "size": {
+    "x": 0.203,
+    "y": 0.076,
+    "z": 0.059
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "bench_shoe",
+   "category": "living",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "slatted top, painted shelf at y 0.15 to 0.17; hostsDecor optional",
+   "tris": 872,
+   "parts": [
+    {
+     "piece": "sm_shoe_wood",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_shoe_shelf",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.148,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.9,
+    "y": 0.45,
+    "z": 0.35
+   },
+   "bounds": {
+    "min": [
+     -0.45,
+     0.0,
+     -0.175
+    ],
+    "max": [
+     0.45,
+     0.45,
+     0.175
+    ]
+   },
+   "looks": [
+    {
+     "name": "Pine white",
+     "colors": {
+      "wood": "#E0C9A0",
+      "paint": "#F2EFE8"
+     }
+    },
+    {
+     "name": "Walnut sage",
+     "colors": {
+      "wood": "#6B4A33",
+      "paint": "#9CAF88"
+     }
+    },
+    {
+     "name": "Black oak",
+     "colors": {
+      "wood": "#2A2A2C",
+      "paint": "#D8C3A0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hooks_wall_coat",
+   "category": "decor",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "origin bottom centre, wall at +z; height 0.16 so mountHeight at most 2.2",
+   "tris": 1112,
+   "parts": [
+    {
+     "piece": "sm_hooks_wood",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_hooks_metal",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.054,
+      "z": -0.0057
+     }
+    }
+   ],
+   "size": {
+    "x": 0.82,
+    "y": 0.158,
+    "z": 0.12
+   },
+   "bounds": {
+    "min": [
+     -0.41,
+     0.0,
+     -0.06
+    ],
+    "max": [
+     0.41,
+     0.158,
+     0.06
+    ]
+   },
+   "looks": [
+    {
+     "name": "Oak brass",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#B08D3A"
+     }
+    },
+    {
+     "name": "Walnut black",
+     "colors": {
+      "wood": "#6B4A33",
+      "metal": "#2A2A2C"
+     }
+    },
+    {
+     "name": "White steel",
+     "colors": {
+      "wood": "#F2EFE8",
+      "metal": "#B8BBBE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "vase_set",
+   "category": "decor",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "surface mount, three shapes on a shared footprint",
+   "tris": 2040,
+   "parts": [
+    {
+     "piece": "sm_vase_a",
+     "slot": "paint",
+     "at": {
+      "x": -0.0978,
+      "y": 0.0,
+      "z": 0.0683
+     }
+    },
+    {
+     "piece": "sm_vase_b",
+     "slot": "stone",
+     "at": {
+      "x": 0.0822,
+      "y": 0.0,
+      "z": 0.0383
+     }
+    },
+    {
+     "piece": "sm_vase_c",
+     "slot": "porcelain",
+     "at": {
+      "x": -0.0278,
+      "y": 0.0,
+      "z": -0.0867
+     }
+    }
+   ],
+   "size": {
+    "x": 0.3405,
+    "y": 0.3,
+    "z": 0.2815
+   },
+   "bounds": {
+    "min": [
+     -0.1703,
+     0.0,
+     -0.1407
+    ],
+    "max": [
+     0.1702,
+     0.3,
+     0.1408
+    ]
+   },
+   "looks": [
+    {
+     "name": "Terracotta",
+     "colors": {
+      "paint": "#C26A47",
+      "stone": "#D9C9A6",
+      "porcelain": "#F2EFE8"
+     }
+    },
+    {
+     "name": "Sage cream",
+     "colors": {
+      "paint": "#9CAF88",
+      "stone": "#F2E8D0",
+      "porcelain": "#F2EFE8"
+     }
+    },
+    {
+     "name": "Navy stone",
+     "colors": {
+      "paint": "#243252",
+      "stone": "#8C9094",
+      "porcelain": "#F2E8D0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "plates_wall",
+   "category": "decor",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "origin bottom centre, wall at +z; height 0.43 so mountHeight at most 1.9",
+   "tris": 1680,
+   "parts": [
+    {
+     "piece": "sm_plates",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": -0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_plate_inlay",
+     "slot": "linen",
+     "at": {
+      "x": -0.0029,
+      "y": 0.0493,
+      "z": 0.002
+     }
+    }
+   ],
+   "size": {
+    "x": 0.68,
+    "y": 0.435,
+    "z": 0.025
+   },
+   "bounds": {
+    "min": [
+     -0.34,
+     -0.0,
+     -0.0125
+    ],
+    "max": [
+     0.34,
+     0.435,
+     0.0125
+    ]
+   },
+   "looks": [
+    {
+     "name": "Blue cream",
+     "colors": {
+      "paint": "#8FB0C8",
+      "linen": "#F2E8D0"
+     }
+    },
+    {
+     "name": "White sage",
+     "colors": {
+      "paint": "#F2EFE8",
+      "linen": "#9CAF88"
+     }
+    },
+    {
+     "name": "Terra sand",
+     "colors": {
+      "paint": "#C26A47",
+      "linen": "#D9C9A6"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hamper_laundry",
+   "category": "bath",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "round woven hamper with domed lid, rope handles and lid knob in the knob slot",
+   "tris": 2400,
+   "parts": [
+    {
+     "piece": "sm_hamper_body",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_hamper_lid",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.58,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_hamper_trim",
+     "slot": "knob",
+     "at": {
+      "x": 0.0,
+      "y": 0.435,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.52,
+    "y": 0.6806,
+    "z": 0.474
+   },
+   "bounds": {
+    "min": [
+     -0.26,
+     0.0,
+     -0.237
+    ],
+    "max": [
+     0.26,
+     0.6806,
+     0.237
+    ]
+   },
+   "looks": [
+    {
+     "name": "Natural",
+     "colors": {
+      "wood": "#D9C9A6",
+      "knob": "#6B4A33"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#8A6A4A",
+      "knob": "#2A2A2C"
+     }
+    },
+    {
+     "name": "White wash",
+     "colors": {
+      "wood": "#E8E2D4",
+      "knob": "#9A7B52"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fish_tank",
+   "category": "decor",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "surface mount, cosmetic; glass and water slots meant for transparency in code",
+   "tris": 1104,
+   "parts": [
+    {
+     "piece": "sm_tank_glass",
+     "slot": "glass",
+     "at": {
+      "x": 0.0,
+      "y": 0.016,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_tank_frame",
+     "slot": "knob",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_tank_water",
+     "slot": "water",
+     "at": {
+      "x": 0.0,
+      "y": 0.044,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_tank_gravel",
+     "slot": "rock",
+     "at": {
+      "x": 0.0,
+      "y": 0.016,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "sm_tank_plants",
+     "slot": "leaf",
+     "at": {
+      "x": 0.0,
+      "y": 0.04,
+      "z": 0.015
+     }
+    },
+    {
+     "piece": "sm_tank_fish",
+     "slot": "paint",
+     "at": {
+      "x": 0.0465,
+      "y": 0.13,
+      "z": -0.0055
+     }
+    }
+   ],
+   "size": {
+    "x": 0.5,
+    "y": 0.3,
+    "z": 0.26
+   },
+   "bounds": {
+    "min": [
+     -0.25,
+     0.0,
+     -0.13
+    ],
+    "max": [
+     0.25,
+     0.3,
+     0.13
+    ]
+   },
+   "looks": [
+    {
+     "name": "Black frame",
+     "colors": {
+      "knob": "#2A2A2C",
+      "water": "#6FB6C9",
+      "rock": "#8A8378",
+      "leaf": "#3F7A3A",
+      "paint": "#E8812E"
+     }
+    },
+    {
+     "name": "White frame",
+     "colors": {
+      "knob": "#F2EFE8",
+      "water": "#7FC8C0",
+      "rock": "#C8BFA8",
+      "leaf": "#5C9A44",
+      "paint": "#E8C23A"
+     }
+    }
+   ]
+  }
+ ]
+}

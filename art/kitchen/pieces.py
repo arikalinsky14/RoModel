@@ -394,6 +394,15 @@ BUILDERS = {
 }
 
 
+# smooth shading (crease angle in degrees) for the rounded pieces; every other piece stays flat shaded
+SMOOTH = {
+    "sink_undermount_tap": 50,
+    "cooktop_coil": 50,
+    "cooktop_glass": 50,
+    "body_range": 50,
+}
+
+
 def own(spec):
     return [p for p in spec["pieces"] if p.get("family") in FAMILIES]
 
@@ -408,6 +417,8 @@ def build_all():
     for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         out[p["id"]] = ob
     return spec, out
 
@@ -421,6 +432,8 @@ def main(out_root):
     for p in own(spec):
         ob = builder_for(p)(p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         problems = K.check_piece(ob, p)
         mats = [m.name.split(".")[0] for m in ob.data.materials]
         if mats != [p["slot"]]:
@@ -428,7 +441,7 @@ def main(out_root):
         if problems:
             failed = True
             print("PIECE FAIL", p["id"], problems)
-        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"))
+        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"), smooth=p["id"] in SMOOTH)
         mat = ob.data.materials[0]
         bpy.data.objects.remove(ob)
         bpy.data.materials.remove(mat)

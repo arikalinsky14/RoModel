@@ -14,6 +14,7 @@ local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Grid = require(ReplicatedStorage.Shared.placement.Grid)
 local PlaceMath = require(ReplicatedStorage.Shared.placement.PlaceMath)
 local Recipe = require(ReplicatedStorage.Shared.furniture.Recipe)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
@@ -66,6 +67,7 @@ local snapshot: Snapshot = {
 	fixes = {},
 	revealed = {},
 	locked = false,
+	walls = { removed = {}, added = {}, doors = {}, closed = {} },
 }
 local listeners: { [number]: (string?, boolean?) -> () } = {}
 local nextListenerId = 0
@@ -95,11 +97,18 @@ local grab: Vec2 = { x = 0, z = 0 }
 local pending = false
 local refused = false
 local blocked = false
+-- The candidate stands in a room outside the round's scope: the server refuses it (out_of_scope),
+-- and the refusal shows as no ghost.
+local outOfScope = false
+local ghostHidden: Model? = nil -- the ghost model currently hidden for that
 local lastMouse: Vector2? = nil
 local pulse: { hls: { Highlight }, id: string, t0: number }? = nil
 local hidden: { [BasePart]: number } = {}
 local session = 0
 local swallowDrag = false
+-- Eye mode (phase 6): a ceiling item follows the pointer on the ceiling plane. In the dollhouse it
+-- follows the floor point under the pointer and its ghost hangs at ceiling height above that cell.
+local eyeMode = false
 
 local function footprintOf(id: string): Vec2?
 	return Recipe.footprintOf(id)
@@ -189,7 +198,8 @@ local function blockingWalls(candidate: Placement): { string }
 		fp,
 		Grid.corners(center, fp, candidate.rot),
 		info.height,
-		Grid.elevation(candidate, Recipe.mountInfo, snapshot.placements)
+		Grid.elevation(candidate, Recipe.mountInfo, snapshot.placements),
+		info.window
 	)
 end
 
@@ -253,6 +263,27 @@ local function restoreReal()
 	hidden = {}
 end
 
+-- Hides the ghost (and its outline) while the candidate is in an out of scope room, shows it again
+-- when it comes back. Cheap when nothing changes; a rebuilt ghost model is a new model.
+local function syncGhostShown()
+	local g = ghost
+	if g == nil then
+		return
+	end
+	if outOfScope == (ghostHidden == g) then
+		return
+	end
+	ghostHidden = if outOfScope then g else nil
+	for _, d in g:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = if outOfScope then 1 else 0
+		end
+	end
+	if highlight then
+		highlight.Enabled = not outOfScope
+	end
+end
+
 local function evaluate()
 	local c = ctx
 	if not (c and active) then
@@ -260,10 +291,19 @@ local function evaluate()
 	end
 	local candidate = candidateAt(cellX, cellZ, rot, wall, surface)
 	local reason, otherId = Grid.check(c.room, footprintOf, snapshot.placements, candidate, movingId, Recipe.mountInfo)
-	blocked = reason ~= "ok" or refused
-	if reason == "overlap" and otherId == "opening" then
+	-- a room that exists and is outside the scope; a spot outside every room keeps its ghost (and
+	-- its out_of_bounds colour)
+	local room = if c.room.scopeRooms ~= nil then Scope.itemRoom(c.room, candidate) else nil
+	outOfScope = room ~= nil and not Scope.hasRoom(c.room, room)
+	blocked = reason ~= "ok" or refused or outOfScope
+	if outOfScope then
+		clearPulse()
+	end
+	syncGhostShown()
+	-- an out of scope ghost is hidden: nothing to point at
+	if not outOfScope and reason == "overlap" and otherId == "opening" then
 		startTrimPulse(candidate)
-	elseif reason == "overlap" and otherId then
+	elseif not outOfScope and reason == "overlap" and otherId then
 		startPulse(otherId)
 	end
 	if highlight then
@@ -313,6 +353,7 @@ local function refreshGhostJoin()
 	end
 	g:Destroy()
 	ghost = model
+	syncGhostShown()
 end
 
 local function applyPose()
@@ -361,9 +402,27 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 	local mount = mountKind()
 	if mount == "wall" then
 		-- always on a face: the nearest one within 3 m of the point
-		local cx, cz, r, w = PlaceMath.wallTarget(c.room, p, fp, wall)
+		local info = Recipe.mountInfo(itemId)
+		local cx, cz, r, w = PlaceMath.wallTarget(c.room, p, fp, wall, info ~= nil and info.window == true)
 		if cx and cz and r and w then
 			setCell(cx, cz, r, w, nil)
+		end
+		return
+	elseif mount == "doorway" then
+		-- always in a doorway of the right width: the nearest one within 1.5 m of the point
+		local cx, cz, r, w = PlaceMath.doorwayTarget(c.room, p, fp, rot)
+		if cx and cz and r and w then
+			setCell(cx, cz, r, w, nil)
+		end
+		return
+	elseif mount == "ceiling" then
+		-- the room under the point, the cell nearest it that keeps the clearance from every wall
+		local info = Recipe.mountInfo(itemId)
+		if info then
+			local cx, cz = PlaceMath.ceilingTarget(c.room, p, fp, rot, Grid.ceilingClearance(info), info.outdoor)
+			if cx and cz then
+				setCell(cx, cz, rot, nil, nil)
+			end
 		end
 		return
 	elseif mount == "surface" then
@@ -376,7 +435,17 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 		end
 		return
 	end
-	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed, wall)
+	local info = Recipe.mountInfo(itemId)
+	local cx, cz, r, w = PlaceMath.dragTarget(
+		c.room,
+		p,
+		fp,
+		rot,
+		not snapSuppressed,
+		wall,
+		if info then info.outdoor else nil,
+		Recipe.mountInfo
+	)
 	setCell(cx, cz, r, w, nil)
 end
 
@@ -414,6 +483,7 @@ local function finish(placedId: string?)
 	pending = false
 	refused = false
 	blocked = false
+	outOfScope, ghostHidden = false, nil
 	movingId = nil
 	replacing = false
 	wall = nil
@@ -442,14 +512,19 @@ local function confirm()
 	local mine = session
 	local id, sw, cx, cz, r, moving, w, sf, ts = itemId, swatch, cellX, cellZ, rot, movingId, wall, surface, topSwatch
 	local isReplace = replacing
+	-- the ghost stands on a virtual wall; the server takes the run and face (or an exterior wall id)
+	local wn: string?, wf: ("a" | "b")? = nil, nil
+	if w ~= nil then
+		wn, wf = Grid.wallRef(c.room, w)
+	end
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
 			if moving and isReplace then
-				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, w, sf, ts)
+				return c.remotes.Replace:InvokeServer(moving, id, sw, cx, cz, r, wn, wf, sf, ts)
 			elseif moving then
-				return c.remotes.Move:InvokeServer(moving, cx, cz, r, w, sf)
+				return c.remotes.Move:InvokeServer(moving, cx, cz, r, wn, wf, sf)
 			end
-			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, w, sf, ts)
+			return c.remotes.Place:InvokeServer(id, sw, cx, cz, r, wn, wf, sf, ts)
 		end)
 		if session ~= mine then
 			return
@@ -474,8 +549,15 @@ local function rotateBy(delta: number)
 	local mount = mountKind()
 	if mount == "wall" then
 		return -- a wall item faces away from its wall and stays that way
+	elseif mount == "doorway" then
+		-- a half turn swaps hinge side and swing together
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, 12), wall, nil)
+		return
 	elseif mount == "surface" then
 		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil, surface)
+		return
+	elseif mount == "ceiling" then
+		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil, nil)
 		return
 	end
 	if wall then
@@ -496,7 +578,7 @@ local function rotateBy(delta: number)
 		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil, nil)
 		return
 	end
-	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta)
+	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta, Recipe.mountInfo)
 	setCell(freed.cellX, freed.cellZ, freed.rot, nil, nil)
 end
 
@@ -512,6 +594,9 @@ local function nudge(dx: number, dz: number)
 		return
 	end
 	local mount = mountKind()
+	if mount == "doorway" then
+		return -- a door stays in its doorway; drag or tap to pick another
+	end
 	if surface then
 		setCell(cellX + ax, cellZ + az, rot, nil, surface) -- the server refuses a step off the top
 		return
@@ -558,6 +643,26 @@ local function rayToPlane(ray: Ray, planeY: number): Vec2?
 	)
 end
 
+-- Room-local meters where `ray` meets the plane y = planeY from below (a ray heading up), for the
+-- ceiling plane seen from eye height. CameraMath.rayToFloor only takes rays heading down.
+local function rayToCeilingPlane(ray: Ray, planeY: number): Vec2?
+	local c = ctx
+	if not c then
+		return nil
+	end
+	local o = c.origin:PointToObjectSpace(ray.Origin)
+	local d = c.origin:VectorToObjectSpace(ray.Direction)
+	if d.Y <= 1e-6 then
+		return nil
+	end
+	local t = (planeY - Units.toMeters(o.Y)) / d.Y
+	if t < 0 or t ~= t then
+		return nil
+	end
+	local ox, oz = Units.toMeters(o.X), Units.toMeters(o.Z)
+	return { x = ox + d.X * t, z = oz + d.Z * t }
+end
+
 -- Where the pointer is in room metres. A wall item reads the plane through its middle and a
 -- decor piece the plane of the top it is over, so the ghost follows the surface under the finger
 -- and not the floor behind it.
@@ -568,6 +673,10 @@ local function screenPoint(x: number, y: number): Vec2?
 	end
 	local cam = workspace.CurrentCamera
 	local info = Recipe.mountInfo(itemId)
+	if cam and info and info.mount == "ceiling" and eyeMode then
+		-- eye mode: the point on the ceiling plane under the pointer, nothing when it looks down
+		return rayToCeilingPlane(cam:ScreenPointToRay(x, y), info.mountHeight + info.height / 2)
+	end
 	if cam and info and (info.mount == "wall" or surface ~= nil) then
 		local lift =
 			Grid.elevation(candidateAt(cellX, cellZ, rot, wall, surface), Recipe.mountInfo, snapshot.placements)
@@ -654,6 +763,7 @@ local function startSession(
 	replacing = isReplace == true
 	cellX, cellZ, rot, wall, surface = cx, cz, r, w, sf
 	pending, refused, dragging, blocked = false, false, false, false
+	outOfScope, ghostHidden = false, nil
 	ghost = model
 	ghostExtKey = ""
 	model.Parent = cam
@@ -717,12 +827,20 @@ end
 function PlacementController.setRoom(zone: Types.ZoneDef)
 	if ctx ~= nil then
 		ctx.room = zone
+		if active then
+			evaluate() -- the rooms moved under the ghost: colour and scope check again
+		end
 	end
 end
 
 function PlacementController.stop()
 	finish(nil)
 	ctx = nil
+end
+
+-- Eye mode on or off (DollhouseCamera's listener, wired in Main).
+function PlacementController.setEye(on: boolean)
+	eyeMode = on
 end
 
 function PlacementController.isActive(): boolean
@@ -752,12 +870,40 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 	end
 	-- wall items open on the nearest face and decor on the first top, so the ghost starts valid
 	local info = Recipe.mountInfo(id)
-	if info ~= nil and info.mount == "wall" then
-		local wx, wz, wr, ww = PlaceMath.wallTarget(c.room, Grid.cellCenter(cx, cz), fp, nil)
+	if info ~= nil and info.mount == "ceiling" then
+		-- eye mode starts under the middle of the screen on the ceiling plane; the dollhouse starts
+		-- over the floor point there. A start the room cannot take falls back to the default cell.
+		local start: Vec2 = Grid.cellCenter(cx, cz)
+		if cam then
+			local v = cam.ViewportSize
+			local ray = cam:ViewportPointToRay(v.X / 2, v.Y / 2)
+			local hit = if eyeMode
+				then rayToCeilingPlane(ray, info.mountHeight + info.height / 2)
+				else rayToPlane(ray, 0)
+			if hit then
+				start = hit
+			end
+		end
+		local tx, tz = PlaceMath.ceilingTarget(c.room, start, fp, 0, Grid.ceilingClearance(info), info.outdoor)
+		if tx and tz then
+			startSession(id, sw, tx, tz, 0, nil, nil, nil, nil, ts)
+			return
+		end
+	elseif info ~= nil and info.mount == "wall" then
+		local wx, wz, wr, ww = PlaceMath.wallTarget(c.room, Grid.cellCenter(cx, cz), fp, nil, info.window == true)
 		if wx and wz and wr and ww then
 			startSession(id, sw, wx, wz, wr, nil, ww, nil, nil, ts)
 			return
 		end
+	elseif info ~= nil and info.mount == "doorway" then
+		-- the nearest free doorway in scope, however far; with none free there is nothing to
+		-- place (a door never starts on the floor)
+		local dx, dz, dr, dw =
+			PlaceMath.freeDoorwayTarget(c.room, snapshot.placements, Grid.cellCenter(cx, cz), fp, 0, nil)
+		if dx and dz and dr and dw then
+			startSession(id, sw, dx, dz, dr, nil, dw, nil, nil, ts)
+		end
+		return
 	elseif info ~= nil and info.mount == "surface" then
 		local decor: Placement = { id = "ghost", itemId = id, swatch = sw, cellX = 0, cellZ = 0, rot = 0 }
 		for _, h in snapshot.placements do
@@ -780,17 +926,49 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 				end
 			end
 		end
+	elseif info ~= nil and info.outdoor == "only" then
+		-- a patio item opens in the middle of the deck (an outdoor room of the scope), so the ghost starts valid
+		for _, room in c.room.rooms do
+			if room.outdoor == true then
+				local middle = { x = room.min.x + room.size.x / 2, z = room.min.z + room.size.z / 2 }
+				local dx, dz, dr =
+					PlaceMath.dragTarget(c.room, middle, fp, 0, false, nil, info.outdoor, Recipe.mountInfo)
+				startSession(id, sw, dx, dz, dr, nil, nil, nil, nil, ts)
+				return
+			end
+		end
 	end
 	startSession(id, sw, cx, cz, 0, nil, nil, nil, nil, ts)
 end
 
+-- The virtual wall id a stored wall mount (run plus face, or an exterior wall) stands on.
+local function virtualWall(c: Context, p: Placement): string?
+	if p.wall == nil then
+		return nil
+	end
+	local w = Grid.wallFor(c.room, p)
+	return if w then w.id else p.wall
+end
+
 function PlacementController.beginMove(id: string)
-	if not ctx then
+	local c = ctx
+	if not c then
 		return
 	end
 	for _, p in snapshot.placements do
 		if p.id == id then
-			startSession(p.itemId, p.swatch, p.cellX, p.cellZ, p.rot, id, p.wall, nil, p.surface, p.topSwatch)
+			startSession(
+				p.itemId,
+				p.swatch,
+				p.cellX,
+				p.cellZ,
+				p.rot,
+				id,
+				virtualWall(c, p),
+				nil,
+				p.surface,
+				p.topSwatch
+			)
 			return
 		end
 	end
@@ -798,14 +976,15 @@ end
 
 -- Ghost of the picked catalog item at the old item's spot and wall; confirm sends Replace.
 function PlacementController.beginReplace(oldId: string, newItemId: string, sw: number, ts: number?)
-	if not ctx or not Recipe.footprintOf(newItemId) then
+	local c = ctx
+	if not c or not Recipe.footprintOf(newItemId) then
 		return
 	end
 	for _, p in snapshot.placements do
 		if p.id == oldId then
 			local info = Recipe.mountInfo(newItemId)
 			local keep = if info ~= nil and info.mount == "surface" then p.surface else nil
-			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, p.wall, true, keep, ts)
+			startSession(newItemId, sw, p.cellX, p.cellZ, p.rot, oldId, virtualWall(c, p), true, keep, ts)
 			return
 		end
 	end

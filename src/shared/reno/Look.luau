@@ -18,6 +18,7 @@ export type PartLook = {
 	color: string,
 	material: string,
 	materialId: string?,
+	transparency: number?,
 	flaw: Flaw?,
 	paintedOver: boolean?,
 }
@@ -32,12 +33,14 @@ export type SurfaceLook = {
 -- What Look.surface reads: the snapshot Surface plus its starting colour and material
 -- (from the StartSurface with the same id).
 export type SurfaceInput = {
-	kind: "wall" | "floor",
+	id: string?, -- the surface id: the deck floor takes deck stains and boards only
+	kind: "wall" | "floor" | "ceiling",
 	cond: Types.Condition,
 	flaw: Flaw?,
 	reno: Reno?,
 	color: string,
 	material: string,
+	materialId: string?, -- the start look's MaterialVariant id (popcorn ceilings)
 }
 -- Placeholder flaw visuals, code only. darken is the share moved toward GRIME; band, strip and
 -- blotch say which extra shape the applier adds; tiltDeg and dropM move the piece itself.
@@ -131,7 +134,7 @@ local function slotFinish(slot: string, base: Types.Finish, reno: Reno): Types.F
 	if paint ~= nil and (slot == "paint" or slot == "wood") then
 		color = paint.color
 	end
-	return { color = color, material = material, materialId = materialId }
+	return { color = color, material = material, materialId = materialId, transparency = base.transparency }
 end
 
 -- The top swatch an item shows for a placement's index: nil for items without topSwatches, the
@@ -171,7 +174,7 @@ function Look.item(
 		local base = swatch.finishes[part.slot]
 		if fabricSwatch ~= nil then
 			local def = Pieces.byId[part.piece]
-			if def ~= nil and part.slot == "fabric" and Ladder.covers("reface", def.kind) then
+			if def ~= nil and (part.slot == "fabric" or part.slot == "linen") and Ladder.covers("reface", def.kind) then
 				base = fabricSwatch.finishes[part.slot] or base
 			end
 		end
@@ -194,6 +197,7 @@ function Look.item(
 			color = flawColor(finish.color, flaw, over),
 			material = finish.material,
 			materialId = finish.materialId,
+			transparency = finish.transparency,
 			flaw = flaw,
 			paintedOver = if over then true else nil,
 		})
@@ -238,17 +242,30 @@ end
 function Look.surface(surface: SurfaceInput): SurfaceLook
 	local reno: Reno = surface.reno or {}
 	local color, material = surface.color, surface.material
-	local materialId: string? = nil
+	local materialId: string? = surface.materialId
 	if reno.replaced ~= nil then
-		local group = if surface.kind == "wall" then Palette.surfaceReplace.wall else Palette.surfaceReplace.floor
+		local group = if surface.kind == "wall"
+			then Palette.surfaceReplace.wall
+			elseif surface.kind == "ceiling" then Palette.surfaceReplace.ceiling
+			else Palette.surfaceReplace.floor
 		local opt = group.byId[reno.replaced]
-		if opt ~= nil then
+		if opt == nil and surface.kind == "floor" and surface.id ~= nil and Ladder.isDeck(surface.id) then
+			opt = Palette.surfaceReplace.deck.byId[reno.replaced] -- the deck's boards (phase 7)
+		end
+		if opt ~= nil and opt.match ~= true then
+			-- "match" keeps the patch's own start look
 			color, material, materialId = opt.color, opt.material, opt.materialId
 		end
 	end
 	if reno.finish ~= nil then
-		local group = if surface.kind == "wall" then Palette.wallFinishes else Palette.floorFinishes
+		local group = if surface.kind == "wall"
+			then Palette.wallFinishes
+			elseif surface.kind == "ceiling" then Palette.ceilingFinishes
+			else Palette.floorFinishes
 		local f = group.byId[reno.finish]
+		if f == nil and surface.kind == "floor" and surface.id ~= nil and Ladder.isDeck(surface.id) then
+			f = Palette.deckFinishes.byId[reno.finish] -- deck stains (phase 7)
+		end
 		if f ~= nil then
 			color = f.color or color
 			material = f.material

@@ -8,6 +8,7 @@ local Pieces = require("../furniture/Pieces")
 local Catalog = require("../furniture/Catalog")
 local Recipe = require("../furniture/Recipe")
 local Palette = require("./Palette")
+local Shell = require("../house/House1994Shell")
 
 type Condition = Types.Condition
 type Tier = Types.Tier
@@ -19,13 +20,18 @@ type Reason = Types.Reason
 -- "porcelain" is the slot of toilets and tubs: it is a cover kind of its own, not a piece kind
 export type CoverKind = Types.PieceKind | "surface" | "porcelain"
 export type PartState = { part: number, cond: Condition, paintedOver: boolean, flaw: Flaw? }
--- An item target sets itemId (and damage); a surface target sets kind ("wall" | "floor") and cond.
+-- An item target sets itemId (and damage); a surface target sets kind ("wall" | "floor" | "ceiling") and cond.
 export type Target = {
 	itemId: string?,
 	damage: { PieceDamage }?,
 	kind: string?,
 	cond: Condition?,
 	reno: Reno?,
+	-- ceilings: the finish id the surface shows now (Ladder.ceilingFinish); a refinish to it is
+	-- refused as no change
+	current: string?,
+	-- floors: the deck (phase 7), which takes the deck finishes and boards only
+	deck: boolean?,
 }
 
 local RANK: { [string]: number } = { broken = 1, damaged = 2, worn = 3, good = 4 }
@@ -100,7 +106,7 @@ function Ladder.covers(tier: Tier, pieceKind: CoverKind): boolean
 	return row ~= nil and row[pieceKind] == true
 end
 
-function Ladder.tiers(kind: "item" | "wall" | "floor", hasFronts: boolean): { Tier }
+function Ladder.tiers(kind: "item" | "wall" | "floor" | "ceiling", hasFronts: boolean): { Tier }
 	if kind == "item" then
 		local out: { Tier } = {}
 		for _, tier in { "keep", "clean", "repaint", "refinish" } :: { Tier } do
@@ -112,7 +118,7 @@ function Ladder.tiers(kind: "item" | "wall" | "floor", hasFronts: boolean): { Ti
 		table.insert(out, "replace" :: Tier)
 		table.insert(out, "remove" :: Tier)
 		return out
-	elseif kind == "wall" then
+	elseif kind == "wall" or kind == "ceiling" then
 		return { "keep", "clean", "repaint", "refinish", "replace" }
 	end
 	return { "keep", "clean", "refinish", "replace" }
@@ -215,7 +221,7 @@ local function swatchOption(target: Target, option: any): boolean
 end
 
 -- Is the option valid for this tier and target kind? Returns true when so.
-local function optionOk(kind: string, tier: string, option: any, upholsteryOk: boolean): boolean
+local function optionOk(kind: string, tier: string, option: any, upholsteryOk: boolean, deck: boolean?): boolean
 	-- item replace goes through the Replace remote, so it takes no Reno option here
 	if tier == "keep" or tier == "clean" or tier == "remove" or (tier == "replace" and kind == "item") then
 		return option == nil
@@ -231,6 +237,11 @@ local function optionOk(kind: string, tier: string, option: any, upholsteryOk: b
 			return Palette.itemFinishes.byId[id] ~= nil
 		elseif kind == "wall" then
 			return Palette.wallFinishes.byId[id] ~= nil
+		elseif kind == "ceiling" then
+			return Palette.ceilingFinishes.byId[id] ~= nil
+		end
+		if deck == true then
+			return Palette.deckFinishes.byId[id] ~= nil
 		end
 		return Palette.floorFinishes.byId[id] ~= nil
 	elseif tier == "reface" then
@@ -238,8 +249,14 @@ local function optionOk(kind: string, tier: string, option: any, upholsteryOk: b
 	elseif tier == "replace" then
 		if kind == "wall" then
 			return Palette.surfaceReplace.wall.byId[id] ~= nil
+		elseif kind == "ceiling" then
+			return Palette.surfaceReplace.ceiling.byId[id] ~= nil
 		elseif kind == "floor" then
-			return Palette.surfaceReplace.floor.byId[id] ~= nil
+			if deck == true then
+				return Palette.surfaceReplace.deck.byId[id] ~= nil
+			end
+			local opt = Palette.surfaceReplace.floor.byId[id]
+			return opt ~= nil and opt.hidden ~= true
 		end
 	end
 	return false
@@ -268,7 +285,7 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 		kind = "item"
 		rows = built
 	else
-		if target.kind ~= "wall" and target.kind ~= "floor" then
+		if target.kind ~= "wall" and target.kind ~= "floor" and target.kind ~= "ceiling" then
 			return "bad_args", nil
 		end
 		local startCond = target.cond
@@ -306,8 +323,11 @@ function Ladder.check(target: Target, tier: any, option: any): (Reason, Conditio
 			return "locked", nil
 		end
 	end
-	if not optionOk(kind, t, option, swatchOption(target, option)) then
+	if not optionOk(kind, t, option, swatchOption(target, option), target.deck == true and kind == "floor") then
 		return "bad_args", nil
+	end
+	if kind == "ceiling" and t == "refinish" and target.current ~= nil and option == target.current then
+		return "locked", nil
 	end
 	if
 		t == "reface"
@@ -351,6 +371,7 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 	out.finish = src.finish
 	out.front = src.front
 	out.replaced = src.replaced
+	out.pick = src.pick
 	if tier == "clean" then
 		out.cleaned = true
 	elseif tier == "repaint" then
@@ -362,6 +383,7 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 		out.front = option
 	elseif tier == "replace" then
 		out.replaced = option
+		out.pick = nil
 		out.paint = nil
 		out.finish = nil
 		out.cleaned = nil
@@ -369,9 +391,52 @@ function Ladder.apply(reno: Reno?, tier: Tier, option: string?): Reno
 	return out
 end
 
--- Option ids for pickers, in display order.
+-- The ceiling finish id a surface shows now: the refinish when one is set, else its start look
+-- (the MaterialVariant id, or the Pebble greybox for popcorn), else smooth. A replaced ceiling is
+-- new smooth drywall.
+function Ladder.ceilingFinish(reno: Reno?, startMaterial: string?, startMaterialId: string?): string
+	if reno ~= nil and reno.finish ~= nil and Palette.ceilingFinishes.byId[reno.finish] ~= nil then
+		return reno.finish
+	end
+	if reno ~= nil and reno.replaced ~= nil then
+		return "smooth" -- new drywall is smooth whatever the start look was
+	end
+	for _, f in Palette.ceilingFinishes.list do
+		if startMaterialId ~= nil and f.materialId == startMaterialId then
+			return f.id
+		end
+	end
+	if startMaterial == "Pebble" then
+		return "popcorn"
+	end
+	return "smooth"
+end
+
+-- Floor piece ids (`floor_<seedId>`) of the outdoor seeds: the pieces RoomGraph flags `outdoor`.
+local outdoorFloors: { [string]: boolean } = {}
+for _, seed in Shell.seeds do
+	if seed.outdoor == true then
+		outdoorFloors["floor_" .. seed.id] = true
+	end
+end
+
+-- An outdoor floor piece (the deck, phase 7): its ladder takes the deck finishes and boards only.
+-- The flag comes from the outdoor seeds, not a hardcoded id.
+function Ladder.isDeck(surfaceId: string): boolean
+	local at = string.find(surfaceId, "@", 1, true)
+	return outdoorFloors[if at then string.sub(surfaceId, 1, at - 1) else surfaceId] == true
+end
+
+-- Option ids for pickers, in display order. `current` (ceiling refinish only) is the finish the
+-- ceiling already has: it is not offered, a refinish to it would only charge for no change.
 -- itemId (items only) lets reface list swatch indices for upholstered items without fronts.
-function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: string?): { string }
+function Ladder.options(
+	kind: "item" | "wall" | "floor" | "ceiling",
+	tier: Tier,
+	itemId: string?,
+	current: string?,
+	deck: boolean?
+): { string }
 	local out: { string } = {}
 	local function ids(list: any)
 		for _, entry in list :: { { id: string } } do
@@ -385,6 +450,16 @@ function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: str
 			ids(Palette.itemFinishes.list)
 		elseif kind == "wall" then
 			ids(Palette.wallFinishes.list)
+		elseif kind == "ceiling" then
+			ids(Palette.ceilingFinishes.list)
+			if current ~= nil then
+				local at = table.find(out, current)
+				if at ~= nil then
+					table.remove(out, at)
+				end
+			end
+		elseif deck == true then
+			ids(Palette.deckFinishes.list)
 		else
 			ids(Palette.floorFinishes.list)
 		end
@@ -399,8 +474,16 @@ function Ladder.options(kind: "item" | "wall" | "floor", tier: Tier, itemId: str
 		end
 	elseif tier == "replace" and kind == "wall" then
 		ids(Palette.surfaceReplace.wall.list)
+	elseif tier == "replace" and kind == "ceiling" then
+		ids(Palette.surfaceReplace.ceiling.list)
+	elseif tier == "replace" and kind == "floor" and deck == true then
+		ids(Palette.surfaceReplace.deck.list)
 	elseif tier == "replace" and kind == "floor" then
-		ids(Palette.surfaceReplace.floor.list)
+		for _, entry in Palette.surfaceReplace.floor.list do
+			if entry.hidden ~= true then
+				table.insert(out, entry.id)
+			end
+		end
 	end
 	return out
 end

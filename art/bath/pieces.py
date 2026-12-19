@@ -291,13 +291,26 @@ def build_toilet_body(spec):
     a = W / 2
     bm = bmesh.new()
     sk = 1.15 if "elong" in spec["id"] else 1.0  # skirted base on the modern one
-    rings = [
-        ring(bm, 0.0, 0.10 * sk, (b - 0.05) * sk, 2.4, cz=cz),
-        ring(bm, 0.12, 0.105 * sk, (b - 0.045) * sk, 2.4, cz=cz),
-        ring(bm, 0.24, a - 0.055, b - 0.02, 2.4, cz=cz),
-        ring(bm, 0.33, a - 0.01, b - 0.005, p, cz=cz),
-        ring(bm, 0.41, a, b, p, cz=cz),
+    prof = [
+        (0.0, 0.10 * sk, (b - 0.05) * sk, 2.4),
+        (0.12, 0.105 * sk, (b - 0.045) * sk, 2.4),
+        (0.24, a - 0.055, b - 0.02, 2.4),
+        (0.33, a - 0.01, b - 0.005, p),
+        (0.41, a, b, p),
     ]
+    # one extra ring between each pair, on a Catmull-Rom curve through the originals, so the bowl reads as
+    # one continuous curve (the original rings stay, so the size is unchanged)
+    dense = []
+    for i in range(len(prof) - 1):
+        p0, p1, p2, p3 = prof[max(i - 1, 0)], prof[i], prof[i + 1], prof[min(i + 2, len(prof) - 1)]
+        mid = []
+        for k in range(4):
+            v = 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * 0.5 + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * 0.25
+                       + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * 0.125)
+            mid.append(min(max(v, min(p1[k], p2[k])), max(p1[k], p2[k])))
+        dense += [prof[i], tuple(mid)]
+    dense.append(prof[-1])
+    rings = [ring(bm, y, ra, rb, rp, cz=cz) for y, ra, rb, rp in dense]
     loft(bm, rings)
     zt = D / 2 - tank / 2
     box(bm, 0, 0.15, (cz + D / 2) / 2 + 0.03, 0.20, 0.30, D / 2 - cz - 0.06, bevel=0.01, seg=2)
@@ -414,6 +427,21 @@ BUILDERS = {
 }
 
 
+# smooth shading (crease angle in degrees) for the rounded pieces; every other piece stays flat shaded
+SMOOTH = {
+    "toilet_body_round": 35, "toilet_body_elong": 35, "toilet_seat_round": 35, "toilet_seat_elong": 35,
+    "tub_alcove": 30, "top_vanity_marble_90": 30, "top_vanity_quartz_90": 30, "top_vanity_slab_60": 30,
+}
+
+
+def finish_piece(p):
+    ob = builder_for(p)(p)
+    ob.name = p["id"]
+    if p["id"] in SMOOTH:
+        K.smooth_by_angle(ob, SMOOTH[p["id"]])
+    return ob
+
+
 def own(spec):
     return [p for p in spec["pieces"] if p.get("family") == FAMILY]
 
@@ -426,9 +454,7 @@ def build_all():
     spec = K.load_spec()
     out = {}
     for p in own(spec):
-        ob = builder_for(p)(p)
-        ob.name = p["id"]
-        out[p["id"]] = ob
+        out[p["id"]] = finish_piece(p)
     return spec, out
 
 
@@ -439,8 +465,7 @@ def main(out_root):
     spec = K.load_spec()
     failed = False
     for p in own(spec):
-        ob = builder_for(p)(p)
-        ob.name = p["id"]
+        ob = finish_piece(p)
         problems = K.check_piece(ob, p)
         mats = [m.name.split(".")[0] for m in ob.data.materials]
         if mats != [p["slot"]]:
@@ -448,7 +473,7 @@ def main(out_root):
         if problems:
             failed = True
             print("PIECE FAIL", p["id"], problems)
-        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"))
+        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"), smooth=p["id"] in SMOOTH)
         mat = ob.data.materials[0]
         bpy.data.objects.remove(ob)
         bpy.data.materials.remove(mat)

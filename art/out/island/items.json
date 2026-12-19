@@ -1,0 +1,282 @@
+{
+ "family": "island",
+ "pieces": [
+  {
+   "id": "island_base",
+   "slot": "paint",
+   "tris": 924,
+   "size": {
+    "x": 1.2,
+    "y": 0.86,
+    "z": 0.778
+   }
+  },
+  {
+   "id": "island_top",
+   "slot": "stone",
+   "tris": 108,
+   "size": {
+    "x": 1.3,
+    "y": 0.04,
+    "z": 1.05
+   }
+  },
+  {
+   "id": "island_pulls",
+   "slot": "metal",
+   "tris": 264,
+   "size": {
+    "x": 0.102,
+    "y": 0.14,
+    "z": 0.034
+   }
+  },
+  {
+   "id": "stool_frame",
+   "slot": "wood",
+   "tris": 800,
+   "size": {
+    "x": 0.4718,
+    "y": 0.88,
+    "z": 0.4718
+   }
+  },
+  {
+   "id": "stool_seat",
+   "slot": "fabric",
+   "tris": 200,
+   "size": {
+    "x": 0.386,
+    "y": 0.074,
+    "z": 0.386
+   }
+  },
+  {
+   "id": "hood_body",
+   "slot": "steel",
+   "tris": 176,
+   "size": {
+    "x": 0.76,
+    "y": 0.75,
+    "z": 0.505
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "kitchen_island",
+   "category": "kitchen",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "doors on -z, 0.27 m seating overhang on +z, top at y 0.90; origin top centre footprint",
+   "tris": 1296,
+   "parts": [
+    {
+     "piece": "island_base",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -0.124
+     }
+    },
+    {
+     "piece": "island_top",
+     "slot": "stone",
+     "at": {
+      "x": 0.0,
+      "y": 0.86,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "island_pulls",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.57,
+      "z": -0.53
+     }
+    }
+   ],
+   "size": {
+    "x": 1.3,
+    "y": 0.9,
+    "z": 1.072
+   },
+   "bounds": {
+    "min": [
+     -0.65,
+     0.0,
+     -0.547
+    ],
+    "max": [
+     0.65,
+     0.9,
+     0.525
+    ]
+   },
+   "looks": [
+    {
+     "name": "White and white stone",
+     "colors": {
+      "paint": "#F1EFE9",
+      "stone": "#ECEAE4",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Sage and black stone",
+     "colors": {
+      "paint": "#9DAE97",
+      "stone": "#2B2B2E",
+      "metal": "#1E1E20"
+     }
+    },
+    {
+     "name": "Navy and white stone",
+     "colors": {
+      "paint": "#2D3F5E",
+      "stone": "#ECEAE4",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Walnut and black stone",
+     "colors": {
+      "paint": "#5B3D2A",
+      "stone": "#2B2B2E",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "counter_stool",
+   "category": "kitchen",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "seat top 0.65, low back at +z",
+   "tris": 1000,
+   "parts": [
+    {
+     "piece": "stool_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "stool_seat",
+     "slot": "fabric",
+     "at": {
+      "x": 0.0,
+      "y": 0.58,
+      "z": 0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 0.4718,
+    "y": 0.88,
+    "z": 0.4718
+   },
+   "bounds": {
+    "min": [
+     -0.2359,
+     0.0,
+     -0.2359
+    ],
+    "max": [
+     0.2359,
+     0.88,
+     0.2359
+    ]
+   },
+   "looks": [
+    {
+     "name": "Walnut and oatmeal",
+     "colors": {
+      "wood": "#5B3D2A",
+      "fabric": "#D9CDB4"
+     }
+    },
+    {
+     "name": "White oak and sage",
+     "colors": {
+      "wood": "#CDB48E",
+      "fabric": "#9DAE97"
+     }
+    },
+    {
+     "name": "Black and navy",
+     "colors": {
+      "wood": "#26262A",
+      "fabric": "#2D3F5E"
+     }
+    }
+   ]
+  },
+  {
+   "id": "range_hood",
+   "category": "kitchen",
+   "dated": false,
+   "mount": "wall",
+   "kind": null,
+   "note": "wall item, back at +z, origin bottom centre; mount so the bottom sits about 1.65 m up",
+   "tris": 176,
+   "parts": [
+    {
+     "piece": "hood_body",
+     "slot": "steel",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0025
+     }
+    }
+   ],
+   "size": {
+    "x": 0.76,
+    "y": 0.75,
+    "z": 0.505
+   },
+   "bounds": {
+    "min": [
+     -0.38,
+     0.0,
+     -0.25
+    ],
+    "max": [
+     0.38,
+     0.75,
+     0.255
+    ]
+   },
+   "looks": [
+    {
+     "name": "Stainless",
+     "colors": {
+      "steel": "#B8BBBE"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "steel": "#2A2A2D"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "steel": "#EEEDE8"
+     }
+    }
+   ]
+  }
+ ]
+}

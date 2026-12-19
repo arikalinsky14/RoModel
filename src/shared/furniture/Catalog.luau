@@ -558,6 +558,8 @@ local datedChairSwatches = { upholstered("Dusty rose", "#C99A9A", "#C98E4B", "Wo
 local livingItems: { CatalogItem } = {
 	{
 		id = "sofa_floral",
+		-- decorTop: seat cushion in front of the back cushion.
+		decorTop = { cx = 0, cz = -0.23, sx = 1.63, sz = 0.5, y = 0.54 },
 		category = "living",
 		name = "Floral sofa",
 		dated = true,
@@ -600,6 +602,8 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "sofa_track",
+		-- decorTop: seat cushions, in front of the backs.
+		decorTop = { cx = 0, cz = -0.235, sx = 1.67, sz = 0.45, y = 0.48 },
 		category = "living",
 		name = "Sofa",
 		parts = {
@@ -614,6 +618,8 @@ local livingItems: { CatalogItem } = {
 	},
 	{
 		id = "loveseat_track",
+		-- decorTop: seat cushions, in front of the backs.
+		decorTop = { cx = 0, cz = -0.235, sx = 1.07, sz = 0.45, y = 0.48 },
 		category = "living",
 		name = "Loveseat",
 		parts = {
@@ -820,6 +826,22 @@ local function lamp(name: string, metal: string, stone: string): Swatch
 	}
 end
 
+-- Ceiling fixtures: the glass slot is frosted (light, lit), never dark window glass.
+local function ceilingLamp(name: string, colors: { [string]: string }): Swatch
+	local materials: { [string]: string } = {
+		metal = "Metal",
+		wood = "Wood",
+		linen = "Fabric",
+		paint = "SmoothPlastic",
+		glass = "SmoothPlastic",
+	}
+	local finishes: { [string]: Types.Finish } = {}
+	for slot, color in colors do
+		finishes[slot] = { color = color, material = materials[slot] }
+	end
+	return { name = name, finishes = finishes }
+end
+
 local function ceramic(name: string, color: string): Swatch
 	return {
 		name = name,
@@ -902,17 +924,23 @@ local decorItems: { CatalogItem } = {
 			{ piece = "shade_floor_drum", to = 1, socket = "ShadeSocket" },
 		},
 		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
+		light = { kind = "point", range = 12, brightness = 0.5, color = "#FFE2A8" },
 	},
 	{
 		id = "floor_lamp_arc",
 		category = "light",
 		name = "Arc lamp",
+		-- the arm and dome reach about 1 m to one side of the base, so the whole lamp spans x from
+		-- -0.17 to 1.005 m around the base. The base sits at -0.4175 so the item origin is the centre
+		-- of that span, and the footprint (centred on the origin) covers pole, arm and dome.
+		footprint = { x = 1.18, z = 0.36 },
 		parts = {
-			{ piece = "base_arc" },
+			{ piece = "base_arc", at = { x = -0.4175, y = 0, z = 0 } },
 			{ piece = "stem_arc", to = 1, socket = "ArcSocket" },
 			{ piece = "shade_arc_dome", to = 2, socket = "ShadeSocket" },
 		},
 		swatches = { lamp("Black", "#1C1C1E", "#2A2B2E"), lamp("Brass", "#C2A25B", "#E8E4DA") },
+		light = { kind = "point", range = 12, brightness = 0.6, color = "#FFE2A8" },
 	},
 	{
 		id = "table_lamp",
@@ -928,6 +956,7 @@ local decorItems: { CatalogItem } = {
 			ceramic("Sage", "#8E9F7E"),
 			ceramic("Terracotta", "#C0734F"),
 		},
+		light = { kind = "point", range = 9, brightness = 0.4, color = "#FFE2A8" },
 	},
 	{
 		id = "wall_sconce",
@@ -954,6 +983,99 @@ local decorItems: { CatalogItem } = {
 		},
 		swatches = { lamp("Brass", "#B5A642", "#B5A642") },
 	},
+	-- Phase 6 task 3 and 11b: ceiling fixtures with the real ceiling-family pieces. Part offsets come
+	-- from art/out/ceiling/items.json (item origin at the base, so the top meets the ceiling). Footprints are the fixture's own plan size; Grid keeps 0.3 m (fans 0.45 m) from walls.
+	-- light.range is in studs (PointLight.Range), brightness is PointLight.Brightness.
+	{
+		id = "flush_brass",
+		category = "light",
+		name = "Flush mount",
+		dated = true,
+		mount = "ceiling",
+		footprint = { x = 0.33, z = 0.33 },
+		parts = {
+			{ piece = "flush_canopy_brass", at = { x = 0.0, y = 0.0, z = 0.0 } },
+			{ piece = "flush_bowl_frost", at = { x = 0.0, y = 0.016, z = 0.0 } },
+		},
+		swatches = { ceilingLamp("Brass", { metal = "#B5A642", glass = "#F2EAD3" }) },
+		light = { kind = "point", range = 12, brightness = 0.5, color = "#FFE2A8" },
+	},
+	{
+		id = "fan_oak_brass",
+		category = "light",
+		name = "Ceiling fan",
+		dated = true,
+		mount = "ceiling",
+		footprint = { x = 1.32, z = 1.32 },
+		fan = true,
+		parts = {
+			{ piece = "fan_motor_brass", at = { x = 0.0, y = 0.112, z = 0.0145 } },
+			{ piece = "fan_blades_oak", at = { x = 0.0, y = 0.1075, z = 0.0345 } },
+			{ piece = "fan_light_frost", at = { x = 0.0, y = 0.0, z = 0.0 } },
+		},
+		swatches = { ceilingLamp("Oak and brass", { metal = "#B5A642", wood = "#C98E4B", glass = "#F2EAD3" }) },
+		light = { kind = "point", range = 12, brightness = 0.4, color = "#FFE2A8" },
+	},
+	{
+		id = "flush_drum",
+		category = "light",
+		name = "Drum light",
+		mount = "ceiling",
+		footprint = { x = 0.4, z = 0.4 },
+		parts = {
+			{ piece = "drum_shade_fabric", at = { x = 0.0, y = 0.0, z = 0.0 } },
+			{ piece = "drum_trim", at = { x = 0.0, y = 0.0, z = 0.0 } },
+		},
+		swatches = {
+			ceilingLamp("White", { linen = "#EDE8DC", metal = "#E8E4DA" }),
+			ceilingLamp("Black", { linen = "#2A2B2E", metal = "#1C1C1E" }),
+		},
+		light = { kind = "point", range = 14, brightness = 0.6, color = "#FFF3D6" },
+	},
+	{
+		id = "pendant_glass",
+		category = "light",
+		name = "Pendant",
+		mount = "ceiling",
+		footprint = { x = 0.26, z = 0.26 },
+		parts = {
+			{ piece = "pendant_rod", at = { x = 0.0, y = 0.245, z = 0.0 } },
+			{ piece = "pendant_globe_glass", at = { x = 0.0, y = 0.0, z = 0.0 } },
+		},
+		swatches = {
+			ceilingLamp("Black", { metal = "#1C1C1E", glass = "#E9EEF0" }),
+			ceilingLamp("Brass", { metal = "#C2A25B", glass = "#E9EEF0" }),
+		},
+		light = { kind = "point", range = 14, brightness = 0.6, color = "#FFF3D6" },
+	},
+	{
+		id = "can_trim",
+		category = "light",
+		name = "Can light",
+		mount = "ceiling",
+		footprint = { x = 0.18, z = 0.18 },
+		parts = {
+			{ piece = "can_trim_ring", at = { x = 0.0, y = 0.0, z = 0.0 } },
+			{ piece = "can_trim_lens", at = { x = 0.0, y = 0.01, z = 0.0 } },
+		},
+		swatches = { ceilingLamp("White", { paint = "#E8E4DA", glass = "#FFF3D6" }) },
+		light = { kind = "spot", range = 12, brightness = 0.8, color = "#FFF3D6" },
+	},
+	{
+		id = "chandelier_brass",
+		category = "light",
+		name = "Chandelier",
+		dated = true,
+		mount = "ceiling",
+		footprint = { x = 0.7, z = 0.7 },
+		parts = {
+			{ piece = "chandelier_frame_brass", at = { x = 0.0, y = 0.0, z = 0.0284 } },
+			{ piece = "chandelier_candles", at = { x = 0.0, y = 0.212, z = 0.0284 } },
+			{ piece = "chandelier_tulips", at = { x = 0.0, y = 0.236, z = 0.0284 } },
+		},
+		swatches = { ceilingLamp("Brass", { metal = "#C2A25B", paint = "#EFE8D8", glass = "#F6EEDC" }) },
+		light = { kind = "point", range = 12, brightness = 0.5, color = "#FFE2A8" },
+	},
 	{
 		id = "plant_silk",
 		category = "decor",
@@ -969,6 +1091,7 @@ local decorItems: { CatalogItem } = {
 	{
 		id = "plant_fiddle",
 		category = "decor",
+		outdoor = "also",
 		name = "Fiddle leaf",
 		parts = {
 			{ piece = "pot_floor_round" },
@@ -980,6 +1103,7 @@ local decorItems: { CatalogItem } = {
 	{
 		id = "plant_snake",
 		category = "decor",
+		outdoor = "also",
 		name = "Snake plant",
 		parts = {
 			{ piece = "pot_floor_round" },
@@ -1098,6 +1222,227 @@ for _, item in decorItems do
 	table.insert(items, item)
 end
 
+-- Phase 5 task 11b: bedroom, laundry, closet and door items. Start items are dated (the 1994 house
+-- ships them; the player cannot buy them). The six panel doors are the sold ones. Pieces sit by `at`
+-- (art/<family>/items.json), so there are no sockets.
+local function fin(color: string, material: string): Types.Finish
+	return { color = color, material = material }
+end
+
+local function bedSwatch(name: string, spread: string): Swatch
+	return {
+		name = name,
+		finishes = { fabric = fin(spread, "Fabric"), wood = fin("#C98E4B", "Wood"), linen = fin("#EFE8D8", "Fabric") },
+	}
+end
+
+local bedSwatches = {
+	bedSwatch("Floral rose", "#C99A9A"),
+	bedSwatch("Hunter green", "#2F5A40"),
+	bedSwatch("Mauve", "#B79AA0"),
+}
+
+local function chestSwatch(name: string, wood: string, material: string): Swatch
+	return { name = name, finishes = { wood = fin(wood, material), metal = fin("#C9A13A", "Metal") } }
+end
+
+local chestSwatches = {
+	chestSwatch("Honey oak", "#C98E4B", "Wood"),
+	chestSwatch("Whitewash", "#EDE6D6", "SmoothPlastic"),
+	chestSwatch("Walnut", "#6B4528", "Wood"),
+}
+
+local function laundrySwatch(name: string, body: string, trim: string): Swatch
+	return {
+		name = name,
+		finishes = {
+			paint = fin(body, "SmoothPlastic"),
+			metal = fin(trim, "Metal"),
+			glass = fin("#2A2F33", "SmoothPlastic"),
+		},
+	}
+end
+
+local laundrySwatches = {
+	laundrySwatch("Almond", "#E8DEC8", "#D9CFB8"),
+	laundrySwatch("White", "#EFEEEA", "#D8D8D4"),
+	laundrySwatch("Bisque", "#D8C7A5", "#C4B491"),
+}
+
+local wireSwatches = {
+	{ name = "White wire", finishes = { paint = fin("#F2F0EA", "SmoothPlastic"), steel = fin("#C9CCCE", "Metal") } },
+}
+
+-- The door slab takes the wood slot, so white is a swatch with the wood set to white.
+local doorSwatches = {
+	chestSwatch("Honey oak", "#C98E4B", "Wood"),
+	chestSwatch("White", "#EDEAE0", "SmoothPlastic"),
+}
+
+local phase5Items: { CatalogItem } = {
+	{
+		id = "bed_queen_oak",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.215, sx = 1.56, sz = 1.57, y = 0.668 },
+		category = "bedroom",
+		name = "Queen bed",
+		dated = true,
+		footprint = { x = 1.754, z = 2.204 },
+		parts = {
+			{ piece = "bed_head_queen", at = { x = 0, y = 0, z = 1.06 } },
+			{ piece = "bed_foot_queen", at = { x = 0, y = 0, z = -1.06 } },
+			{ piece = "bed_rails_queen", at = { x = 0, y = 0.2, z = 0 } },
+			{ piece = "bed_bedding_queen", at = { x = 0, y = 0.28, z = -0.0025 } },
+			{ piece = "bed_pillow", at = { x = -0.37, y = 0.605, z = 0.83 } },
+			{ piece = "bed_pillow", at = { x = 0.37, y = 0.605, z = 0.83 } },
+		},
+		swatches = bedSwatches,
+	},
+	{
+		id = "bed_twin_oak",
+		-- decorTop: mattress between the bed end and the pillows.
+		decorTop = { cx = 0, cz = -0.215, sx = 1.03, sz = 1.57, y = 0.668 },
+		category = "bedroom",
+		name = "Twin bed",
+		dated = true,
+		footprint = { x = 1.224, z = 2.204 },
+		parts = {
+			{ piece = "bed_head_twin", at = { x = 0, y = 0, z = 1.06 } },
+			{ piece = "bed_foot_twin", at = { x = 0, y = 0, z = -1.06 } },
+			{ piece = "bed_rails_twin", at = { x = 0, y = 0.2, z = 0 } },
+			{ piece = "bed_bedding_twin", at = { x = 0, y = 0.28, z = -0.0025 } },
+			{ piece = "bed_pillow", at = { x = 0, y = 0.605, z = 0.83 } },
+		},
+		swatches = bedSwatches,
+	},
+	{
+		id = "dresser_6_oak",
+		category = "bedroom",
+		name = "Dresser",
+		dated = true,
+		parts = {
+			{ piece = "dresser_case", at = { x = 0, y = 0, z = 0.005 } },
+			{ piece = "dresser_drawers", at = { x = 0, y = 0.085, z = -0.2445 } },
+			{ piece = "dresser_pulls", at = { x = 0, y = 0.194, z = -0.2745 } },
+		},
+		swatches = chestSwatches,
+	},
+	{
+		id = "nightstand_oak",
+		category = "bedroom",
+		name = "Nightstand",
+		dated = true,
+		hostsDecor = true,
+		parts = {
+			{ piece = "night_case", at = { x = 0, y = 0, z = 0 } },
+			{ piece = "night_drawer", at = { x = 0, y = 0.4125, z = -0.1775 } },
+			{ piece = "night_pull", at = { x = 0, y = 0.469, z = -0.207 } },
+		},
+		swatches = chestSwatches,
+	},
+	{
+		id = "washer_almond",
+		category = "laundry",
+		name = "Washer",
+		dated = true,
+		parts = {
+			{ piece = "laundry_cabinet", at = { x = 0, y = 0, z = 0 } },
+			{ piece = "washer_console", at = { x = 0, y = 0.92, z = 0.3 } },
+			{ piece = "washer_lid", at = { x = 0, y = 0.92, z = -0.07 } },
+			{ piece = "washer_dials", at = { x = 0, y = 0.965, z = 0.255 } },
+		},
+		swatches = laundrySwatches,
+	},
+	{
+		id = "dryer_almond",
+		category = "laundry",
+		name = "Dryer",
+		dated = true,
+		parts = {
+			{ piece = "laundry_cabinet", at = { x = 0, y = 0, z = 0 } },
+			{ piece = "dryer_console", at = { x = 0, y = 0.92, z = 0.3 } },
+			{ piece = "dryer_door", at = { x = 0, y = 0.2, z = -0.3665 } },
+			{ piece = "dryer_window", at = { x = 0, y = 0.285, z = -0.398 } },
+			{ piece = "dryer_dials", at = { x = 0, y = 0.953, z = 0.248 } },
+		},
+		swatches = laundrySwatches,
+	},
+	{
+		id = "closet_shelf_rod",
+		category = "closet",
+		name = "Closet shelf",
+		dated = true,
+		mount = "wall",
+		mountHeight = 1.52,
+		parts = {
+			{ piece = "closet_wire_shelf", at = { x = 0, y = 0, z = 0 } },
+			{ piece = "closet_rod", at = { x = 0, y = 0, z = 0 } },
+		},
+		swatches = wireSwatches,
+	},
+	{
+		id = "door_hollow_075",
+		category = "door",
+		name = "Hollow door",
+		dated = true,
+		mount = "doorway",
+		doorKind = "hinged",
+		footprint = { x = 0.65, z = 0.1847 },
+		parts = {
+			{ piece = "door_hollow_w075", at = { x = 0, y = 0.01, z = 0 } },
+			{ piece = "door_hinges_brass", at = { x = -0.305, y = 0.215, z = -0.027 } },
+			{ piece = "door_knob_brass", at = { x = 0.26, y = 0.878, z = 0 } },
+		},
+		swatches = doorSwatches,
+	},
+	{
+		id = "door_sixpanel_075",
+		category = "door",
+		name = "Six panel",
+		mount = "doorway",
+		doorKind = "hinged",
+		footprint = { x = 0.65, z = 0.1847 },
+		parts = {
+			{ piece = "door_sixpanel_w075", at = { x = 0, y = 0.01, z = 0 } },
+			{ piece = "door_hinges_brass", at = { x = -0.305, y = 0.215, z = -0.027 } },
+			{ piece = "door_knob_brass", at = { x = 0.26, y = 0.878, z = 0 } },
+		},
+		swatches = doorSwatches,
+	},
+	{
+		id = "door_hollow_09",
+		category = "door",
+		name = "Hollow door",
+		dated = true,
+		mount = "doorway",
+		doorKind = "hinged",
+		footprint = { x = 0.8, z = 0.1847 },
+		parts = {
+			{ piece = "door_hollow_w09", at = { x = 0, y = 0.01, z = 0 } },
+			{ piece = "door_hinges_brass", at = { x = -0.38, y = 0.215, z = -0.027 } },
+			{ piece = "door_knob_brass", at = { x = 0.335, y = 0.878, z = 0 } },
+		},
+		swatches = doorSwatches,
+	},
+	{
+		id = "door_sixpanel_09",
+		category = "door",
+		name = "Six panel",
+		mount = "doorway",
+		doorKind = "hinged",
+		footprint = { x = 0.8, z = 0.1847 },
+		parts = {
+			{ piece = "door_sixpanel_w09", at = { x = 0, y = 0.01, z = 0 } },
+			{ piece = "door_hinges_brass", at = { x = -0.38, y = 0.215, z = -0.027 } },
+			{ piece = "door_knob_brass", at = { x = 0.335, y = 0.878, z = 0 } },
+		},
+		swatches = doorSwatches,
+	},
+}
+for _, item in phase5Items do
+	table.insert(items, item)
+end
+
 -- Phase 4 task 17: counter top finishes. Only the stone slot is read from a top swatch. Colours
 -- and materials match the shared palette's stone finishes.
 local function topFinish(name: string, color: string, material: string): Swatch
@@ -1124,6 +1469,14 @@ for _, item in items do
 		item.topSwatches = topSwatches
 	end
 end
+
+table.move(require("./CatalogB1"), 1, #require("./CatalogB1"), #items + 1, items) -- furniture batch 1
+local b2 = require("./CatalogB2")
+table.move(b2, 1, #b2, #items + 1, items) -- furniture batch 2
+local b3 = require("./CatalogB3")
+table.move(b3, 1, #b3, #items + 1, items) -- furniture batch 3
+local b4 = require("./CatalogB4")
+table.move(b4, 1, #b4, #items + 1, items) -- furniture batch 4
 
 local byId: { [string]: CatalogItem } = {}
 for _, item in items do

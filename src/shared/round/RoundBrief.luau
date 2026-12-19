@@ -44,6 +44,9 @@ local function drawZone(rng: Rng, available: { Types.ZoneId }): Types.ZoneId
 	return available[pick(#available, rng:NextNumber())]
 end
 
+-- The scope of a round is a zone id (phase 5 decision 2): the same draw under its new name.
+local drawScope = drawZone
+
 local function draw(reference: number, rng: Rng, zone: Types.ZoneId?): Types.Brief
 	local r = rng:NextNumber()
 	local tier: Types.BudgetTier = "standard"
@@ -83,5 +86,6 @@ return {
 	TIER_WORD = TIER_WORD,
 	draw = draw,
 	drawZone = drawZone,
+	drawScope = drawScope,
 	drawRound = drawRound,
 }

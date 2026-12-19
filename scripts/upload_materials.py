@@ -36,6 +36,7 @@ MAT_DIR = up.OUT / "materials"
 MATERIALS_LUAU = ROOT / "src" / "shared" / "reno" / "Materials.luau"
 COLOR_LUAU = ROOT / "src" / "shared" / "reno" / "MaterialAssets.luau"
 NORMAL_LUAU = ROOT / "src" / "shared" / "reno" / "MaterialNormalAssets.luau"
+DECAL_LUAU = ROOT / "src" / "shared" / "reno" / "MaterialDecalAssets.luau"
 KEY = "materials"
 
 
@@ -75,6 +76,12 @@ def write_luau(table: dict[str, dict]) -> None:
             ent = table[key]
             if not ent.get("assetId"):
                 continue
+            if suffix == "decal":
+                # the Image id of a colour map: Decal.Texture needs the Image asset ("assetId"), the
+                # Decal asset the upload created ("decalId") fails with "Asset type does not match"
+                if not key.endswith("_n"):
+                    entries.append(f"\t{key} = {int(ent['assetId'])},")
+                continue
             if suffix == "" and not key.endswith("_n"):
                 entries.append(f"\t{key} = {int(ent['assetId'])},")
             if suffix == "_n" and key.endswith("_n"):
@@ -95,6 +102,7 @@ def write_luau(table: dict[str, dict]) -> None:
 
     gen(COLOR_LUAU, "", "colour map")
     gen(NORMAL_LUAU, "_n", "normal map")
+    gen(DECAL_LUAU, "decal", "colour map")
 
 
 def resolve_images(table: dict[str, dict]) -> int:

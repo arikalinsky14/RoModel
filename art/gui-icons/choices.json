@@ -1,0 +1,23 @@
+{
+  "tool/clean": "tools/alt/clean_a.svg",
+  "tool/keep": "tools/keep.svg",
+  "tool/reface": "tools/reface.svg",
+  "tool/refinish": "tools/refinish.svg",
+  "tool/remove": "tools/remove.svg",
+  "tool/repaint": "tools/repaint.svg",
+  "tool/replace": "tools/replace.svg",
+  "hud/broken": "hud/broken.svg",
+  "hud/cancel": "hud/cancel.svg",
+  "hud/catalog": "hud/catalog.svg",
+  "hud/compare": "hud/compare.svg",
+  "hud/confirm": "hud/confirm.svg",
+  "hud/damaged": "hud/damaged.svg",
+  "hud/keep": "hud/keep.svg",
+  "hud/more": "hud/more.svg",
+  "hud/redo": "hud/redo.svg",
+  "hud/rotate": "hud/rotate.svg",
+  "hud/star": "hud/star.svg",
+  "hud/undo": "hud/undo.svg",
+  "hud/view": "hud/view.svg",
+  "hud/worn": "hud/worn.svg"
+}

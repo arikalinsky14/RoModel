@@ -1,24 +1,34 @@
 --!strict
--- Decision F9, trimmed 2026-12-17 (Ari: no room name labels): each room in scope gets a thin
--- accent outline on its floor. Built once when the plot is known, client only. The parts sit on
+-- Decision F9, trimmed 2026-12-17 (Ari: no room name labels): the scope gets one thin accent
+-- outline on its floor, continuous round all its rooms. Built when the plot is known and again when wall edits change the
+-- rooms, client only. The parts sit on
 -- the floor below every cut wall stub, so they follow the cutaway without any code. Selection
 -- raycasts use an Include list and the parts have CanQuery off, so they never block a tap.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
+local CellOutline = require(ReplicatedStorage.Shared.camera.CellOutline)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local Theme = require("../ui/Theme")
 
+local G = Units.GRID
 local FOLDER_NAME = "RoomMarks"
-local LINE_WIDTH = 0.06 -- meters
-local LINE_HEIGHT = 0.005
-local LIFT = 0.003
+local LINE_WIDTH = 0.12 -- meters
+-- The floor top sits exactly at the plot origin (HouseBuilder invariant). A sliver a hundredth of a
+-- stud above it z-fights away at dollhouse distance, so the line is a clear 0.12 stud slab that starts
+-- 0.06 stud above the floor top. Both are in studs; they are not scaled.
+local LINE_HEIGHT_STUDS = 0.12
+local LIFT_STUDS = 0.06
 local INSET = 0.03
-local TRANSPARENCY = 0.15
+local TRANSPARENCY = 0
 
 local RoomMarks = {}
 
 local folder: Folder? = nil
+local pulsing = false
+local PULSE_SECONDS = 0.9
 
 local function flat(part: BasePart)
 	part.Anchored = true
@@ -31,16 +41,39 @@ end
 local function line(parent: Instance, name: string, origin: CFrame, cx: number, cz: number, sx: number, sz: number)
 	local p = Instance.new("Part")
 	p.Name = name
-	p.Size = Vector3.new(Units.toStuds(sx), Units.toStuds(LINE_HEIGHT), Units.toStuds(sz))
-	p.CFrame = origin * CFrame.new(Units.toStuds(cx), Units.toStuds(LIFT + LINE_HEIGHT / 2), Units.toStuds(cz))
+	p.Size = Vector3.new(Units.toStuds(sx), LINE_HEIGHT_STUDS, Units.toStuds(sz))
+	p.CFrame = origin * CFrame.new(Units.toStuds(cx), LIFT_STUDS + LINE_HEIGHT_STUDS / 2, Units.toStuds(cz))
 	p.Color = Theme.world.outline
-	p.Material = Enum.Material.SmoothPlastic
+	p.Material = Enum.Material.Neon
 	p.Transparency = TRANSPARENCY
 	flat(p)
 	p.Parent = parent
 end
 
+-- Flashes the outlines in the refusal colour and fades them back (a wall edit that would shut a room
+-- in). One flash at a time.
+function RoomMarks.pulse()
+	local f = folder
+	if f == nil or pulsing then
+		return
+	end
+	pulsing = true
+	local info = TweenInfo.new(PULSE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") then
+			local color, transparency = p.Color, p.Transparency
+			p.Color = Theme.world.brick
+			p.Transparency = 0
+			TweenService:Create(p, info, { Color = color, Transparency = transparency }):Play()
+		end
+	end
+	task.delay(PULSE_SECONDS, function()
+		pulsing = false
+	end)
+end
+
 function RoomMarks.stop()
+	pulsing = false
 	if folder then
 		folder:Destroy()
 		folder = nil
@@ -51,14 +84,30 @@ function RoomMarks.start(zone: Types.ZoneDef, origin: CFrame)
 	RoomMarks.stop()
 	local f = Instance.new("Folder")
 	f.Name = FOLDER_NAME
-	for _, room in zone.rooms do
-		local x0, z0 = room.min.x + INSET, room.min.z + INSET
-		local w, d = room.size.x - 2 * INSET, room.size.z - 2 * INSET
-		local cx, cz = x0 + w / 2, z0 + d / 2
-		line(f, "Top_" .. room.id, origin, cx, z0 + LINE_WIDTH / 2, w, LINE_WIDTH)
-		line(f, "Bottom_" .. room.id, origin, cx, z0 + d - LINE_WIDTH / 2, w, LINE_WIDTH)
-		line(f, "Left_" .. room.id, origin, x0 + LINE_WIDTH / 2, cz, LINE_WIDTH, d)
-		line(f, "Right_" .. room.id, origin, x0 + w - LINE_WIDTH / 2, cz, LINE_WIDTH, d)
+	-- the scope's rooms only (the rest of the house is drawn plain); a merged room is several rects.
+	-- One outline goes round the whole scope: the walls and doorways between scope rooms count as
+	-- inside, so a pair like living and entry reads as one area.
+	local rects = if zone.scopeRooms ~= nil then Scope.rooms(zone) else zone.rooms
+	local cells = CellOutline.scopeCells(rects, zone.rooms, G)
+	local grow = LINE_WIDTH / 2 + INSET
+	for i, s in CellOutline.segments(cells) do
+		-- the loop runs clockwise, so the room is on the right of the travel direction
+		local dx, dz = s.x1 - s.x0, s.z1 - s.z0
+		local len = math.abs(dx) + math.abs(dz)
+		local ux, uz = dx / len, dz / len
+		local cx = (s.x0 + s.x1) / 2 * G - uz * grow
+		local cz = (s.z0 + s.z1) / 2 * G + ux * grow
+		local alongX = dx ~= 0
+		local length = len * G - 2 * INSET + LINE_WIDTH
+		line(
+			f,
+			"Edge_" .. i,
+			origin,
+			cx,
+			cz,
+			if alongX then length else LINE_WIDTH,
+			if alongX then LINE_WIDTH else length
+		)
 	end
 	f.Parent = workspace
 	folder = f

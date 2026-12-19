@@ -1,0 +1,276 @@
+{
+ "family": "laundry",
+ "pieces": [
+  {
+   "id": "laundry_cabinet",
+   "slot": "paint",
+   "tris": 152,
+   "size": {
+    "x": 0.686,
+    "y": 0.92,
+    "z": 0.7
+   }
+  },
+  {
+   "id": "washer_lid",
+   "slot": "paint",
+   "tris": 152,
+   "size": {
+    "x": 0.596,
+    "y": 0.03,
+    "z": 0.5
+   }
+  },
+  {
+   "id": "washer_console",
+   "slot": "paint",
+   "tris": 12,
+   "size": {
+    "x": 0.686,
+    "y": 0.14,
+    "z": 0.1
+   }
+  },
+  {
+   "id": "washer_dials",
+   "slot": "metal",
+   "tris": 220,
+   "size": {
+    "x": 0.59,
+    "y": 0.06,
+    "z": 0.03
+   }
+  },
+  {
+   "id": "dryer_console",
+   "slot": "paint",
+   "tris": 56,
+   "size": {
+    "x": 0.686,
+    "y": 0.14,
+    "z": 0.1
+   }
+  },
+  {
+   "id": "dryer_dials",
+   "slot": "metal",
+   "tris": 140,
+   "size": {
+    "x": 0.51,
+    "y": 0.084,
+    "z": 0.03
+   }
+  },
+  {
+   "id": "dryer_door",
+   "slot": "paint",
+   "tris": 184,
+   "size": {
+    "x": 0.54,
+    "y": 0.54,
+    "z": 0.059
+   }
+  },
+  {
+   "id": "dryer_window",
+   "slot": "glass",
+   "tris": 92,
+   "size": {
+    "x": 0.37,
+    "y": 0.37,
+    "z": 0.012
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "washer_almond",
+   "category": "laundry",
+   "dated": true,
+   "mount": "floor",
+   "kind": null,
+   "note": "top loader; cabinet shared with the dryer",
+   "tris": 536,
+   "parts": [
+    {
+     "piece": "laundry_cabinet",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "washer_console",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.92,
+      "z": 0.3
+     }
+    },
+    {
+     "piece": "washer_lid",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.92,
+      "z": -0.07
+     }
+    },
+    {
+     "piece": "washer_dials",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.965,
+      "z": 0.255
+     }
+    }
+   ],
+   "size": {
+    "x": 0.686,
+    "y": 1.06,
+    "z": 0.7
+   },
+   "bounds": {
+    "min": [
+     -0.343,
+     0.0,
+     -0.35
+    ],
+    "max": [
+     0.343,
+     1.06,
+     0.35
+    ]
+   },
+   "looks": [
+    {
+     "name": "Almond",
+     "colors": {
+      "paint": "#E8DEC8",
+      "metal": "#D9CFB8",
+      "glass": "#2A2F33"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "paint": "#EFEEEA",
+      "metal": "#D8D8D4",
+      "glass": "#2A2F33"
+     }
+    },
+    {
+     "name": "Bisque",
+     "colors": {
+      "paint": "#D8C7A5",
+      "metal": "#C4B491",
+      "glass": "#2A2F33"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dryer_almond",
+   "category": "laundry",
+   "dated": true,
+   "mount": "floor",
+   "kind": null,
+   "note": "round door stands 0.06 proud of the cabinet front",
+   "tris": 624,
+   "parts": [
+    {
+     "piece": "laundry_cabinet",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "dryer_console",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.92,
+      "z": 0.3
+     }
+    },
+    {
+     "piece": "dryer_door",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.2,
+      "z": -0.3665
+     }
+    },
+    {
+     "piece": "dryer_window",
+     "slot": "glass",
+     "at": {
+      "x": 0.0,
+      "y": 0.285,
+      "z": -0.398
+     }
+    },
+    {
+     "piece": "dryer_dials",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.953,
+      "z": 0.248
+     }
+    }
+   ],
+   "size": {
+    "x": 0.686,
+    "y": 1.06,
+    "z": 0.754
+   },
+   "bounds": {
+    "min": [
+     -0.343,
+     0.0,
+     -0.404
+    ],
+    "max": [
+     0.343,
+     1.06,
+     0.35
+    ]
+   },
+   "looks": [
+    {
+     "name": "Almond",
+     "colors": {
+      "paint": "#E8DEC8",
+      "metal": "#D9CFB8",
+      "glass": "#2A2F33"
+     }
+    },
+    {
+     "name": "White",
+     "colors": {
+      "paint": "#EFEEEA",
+      "metal": "#D8D8D4",
+      "glass": "#2A2F33"
+     }
+    },
+    {
+     "name": "Bisque",
+     "colors": {
+      "paint": "#D8C7A5",
+      "metal": "#C4B491",
+      "glass": "#2A2F33"
+     }
+    }
+   ]
+  }
+ ]
+}

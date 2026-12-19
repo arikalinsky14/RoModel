@@ -168,3 +168,50 @@ That is 45 entries, about 40 sold items once dated items are not counted.
 
 Soft items (sofas, plants) are the risk the roadmap names: keep them simple and stylized,
 with rounded boxes and bevels, Bloxburg-like, rather than detailed upholstery.
+
+## Phase 5 whole house
+
+Design for plan `docs/plans/phase5.md` decision 3. Shell data: `src/shared/house/House1994Shell.luau`
+(grid, runs, doorways, room seeds, exterior walls, lot). Top-down sheet: `python3 scripts/house_sheet.py`
+(writes `/mnt/project-files/phase5/house-layout.png`). Start items, surfaces and scopes come in task 3b.
+
+A one storey early 1990s builder split bedroom ranch, front to the south. 122 x 57 cells
+(18.3 x 8.55 m) inside the exterior walls. Secondary bedrooms and the hall bath in the west wing, the
+main suite in the east wing (reached from a private main hall), entry, living, kitchen and dining between them. A two car garage
+(6.0 x 6.0 m) sits in front of the laundry, main suite closet and ensuite, and a back deck
+(8.4 x 3.0 m) sits behind the dining room (sliding glass door). Coordinates: x east, z north, metres
+from the house origin; cell (x, z) covers 0.15 m squares.
+
+| Room | Size (m) | Area (m2) |
+|---|---|---|
+| Kitchen | 5.40 x 4.20 | 22.7 |
+| Dining | 4.20 x 4.20 | 17.6 |
+| Living | 5.40 x 4.20 | 22.7 |
+| Entry | 2.10 x 4.20 | 8.8 |
+| Bath | 3.00 x 2.10 | 6.3 |
+| Hall | 1.20 x 2.10 | 2.5 |
+| Main bedroom | 3.90 x 4.20 | 16.4 |
+| Ensuite | 2.25 x 2.85 | 6.4 |
+| Walk-in closet | 1.50 x 2.85 | 4.3 |
+| Bedroom 2 | 4.35 x 3.00 | 13.0 |
+| Bedroom 3 | 4.35 x 3.15 | 13.7 |
+| Laundry | 1.95 x 2.85 | 5.6 |
+| Main hall | 6.00 x 1.20 | 7.2 |
+| Rooms total | | 147.2 |
+| Interior walls and doorways | | 9.3 |
+| Heated total (inside exterior walls) | 18.30 x 8.55 | 156.5 (1,684 sq ft) |
+
+Changes from the phase 4 rooms (so start items can move in task 3b):
+
+- Kitchen and dining are mirrored: dining is west, kitchen east, 0.9 m doorway between them
+  (the kitchen to dining run is load bearing). Sizes unchanged.
+- Living is 5.4 x 4.2 (was 5.7 x 4.5) and entry 2.1 x 4.2 (was 2.4 x 4.5), living still west of
+  entry with the 1.2 m cased opening, now cells 10 to 17 of the wall.
+- Bath is 3.0 x 2.1 and hall 1.2 x 2.1 (were 2.4 deep), bath still west of the hall with the 0.75 m door.
+- Main hall (seed `hall_main`, 1.2 m wide, z20-27) runs along the north edge of the front east block,
+  from the entry's east wall to the house's east wall. Doorways (0.75 m): entry to hall (entry east wall,
+  near its north end), hall to main bedroom (bedroom south wall), hall to kitchen, and hall to laundry,
+  walk-in closet and ensuite (south wall of the hall). The ensuite sits at the east end, the main suite
+  vestibule. The kitchen no longer opens into the main bedroom, and the entry no longer opens into the laundry.
+- Laundry, closet and ensuite are now 2.85 m deep (cells z0-18), still in front of the garage.
+- The hall opens east into the living room (0.75 m doorway) and to both small bedrooms (north and south).

@@ -2,7 +2,7 @@
 local T = require("../T")
 local Grid = require("../../src/shared/placement/Grid")
 local Types = require("../../src/shared/Types")
-local TestZone = require("../../src/shared/zones/TestZone")
+local TestZone = require("../fixtures/TestZone")
 
 local room: Types.ZoneDef = {
 	id = "r",

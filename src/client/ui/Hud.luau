@@ -2,7 +2,7 @@
 -- Phase 1 HUD. Plain Instances built in code. Landscape layout, everything on the safe-area
 -- edges (sizes and margins in shared/ui/HudLayout):
 --   top left: undo, redo (the React gear follows); bottom left: catalog button, then the React
---   tool belt; the catalog drawer opens from the left edge above the belt;
+--   tool belt; the catalog dock (ui/catalog) opens along the bottom edge, right of the catalog button;
 --   bottom right: action cluster (rotate or compare, X, Confirm).
 -- The timer and budget (top) belong to the React top bar. No text except swatch names, prices
 -- and key caps. There are no on-screen nudge arrows; the arrow keys still nudge.
@@ -12,15 +12,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
-local Budget = require(ReplicatedStorage.Shared.reno.Budget)
-local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
-local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
 local Types = require(ReplicatedStorage.Shared.Types)
 local HudLayout = require(ReplicatedStorage.Shared.ui.HudLayout)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
+local CatalogDock = require("./catalog/CatalogDock")
 local Edges = require("./Edges")
-local Money = require(ReplicatedStorage.Shared.ui.Money)
 local Viewport = require(ReplicatedStorage.Shared.ui.Viewport)
 local InputActions = require("../input/InputActions")
 local GuiHit = require("./GuiHit")
@@ -29,7 +25,8 @@ local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Shake = require("./Shake")
 local Theme = require("./Theme")
 
-export type Mode = "idle" | "placing" | "selected" | "previewing"
+-- "wall" is the wall tool (tool or a selected wall); "drawing" is a ghost wall or doorway with Confirm
+export type Mode = "idle" | "placing" | "selected" | "previewing" | "wall" | "drawing"
 export type Signal<T...> = {
 	connect: ((T...) -> ()) -> () -> (),
 	fire: (T...) -> (),
@@ -38,6 +35,8 @@ export type Signal<T...> = {
 export type Hud = {
 	gui: ScreenGui,
 	onCatalogPick: Signal<string, number, number?>,
+	-- the Wall card of the structure tab: arm wall drawing
+	onWallPick: Signal<>,
 	-- fire when the catalog drawer goes from closed to open, and from open to closed
 	onDrawerOpened: Signal<>,
 	onDrawerClosed: Signal<>,
@@ -69,7 +68,7 @@ export type Hud = {
 	shake: (self: Hud, control: string) -> (),
 	-- Where the drawer gets the category of the room in view each time it opens (nil: keep the last tab).
 	setFocusCategory: (self: Hud, fn: () -> Types.Category?) -> (),
-	openCatalog: (self: Hud) -> (),
+	openCatalog: (self: Hud, tab: string?) -> (),
 	closeCatalog: (self: Hud) -> (),
 	destroy: (self: Hud) -> (),
 }
@@ -171,6 +170,7 @@ local function Hud_new(): Hud
 	local self: Hud = {
 		gui = gui,
 		onCatalogPick = newSignal(),
+		onWallPick = newSignal(),
 		onDrawerOpened = newSignal(),
 		onDrawerClosed = newSignal(),
 		onConfirm = newSignal(),
@@ -287,7 +287,10 @@ local function Hud_new(): Hud
 			stroke.Transparency = now.strokeTransparency
 			iconHolder:ClearAllChildren()
 			local iconColor = o.iconColor or (if o.accent then now.accentInk else now.ink)
-			iconFn(iconColor).Parent = iconHolder
+			local glyph = iconFn(iconColor)
+			glyph.Parent = iconHolder
+			local f = if glyph:GetAttribute("ImageGlyph") == true then Icons.IMAGE_GLYPH_FRACTION else 0.6
+			iconHolder.Size = UDim2.fromScale(f, f)
 		end)
 		face.Parent = rootBtn
 
@@ -438,399 +441,29 @@ local function Hud_new(): Hud
 
 	-- Drawer ---------------------------------------------------------------------------
 
-	local drawer = Instance.new("Frame")
-	drawer.Name = "Drawer"
-	-- Opens from the left edge, above the belt and under the undo row (sized in relayout).
-	drawer.AnchorPoint = Vector2.new(0, 1)
-	drawer.Visible = false
-	bind(function()
-		local now = Theme.tokens()
-		drawer.BackgroundColor3 = now.panel
-		drawer.BackgroundTransparency = now.panelTransparency
-	end)
-	corner(drawer)
-	local drawerLimit = Instance.new("UISizeConstraint")
-	-- The 170 floor is dropped on Small (see relayout) so the drawer never exceeds 30% of the width.
-	drawerLimit.MinSize = Vector2.new(170, 0)
-	drawerLimit.MaxSize = Vector2.new(340, math.huge)
-	drawerLimit.Parent = drawer
-	local drawerPad = Instance.new("UIPadding")
-	drawerPad.PaddingLeft = UDim.new(0, 8)
-	drawerPad.PaddingRight = UDim.new(0, 8)
-	drawerPad.PaddingTop = UDim.new(0, 8)
-	drawerPad.PaddingBottom = UDim.new(0, 8)
-	drawerPad.Parent = drawer
-	-- Icon-only category tabs across the top, one per category with a sold item.
-	local TAB_ROW = Theme.minTouch
-	local tabRow = Instance.new("ScrollingFrame")
-	tabRow.Name = "Tabs"
-	tabRow.BackgroundTransparency = 1
-	tabRow.BorderSizePixel = 0
-	tabRow.Size = UDim2.new(1, 0, 0, TAB_ROW)
-	tabRow.ScrollBarThickness = 0
-	tabRow.ScrollingDirection = Enum.ScrollingDirection.X
-	tabRow.AutomaticCanvasSize = Enum.AutomaticSize.X
-	tabRow.CanvasSize = UDim2.fromOffset(0, 0)
-	list(tabRow, true, 4)
-	tabRow.Parent = drawer
-	local tabCats = CatalogTabs.tabs(Catalog.items)
-	local tabButtons: { [string]: TextButton } = {}
-	local selectedTab: Types.Category? = nil
-	local function paintTab(cat: string)
-		local btn = tabButtons[cat]
-		local now = Theme.tokens()
-		local on = cat == selectedTab
-		btn.BackgroundColor3 = if on then now.accent else now.track
-		btn.BackgroundTransparency = if on then 0 else now.trackTransparency
-		local old = btn:FindFirstChild("Icon")
-		if old then
-			old:Destroy()
-		end
-		local make = (Icons :: any)[cat] :: ((Color3) -> Frame)?
-		if make then
-			local icon = make(if on then now.accentInk else now.ink)
-			icon.AnchorPoint = Vector2.new(0.5, 0.5)
-			icon.Position = UDim2.fromScale(0.5, 0.5)
-			icon.Size = UDim2.fromScale(0.6, 0.6)
-			icon.Parent = btn
-		end
-	end
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Name = "Items"
-
-	scroll.Position = UDim2.fromOffset(0, TAB_ROW + 6)
-	scroll.Size = UDim2.new(1, 0, 1, -(TAB_ROW + 6))
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 4
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.fromOffset(0, 0)
-	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	list(scroll, false, 10)
-	scroll.Parent = drawer
-	drawer.Parent = gui
-
-	type Thumb = { viewport: ViewportFrame, camera: Camera, model: Model? }
-	local thumbs: { [string]: Thumb } = {}
-	local chosen: { [string]: number } = {}
-	local chosenTop: { [string]: number } = {}
-	local picks: { TextButton } = {}
-
-	-- Pick height is an offset (scale inside an AutomaticSize card collapses to 0):
-	-- card content width (scroll width, scrollbar, 12px card padding) over 1.4.
-	-- Cards with a counter top row use a flatter picture, so both dot rows sit inside a phone-height list.
-	local function pickHeight(flat: boolean?): number
-		local w = scroll.AbsoluteSize.X - scroll.ScrollBarThickness - 12
-		return math.max(math.floor(w / (if flat == true then 2.6 else 1.4)), 60)
-	end
-	local function resizePicks()
-		for _, p in picks do
-			p.Size = UDim2.new(1, 0, 0, pickHeight(p:GetAttribute("Flat") == true))
-		end
-	end
-	local scrollSizeConn = scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizePicks)
-	table.insert(cleanups, function()
-		scrollSizeConn:Disconnect()
-	end)
-
-	local function renderThumb(itemId: string, swatchIndex: number, topIndex: number?)
-		local thumb = thumbs[itemId]
-		if thumb == nil then
-			return
-		end
-		if thumb.model then
-			thumb.model:Destroy()
-			thumb.model = nil
-		end
-		local ok, model = pcall(function(): Model
-			return Assembler.build(itemId, swatchIndex, { ghost = false, topSwatch = topIndex })
-		end)
-		if not ok then
-			return
-		end
-		local built = model :: Model
-		built.Parent = thumb.viewport
-		local cf, size = built:GetBoundingBox()
-		local radius = size.Magnitude / 2
-		local fov = thumb.camera.FieldOfView
-		local dist = radius / math.sin(math.rad(fov / 2)) * 1.05
-		local dir = Vector3.new(0.7, 0.55, -1).Unit
-		thumb.camera.CFrame = CFrame.lookAt(cf.Position + dir * dist, cf.Position)
-		thumb.model = built
-	end
-
-	local focusCategory: (() -> Types.Category?)? = nil
-	local builtCats: { [string]: boolean } = {}
-	local cardsByCat: { [string]: { Frame } } = {}
-	local setDrawerOpen: (boolean) -> ()
-
-	local function buildCategory(cat: string)
-		if builtCats[cat] then
-			return
-		end
-		builtCats[cat] = true
-		local made: { Frame } = {}
-		cardsByCat[cat] = made
-		do
-			for index, item in Catalog.items do
-				if item.dated == true or item.category ~= cat then
-					continue
-				end
-				chosen[item.id] = 1
-				if item.topSwatches ~= nil then
-					chosenTop[item.id] = 1
-				end
-				local card = Instance.new("Frame")
-				card.Name = item.id
-				card.LayoutOrder = index
-				card.AutomaticSize = Enum.AutomaticSize.Y
-				card.Size = UDim2.fromScale(1, 0)
-				corner(card)
-				local cardPad = Instance.new("UIPadding")
-				cardPad.PaddingLeft = UDim.new(0, 6)
-				cardPad.PaddingRight = UDim.new(0, 6)
-				cardPad.PaddingTop = UDim.new(0, 6)
-				cardPad.PaddingBottom = UDim.new(0, 6)
-				cardPad.Parent = card
-				local cardList = list(card, false, 4)
-				cardList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-
-				local pick = Instance.new("TextButton")
-				pick.Name = "Pick"
-				pick.Text = ""
-				pick.AutoButtonColor = false
-				pick.LayoutOrder = 1
-				pick:SetAttribute("Flat", item.topSwatches ~= nil)
-				pick.Size = UDim2.new(1, 0, 0, pickHeight(item.topSwatches ~= nil))
-				table.insert(picks, pick)
-				pick.BorderSizePixel = 0
-				corner(pick)
-				local viewport = Instance.new("ViewportFrame")
-				viewport.Size = UDim2.fromScale(1, 1)
-				viewport.BackgroundTransparency = 1
-				viewport.Ambient = Color3.fromRGB(150, 150, 150)
-				viewport.LightColor = Color3.fromRGB(255, 255, 255)
-				viewport.LightDirection = Vector3.new(-0.6, -1, 0.5)
-				local camera = Instance.new("Camera")
-				camera.FieldOfView = 30
-				camera.Parent = viewport
-				viewport.CurrentCamera = camera
-				viewport.Active = false
-				viewport.Parent = pick
-				pick.Parent = card
-				thumbs[item.id] = { viewport = viewport, camera = camera, model = nil }
-
-				local nameLabel = Instance.new("TextLabel")
-				nameLabel.Name = "SwatchName"
-				nameLabel.LayoutOrder = 2
-				nameLabel.BackgroundTransparency = 1
-				nameLabel.Size = UDim2.new(1, 0, 0, 18)
-				nameLabel.FontFace = Theme.fontMedium
-				nameLabel.TextSize = 14
-				nameLabel.Text = item.swatches[1].name
-				local nameLimit = Instance.new("UITextSizeConstraint")
-				nameLimit.MinTextSize = 10
-				nameLimit.MaxTextSize = 18
-				nameLimit.Parent = nameLabel
-				nameLabel.Parent = card
-
-				local priceLabel = Instance.new("TextLabel")
-				priceLabel.Name = "Price"
-				priceLabel.LayoutOrder = 5
-				priceLabel.BackgroundTransparency = 1
-				priceLabel.Size = UDim2.new(1, 0, 0, 18)
-				priceLabel.FontFace = Theme.fontMedium
-				priceLabel.TextSize = 14
-				priceLabel.Text = Money.format(Budget.itemPrice(item.id))
-				local priceLimit = Instance.new("UITextSizeConstraint")
-				priceLimit.MinTextSize = 10
-				priceLimit.MaxTextSize = 18
-				priceLimit.Parent = priceLabel
-				priceLabel.Parent = card
-				bind(function()
-					local now = Theme.tokens()
-					card.BackgroundColor3 = now.track
-					card.BackgroundTransparency = now.trackTransparency
-					pick.BackgroundColor3 = now.panel
-					pick.BackgroundTransparency = now.panelTransparency
-					nameLabel.TextColor3 = now.ink
-					priceLabel.TextColor3 = now.ink
-				end)
-
-				local dots = frame("Swatches", card)
-				dots.LayoutOrder = 3
-				dots.AutomaticSize = Enum.AutomaticSize.XY
-				dots.Size = UDim2.fromOffset(0, 0)
-				local dotList = list(dots, true, 4)
-				dotList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-				local dotStrokes: { UIStroke } = {}
-				for si, swatch in item.swatches do
-					local dot = Instance.new("TextButton")
-					dot.Name = "Dot" .. si
-					dot.Text = ""
-					dot.AutoButtonColor = false
-					dot.BackgroundTransparency = 1
-					dot.LayoutOrder = si
-					dot.Size = UDim2.fromOffset(Theme.minTouch, Theme.minTouch)
-					local dotLimit = Instance.new("UISizeConstraint")
-					dotLimit.MinSize = Vector2.new(Theme.minTouch, Theme.minTouch)
-					dotLimit.Parent = dot
-					local disc = Instance.new("Frame")
-					disc.AnchorPoint = Vector2.new(0.5, 0.5)
-					disc.Position = UDim2.fromScale(0.5, 0.5)
-					disc.Size = UDim2.fromScale(0.6, 0.6)
-					disc.BorderSizePixel = 0
-					disc.BackgroundColor3 = Color3.fromHex(swatch.finishes.paint.color)
-					local round = Instance.new("UICorner")
-					round.CornerRadius = UDim.new(0.5, 0)
-					round.Parent = disc
-					local ring = Instance.new("UIStroke")
-					ring.Thickness = 3
-					ring.Enabled = si == 1
-					ring.Parent = disc
-					bind(function()
-						ring.Color = Theme.tokens().secondaryIcon
-					end)
-					dotStrokes[si] = ring
-					disc.Parent = dot
-					dot.Parent = dots
-					local c = dot.Activated:Connect(function()
-						chosen[item.id] = si
-						for i, s in dotStrokes do
-							s.Enabled = i == si
-						end
-						nameLabel.Text = swatch.name
-						renderThumb(item.id, si, chosenTop[item.id])
-					end)
-					table.insert(cleanups, function()
-						c:Disconnect()
-					end)
-				end
-				-- Second, smaller row: counter top finishes. Discs are drawn small, hit areas stay 44 px.
-				local topSwatches = item.topSwatches
-				if topSwatches ~= nil then
-					local topDots = frame("TopSwatches", card)
-					topDots.LayoutOrder = 4
-					topDots.AutomaticSize = Enum.AutomaticSize.XY
-					topDots.Size = UDim2.fromOffset(0, 0)
-					-- Four 44 px hit areas overlap by 8 px so the row fits a 184 px phone card (4 * 44 - 24 = 152).
-					local topList = list(topDots, true, -8)
-					topList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-					local topStrokes: { UIStroke } = {}
-					for ti, top in topSwatches do
-						local dot = Instance.new("TextButton")
-						dot.Name = "TopDot" .. ti
-						dot.Text = ""
-						dot.AutoButtonColor = false
-						dot.BackgroundTransparency = 1
-						dot.LayoutOrder = ti
-						dot.Size = UDim2.fromOffset(Theme.minTouch, Theme.minTouch)
-						local dotLimit = Instance.new("UISizeConstraint")
-						dotLimit.MinSize = Vector2.new(Theme.minTouch, Theme.minTouch)
-						dotLimit.Parent = dot
-						local disc = Instance.new("Frame")
-						disc.AnchorPoint = Vector2.new(0.5, 0.5)
-						disc.Position = UDim2.fromScale(0.5, 0.5)
-						disc.Size = UDim2.fromScale(0.42, 0.42)
-						disc.BorderSizePixel = 0
-						disc.BackgroundColor3 = Color3.fromHex(top.finishes.stone.color)
-						local round = Instance.new("UICorner")
-						round.CornerRadius = UDim.new(0.5, 0)
-						round.Parent = disc
-						local ring = Instance.new("UIStroke")
-						ring.Thickness = 2
-						ring.Enabled = ti == 1
-						ring.Parent = disc
-						bind(function()
-							ring.Color = Theme.tokens().secondaryIcon
-						end)
-						topStrokes[ti] = ring
-						disc.Parent = dot
-						dot.Parent = topDots
-						local tc = dot.Activated:Connect(function()
-							chosenTop[item.id] = ti
-							for i, st in topStrokes do
-								st.Enabled = i == ti
-							end
-							renderThumb(item.id, chosen[item.id], ti)
-						end)
-						table.insert(cleanups, function()
-							tc:Disconnect()
-						end)
-					end
-				end
-				local pc = pick.Activated:Connect(function()
-					-- pick first: a close handler must not clear state the pick still needs
-					self.onCatalogPick.fire(item.id, chosen[item.id], chosenTop[item.id])
-					setDrawerOpen(false)
-				end)
-				table.insert(cleanups, function()
-					pc:Disconnect()
-				end)
-				card.Parent = scroll
-				table.insert(made, card)
-				renderThumb(item.id, 1, chosenTop[item.id])
-			end
-		end
-	end
-
-	local function selectTab(cat: Types.Category)
-		local prev = selectedTab
-		selectedTab = cat
-		buildCategory(cat)
-		for c, cards in cardsByCat do
-			for _, card in cards do
-				card.Visible = c == cat
-			end
-		end
-		for tabCat in tabButtons do
-			paintTab(tabCat)
-		end
-		if prev ~= cat then
-			scroll.CanvasPosition = Vector2.zero
-		end
-		local btn = tabButtons[cat]
-		if btn then
-			tabRow.CanvasPosition = Vector2.new(math.max(btn.AbsolutePosition.X - tabRow.AbsolutePosition.X, 0), 0)
-		end
-	end
-	for i, cat in tabCats do
-		local btn = Instance.new("TextButton")
-		btn.Name = "Tab_" .. cat
-		btn.Text = ""
-		btn.AutoButtonColor = false
-		btn.BorderSizePixel = 0
-		btn.LayoutOrder = i
-		btn.Size = UDim2.fromOffset(Theme.minTouch, Theme.minTouch)
-		corner(btn)
-		btn.Parent = tabRow
-		tabButtons[cat] = btn
-		local c = btn.Activated:Connect(function()
-			selectTab(cat)
-		end)
-		table.insert(cleanups, function()
-			c:Disconnect()
-		end)
-	end
-	bind(function()
-		for cat in tabButtons do
-			paintTab(cat)
-		end
-	end)
-
-	setDrawerOpen = function(open: boolean)
-		local wasOpen = drawer.Visible
-		drawer.Visible = open
-		if open and not wasOpen then
+	-- The catalog dock (ui/catalog) owns the open state, tabs, colours and thumbnails.
+	local dock = CatalogDock.new({
+		gui = gui,
+		bind = bind,
+		onPick = function(itemId: string, swatch: number, top: number?)
+			self.onCatalogPick.fire(itemId, swatch, top)
+		end,
+		onWallPick = function()
+			self.onWallPick.fire()
+		end,
+		onOpened = function()
 			self.onDrawerOpened.fire()
-		elseif wasOpen and not open then
+		end,
+		onClosed = function()
 			self.onDrawerClosed.fire()
-		end
-		if open and not wasOpen then
-			local cat = CatalogTabs.defaultTab(tabCats, if focusCategory then focusCategory() else nil, selectedTab)
-			if cat ~= nil then
-				selectTab(cat)
-			end
+		end,
+	})
+	table.insert(cleanups, dock.destroy)
+	local hideTag: () -> ()
+	local function setDrawerOpen(open: boolean, tab: string?)
+		dock.setOpen(open, tab)
+		if open then
+			hideTag()
 		end
 	end
 
@@ -862,16 +495,43 @@ local function Hud_new(): Hud
 	table.insert(cleanups, function()
 		tagToken += 1
 	end)
+	-- A mouse over the button shows the same tag until the cursor leaves.
+	local tagHover = false
+	hideTag = function()
+		tagToken += 1
+		tagLabel.Visible = false
+	end
 	onClick(toggle, function()
-		setDrawerOpen(not drawer.Visible)
+		setDrawerOpen(not dock.isOpen())
+		if dock.isOpen() then
+			return
+		end
 		tagToken += 1
 		local mine = tagToken
 		tagLabel.Visible = true
 		task.delay(1, function()
-			if tagToken == mine then
+			if tagToken == mine and not tagHover then
 				tagLabel.Visible = false
 			end
 		end)
+	end)
+	local enterConn = toggle.root.MouseEnter:Connect(function()
+		if InputActions.preferred() == "KeyboardAndMouse" and not dock.isOpen() then
+			tagHover = true
+			tagToken += 1
+			tagLabel.Visible = true
+		end
+	end)
+	local leaveConn = toggle.root.MouseLeave:Connect(function()
+		if tagHover then
+			tagHover = false
+			tagToken += 1
+			tagLabel.Visible = false
+		end
+	end)
+	table.insert(cleanups, function()
+		enterConn:Disconnect()
+		leaveConn:Disconnect()
 	end)
 
 	-- Wiring ---------------------------------------------------------------------------
@@ -945,13 +605,7 @@ local function Hud_new(): Hud
 		history.Position = UDim2.fromOffset(edges.topLeftRow.x, edges.topLeftRow.y)
 		toggle.root.Position = UDim2.new(0, edges.bottomLeft.x, 1, -SafeEdges.beltBottom(edges))
 		cluster.Position = UDim2.new(1, -edges.bottomRight.x, 1, -edges.bottomRight.y)
-		-- above the belt buttons, under the undo row; clear of the island when it spans that band
-		local drawerBottom = SafeEdges.beltBottom(edges) + btn + gap
-		local drawerTop = SafeEdges.drawerTop(edges, InputActions.preferred() == "KeyboardAndMouse")
-		local drawerLeft = SafeEdges.sideForEdges(edges, drawerTop, edges.h - drawerBottom)
-		drawer.Position = UDim2.new(0, drawerLeft, 1, -drawerBottom)
-		drawer.Size = UDim2.new(0.3, 0, 1, -(drawerBottom + drawerTop))
-		drawerLimit.MinSize = Vector2.new(if sm then 0 else 170, 0)
+		dock.relayout(edges)
 	end
 	local camConn: RBXScriptConnection? = nil
 	local function watchCamera()
@@ -1011,16 +665,17 @@ local function Hud_new(): Hud
 			stop()
 		end
 		setComparing(false)
-		cluster.Visible = m == "placing" or m == "previewing"
+		local pending = m == "placing" or m == "previewing" or m == "drawing"
+		cluster.Visible = pending
 		-- placing turns the ghost (rotate); previewing compares before and after
 		rotateBtn.root.Visible = m == "placing"
 		compareBtn.root.Visible = m == "previewing"
-		toggle.root.Visible = m ~= "placing" and m ~= "previewing" and not isLocked
-		if m == "placing" or m == "previewing" or isLocked then
+		toggle.root.Visible = not pending and not isLocked
+		if pending or isLocked then
 			setDrawerOpen(false)
 		end
-		-- a pending placement or preview: Confirm breathes
-		glowWanted = m == "placing" or m == "previewing"
+		-- a pending placement, preview or drawn wall: Confirm breathes
+		glowWanted = pending
 		updateGlow()
 	end
 	self.setCanUndo = function(_: Hud, b: boolean)
@@ -1054,10 +709,10 @@ local function Hud_new(): Hud
 		end
 	end
 	self.setFocusCategory = function(_: Hud, fn: () -> Types.Category?)
-		focusCategory = fn
+		dock.setFocusCategory(fn)
 	end
-	self.openCatalog = function(_: Hud)
-		setDrawerOpen(true)
+	self.openCatalog = function(_: Hud, tab: string?)
+		setDrawerOpen(true, tab)
 	end
 	self.closeCatalog = function(_: Hud)
 		setDrawerOpen(false)

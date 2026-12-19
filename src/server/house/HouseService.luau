@@ -13,6 +13,7 @@ local Types = require(Shared.Types)
 local Remotes = require(Shared.Remotes)
 local RateLimit = require(Shared.net.RateLimit)
 local HouseState = require(Shared.house.HouseState)
+local HouseGeo = require(Shared.house.HouseGeo)
 local ArgCheck = require(Shared.house.ArgCheck)
 local RenovateTimer = require(Shared.house.RenovateTimer)
 local Grid = require(Shared.placement.Grid)
@@ -24,6 +25,9 @@ local Recipe = require(Shared.furniture.Recipe)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
 local Zones = require(Shared.zones.Zones)
+local CellMap = require(Shared.house.CellMap)
+local EditsCodec = require(Shared.house.EditsCodec)
+local HouseBuilder = require("../plots/HouseBuilder")
 local ZoneSurprises = require("../zones/ZoneSurprises")
 
 local BUCKET_CAPACITY = 20
@@ -50,6 +54,8 @@ type Session = {
 	furniture: Instance,
 	shown: { [string]: Shown },
 	surfaces: { [string]: SurfaceShown },
+	builtEdits: Types.WallEdits, -- the wall edits the plot's shell shows
+	builtKey: string,
 	warnedSurfaces: { [string]: boolean },
 	warned: { [string]: boolean },
 }
@@ -59,6 +65,10 @@ local HouseService = {}
 local sessions: { [number]: Session } = {}
 local slotOfPlayer: { [Player]: number } = {}
 local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
+-- Wall edits rebuild the whole house geometry: 2 per second, burst 5.
+local EDIT_WALL_BURST = 5
+local EDIT_WALL_PER_SECOND = 2
+local editLimiter = RateLimit.new(EDIT_WALL_BURST, EDIT_WALL_PER_SECOND, os.clock)
 local remotesRef: Remotes.Remotes? = nil
 local started = false
 
@@ -127,6 +137,18 @@ local function usesGreybox(p: Placement): boolean
 	return false
 end
 
+-- The wall run a door item stands in, so the client's cutaway hides it with the wall (nil for
+-- everything else: wall items are not tagged yet).
+local function mountedOn(session: Session, p: Placement): string?
+	local info = Recipe.mountInfo(p.itemId)
+	if info == nil or info.mount ~= "doorway" or p.wall == nil then
+		return nil
+	end
+	local doorways = session.zone.doorways
+	local doorway = if doorways ~= nil then doorways[p.wall] else nil
+	return if doorway ~= nil then doorway.run else nil
+end
+
 local function buildModel(
 	session: Session,
 	p: Placement,
@@ -148,6 +170,7 @@ local function buildModel(
 	model:SetAttribute("PlacementId", p.id)
 	model:SetAttribute("ItemId", p.itemId)
 	model:SetAttribute("Swatch", p.swatch)
+	model:SetAttribute("MountedOn", mountedOn(session, p))
 	model:PivotTo(poseOf(session, p, placements))
 	model.Parent = session.furniture
 	return model
@@ -187,8 +210,10 @@ local function sync(session: Session, snapshot: Types.Snapshot)
 			or current.placement.cellZ ~= p.cellZ
 			or current.placement.rot ~= p.rot
 			or current.placement.wall ~= p.wall
+			or current.placement.face ~= p.face
 			or current.placement.surface ~= p.surface
 		then
+			current.model:SetAttribute("MountedOn", mountedOn(session, p))
 			current.model:PivotTo(poseOf(session, p, snapshot.placements))
 			current.placement = p
 		end
@@ -212,12 +237,14 @@ local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 		end
 		if shown ~= nil and start ~= nil and (shown.reno == nil or not renoEqual(shown.reno, sf.reno)) then
 			local look = Look.surface({
+				id = sf.id,
 				kind = sf.kind,
 				cond = sf.cond,
 				flaw = sf.flaw,
 				reno = sf.reno,
 				color = start.color,
 				material = start.material,
+				materialId = start.materialId,
 			})
 			SurfacePainter.apply(shown.parts, look, if shown.normal then { normal = shown.normal } else nil)
 			shown.reno = {
@@ -227,6 +254,15 @@ local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 				front = sf.reno.front,
 				replaced = sf.reno.replaced,
 			}
+		end
+		if sf.id == "floor_deck" then
+			-- the tour walks the deck when its floor was renovated, not only when an item stands on it
+			local r = sf.reno
+			local done = r.cleaned == true or r.paint ~= nil or r.finish ~= nil or r.replaced ~= nil
+			local room = session.plot:FindFirstChild("Room")
+			if room ~= nil and room:GetAttribute("DeckRenovated") ~= done then
+				room:SetAttribute("DeckRenovated", done)
+			end
 		end
 	end
 end
@@ -244,9 +280,10 @@ local function collectSurfaces(plot: Model): { [string]: SurfaceShown }
 			local entry: SurfaceShown? = out[id]
 			if entry == nil then
 				local normal: Vector3? = nil
-				local parent = inst.Parent
-				if parent ~= nil then
-					local nx, nz = parent:GetAttribute("NormalX"), parent:GetAttribute("NormalZ")
+				-- run faces carry their own normal, exterior walls take their model's
+				local holder: Instance? = if inst:GetAttribute("NormalX") ~= nil then inst else inst.Parent
+				if holder ~= nil then
+					local nx, nz = holder:GetAttribute("NormalX"), holder:GetAttribute("NormalZ")
 					if type(nx) == "number" and type(nz) == "number" then
 						-- the wall model's normal points away from its room; the painter wants into the room
 						normal = -Vector3.new(nx, 0, nz)
@@ -273,10 +310,51 @@ local function push(player: Player?, snapshot: Types.Snapshot)
 	end
 end
 
+-- Wall edits change the shell: rebuild the runs and floor pieces they touch, then take fresh
+-- surface entries for the recreated parts (reno nil, so syncSurfaces repaints them) and keep
+-- the entries of everything else.
+local function syncShell(session: Session, edits: Types.WallEdits, geo: HouseGeo.Geo?)
+	local key = HouseBuilder.editsKey(edits)
+	if key == session.builtKey then
+		return
+	end
+	local room = session.plot:FindFirstChild("Room")
+	if room == nil or not room:IsA("Model") then
+		return
+	end
+	local looks: { [string]: Types.StartSurface } = {}
+	for _, ss in session.zone.startSurfaces or {} do
+		looks[ss.id] = ss
+	end
+	local ok, touched =
+		pcall(HouseBuilder.update, room, session.builtEdits, edits, looks, if geo then geo.graph else nil)
+	if not ok then
+		warn("HouseService: shell update failed (slot " .. tostring(session.slot) .. "): " .. tostring(touched))
+		return
+	end
+	local fresh = collectSurfaces(session.plot)
+	for id, entry in fresh do
+		local old = session.surfaces[id]
+		if old ~= nil and not (touched :: { [string]: boolean })[id] then
+			fresh[id] = old
+		else
+			entry.reno = nil
+		end
+	end
+	session.surfaces = fresh
+	session.builtEdits = edits
+	session.builtKey = key
+	-- the tour rebuilds this house's rooms from it; it names runs and cells, never an owner
+	room:SetAttribute("WallEdits", EditsCodec.encode(edits))
+end
+
 -- Bring models and surfaces in line with the state, then push the snapshot to the owner.
 local function publish(session: Session)
+	-- wall edits change the geometry: models and counter joins read the state's live zone
+	session.zone = session.state:zone()
 	local snapshot = session.state:snapshot()
 	local syncOk, err = pcall(function()
+		syncShell(session, snapshot.walls, session.state:geometry())
 		sync(session, snapshot)
 		syncSurfaces(session, snapshot)
 	end)
@@ -310,9 +388,14 @@ end
 -- Shared handler body: rate limit first, then argument shape, plot lookup and the state call.
 -- The room is the session's zone, set by attach and beginRound.
 -- "bad_args" also stands in for internal errors, so the client never sees a thrown error.
-local function handle(player: Player, valid: () -> boolean, run: (state: HouseState.State) -> Result): Result
+local function handle(
+	player: Player,
+	valid: () -> boolean,
+	run: (state: HouseState.State) -> Result,
+	bucket: typeof(limiter)?
+): Result
 	local ok, found = pcall(function(): Session | Result
-		if not limiter:take(player) then
+		if not (bucket or limiter):take(player) then
 			return fail("rate_limited")
 		end
 		if not valid() then
@@ -364,7 +447,7 @@ local function newState(zoneId: Types.ZoneId, budget: number?, surprises: { Zone
 		startSurfaces = zone.startSurfaces,
 		fixes = zone.fixes,
 	}
-	local state = HouseState.new(zone, content, surprises or {})
+	local state = HouseState.new(zone, content, surprises or {}, Zones.house)
 	state:lock()
 	return state
 end
@@ -399,10 +482,17 @@ function HouseService.attach(slot: number, plot: Model, origin: CFrame, player: 
 		furniture = furniture,
 		shown = {},
 		surfaces = collectSurfaces(plot),
+		builtEdits = CellMap.noEdits(),
+		builtKey = HouseBuilder.editsKey(CellMap.noEdits()),
 		warnedSurfaces = {},
 		warned = {},
 	}
 	sessions[slot] = session
+	if room ~= nil then
+		-- houses without wall edits still publish the no-edits value, so the tour builds their path ahead
+		room:SetAttribute("WallEdits", EditsCodec.encode(CellMap.noEdits()))
+		room:SetAttribute("DeckRenovated", false)
+	end
 	if player ~= nil then
 		slotOfPlayer[player] = slot
 	end
@@ -441,7 +531,7 @@ function HouseService.beginRound(
 	end
 	session.zoneId = zoneId
 	session.zone = Zones.get(zoneId)
-	session.surfaces = collectSurfaces(session.plot) -- the shell may have been rebuilt
+	session.surfaces = collectSurfaces(session.plot) -- the shell as last built; publish below syncs it to the new state
 	table.clear(session.warnedSurfaces)
 	session.state = newState(zoneId, budget, surprises)
 	session.timer = nil
@@ -472,6 +562,23 @@ function HouseService.unlock(slot: number, endsAt: number)
 		session.player:SetAttribute("RenovateEndsAt", endsAt)
 	end
 	publish(session)
+end
+
+-- Debug: the renovate end moved. Houses still open get a new timer and RenovateEndsAt; one whose
+-- time already ran out opens again until the new end.
+function HouseService.moveDeadline(endsAt: number)
+	for slot, session in sessions do
+		if session.timeUp then
+			HouseService.unlock(slot, endsAt)
+		elseif session.unlocked then
+			session.timer = RenovateTimer.new(endsAt - workspace:GetServerTimeNow(), function()
+				return workspace:GetServerTimeNow()
+			end)
+			if session.player ~= nil then
+				session.player:SetAttribute("RenovateEndsAt", endsAt)
+			end
+		end
+	end
 end
 
 function HouseService.unlockAll(endsAt: number)
@@ -550,13 +657,14 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any,
 		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return ArgCheck.place(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end, function(state)
-			return state:place(itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return state:place(itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end)
 	end
 	remotes.Move.OnServerInvoke = function(
@@ -566,12 +674,13 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any
 	)
 		return handle(player, function()
-			return ArgCheck.move(id, cellX, cellZ, rot, wall, surface)
+			return ArgCheck.move(id, cellX, cellZ, rot, wall, face, surface)
 		end, function(state)
-			return state:move(id, cellX, cellZ, rot, wall, surface)
+			return state:move(id, cellX, cellZ, rot, wall, face, surface)
 		end)
 	end
 	remotes.Renovate.OnServerInvoke = function(player: Player, targetId: any, tier: any, option: any)
@@ -579,6 +688,14 @@ function HouseService.start(remotes: Remotes.Remotes)
 			return ArgCheck.renovate(targetId, tier, option)
 		end, function(state)
 			return state:renovate(targetId, tier, option)
+		end)
+	end
+	-- one tier on up to 32 surfaces or items, all or nothing; it draws from the same bucket as Renovate
+	remotes.RenovateMany.OnServerInvoke = function(player: Player, targets: any, tier: any, option: any)
+		return handle(player, function()
+			return ArgCheck.renovateMany(targets, tier, option)
+		end, function(state)
+			return state:renovateMany(targets, tier, option)
 		end)
 	end
 	remotes.Replace.OnServerInvoke = function(
@@ -590,13 +707,14 @@ function HouseService.start(remotes: Remotes.Remotes)
 		cellZ: any,
 		rot: any,
 		wall: any,
+		face: any,
 		surface: any,
 		topSwatch: any
 	)
 		return handle(player, function()
-			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return ArgCheck.replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end, function(state)
-			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, surface, topSwatch)
+			return state:replace(oldId, itemId, swatch, cellX, cellZ, rot, wall, face, surface, topSwatch)
 		end)
 	end
 	remotes.Remove.OnServerInvoke = function(player: Player, id: any)
@@ -606,19 +724,53 @@ function HouseService.start(remotes: Remotes.Remotes)
 			return state:remove(id)
 		end)
 	end
+	-- Undo and redo of a walls step rebuild the house geometry like EditWall does, so they draw from
+	-- the EditWall limiter; every other step uses the normal one.
+	local function historyBucket(player: Player, redo: boolean): typeof(limiter)
+		-- read inside a pcall: a state error here must not escape the remote handler
+		local ok, walls = pcall(function(): boolean
+			local slot = slotOfPlayer[player]
+			local session = if slot ~= nil then sessions[slot] else nil
+			return session ~= nil and session.state:topIsWalls(redo)
+		end)
+		if not ok then
+			warn("HouseService: history bucket error: " .. tostring(walls))
+			return limiter
+		end
+		return if walls then editLimiter else limiter
+	end
 	remotes.Undo.OnServerInvoke = function(player: Player)
 		return handle(player, function()
 			return true
 		end, function(state)
 			return state:undo()
-		end)
+		end, historyBucket(player, false))
 	end
 	remotes.Redo.OnServerInvoke = function(player: Player)
 		return handle(player, function()
 			return true
 		end, function(state)
 			return state:redo()
-		end)
+		end, historyBucket(player, true))
+	end
+
+	-- Wall edits (phase 5): the rules are WallEdit's, the state keeps the history.
+	remotes.EditWall.OnServerInvoke = function(
+		player: Player,
+		action: any,
+		p1: any,
+		p2: any,
+		p3: any,
+		p4: any,
+		p5: any,
+		...: any
+	)
+		local extra = select("#", ...)
+		return handle(player, function()
+			return ArgCheck.editWall(action, p1, p2, p3, p4, p5, extra)
+		end, function(state)
+			return state:editWall(action, p1, p2, p3, p4, p5)
+		end, editLimiter)
 	end
 
 	-- One check per second, not per frame (decision 16).
@@ -639,6 +791,7 @@ function HouseService.start(remotes: Remotes.Remotes)
 
 	Players.PlayerRemoving:Connect(function(player)
 		limiter:forget(player)
+		editLimiter:forget(player)
 		-- the house is detached by PlotService (onDetach), the only detach path
 	end)
 end

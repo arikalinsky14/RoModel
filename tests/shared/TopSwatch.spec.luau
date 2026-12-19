@@ -19,6 +19,7 @@ local room: Types.ZoneDef = {
 	interiorThickness = 0.15,
 	stubHeight = 0.45,
 	walls = {},
+	scopeRooms = { "r" },
 }
 
 local TOPPED = "cab_base60_shaker"
@@ -49,15 +50,15 @@ return function(t: T.Api)
 		for _, v in { 0, -1, 1.5, nan, inf, -inf, "1", true, {}, 1001 } do
 			t.eq(ArgCheck.topSwatch(v), false)
 		end
-		t.eq(ArgCheck.place("a", 1, 1, 1, 0, nil, nil, 2), true)
-		t.eq(ArgCheck.place("a", 1, 1, 1, 0, nil, nil, nan), false)
-		t.eq(ArgCheck.replace("o", "a", 1, 1, 1, 0, nil, nil, 2), true)
-		t.eq(ArgCheck.replace("o", "a", 1, 1, 1, 0, nil, nil, inf), false)
+		t.eq(ArgCheck.place("a", 1, 1, 1, 0, nil, nil, nil, 2), true)
+		t.eq(ArgCheck.place("a", 1, 1, 1, 0, nil, nil, nil, nan), false)
+		t.eq(ArgCheck.replace("o", "a", 1, 1, 1, 0, nil, nil, nil, 2), true)
+		t.eq(ArgCheck.replace("o", "a", 1, 1, 1, 0, nil, nil, nil, inf), false)
 	end)
 
 	t.test("HouseState.place stores the top index and keeps it through undo and redo", function()
 		local s = HouseState.new(room)
-		local r = s:place(TOPPED, 1, 10, 10, 0, nil, nil, 3)
+		local r = s:place(TOPPED, 1, 10, 10, 0, nil, nil, nil, 3)
 		t.eq(r.ok, true)
 		local p = s:get(r.id :: string)
 		t.eq(p and p.topSwatch, 3)
@@ -76,25 +77,25 @@ return function(t: T.Api)
 		local s = HouseState.new(room)
 		local topCount = #(Catalog.byId[TOPPED].topSwatches :: { Types.Swatch })
 		for _, v in { 0, -1, topCount + 1, 1.5, nan, inf, -inf, "1", true, {} } do
-			local r = s:place(TOPPED, 1, 10, 10, 0, nil, nil, v)
+			local r = s:place(TOPPED, 1, 10, 10, 0, nil, nil, nil, v)
 			t.eq(r.ok, false)
 			t.eq(r.reason, "bad_args")
 		end
 		-- an item without topSwatches takes none
-		local r = s:place(PLAIN, 1, 10, 10, 0, nil, nil, 1)
+		local r = s:place(PLAIN, 1, 10, 10, 0, nil, nil, nil, 1)
 		t.eq(r.reason, "bad_args")
 		t.eq(#s:snapshot().placements, 0)
-		t.eq(s:place(TOPPED, 1, 10, 10, 0, nil, nil, topCount).ok, true)
+		t.eq(s:place(TOPPED, 1, 10, 10, 0, nil, nil, nil, topCount).ok, true)
 	end)
 
 	t.test("HouseState.replace takes a top index and checks it against the new item", function()
 		local s = HouseState.new(room)
-		local old = s:place(TOPPED, 1, 10, 10, 0, nil, nil, 2)
-		local bad = s:replace(old.id, "cab_base60_slab", 1, 10, 10, 0, nil, nil, 99)
+		local old = s:place(TOPPED, 1, 10, 10, 0, nil, nil, nil, 2)
+		local bad = s:replace(old.id, "cab_base60_slab", 1, 10, 10, 0, nil, nil, nil, 99)
 		t.eq(bad.reason, "bad_args")
-		local noTop = s:replace(old.id, PLAIN, 1, 10, 10, 0, nil, nil, 1)
+		local noTop = s:replace(old.id, PLAIN, 1, 10, 10, 0, nil, nil, nil, 1)
 		t.eq(noTop.reason, "bad_args")
-		local ok = s:replace(old.id, "cab_base60_slab", 1, 10, 10, 0, nil, nil, 4)
+		local ok = s:replace(old.id, "cab_base60_slab", 1, 10, 10, 0, nil, nil, nil, 4)
 		t.eq(ok.ok, true)
 		local p = s:get(ok.id :: string)
 		t.eq(p and p.topSwatch, 4)

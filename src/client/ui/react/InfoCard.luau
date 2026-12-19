@@ -10,6 +10,7 @@ local React = require(ReplicatedStorage.Packages.React)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local InfoRows = require(ReplicatedStorage.Shared.ui.InfoRows)
+local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local ZoneClient = require("../../round/ZoneClient")
 local Icon = require("./Icon")
 local Metrics = require("./Metrics")
@@ -33,7 +34,7 @@ local TIER_ICON: { [string]: string } = {
 	repaint = "roller",
 	refinish = "sander",
 	reface = "cabinetDoor",
-	replace = "crate",
+	replace = "catalog",
 	remove = "sledgehammer",
 }
 
@@ -139,7 +140,16 @@ function InfoCard.Card()
 				end
 			end
 		end
-		pickerUp = #Ladder.options(kind, ui.preview.tier, itemId) > 0
+		local current = if kind == "ceiling"
+			then LadderModel.currentCeilingFinish({ ui.target }, ui.snapshot, ZoneClient.startLook)
+			else nil
+		pickerUp = #Ladder.options(
+			kind,
+			ui.preview.tier,
+			itemId,
+			current,
+			LadderModel.isDeckTargets({ ui.target }, ui.snapshot)
+		) > 0
 	end
 
 	local children: { [string]: any } = {

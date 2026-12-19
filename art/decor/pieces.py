@@ -363,6 +363,12 @@ def build_stem_arc(pid):
     ob = done(pid, bm, "metal", "arc", K.COLORS["brass"])
     cx, y0, cz = NATURAL[pid]
     NATURAL[pid] = (cx, ARC_BASE_TOP, cz)  # the foot stands on the base top
+    # Roblox's FBX import turns the mesh half a turn about y, so x comes out mirrored. The sockets are in
+    # the item frame, so the mesh is written mirrored in x: the pole then lands on the base centre in Studio.
+    for v in ob.data.vertices:
+        v.co.x = -v.co.x
+    ob.data.flip_normals()
+    ob.data.update()
     return ob
 
 
@@ -966,6 +972,27 @@ def emit():
 
 # checks and export ----------------------------------------------------------------------
 
+# smooth shading (crease angle in degrees) for the rounded pieces; every other piece stays flat shaded
+SMOOTH = {
+    "stem_floor_brass": 50,
+    "shade_floor_drum": 50,
+    "shade_arc_dome": 50,
+    "shade_table": 50,
+    "sconce_shade": 50,
+    "sconce_bracket": 50,
+    "base_lamp_ceramic": 50,
+    "stem_arc": 50,
+    "pot_floor_round": 50,
+    "pot_basket": 50,
+    "pot_small": 50,
+    "vase_neutral": 50,
+    "bar_bulbs": 50,
+    "bar_hollywood": 50,
+    "trunk_fiddle": 50,
+    "trunk_silk": 50,
+}
+
+
 def own(spec):
     return [p for p in spec["pieces"] if p.get("family") == FAMILY]
 
@@ -976,6 +1003,8 @@ def build_all():
     for p in own(spec):
         ob = BY_ID[p["id"]][1](p["id"])
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         out[p["id"]] = ob
     return spec, out
 
@@ -986,7 +1015,7 @@ def socket_check(spec):
     bad = []
     for item in spec["catalog"]:
         for i, part in enumerate(item["parts"]):
-            if i == 0:
+            if i == 0 or "to" not in part:
                 continue
             parent = item["parts"][part["to"] - 1]["piece"]
             child = part["piece"]
@@ -1014,6 +1043,8 @@ def main(out_root):
     for p in own(spec):
         ob = BY_ID[p["id"]][1](p["id"])
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         problems = K.check_piece(ob, p)
         mats = [m.name.split(".")[0] for m in ob.data.materials]
         if mats != [p["slot"]]:
@@ -1021,7 +1052,7 @@ def main(out_root):
         if problems:
             failed = True
             print("PIECE FAIL", p["id"], problems)
-        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"))
+        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"), smooth=p["id"] in SMOOTH)
         mat = ob.data.materials[0]
         bpy.data.objects.remove(ob)
         bpy.data.materials.remove(mat)

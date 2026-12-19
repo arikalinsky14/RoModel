@@ -1,0 +1,296 @@
+{
+ "family": "beds2",
+ "pieces": [
+  {
+   "id": "ub_frame",
+   "slot": "velvet",
+   "tris": 756,
+   "size": {
+    "x": 1.88,
+    "y": 1.16,
+    "z": 2.285
+   }
+  },
+  {
+   "id": "ub_legs",
+   "slot": "wood",
+   "tris": 48,
+   "size": {
+    "x": 1.67,
+    "y": 0.15,
+    "z": 2.035
+   }
+  },
+  {
+   "id": "cn_frame",
+   "slot": "wood",
+   "tris": 968,
+   "size": {
+    "x": 1.77,
+    "y": 2.0,
+    "z": 2.205
+   }
+  },
+  {
+   "id": "cn_finials",
+   "slot": "metal",
+   "tris": 256,
+   "size": {
+    "x": 1.7671,
+    "y": 0.06,
+    "z": 2.2021
+   }
+  },
+  {
+   "id": "kd_frame",
+   "slot": "paint",
+   "tris": 812,
+   "size": {
+    "x": 1.21,
+    "y": 0.9,
+    "z": 2.235
+   }
+  },
+  {
+   "id": "kd_legs",
+   "slot": "wood",
+   "tris": 48,
+   "size": {
+    "x": 1.21,
+    "y": 0.16,
+    "z": 2.065
+   }
+  },
+  {
+   "id": "kd_knobs",
+   "slot": "knob",
+   "tris": 128,
+   "size": {
+    "x": 0.7266,
+    "y": 0.07,
+    "z": 0.0666
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "bed_upholstered_queen",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "new pieces only; controller adds bed_bedding_queen and two bed_pillow, see preview.py",
+   "tris": 804,
+   "parts": [
+    {
+     "piece": "ub_frame",
+     "slot": "velvet",
+     "at": {
+      "x": 0.0,
+      "y": 0.14,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "ub_legs",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -0.06
+     }
+    }
+   ],
+   "size": {
+    "x": 1.88,
+    "y": 1.3,
+    "z": 2.285
+   },
+   "bounds": {
+    "min": [
+     -0.94,
+     0.0,
+     -1.1425
+    ],
+    "max": [
+     0.94,
+     1.3,
+     1.1425
+    ]
+   },
+   "looks": [
+    {
+     "name": "Slate velvet",
+     "colors": {
+      "velvet": "#6F7F8E",
+      "wood": "#5E3F2C"
+     }
+    },
+    {
+     "name": "Blush velvet",
+     "colors": {
+      "velvet": "#C9A3A0",
+      "wood": "#D8C3A0"
+     }
+    },
+    {
+     "name": "Forest velvet",
+     "colors": {
+      "velvet": "#3F5E4A",
+      "wood": "#2B2B2B"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bed_canopy_queen",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "new pieces only; controller adds bed_bedding_queen and two bed_pillow, see preview.py",
+   "tris": 1224,
+   "parts": [
+    {
+     "piece": "cn_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -0.0
+     }
+    },
+    {
+     "piece": "cn_finials",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 2.0,
+      "z": -0.0
+     }
+    }
+   ],
+   "size": {
+    "x": 1.77,
+    "y": 2.06,
+    "z": 2.205
+   },
+   "bounds": {
+    "min": [
+     -0.885,
+     0.0,
+     -1.1025
+    ],
+    "max": [
+     0.885,
+     2.06,
+     1.1025
+    ]
+   },
+   "looks": [
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#202020"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#5E3F2C",
+      "metal": "#C9A13A"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#2B2B2B",
+      "metal": "#C9A13A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bed_kids_twin",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "new pieces only; controller adds bed_bedding_twin and one bed_pillow, see preview.py",
+   "tris": 988,
+   "parts": [
+    {
+     "piece": "kd_frame",
+     "slot": "paint",
+     "at": {
+      "x": 0.0,
+      "y": 0.15,
+      "z": -0.0
+     }
+    },
+    {
+     "piece": "kd_legs",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -0.035
+     }
+    },
+    {
+     "piece": "kd_knobs",
+     "slot": "knob",
+     "at": {
+      "x": 0.0,
+      "y": 1.025,
+      "z": 1.0825
+     }
+    }
+   ],
+   "size": {
+    "x": 1.21,
+    "y": 1.095,
+    "z": 2.235
+   },
+   "bounds": {
+    "min": [
+     -0.605,
+     0.0,
+     -1.1175
+    ],
+    "max": [
+     0.605,
+     1.095,
+     1.1175
+    ]
+   },
+   "looks": [
+    {
+     "name": "Sky blue",
+     "colors": {
+      "paint": "#9CC3DA",
+      "wood": "#D8C3A0",
+      "knob": "#F3EFE6"
+     }
+    },
+    {
+     "name": "Sunny",
+     "colors": {
+      "paint": "#EBCB6B",
+      "wood": "#D8C3A0",
+      "knob": "#F3EFE6"
+     }
+    },
+    {
+     "name": "Mint",
+     "colors": {
+      "paint": "#A9D4B8",
+      "wood": "#D8C3A0",
+      "knob": "#F3EFE6"
+     }
+    }
+   ]
+  }
+ ]
+}

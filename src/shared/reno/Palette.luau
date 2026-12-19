@@ -9,8 +9,21 @@ export type Paint = { id: string, color: string, group: string }
 export type SlotFinish = { color: string, material: string, materialId: string? }
 export type ItemFinish = { id: string, wood: SlotFinish, paint: SlotFinish, stone: SlotFinish }
 -- color is nil when the finish keeps the surface's own colour
-export type SurfaceFinish = { id: string, color: string?, material: string, materialId: string? }
-export type SurfaceOption = { id: string, color: string, material: string, rate: number, materialId: string? }
+-- rate (ceiling finishes only): dollars per square metre of the refinish
+export type SurfaceFinish = { id: string, color: string?, material: string, materialId: string?, rate: number? }
+-- wood: a wood floor (can reveal hidden hardwood). match: keeps the patch's own start finish.
+-- hidden: set by the server only (never offered, never accepted from a client).
+type SurfaceFlags = { wood: boolean?, match: boolean?, hidden: boolean? }
+export type SurfaceOption = {
+	id: string,
+	color: string,
+	material: string,
+	rate: number,
+	materialId: string?,
+	wood: boolean?,
+	match: boolean?,
+	hidden: boolean?,
+}
 export type Front = { id: string, door45: string, door60: string, pair90: string, handle: string }
 
 local function index<T>(list: { T }): { list: { T }, byId: { [string]: T } }
@@ -44,9 +57,20 @@ local function surfaceOption(
 	color: string,
 	material: string,
 	rate: number,
-	materialId: string?
+	materialId: string?,
+	flags: SurfaceFlags?
 ): SurfaceOption
-	return { id = id, color = color, material = material, rate = rate, materialId = materialId }
+	local f: SurfaceFlags = flags or {}
+	return {
+		id = id,
+		color = color,
+		material = material,
+		rate = rate,
+		materialId = materialId,
+		wood = f.wood,
+		match = f.match,
+		hidden = f.hidden,
+	}
 end
 
 local Palette = {
@@ -78,14 +102,51 @@ local Palette = {
 		{ id = "dark_stain", color = "#5A4030", material = "WoodPlanks", materialId = "plank_oak" } :: SurfaceFinish,
 		{ id = "clear_coat", color = nil, material = "SmoothPlastic" } :: SurfaceFinish,
 	}),
+	-- Deck restains (phase 7): the deck's own refinish options, all on the deck_boards texture. Never
+	-- offered on indoor floors (Ladder.options with deck = true); a stain keeps the boards' wear flaw.
+	deckFinishes = index({
+		{ id = "deck_natural", color = "#B48A5C", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
+		{ id = "deck_walnut", color = "#6B4A33", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
+		{ id = "deck_grey", color = "#B8BEC4", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
+	}),
+	-- Ceiling textures (phase 6 decision 2). Greybox materials until the texture art (task 12) lands.
+	-- Smooth keeps the surface colour (a scraped ceiling is painted drywall); rate is per m2.
+	ceilingFinishes = index({
+		{ id = "smooth", color = nil, material = "SmoothPlastic", rate = 18 } :: SurfaceFinish,
+		{ id = "knockdown", color = nil, material = "Concrete", materialId = "knockdown_ceiling", rate = 14 } :: SurfaceFinish,
+		{ id = "popcorn", color = nil, material = "Pebble", materialId = "popcorn_ceiling", rate = 10 } :: SurfaceFinish,
+	}),
+	-- Dollars per m2 of a ceiling repaint (paints come from Palette.paints).
+	ceilingRepaintRate = 8,
 	surfaceReplace = {
 		wall = index({
 			surfaceOption("drywall", "#F2EFE8", "SmoothPlastic", 30),
 		}),
+		-- new smooth drywall, painted white
+		ceiling = index({
+			surfaceOption("drywall", "#F5F3EE", "SmoothPlastic", 30),
+		}),
+		-- new deck boards in three tones (phase 7): the only replace options of the deck. Indoor floor
+		-- options, hidden hardwood included, never apply to it.
+		deck = index({
+			surfaceOption("deck_cedar", "#B5835A", "WoodPlanks", 55, "deck_boards"),
+			surfaceOption("deck_redwood", "#8A4B33", "WoodPlanks", 65, "deck_boards"),
+			surfaceOption("deck_composite", "#4E5358", "WoodPlanks", 70, "deck_boards"),
+		}),
 		floor = index({
-			surfaceOption("tile", "#DADAD6", "CeramicTiles", 60, "tile_ceramic"),
-			surfaceOption("plank", "#B48A60", "WoodPlanks", 45, "plank_oak"),
 			surfaceOption("carpet", "#8C8C88", "Carpet", 30, "carpet_oatmeal"),
+			surfaceOption("carpet_plush", "#A09282", "Carpet", 40, "carpet_berber"),
+			surfaceOption("vinyl_sheet", "#C9C3B6", "SmoothPlastic", 35, "vinyl_sheet"),
+			surfaceOption("vinyl_plank", "#9C9A94", "WoodPlanks", 45, "plank_grey"),
+			surfaceOption("laminate", "#B89368", "Wood", 50, "laminate_wood", { wood = true }),
+			surfaceOption("plank", "#B48A60", "WoodPlanks", 75, "plank_oak", { wood = true }),
+			surfaceOption("tile", "#DADAD6", "CeramicTiles", 60, "tile_ceramic"),
+			surfaceOption("stone", "#A8A49C", "CeramicTiles", 90, "tile_mosaic"),
+			-- keeps the patch's own start finish, priced as the cheapest option (spec'd)
+			surfaceOption("match", "#B9B5AA", "SmoothPlastic", 30, nil, { match = true }),
+			-- hardwood found under the floor: the oak look and price, refunded in part by Budget.revealed
+			-- when the surprise shows. Set by HouseState only.
+			surfaceOption("found_oak", "#B48A60", "WoodPlanks", 75, "plank_oak", { wood = true, hidden = true }),
 		}),
 	},
 	fronts = index({

@@ -124,11 +124,14 @@ function CounterJoin.compute(zone: Grid.WallGeo, placements: { Placement }, info
 		local it = info(p.itemId)
 		if p.wall ~= nil and it ~= nil and it.top ~= nil and it.mount == "floor" and p.surface == nil then
 			local c = Grid.center(p, it.footprint, zone)
-			if c ~= nil then
+			-- the virtual wall id, so a ghost (virtual id) and a stored item (run + face) share a
+			-- key and stretches of one run in different rooms stay apart
+			local vw = Grid.wallFor(zone, p)
+			if c ~= nil and vw ~= nil then
 				local axis = Grid.rotate({ x = 1, z = 0 }, p.rot)
 				local fwd = Grid.rotate({ x = 0, z = 1 }, p.rot)
 				local along = dot(c, axis)
-				local key = p.wall .. "|" .. tostring(p.rot)
+				local key = vw.id .. "|" .. tostring(p.rot)
 				local list = groups[key] or {}
 				groups[key] = list
 				table.insert(list, {

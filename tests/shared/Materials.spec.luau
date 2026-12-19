@@ -21,11 +21,14 @@ local BASES = {
 	Marble = true,
 	Granite = true,
 	Fabric = true,
+	Grass = true,
+	Concrete = true,
+	Asphalt = true,
 }
 
 return function(t: T.Api)
 	t.test("every material has a unique id, a known base and a positive tile size", function()
-		t.eq(#Materials.list, 16)
+		t.eq(#Materials.list, 25)
 		local seen: { [string]: boolean } = {}
 		for _, m in Materials.list do
 			t.ok(not seen[m.id], "duplicate " .. m.id)
@@ -35,7 +38,8 @@ return function(t: T.Api)
 			t.eq(m.variant, "RM_" .. m.id)
 		end
 		for id in MaterialAssets do
-			t.ok(Materials.byId[id] ~= nil, "asset for unknown material " .. id)
+			-- ceiling_stain is a Decal overlay, not a surface material
+			t.ok(id == "ceiling_stain" or Materials.byId[id] ~= nil, "asset for unknown material " .. id)
 		end
 		for id in MaterialNormalAssets do
 			t.ok(Materials.byId[id] ~= nil, "normal map for unknown material " .. id)
@@ -123,5 +127,12 @@ return function(t: T.Api)
 		for key in wanted do
 			t.ok(found[key] == true, "missing file for " .. key .. " (run lune run art/tools/gen_material_variants)")
 		end
+	end)
+
+	t.test("partMaterial: the variant's base material when its texture exists, else the greybox", function()
+		t.eq(Materials.partMaterial("Pebble", "popcorn_ceiling"), "SmoothPlastic")
+		t.eq(Materials.partMaterial("Concrete", "knockdown_ceiling"), "SmoothPlastic")
+		t.eq(Materials.partMaterial("Pebble", nil), "Pebble")
+		t.eq(Materials.partMaterial("Plaster", "no_such_material"), "Plaster")
 	end)
 end

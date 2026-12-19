@@ -23,7 +23,7 @@ local catalog = {}
 for _, item in Catalog.items do
 	local parts = {}
 	for _, part in item.parts do
-		table.insert(parts, { piece = part.piece, to = part.to, socket = part.socket })
+		table.insert(parts, { piece = part.piece, to = part.to, socket = part.socket, at = part.at })
 	end
 	table.insert(catalog, {
 		id = item.id,
@@ -31,6 +31,7 @@ for _, item in Catalog.items do
 		category = item.category,
 		mount = item.mount,
 		mountHeight = item.mountHeight,
+		footprint = item.footprint,
 		dated = item.dated,
 		swatches = item.swatches,
 	})

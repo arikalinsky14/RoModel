@@ -14,6 +14,7 @@ local RateLimit = require(Shared.net.RateLimit)
 local RenovateTimer = require(Shared.house.RenovateTimer)
 local Ballots = require(Shared.round.Ballots)
 local RoundBrief = require(Shared.round.RoundBrief)
+local DebugArgs = require(Shared.round.DebugArgs)
 local RoundMachine = require(Shared.round.RoundMachine)
 local RoundTuning = require(Shared.round.RoundTuning)
 local Zones = require(Shared.zones.Zones)
@@ -21,6 +22,7 @@ local HouseService = require("../house/HouseService")
 local ZoneSurprises = require("../zones/ZoneSurprises")
 local PlotService = require("../plots/PlotService")
 local BotService = require("./BotService")
+local DebugService = require("./DebugService")
 
 -- same settings as HouseService's limiter, separate buckets
 local BUCKET_CAPACITY = 20
@@ -36,6 +38,9 @@ local machine: RoundMachine.Machine
 local rng = Random.new()
 local ballots = Ballots.new()
 local limiter = RateLimit.new(BUCKET_CAPACITY, BUCKET_PER_SECOND, os.clock)
+local debugLimiter = RateLimit.new(2, 2, os.clock) -- the Debug remote: 2 per second
+local debugFast: boolean? = nil -- set by the debug menu; overrides RoundFast in every server
+local debugRenovate: number? = nil -- set by the debug menu; overrides RenovateSeconds
 
 local brief: Types.Brief? = nil
 local roundSurprises: { ZoneSurprises.Drawn } = {} -- drawn once per round, shared by every house
@@ -66,23 +71,30 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
--- Fast mode and the renovate override are Studio only, read when a lobby starts.
+-- Fast mode and the renovate override: the Studio attributes, or the debug menu for permitted
+-- players (any server). Read when a lobby starts and right after a debug change.
 local function currentLengths(): RoundTuning.Lengths
 	local studio = RunService:IsStudio()
-	local lengths = RoundTuning.lengths(studio and workspace:GetAttribute("RoundFast") == true)
-	if studio then
+	local fast: boolean = if debugFast ~= nil
+		then debugFast
+		else (studio and workspace:GetAttribute("RoundFast") == true)
+	local lengths = RoundTuning.lengths(fast)
+	local seconds: number? = debugRenovate
+	if seconds == nil and studio then
 		local override = workspace:GetAttribute("RenovateSeconds")
 		if override ~= nil then
-			local seconds = RenovateTimer.clampOverride(override)
-			local cached = cachedLengths
-			if cached ~= nil and cachedBase == lengths and cachedSeconds == seconds then
-				return cached
-			end
-			local copy = table.clone(lengths)
-			copy.renovate = seconds
-			cachedBase, cachedSeconds, cachedLengths = lengths, seconds, copy
-			return copy
+			seconds = RenovateTimer.clampOverride(override)
 		end
+	end
+	if seconds ~= nil then
+		local cached = cachedLengths
+		if cached ~= nil and cachedBase == lengths and cachedSeconds == seconds then
+			return cached
+		end
+		local copy = table.clone(lengths)
+		copy.renovate = seconds
+		cachedBase, cachedSeconds, cachedLengths = lengths, seconds, copy
+		return copy
 	end
 	return lengths
 end
@@ -149,9 +161,11 @@ local function broadcast()
 	end
 end
 
-local function humanCount(): number
+local function defaultHumans(): number
 	return #Players:GetPlayers()
 end
+
+local humanCount: () -> number = defaultHumans -- set by start; server code only
 
 local function clearLobbyBots()
 	table.clear(lobbyJoins)
@@ -335,6 +349,8 @@ end
 local function onPhase(phase: Types.RoundPhase)
 	phaseStartedAt = now()
 	entering = true
+	PlotService.setRoofShown(RoundTuning.roofShown(phase))
+	PlotService.setShared(RoundTuning.plotsShared(phase, machine:endsAt() - now()))
 	local ok, err = pcall(function()
 		if phase == "brief" then
 			enterBrief()
@@ -410,10 +426,95 @@ local function castVote(player: Player, slot: any, stars: any): Types.Result
 	return { ok = reason == "ok", reason = reason, id = nil }
 end
 
-function RoundService.start(remotes: Remotes.Remotes)
+local function clearDebugOverrides()
+	debugFast = nil
+	debugRenovate = nil
+	machine:setLengths(currentLengths())
+end
+
+-- Debug effects shared by the Debug remote and server code (tests). The remote handler does the
+-- rate limit and the access check first; `who` is only for the log line.
+function RoundService.debug(action: any, arg: any, who: string): Types.Result
+	local function result(ok: boolean, reason: Types.Reason): Types.Result
+		return { ok = ok, reason = reason, id = nil }
+	end
+	local parsed = DebugArgs.parse(action, arg)
+	if parsed == nil then
+		return result(false, "bad_args")
+	end
+	local phase = machine:phase()
+	if parsed.action == "addTime" and phase == "showcase" then
+		return result(false, "wrong_phase") -- the show is timed per house; extra time would desync it
+	end
+	if parsed.action == "skip" or parsed.action == "addTime" then
+		local moved = if parsed.action == "skip" then machine:skip() else machine:addTime(parsed.seconds)
+		if not moved then
+			return result(false, "wrong_phase") -- the lobby is waiting for a human
+		end
+		if phase == "renovate" then
+			renovateEndsAt = machine:endsAt()
+			HouseService.moveDeadline(renovateEndsAt)
+		end
+		print(string.format("RoundService: debug %s by %s", parsed.action, who))
+		broadcast() -- the clients take the new end from the round state
+	elseif parsed.action == "setRenovate" then
+		debugRenovate = parsed.seconds
+		machine:setLengths(currentLengths())
+		print(string.format("RoundService: debug setRenovate %d by %s", parsed.seconds, who))
+	elseif parsed.action == "fast" then
+		debugFast = parsed.on
+		machine:setLengths(currentLengths())
+		print(string.format("RoundService: debug fast %s by %s", tostring(parsed.on), who))
+	else
+		clearDebugOverrides()
+		print(string.format("RoundService: debug clear by %s", who))
+	end
+	return result(true, "ok")
+end
+
+-- Debug remote (alpha menu). Access is decided here on every call, never by the client.
+local function debugAction(player: Player, action: any, arg: any): Types.Result
+	if not debugLimiter:take(player) then
+		return { ok = false, reason = "rate_limited", id = nil } -- before the access check: no rank lookup spam
+	end
+	if not DebugService.allowed(player) then
+		return { ok = false, reason = "forbidden", id = nil }
+	end
+	return RoundService.debug(action, arg, player.Name)
+end
+
+-- Latest broadcast state, for tests and logs.
+function RoundService.public(): Types.RoundPublic
+	return latest
+end
+
+-- Playing slots, sorted. For tests and logs.
+function RoundService.participants(): { number }
+	local out: { number } = {}
+	for slot in participants do
+		table.insert(out, slot)
+	end
+	table.sort(out)
+	return out
+end
+
+function RoundService.start(remotes: Remotes.Remotes, options: { humans: (() -> number)? }?)
 	assert(not started, "RoundService.start called twice")
 	started = true
+	local provider = if options then options.humans else nil
+	humanCount = provider or defaultHumans
 	remotesRef = remotes
+	-- A place saved from Studio can carry RoundFast or RenovateSeconds; clear them so it never ships
+	-- fast rounds. A Studio test sets KeepDebugAttributes = true to keep them.
+	local studio = RunService:IsStudio()
+	local keep = studio and workspace:GetAttribute(RoundTuning.KEEP_FLAG) == true
+	for _, name in
+		RoundTuning.staleDebugAttributes(function(n: string): boolean
+			return workspace:GetAttribute(n) ~= nil
+		end, studio, keep)
+	do
+		workspace:SetAttribute(name, nil)
+	end
 	machine = RoundMachine.new(currentLengths(), now)
 	phaseStartedAt = now()
 	for _, player in Players:GetPlayers() do
@@ -436,6 +537,22 @@ function RoundService.start(remotes: Remotes.Remotes)
 		warn("RoundService: vote failed: " .. tostring(res))
 		return { ok = false, reason = "bad_args", id = nil }
 	end
+
+	remotes.Debug.OnServerInvoke = function(player: Player, action: any, arg: any): Types.Result
+		local ok, res = pcall(debugAction, player, action, arg)
+		if ok then
+			return res
+		end
+		warn("RoundService: debug failed: " .. tostring(res))
+		return { ok = false, reason = "bad_args", id = nil }
+	end
+	DebugService.start(function(player: Player, anyAllowed: boolean)
+		debugLimiter:forget(player)
+		if not anyAllowed and (debugFast ~= nil or debugRenovate ~= nil) then
+			clearDebugOverrides() -- nobody left who can undo them
+			print("RoundService: debug overrides reset, no permitted player left")
+		end
+	end)
 
 	Players.PlayerAdded:Connect(function(player: Player)
 		humanJoin[player] = nextJoin()
@@ -464,6 +581,8 @@ function RoundService.start(remotes: Remotes.Remotes)
 		local changed = machine:tick(humanCount())
 		if changed ~= nil then
 			onPhase(changed)
+		elseif phase == "renovate" then
+			PlotService.setShared(RoundTuning.plotsShared(phase, machine:endsAt() - now()))
 		elseif phase == "lobby" then
 			local ok, listChanged = pcall(stepLobbyBots)
 			if not ok then

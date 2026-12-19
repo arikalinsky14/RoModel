@@ -1,5 +1,5 @@
 --!strict
--- Server-only surprise pools per zone id (phase 4 decision 14). No Roblox requires, so Lune can
+-- Server-only surprise pools per zone id (phase 4 decision 14; targets are House1994 surface ids since phase 5 task 4a). No Roblox requires, so Lune can
 -- load it by relative path. A surprise is revealed when its target surface is replaced
 -- (Budget.revealed), so every target is a surface id of that zone. Clients never see these
 -- tables; the snapshot lists revealed surprises only.
@@ -28,11 +28,25 @@ local TWO_CHANCE = 0.4 -- share of rounds with two surprises
 
 local pools: { [string]: { Entry } } = {
 	kitchen = {
-		{ id = "mold", target = "wall_K_W", good = false, min = 1000, max = 2000, label = "Mold behind the wall" },
-		{ id = "leak", target = "wall_K_S", good = false, min = 600, max = 1400, label = "Leak in the sink wall" },
+		{
+			id = "mold",
+			target = "wall_w_east_b_a",
+			good = false,
+			min = 1000,
+			max = 2000,
+			label = "Mold behind the wall",
+		},
+		{
+			id = "leak",
+			target = "wall_w_entry_kitchen_b",
+			good = false,
+			min = 600,
+			max = 1400,
+			label = "Leak in the sink wall",
+		},
 		{
 			id = "wiring",
-			target = "wall_K_N",
+			target = "wall_ex_n_kitchen",
 			good = false,
 			min = 800,
 			max = 1600,
@@ -46,13 +60,21 @@ local pools: { [string]: { Entry } } = {
 			max = -300,
 			label = "Hardwood under the vinyl",
 		},
+		{
+			id = "ceiling_stain",
+			target = "ceiling_kitchen",
+			good = false,
+			min = 500,
+			max = 1100,
+			label = "Water stain on the ceiling",
+		},
 	},
 	living = {
 		{
 			id = "hardwood",
 			target = "floor_living",
 			good = true,
-			min = -700,
+			min = -650,
 			max = -350,
 			label = "Hardwood under the carpet",
 		},
@@ -66,7 +88,7 @@ local pools: { [string]: { Entry } } = {
 		},
 		{
 			id = "stain",
-			target = "wall_L_S",
+			target = "wall_ex_s_living",
 			good = false,
 			min = 500,
 			max = 1200,
@@ -74,22 +96,44 @@ local pools: { [string]: { Entry } } = {
 		},
 		{
 			id = "trim",
-			target = "wall_L_W",
+			target = "wall_w_wing_a_b",
 			good = true,
-			min = -250,
+			min = -200,
 			max = -100,
 			label = "Solid oak framing behind the wall",
+		},
+		{
+			id = "ceiling_stain",
+			target = "ceiling_living",
+			good = false,
+			min = 500,
+			max = 1100,
+			label = "Water stain on the ceiling",
 		},
 	},
 	bath = {
 		{ id = "subfloor", target = "floor_bath", good = false, min = 600, max = 1400, label = "Rotten subfloor" },
-		{ id = "leak", target = "wall_B_N", good = false, min = 700, max = 1500, label = "Leak in the tub wall" },
-		{ id = "mold", target = "wall_B_S", good = false, min = 600, max = 1300, label = "Mold behind the vanity" },
+		{
+			id = "leak",
+			target = "wall_w_baths_bed3_a@bath",
+			good = false,
+			min = 700,
+			max = 1500,
+			label = "Leak in the tub wall",
+		},
+		{
+			id = "mold",
+			target = "wall_w_bed2_baths_b@bath",
+			good = false,
+			min = 600,
+			max = 1300,
+			label = "Mold behind the vanity",
+		},
 		{
 			id = "tile",
 			target = "floor_bath",
 			good = true,
-			min = -200,
+			min = -150,
 			max = -100,
 			label = "Solid subfloor under the tile",
 		},

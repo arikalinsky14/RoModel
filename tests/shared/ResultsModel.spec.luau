@@ -177,4 +177,9 @@ return function(t: T.Api)
 		local m = ResultsModel.build({}, 40, 10)
 		t.eq(#m.rows, 0)
 	end)
+
+	t.test("missed label names the find", function()
+		t.eq(ResultsModel.missedLabel("hardwood"), "Missed: Hardwood")
+		t.eq(ResultsModel.missedLabel("found_oak"), "Missed: Found oak")
+	end)
 end

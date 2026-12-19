@@ -197,13 +197,23 @@ return function(t: T.Api)
 		t.eq((Ladder.check(item, "paint", "sage")), "bad_args", "unknown tier")
 		t.eq((Ladder.check(nil :: any, "clean", nil)), "bad_args")
 		t.eq((Ladder.check({ itemId = "nope", reno = {} }, "clean", nil)), "bad_args")
-		t.eq((Ladder.check({ kind = "ceiling", cond = "good", reno = {} }, "clean", nil)), "bad_args")
+		t.eq((Ladder.check({ kind = "roof", cond = "good", reno = {} }, "clean", nil)), "bad_args")
 		t.eq((Ladder.check({ kind = "wall", cond = "bogus", reno = {} }, "clean", nil)), "bad_args")
 	end)
 
 	t.test("options lists", function()
 		t.eq(#Ladder.options("item", "repaint"), 8)
-		t.eq(Ladder.options("floor", "replace"), { "tile", "plank", "carpet" })
+		t.eq(Ladder.options("floor", "replace"), {
+			"carpet",
+			"carpet_plush",
+			"vinyl_sheet",
+			"vinyl_plank",
+			"laminate",
+			"plank",
+			"tile",
+			"stone",
+			"match",
+		})
 		t.eq(Ladder.options("wall", "replace"), { "drywall" })
 		t.eq(Ladder.options("item", "reface"), { "raised_oak", "shaker_bar", "shaker_knob" })
 		t.eq(#Ladder.options("wall", "refinish"), 5)
@@ -252,5 +262,39 @@ return function(t: T.Api)
 		local reno = Ladder.apply({}, "reface", "2")
 		t.eq(Ladder.effective("sofa_floral", torn, reno)[2].cond, "good")
 		t.eq(Ladder.effective("sofa_floral", torn, {})[2].cond, "broken")
+	end)
+
+	t.test("ceiling ladder: tiers, options, validation", function()
+		local Palette = require("../../src/shared/reno/Palette")
+		t.eq(Ladder.tiers("ceiling", false), { "keep", "clean", "repaint", "refinish", "replace" })
+		t.eq(Ladder.options("ceiling", "refinish"), { "smooth", "knockdown", "popcorn" })
+		t.eq(Ladder.options("ceiling", "replace"), { "drywall" })
+		t.eq(#Ladder.options("ceiling", "repaint"), #Palette.paints.list)
+		local ceiling = { kind = "ceiling", cond = "worn", reno = {} }
+		t.eq((Ladder.check(ceiling, "refinish", "knockdown")), "ok")
+		t.eq((Ladder.check(ceiling, "refinish", "dark_stain")), "bad_args", "floor finish on a ceiling")
+		t.eq((Ladder.check(ceiling, "refinish", "plaster_warm")), "bad_args", "wall finish on a ceiling")
+		t.eq((Ladder.check(ceiling, "replace", "drywall")), "ok")
+		t.eq((Ladder.check(ceiling, "replace", "carpet")), "bad_args")
+		t.eq((Ladder.check(ceiling, "repaint", "sage")), "ok")
+		t.eq((Ladder.check(ceiling, "repaint", "popcorn")), "bad_args")
+		t.eq((Ladder.check(ceiling, "reface", "shaker_bar")), "locked")
+		t.eq((Ladder.check(ceiling, "remove", nil)), "locked")
+		t.eq((Ladder.check(ceiling, "clean", nil)), "ok")
+		t.eq((Ladder.check({ kind = "ceiling", cond = "broken", reno = {} }, "repaint", "sage")), "locked")
+		-- wall and floor still refuse ceiling textures
+		t.eq((Ladder.check({ kind = "wall", cond = "worn", reno = {} }, "refinish", "popcorn")), "bad_args")
+		t.eq((Ladder.check({ kind = "floor", cond = "worn", reno = {} }, "refinish", "smooth")), "bad_args")
+	end)
+
+	t.test("ceiling refinish: the current finish is not offered and is refused", function()
+		t.eq(Ladder.ceilingFinish({}, "Pebble", "popcorn_ceiling"), "popcorn")
+		t.eq(Ladder.ceilingFinish({}, "SmoothPlastic", nil), "smooth")
+		t.eq(Ladder.ceilingFinish({ finish = "knockdown" }, "Pebble", "popcorn_ceiling"), "knockdown")
+		t.eq(Ladder.options("ceiling", "refinish", nil, "popcorn"), { "smooth", "knockdown" })
+		t.eq(#Ladder.options("ceiling", "refinish", nil, nil), 3)
+		local target = { kind = "ceiling", cond = "worn", reno = {}, current = "popcorn" }
+		t.eq((Ladder.check(target, "refinish", "popcorn")), "locked")
+		t.eq((Ladder.check(target, "refinish", "smooth")), "ok")
 	end)
 end

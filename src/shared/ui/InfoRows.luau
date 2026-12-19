@@ -78,7 +78,7 @@ local function requiredParts(
 	end
 	local out: { [number]: boolean } = {}
 	for _, fix in zone.fixes or {} do
-		if fix.target == targetId and status[fix.id] == false then
+		if Budget.baseId(fix.target) == Budget.baseId(targetId) and status[fix.id] == false then
 			out[fix.part or 1] = true
 		end
 	end

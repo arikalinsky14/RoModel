@@ -2,7 +2,8 @@
 -- To-do panel (decision F6), directly under the budget block and as wide as it. Header: star and
 -- the points still to earn. Rows: fix glyph, short name, value. A finished fix shows a tick, fades
 -- out over FADE seconds, then leaves, and the header counts to its new value. The first render
--- (join or rejoin) animates nothing. Hidden when every fix is done.
+-- (join or rejoin) animates nothing. Hidden when every fix is done. A tap or click on the header
+-- folds the rows away (the count stays) and unfolds them again; the choice lasts for the session.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -22,6 +23,9 @@ local useRef: any = React.useRef
 local FADE = 0.4
 local COUNT = 0.4
 local MAX_ROWS = 4
+
+-- Kept for the session only (module scope), so it survives the panel remounting between rounds.
+local collapsedState = false
 
 local function iconFor(name: string): (Color3?) -> Frame
 	local make = (Icons :: any)[name]
@@ -142,6 +146,7 @@ local function TodoPanel(props: { model: TodoModel.Model, m: any, width: number,
 	local header = useCounted(props.model.header)
 	local leaving, setLeaving = useState({} :: { [string]: TodoModel.Row })
 	local prevRef = useRef(rows)
+	local collapsed, setCollapsed = useState(collapsedState)
 
 	-- rows present last render and gone now are finished fixes: keep them for the fade
 	useEffect(function()
@@ -212,10 +217,16 @@ local function TodoPanel(props: { model: TodoModel.Model, m: any, width: number,
 			PaddingTop = UDim.new(0, 6),
 			PaddingBottom = UDim.new(0, 6),
 		}),
-		Header = e("Frame", {
+		Header = e("TextButton", {
+			AutoButtonColor = false,
 			BackgroundTransparency = 1,
+			Text = "",
 			Size = UDim2.new(1, 0, 0, m.icon + 6),
 			LayoutOrder = 0,
+			[React.Event.Activated] = function()
+				collapsedState = not collapsedState
+				setCollapsed(collapsedState)
+			end,
 		}, {
 			Layout = e("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
@@ -237,7 +248,7 @@ local function TodoPanel(props: { model: TodoModel.Model, m: any, width: number,
 		}),
 	}
 	for i, item in ordered do
-		if i > MAX_ROWS then
+		if i > MAX_ROWS or collapsed then
 			break
 		end
 		children["Row_" .. item.row.id] = e(TodoRow, {

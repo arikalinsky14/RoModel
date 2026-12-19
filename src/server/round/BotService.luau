@@ -25,7 +25,9 @@ local BotService = {}
 local plans: { [number]: Plan } = {}
 local isBot: { [number]: boolean } = {}
 local pending: { PendingVote } = {}
+local held: { [number]: boolean } = {} -- bots that keep seat and votes but plan nothing (tests drive their house)
 local joined: { number } = {} -- bot slots in the order they were added
+local planRun = 0 -- bumped when a round's planning starts or ends, so stale planning stops
 
 function BotService.isBot(slot: number): boolean
 	return isBot[slot] == true
@@ -46,6 +48,21 @@ local function pickName(rng: Random): string?
 		return nil
 	end
 	return names[rng:NextInteger(1, #names)]
+end
+
+-- A held bot gets no plan in beginRenovate but still votes. removeAll and onDetach clear it.
+function BotService.hold(slot: number)
+	held[slot] = true
+end
+
+-- Bot slots with a plan ready, sorted.
+function BotService.planned(): { number }
+	local out: { number } = {}
+	for slot in plans do
+		table.insert(out, slot)
+	end
+	table.sort(out)
+	return out
 end
 
 -- Add one bot with an unused name. Returns its slot, or nil when no slot or name is left.
@@ -86,18 +103,43 @@ function BotService.fill(minHouses: number, rng: Random): { number }
 	return added
 end
 
--- Renovate starts: every bot draws a personality and a plan for the phase length.
+-- Renovate starts: every bot draws a personality and a plan for the phase length. Planning runs
+-- the real HouseState rules, so it is spread over frames (one bot per frame, on its own Random
+-- seeded from `rng`) instead of stalling the round loop. A bot whose plan is not ready when
+-- renovate ends simply does nothing; a new round or a reset drops the unfinished work.
 function BotService.beginRenovate(zone: Types.ZoneDef, budget: number, renovateSeconds: number, rng: Random)
 	table.clear(plans)
+	planRun += 1
+	local run = planRun
+	local slots: { number } = {}
 	for slot in isBot do
-		local personality = BotPlanner.personality(rng :: any)
-		plans[slot] = { actions = BotPlanner.plan(zone, personality, rng :: any, renovateSeconds, budget) }
+		table.insert(slots, slot)
 	end
+	table.sort(slots)
+	local own = Random.new(rng:NextInteger(1, 2147483646))
+	task.spawn(function()
+		for _, slot in slots do
+			if planRun ~= run then
+				return
+			end
+			if isBot[slot] and not held[slot] then
+				local personality = BotPlanner.personality(own :: any)
+				local ok, actions = pcall(BotPlanner.plan, zone, personality, own :: any, renovateSeconds, budget)
+				if ok and planRun == run and isBot[slot] then
+					plans[slot] = { actions = actions }
+				elseif not ok then
+					warn("BotService: planning failed for slot " .. tostring(slot) .. ": " .. tostring(actions))
+				end
+			end
+			task.wait()
+		end
+	end)
 end
 
 -- Renovate is over: apply each bot's whole plan in one go, then sync the models. Every
 -- action goes through HouseState, so a rejected one is skipped. Call before the houses lock.
 function BotService.applyPlans()
+	planRun += 1
 	for slot, plan in plans do
 		local state = HouseService.state(slot)
 		if state ~= nil then
@@ -158,6 +200,7 @@ end
 function BotService.onDetach(slot: number)
 	plans[slot] = nil
 	isBot[slot] = nil
+	held[slot] = nil
 	local at = table.find(joined, slot)
 	if at then
 		table.remove(joined, at)
@@ -180,8 +223,10 @@ function BotService.removeAll()
 	for _, slot in slots do
 		PlotService.removeBot(slot) -- onDetach clears the bot data
 	end
+	planRun += 1
 	table.clear(plans)
 	table.clear(isBot)
+	table.clear(held)
 	table.clear(joined)
 	table.clear(pending)
 end

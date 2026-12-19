@@ -1,0 +1,264 @@
+{
+ "family": "bedset",
+ "pieces": [
+  {
+   "id": "bs_bed_frame",
+   "slot": "wood",
+   "tris": 200,
+   "size": {
+    "x": 1.72,
+    "y": 0.28,
+    "z": 2.1
+   }
+  },
+  {
+   "id": "bs_bed_headboard",
+   "slot": "wood",
+   "tris": 416,
+   "size": {
+    "x": 1.78,
+    "y": 0.92,
+    "z": 0.091
+   }
+  },
+  {
+   "id": "bs_night_case",
+   "slot": "wood",
+   "tris": 464,
+   "size": {
+    "x": 0.5,
+    "y": 0.55,
+    "z": 0.4
+   }
+  },
+  {
+   "id": "bs_pull_bar",
+   "slot": "metal",
+   "tris": 132,
+   "size": {
+    "x": 0.12,
+    "y": 0.014,
+    "z": 0.024
+   }
+  },
+  {
+   "id": "bs_desk_case",
+   "slot": "wood",
+   "tris": 376,
+   "size": {
+    "x": 1.2,
+    "y": 0.75,
+    "z": 0.6
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "bed_platform_frame_only",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "new pieces only; the controller adds bed_bedding_queen (0, 0.28, -0.0025) and two bed_pillow (+-0.37, 0.605, 0.83) from family bedroom",
+   "tris": 616,
+   "parts": [
+    {
+     "piece": "bs_bed_frame",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.01
+     }
+    },
+    {
+     "piece": "bs_bed_headboard",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 1.0845
+     }
+    }
+   ],
+   "size": {
+    "x": 1.78,
+    "y": 0.92,
+    "z": 2.17
+   },
+   "bounds": {
+    "min": [
+     -0.89,
+     0.0,
+     -1.04
+    ],
+    "max": [
+     0.89,
+     0.92,
+     1.13
+    ]
+   },
+   "looks": [
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#202020"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#5E3F2C",
+      "metal": "#202020"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#2B2B2B",
+      "metal": "#B9A27A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "nightstand_modern",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "one drawer over an open shelf, tapered legs; front at -z",
+   "tris": 596,
+   "parts": [
+    {
+     "piece": "bs_night_case",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bs_pull_bar",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.423,
+      "z": -0.206
+     }
+    }
+   ],
+   "size": {
+    "x": 0.5,
+    "y": 0.55,
+    "z": 0.418
+   },
+   "bounds": {
+    "min": [
+     -0.25,
+     0.0,
+     -0.218
+    ],
+    "max": [
+     0.25,
+     0.55,
+     0.2
+    ]
+   },
+   "looks": [
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#202020"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#5E3F2C",
+      "metal": "#202020"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#2B2B2B",
+      "metal": "#B9A27A"
+     }
+    }
+   ]
+  },
+  {
+   "id": "desk_writing",
+   "category": "bedroom",
+   "dated": false,
+   "mount": "floor",
+   "kind": null,
+   "note": "slim apron, one drawer; pull z sits on the drawer front",
+   "tris": 508,
+   "parts": [
+    {
+     "piece": "bs_desk_case",
+     "slot": "wood",
+     "at": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "piece": "bs_pull_bar",
+     "slot": "metal",
+     "at": {
+      "x": 0.0,
+      "y": 0.6655,
+      "z": -0.267
+     }
+    }
+   ],
+   "size": {
+    "x": 1.2,
+    "y": 0.75,
+    "z": 0.6
+   },
+   "bounds": {
+    "min": [
+     -0.6,
+     0.0,
+     -0.3
+    ],
+    "max": [
+     0.6,
+     0.75,
+     0.3
+    ]
+   },
+   "looks": [
+    {
+     "name": "White oak",
+     "colors": {
+      "wood": "#D8C3A0",
+      "metal": "#202020"
+     }
+    },
+    {
+     "name": "Walnut",
+     "colors": {
+      "wood": "#5E3F2C",
+      "metal": "#202020"
+     }
+    },
+    {
+     "name": "Matte black",
+     "colors": {
+      "wood": "#2B2B2B",
+      "metal": "#B9A27A"
+     }
+    }
+   ]
+  }
+ ]
+}

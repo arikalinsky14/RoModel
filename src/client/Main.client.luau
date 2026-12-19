@@ -12,23 +12,32 @@ local React = require(ReplicatedStorage.Packages.React)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
+local CeilingId = require(ReplicatedStorage.Shared.zones.CeilingId)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local ZoneClient = require("./round/ZoneClient")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
+local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local Cutaway = require("./camera/Cutaway")
 local RoomMarks = require("./camera/RoomMarks")
+local RoofGuard = require("./camera/RoofGuard")
+local CeilingGuard = require("./camera/CeilingGuard")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
 local ArmedOutline = require("./selection/ArmedOutline")
+local LightController = require("./lighting/LightController")
 local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
 local RoundClient = require("./round/RoundClient")
+local AutoPlay = require("./dev/AutoPlay")
 local ShowcaseTour = require("./round/ShowcaseTour")
+local LobbyTour = require("./round/LobbyTour")
 local AvatarHider = require("./round/AvatarHider")
 local SelectionController = require("./selection/SelectionController")
+local WallToolController = require("./wall/WallToolController")
 local GuiHit = require("./ui/GuiHit")
 local Hud = require("./ui/Hud")
 local Icons = require("./ui/Icons")
@@ -43,6 +52,7 @@ local SettingsSheet = require("./ui/react/SettingsSheet")
 local Theme = require("./ui/Theme")
 local SettingsArgs = require(ReplicatedStorage.Shared.ui.SettingsArgs)
 local ToolBelt = require("./ui/react/ToolBelt")
+local WallBelt = require("./ui/react/WallBelt")
 local TopBar = require("./ui/react/TopBar")
 local UiStore = require("./ui/UiStore")
 local ResultsScreen = require("./ui/react/ResultsScreen")
@@ -76,6 +86,7 @@ local snapshot: Types.Snapshot = {
 	fixes = {},
 	revealed = {},
 	locked = false,
+	walls = { removed = {}, added = {}, doors = {}, closed = {} },
 }
 local applySnapshot: ((Types.Snapshot) -> ())? = nil
 local gotSnapshot = false
@@ -102,6 +113,8 @@ if not ZoneClient.apply(roomId) and roomId ~= ZoneClient.id() then
 	warn("Main: unknown room " .. tostring(roomId) .. ", using " .. ZoneClient.id())
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
+ShowcaseTour.setOwnSlot(slot :: number)
+LobbyTour.setHouse(plot, origin)
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 
@@ -138,6 +151,62 @@ DollhouseCamera.setKeysEnabled(function()
 end)
 Cutaway.start(roomModel, origin, ZoneClient.get())
 RoomMarks.start(ZoneClient.get(), origin)
+RoofGuard.start(plot, roomModel)
+LightController.setViewed(plot) -- the own house is on view until a tour takes over
+CeilingGuard.start()
+-- Eye mode (phase 6 decision 4): ceilings of the own house show, the cutaway rests, the roof stays
+-- hidden. Leaving (zoom out, new zone, idle spin) puts all three back.
+-- the ceilings fade from the camera height against the ceiling plane, so nothing pops at the eye
+-- mode threshold and zooming out of eye mode never shows slab tops. The cutaway rests only while the
+-- camera is under the plane.
+local ceilingsHidden = true
+local function updateCeilings()
+	if not ShowcaseTour.isActive() and not LobbyTour.isWalking() then
+		local fade = DollhouseCamera.ceilingFade()
+		CeilingGuard.setFade(plot, fade)
+		Cutaway.setSuspended(DollhouseCamera.underCeiling())
+		local hidden = fade <= 0
+		if hidden ~= ceilingsHidden then
+			ceilingsHidden = hidden
+			SelectionController.refreshVisibility()
+		end
+	end
+end
+DollhouseCamera.onChanged(updateCeilings)
+DollhouseCamera.onEyeChanged(function(on: boolean)
+	-- while the showcase owns the guard (ShowcaseTour active, the toured house shows its ceilings)
+	-- the own plot's ceilings are left alone
+	updateCeilings()
+	if ShowcaseTour.isActive() then
+		Cutaway.setSuspended(on)
+	end
+	if not ShowcaseTour.isActive() then
+		LightController.setEye(on) -- the tour sets the light eye itself while it walks
+	end
+	PlacementController.setEye(on)
+	if not on then
+		-- a ceiling cannot be seen or tapped outside eye mode: its selection, outline, label and
+		-- ladder go. select(nil) puts the HUD back to idle (clear() leaves the mode alone, so the
+		-- belt would stay up with the ceiling's costs)
+		for _, id in SelectionController.selectedAll() do
+			if CeilingId.is(id) then
+				SelectionController.select(nil)
+				break
+			end
+		end
+	end
+	SelectionController.refreshVisibility()
+end)
+-- Wall edits change the rooms: every module that reads them takes the rebuilt live zone. (The wall
+-- models themselves are picked up by Cutaway's own ChildAdded watch.)
+ZoneClient.onGeometry(function(zone: Types.ZoneDef)
+	PlacementController.setRoom(zone)
+	SelectionController.setRoom(zone)
+	DollhouseCamera.setRoom(zone)
+	Cutaway.setZone(zone)
+	RoomMarks.start(zone, origin)
+	-- the wall tool reads the snapshot's walls, so applySnapshot's setSnapshot is its one evaluation
+end)
 -- Theme (decision F4): wait up to 3 s for SettingsLoaded so the HUD never flashes the wrong theme,
 -- then follow the player attribute "Theme". Unknown values are ignored.
 local ECHO_IGNORE = 2 -- seconds after a tap that differing server Theme updates are ignored
@@ -165,6 +234,7 @@ do
 	player:GetAttributeChangedSignal("Theme"):Connect(applyTheme)
 end
 local hud = Hud.new()
+-- the first time eye mode is within reach the camera itself nudges toward the room (DollhouseCamera)
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
@@ -178,6 +248,13 @@ local function buildTree(phase: Types.RoundPhase?): any
 		SettingsSheet = React.createElement(SettingsSheet, {
 			onOpen = function()
 				hud:closeCatalog()
+			end,
+			onDebug = function(action: string, arg: any)
+				task.spawn(function()
+					pcall(function()
+						remotes.Debug:InvokeServer(action, arg)
+					end)
+				end)
 			end,
 			onPick = function(mode: Theme.Mode)
 				local now = os.clock()
@@ -211,13 +288,32 @@ local function buildTree(phase: Types.RoundPhase?): any
 				onRemove = function()
 					hud.onRemove.fire()
 				end,
+				onWallAction = function(tool: string, refused: boolean)
+					WallToolController.actOnSelection(tool :: any, refused)
+				end,
 				onReplace = function()
 					-- items only: pick the new item from the catalog (pick-to-replace state)
 					local id = SelectionController.selected()
 					if id ~= nil and UiStore.get().mode == "selected" then
 						pendingReplace = id
-						hud:openCatalog()
+						local tab: string? = nil
+						for _, p in UiStore.get().snapshot.placements do
+							if p.id == id then
+								local base = Catalog.byId[p.itemId]
+								if base ~= nil then
+									tab = CatalogTabs.tabOf(base.category)
+								end
+							end
+						end
+						hud:openCatalog(tab)
 					end
+				end,
+			})
+			else nil,
+		WallBelt = if renovating
+			then React.createElement(WallBelt, {
+				onAction = function(tool: string, refused: boolean)
+					WallToolController.action(tool :: any, refused)
 				end,
 			})
 			else nil,
@@ -229,6 +325,14 @@ Icons.story(player:WaitForChild("PlayerGui"))
 -- Mirror every HUD mode change into the store. A locked snapshot overrides the mode. The
 -- selected target id follows the selection; leaving selected or previewing clears it.
 local baseSetMode = hud.setMode
+-- the whole selection when it holds more than one surface, else nil (cleared in the store)
+local function multiTargets(): any
+	local all = SelectionController.selectedAll()
+	if #all > 1 then
+		return all
+	end
+	return Store.CLEAR
+end
 local hudMode: Hud.Mode = "idle"
 hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
 	hudMode = mode
@@ -241,9 +345,11 @@ hud.setMode = function(self: Hud.Hud, mode: Hud.Mode)
 	end
 	if mode == "selected" then
 		patch.target = SelectionController.selected() or Store.CLEAR
+		patch.targets = multiTargets()
 		patch.preview = Store.CLEAR
 	elseif mode ~= "previewing" then
 		patch.target = Store.CLEAR
+		patch.targets = Store.CLEAR
 		patch.preview = Store.CLEAR
 	end
 	-- an armed tier lives only in selected and previewing (decision F8)
@@ -280,6 +386,11 @@ SelectionController.start({
 	roomModel = roomModel,
 	cutaway = Cutaway,
 	isPreviewing = RenovateController.isPreviewing,
+	onSelectionChanged = function()
+		if UiStore.get().mode == "selected" then
+			UiStore.set({ target = SelectionController.selected() or Store.CLEAR, targets = multiTargets() })
+		end
+	end,
 	onHold = function(id: string)
 		-- a mouse hold is already covered by hover; a touch hold shows the card until finger up
 		if tracked[MOUSE_ID] ~= nil then
@@ -290,7 +401,20 @@ SelectionController.start({
 		end
 	end,
 })
-ArmedOutline.start({ furniture = furniture, roomModel = roomModel })
+WallToolController.start({
+	hud = hud,
+	remotes = remotes,
+	camera = {
+		screenToRoom = DollhouseCamera.screenToRoom,
+		isEye = function(): boolean
+			return DollhouseCamera.isEye()
+		end,
+	},
+	origin = origin,
+	furniture = furniture,
+	selection = SelectionController,
+})
+ArmedOutline.start({ furniture = furniture, roomModel = roomModel, zone = ZoneClient.get })
 RenovateController.start({
 	hud = hud,
 	remotes = remotes,
@@ -304,10 +428,14 @@ local seenReveals: { [string]: boolean } = {}
 local noticeFeed = NoticeModel.new()
 local revealPhase: Types.RoundPhase? = nil
 applySnapshot = function(s: Types.Snapshot)
+	-- rooms first: the live zone must follow the walls before anything reads the new snapshot
+	ZoneClient.setWalls(s.walls)
+	ZoneClient.setStartExtra(s.startExtra)
 	PlacementController.setSnapshot(s)
 	-- before selection: a preview whose target vanished clears the selection itself
 	RenovateController.setSnapshot(s)
 	SelectionController.setSnapshot(s)
+	WallToolController.setSnapshot(s)
 	hud:setCanUndo(s.canUndo and not s.locked)
 	hud:setCanRedo(s.canRedo and not s.locked)
 	hud:setLocked(s.locked)
@@ -315,6 +443,7 @@ applySnapshot = function(s: Types.Snapshot)
 		-- locked: placement and preview cancelled, selection cleared (camera, info and report stay)
 		RenovateController.endQuiet()
 		PlacementController.cancel(true)
+		WallToolController.stop()
 		SelectionController.clear()
 		pendingReplace = nil
 		hud:setMode("idle")
@@ -397,7 +526,8 @@ hud:setFocusCategory(function(): Types.Category?
 	return CatalogTabs.roomCategory(ZoneClient.get().rooms, Cutaway.focusedRoomId())
 end)
 hud.onDrawerOpened.connect(function()
-	-- opening the catalog puts the armed tool down
+	-- opening the catalog puts the armed tool and the wall tool down
+	WallToolController.stop()
 	UiStore.set({ drawerOpen = true, armed = Store.CLEAR })
 end)
 hud.onDrawerClosed.connect(function()
@@ -412,6 +542,7 @@ hud.onCatalogPick.connect(function(itemId: string, swatch: number, topSwatch: nu
 	local replaceId = pendingReplace
 	pendingReplace = nil
 	-- a pick while previewing restores the preview first (the mode becomes placing)
+	WallToolController.stop()
 	RenovateController.endQuiet()
 	SelectionController.clear()
 	UiStore.set({ armed = Store.CLEAR })
@@ -460,19 +591,31 @@ local function applyPhase(phase: Types.RoundPhase?)
 	phaseApplied = true
 	lastPhase = phase
 	inRenovate = renovating
+	-- walk-throughs while waiting: ends (and restores the dollhouse) before the phase sets up
+	LobbyTour.setPhase(phase)
 	AvatarHider.setHidden(not renovating) -- no owners or bots to spot while houses are on show
 	if renovating then
 		reactHandle.root:render(buildTree(phase))
 		hud:setVisible(true)
+		WallToolController.stop()
 		hud:setMode("idle")
 		DollhouseCamera.orbit(false)
 		DollhouseCamera.setControlEnabled(true)
+		-- the round starts on the scope rooms (the lobby spin leaves any yaw), and the cutaway
+		-- looks again for wall models: a round reset puts the start walls back even when the
+		-- scope is the same as last round's
+		DollhouseCamera.reframe()
+		Cutaway.rescan()
 		if not firstPlacingDone then
 			hud:pulse("catalog")
 		end
 		return
 	end
 	if phase == "showcase" then
+		-- leave eye mode first, while the tour is not yet active: the eye leave hides the own
+		-- plot's ceilings, and once the tour runs the showcase owns CeilingGuard (see the eye
+		-- listener), so a leave after this point would be skipped and leave them shown
+		DollhouseCamera.orbit(true)
 		-- the tour camera and the before view take over (task 11)
 		local st = RoundClient.state()
 		if st and st.show then
@@ -482,10 +625,12 @@ local function applyPhase(phase: Types.RoundPhase?)
 		-- results and lobby: the dollhouse camera goes back to the player's own house, orbiting
 		DollhouseCamera.start(ZoneClient.get(), origin)
 		Cutaway.start(roomModel, origin, ZoneClient.get())
+		LightController.setViewed(plot)
 	end
 	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
 	RenovateController.endQuiet()
 	PlacementController.cancel(true)
+	WallToolController.stop()
 	SelectionController.clear()
 	pendingReplace = nil
 	clearInfo()
@@ -502,6 +647,7 @@ ShowcaseTour.setHome(function()
 	DollhouseCamera.setControlEnabled(false)
 	DollhouseCamera.orbit(true)
 	Cutaway.start(roomModel, origin, ZoneClient.get())
+	LightController.setViewed(plot)
 end)
 RoundClient.onChanged(function(s: Types.RoundPublic)
 	if s.phase == "showcase" and s.show then
@@ -537,6 +683,7 @@ ZoneClient.onChanged(function(zone: Types.ZoneDef)
 		DollhouseCamera.orbit(not inRenovate)
 		Cutaway.start(roomModel, origin, zone)
 		RoomMarks.start(zone, origin)
+		LobbyTour.zoneChanged()
 	end)
 end)
 
@@ -573,7 +720,7 @@ InputActions.bindKey("redo", { Enum.KeyCode.Y }, redo, { "Control" })
 local gestures = Gestures.new()
 local mouseDown = false
 
-local function kindOf(id: string): ("item" | "wall" | "floor")?
+local function kindOf(id: string): ("item" | "wall" | "floor" | "ceiling")?
 	local snap = UiStore.get().snapshot
 	for _, p in snap.placements do
 		if p.id == id then
@@ -589,8 +736,8 @@ local function kindOf(id: string): ("item" | "wall" | "floor")?
 end
 
 -- Sticky tools (decision F8): a still tap while a tier is armed. Returns true when the tap is
--- fully handled here. A tap on a target the tier does not fit (not a floor) disarms and returns
--- false, so the normal selection tap runs.
+-- fully handled here. A tap on a target the tier does not fit disarms (in selected mode) and returns
+-- false, so the normal selection tap runs. Surfaces of the selected kind join or leave the selection.
 local function armedTap(x: number, y: number): boolean
 	local state = UiStore.get()
 	local tier = state.armed
@@ -605,42 +752,88 @@ local function armedTap(x: number, y: number): boolean
 		return true -- empty ground: the preview or selection stays, the tier stays armed
 	end
 	if not LadderModel.fits(id, state.snapshot, tier) then
-		if string.sub(id, 1, 6) == "floor_" or state.mode == "previewing" then
-			return true -- floor and non-fitting taps while previewing do nothing
+		if state.mode == "previewing" then
+			return true -- a tap the tier does not fit leaves a live preview alone
 		end
 		UiStore.set({ armed = Store.CLEAR })
 		return false
-	end
-	if state.mode == "previewing" and id == state.target then
-		return true
 	end
 	local kind = kindOf(id)
 	if kind == nil then
 		return true
 	end
+	-- a target outside the scope is never added or previewed (the server would refuse it anyway)
+	local zone = ZoneClient.get()
+	if kind == "item" then
+		local inScope = false
+		for _, p in state.snapshot.placements do
+			if p.id == id then
+				inScope = Scope.hasItem(zone, p)
+			end
+		end
+		if not inScope then
+			return true
+		end
+	elseif not Scope.hasSurface(zone, id) then
+		return true
+	end
 	-- keep the option picked so far when it applies to this kind of target, else the first one
-	local itemId: string? = nil
-	for _, p in UiStore.get().snapshot.placements do
-		if p.id == id then
-			itemId = p.itemId
+	local function previewOn(ids: { string }, sample: string)
+		local itemId: string? = nil
+		for _, p in UiStore.get().snapshot.placements do
+			if p.id == sample then
+				itemId = p.itemId
+			end
+		end
+		local options = Ladder.options(
+			kind,
+			tier,
+			itemId,
+			if kind == "ceiling"
+				then LadderModel.currentCeilingFinish(ids, UiStore.get().snapshot, ZoneClient.startLook)
+				else nil,
+			LadderModel.isDeckTargets(ids, UiStore.get().snapshot)
+		)
+		local option: string? = options[1]
+		local cur = state.preview
+		if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then
+			option = cur.option
+		end
+		UiStore.set({
+			preview = {
+				tier = tier,
+				option = option,
+				delta = LadderModel.optionCostMany(ids, state.snapshot, ZoneClient.get(), tier, option) or 0,
+			},
+			mode = "previewing",
+		})
+	end
+	-- surfaces of the selected kind: the tap adds the surface to the selection or takes it out, and
+	-- the preview follows the whole selection
+	local chosen = SelectionController.selectedAll()
+	if kind ~= "item" and #chosen > 0 and LadderModel.commonKind(chosen, state.snapshot) == kind then
+		if state.mode == "previewing" and #chosen == 1 and chosen[1] == id then
+			return true -- the lone previewed surface: a tap on it changes nothing
+		end
+		RenovateController.forceRestore()
+		if SelectionController.toggle(id) then
+			local now = SelectionController.selectedAll()
+			if #now > 0 then
+				if LadderModel.fitsAll(now, UiStore.get().snapshot, tier) then
+					previewOn(now, now[1])
+				else
+					UiStore.set({ armed = Store.CLEAR })
+				end
+			end
+			return true
 		end
 	end
-	local options = Ladder.options(kind, tier, itemId)
-	local option: string? = options[1]
-	local cur = state.preview
-	if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then
-		option = cur.option
+	if state.mode == "previewing" and id == state.target then
+		return true
 	end
 	RenovateController.forceRestore()
 	SelectionController.select(id)
-	UiStore.set({
-		preview = {
-			tier = tier,
-			option = option,
-			delta = LadderModel.optionCost(id, state.snapshot, ZoneClient.get(), tier, option) or 0,
-		},
-		mode = "previewing",
-	})
+	previewOn({ id }, id)
 	return true
 end
 
@@ -668,6 +861,10 @@ local function dispatch(events: { Gestures.Event })
 		if PlacementController.handleGesture(e) then
 			continue
 		end
+		-- the wall tool owns taps and one finger drags while it is on; two finger gestures go on
+		if WallToolController.handleGesture(e) then
+			continue
+		end
 		if SelectionController.handleGesture(e) then
 			continue
 		end
@@ -682,7 +879,9 @@ local function cancelAction()
 	if not inRenovate then
 		return
 	end
-	if PlacementController.isActive() then
+	if WallToolController.isActive() then
+		WallToolController.back()
+	elseif PlacementController.isActive() then
 		PlacementController.cancel()
 	elseif RenovateController.isPreviewing() then
 		RenovateController.cancelPreview()
@@ -696,6 +895,29 @@ InputActions.bindKey("disarm", { Enum.KeyCode.Escape, Enum.KeyCode.Backspace }, 
 		cancelAction()
 	end
 end)
+
+-- X steps the wall tool back like Backspace does; it does nothing otherwise
+InputActions.bindKey("wall_back", { Enum.KeyCode.X }, function()
+	if inRenovate and WallToolController.isActive() then
+		WallToolController.back()
+	end
+end)
+
+-- The Wall card of the structure tab (decision 16): placing and an armed tool end and give way to
+-- wall drawing. The drawer closes with the pick. Arming again while it is on does nothing new.
+local function armWallTool()
+	if not inRenovate or UiStore.get().snapshot.locked or WallToolController.isActive() then
+		return
+	end
+	RenovateController.endQuiet()
+	PlacementController.cancel(true)
+	SelectionController.clear()
+	pendingReplace = nil
+	clearInfo()
+	UiStore.set({ armed = Store.CLEAR, preview = Store.CLEAR, target = Store.CLEAR, targets = Store.CLEAR })
+	WallToolController.enter()
+end
+hud.onWallPick.connect(armWallTool)
 
 -- A right press and release that never moves past the tap slop is a cancel; a right drag is
 -- the camera's orbit and never counts.
@@ -816,7 +1038,7 @@ end)
 -- hover-only: a touch hold or a tap reaches the same card.
 local hoverClock = 0
 RunService.Heartbeat:Connect(function(dt: number)
-	if not inRenovate or InputActions.preferred() ~= "KeyboardAndMouse" then
+	if not inRenovate or InputActions.preferred() ~= "KeyboardAndMouse" or WallToolController.isActive() then
 		if infoSource == "hover" then
 			clearInfo()
 		end
@@ -839,3 +1061,6 @@ RunService.Heartbeat:Connect(function(dt: number)
 		clearInfo()
 	end
 end)
+
+-- Studio autopilot: does nothing unless Studio and Workspace attribute AutoPlay is true.
+AutoPlay.start()

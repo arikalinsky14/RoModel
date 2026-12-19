@@ -68,6 +68,18 @@ def hull(bm, pts):
     bmesh.ops.convex_hull(bm, input=vs, use_existing_faces=False)
 
 
+def hullb(bm, pts, r=0.03, seg=2):
+    """Bevelled convex solid through points in the Roblox frame (coplanar hull faces merged first)."""
+    vs = [bm.verts.new(to_bl(*p)) for p in pts]
+    res = bmesh.ops.convex_hull(bm, input=vs, use_existing_faces=False)
+    geom = [g for g in res["geom"]]
+    faces = [g for g in geom if isinstance(g, bmesh.types.BMFace)]
+    edges = [g for g in geom if isinstance(g, bmesh.types.BMEdge)]
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=vs, edges=edges)
+    edges = list({e for v in vs if v.is_valid for e in v.link_edges})
+    bmesh.ops.bevel(bm, geom=edges, offset=r, segments=seg, profile=0.5, affect="EDGES")
+
+
 def post(bm, bx, bz, w_bot, tx, tz, w_top, y0, y1):
     """Square leg from a bottom centre (bx, y0, bz) to a top centre (tx, y1, tz)."""
     pts = []
@@ -118,8 +130,17 @@ def build_frame_sofa(spec):
     W = spec["size"]["x"]
     bm = bmesh.new()
     soft(bm, 0, 0.065, 0, W - 0.40, 0.13, 0.66, r=0.01, seg=1)  # set-back plinth, bottom at the floor
-    soft(bm, 0, 0.21, 0, W - AW * 2 + 0.008, 0.18, 0.92, r=0.03, seg=2)  # deck between the arms
-    soft(bm, 0, 0.47, 0.32, W, 0.70, 0.20, r=0.05, seg=3, lean=0.04)  # back panel, z 0.22 to 0.46
+    soft(bm, 0, 0.21, 0, W - AW * 2 + 0.04, 0.18, 0.92, r=0.03, seg=2)  # deck, tucked 2 cm into each arm
+    # back: a centre panel between the arms and an end block behind each arm. The end blocks stand
+    # straight up from the arm's back face (z 0.255) to the arm top (y 0.63), then lean like the panel.
+    soft(bm, 0, 0.47, 0.32, W - AW * 2 + 0.06, 0.70, 0.20, r=0.05, seg=3, lean=0.04)  # z 0.22 to 0.46
+    for sx in (-1, 1):
+        x0, x1 = sx * (W / 2 - AW), sx * W / 2
+        pts = []
+        for x in (x0, x1):
+            for y, z in ((0.12, 0.255), (0.63, 0.255), (0.82, 0.30), (0.82, 0.46), (0.12, 0.42)):
+                pts.append((x, y, z))
+        hullb(bm, pts, r=0.03, seg=2)
     return done(spec, bm, "fabric")
 
 
@@ -131,8 +152,9 @@ def build_cushion_sofa(spec):
     bm = bmesh.new()
     for i in range(n):
         cx = -total / 2 + w / 2 + i * (w + gap)
-        soft(bm, cx, 0.30 + 0.09, -0.12, w, 0.18, 0.70, r=0.045, seg=3)  # seat, z -0.47 to 0.23
-        soft(bm, cx, 0.60, 0.126, w, 0.40, 0.22, r=0.05, seg=3, lean=0.023)  # back, top y 0.80
+        # seat stops at z 0.005 so the back cushion (z 0.010 to 0.23, standing on the deck) never cuts into it
+        soft(bm, cx, 0.30 + 0.09, -0.2325, w, 0.18, 0.475, r=0.045, seg=3)  # seat, z -0.47 to 0.005
+        soft(bm, cx, 0.55, 0.1203, w, 0.50, 0.22, r=0.05, seg=3, lean=0.0286)  # back, y 0.30 to 0.80
     return done(spec, bm, "fabric")
 
 
@@ -216,20 +238,23 @@ def build_arm_slim(spec):
 def build_frame_recliner(spec):
     bm = bmesh.new()
     soft(bm, 0, 0.11, 0, 0.92, 0.22, 0.95, r=0.02, seg=2)  # base
-    for sx in (-1, 1):  # back uprights, z 0.215 to 0.475 at the top
-        soft(bm, sx * 0.40, 0.635, 0.305, 0.12, 0.83, 0.18, r=0.03, seg=2, lean=0.08)
-    soft(bm, 0, 0.985, 0.379, 0.84, 0.11, 0.17, r=0.03, seg=2)  # top rail between the posts
+    for sx in (-1, 1):  # back uprights: front face straight (z 0.20) up to the arm top, then leaning
+        pts = []
+        for x in (0.365, 0.46):
+            for y, z in ((0.20, 0.20), (0.70, 0.20), (1.05, 0.29), (1.05, 0.475), (0.20, 0.395)):
+                pts.append((sx * x, y, z))
+        hullb(bm, pts, r=0.03, seg=2)
+    soft(bm, 0, 0.985, 0.395, 0.84, 0.11, 0.14, r=0.03, seg=2)  # top rail between the posts, behind the head
     soft(bm, 0, 0.625, 0.325, 0.74, 0.81, 0.14, r=0.01, seg=1, lean=0.08)  # board behind the cushion
-    for sx in (-1, 1):  # side panels under the arms
-        soft(bm, sx * 0.44, 0.30, -0.04, 0.04, 0.16, 0.60, r=0.01, seg=1)
     return done(spec, bm, "wood")
 
 
 def build_cushion_recliner(spec):
     bm = bmesh.new()
-    soft(bm, 0, 0.08, -0.385, 0.58, 0.16, 0.17, r=0.05, seg=3)  # footrest pad, folded
-    soft(bm, 0, 0.10, -0.045, 0.58, 0.20, 0.53, r=0.05, seg=3)  # seat
-    soft(bm, 0, 0.48, 0.131, 0.58, 0.60, 0.26, r=0.07, seg=3, lean=0.06)  # back, under the head
+    CW = 0.51  # clear of the arms (inner face at 0.26)
+    soft(bm, 0, 0.08, -0.385, CW, 0.16, 0.17, r=0.05, seg=3)  # footrest pad, folded
+    soft(bm, 0, 0.10, -0.045, CW, 0.20, 0.53, r=0.05, seg=3)  # seat
+    soft(bm, 0, 0.48, 0.131, CW, 0.60, 0.26, r=0.07, seg=3, lean=0.06)  # back, under the head
     soft(bm, 0, 0.65, 0.162, 0.72, 0.30, 0.26, r=0.07, seg=3, lean=0.029)  # wide head above the arms
     return done(spec, bm, "fabric")
 
@@ -446,6 +471,25 @@ BUILDERS = {
 ITEM_COORDS = ("cushion_sofa3", "cushion_sofa2", "cushion_overstuffed", "cushion_lounge", "cushion_recliner")
 
 
+# smooth shading (crease angle in degrees) for the rounded pieces; every other piece stays flat shaded
+SMOOTH = {
+    "cushion_sofa3": 50,
+    "cushion_sofa2": 50,
+    "cushion_overstuffed": 50,
+    "cushion_lounge": 50,
+    "cushion_recliner": 50,
+    "arm_rolled": 50,
+    "arm_recliner": 50,
+    "arm_slim": 50,
+    "arm_track": 50,
+    "base_coffee_drum": 50,
+    "top_coffee_round": 50,
+    "top_coffee_oak": 50,
+    "top_coffee_rect": 50,
+    "top_side": 50,
+}
+
+
 def own(spec):
     return [p for p in spec["pieces"] if p.get("family") == FAMILY]
 
@@ -456,6 +500,8 @@ def build_all():
     for p in own(spec):
         ob = BUILDERS[p["id"]](p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         out[p["id"]] = ob
     return spec, out
 
@@ -469,6 +515,8 @@ def socket_check(spec):
         for i, part in enumerate(item["parts"]):
             if i == 0:
                 pos = (0.0, 0.0, 0.0)
+            elif "to" not in part:
+                pos = (0.0, 0.0, 0.0)  # placed with "at", not a socket chain; nothing to check
             else:
                 s = by_id[item["parts"][part["to"] - 1]["piece"]]["sockets"][part["socket"]]
                 b = world[part["to"] - 1]
@@ -492,6 +540,8 @@ def main(out_root):
     for p in own(spec):
         ob = BUILDERS[p["id"]](p)
         ob.name = p["id"]
+        if p["id"] in SMOOTH:
+            K.smooth_by_angle(ob, SMOOTH[p["id"]])
         problems = K.check_piece(ob, p)
         mats = [m.name.split(".")[0] for m in ob.data.materials]
         if mats != [p["slot"]]:
@@ -499,7 +549,7 @@ def main(out_root):
         if problems:
             failed = True
             print("PIECE FAIL", p["id"], problems)
-        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"))
+        K.export_one(ob, os.path.join(folder, p["id"] + ".fbx"), smooth=p["id"] in SMOOTH)
         mat = ob.data.materials[0]
         bpy.data.objects.remove(ob)
         bpy.data.materials.remove(mat)

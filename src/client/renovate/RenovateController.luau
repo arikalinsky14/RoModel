@@ -10,14 +10,17 @@ local RunService = game:GetService("RunService")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local CounterJoin = require(ReplicatedStorage.Shared.furniture.CounterJoin)
+local CollectionService = game:GetService("CollectionService")
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
+local Materials = require(ReplicatedStorage.Shared.reno.Materials)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SurfacePainter = require(ReplicatedStorage.Shared.reno.SurfacePainter)
 local ZoneClient = require("../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
+local CeilingGuard = require("../camera/CeilingGuard")
 local Haptics = require("../ui/Haptics")
 local Hud = require("../ui/Hud")
 local Theme = require("../ui/Theme")
@@ -49,11 +52,13 @@ local snapshot: Types.Snapshot = {
 	fixes = {},
 	revealed = {},
 	locked = false,
+	walls = { removed = {}, added = {}, doors = {}, closed = {} },
 }
 
 -- Per-preview state.
 local active = false
 local targetId = ""
+local targetIds: { string } = {} -- every previewed target; more than one only for surfaces
 local tier: Types.Tier = "keep"
 local option: string? = nil
 local isItem = false
@@ -65,8 +70,9 @@ local previewHighlight: Highlight? = nil
 local hidden: { [BasePart]: number } = {}
 -- surfaces: server Flaw parts hidden locally, and the client-owned holder of preview marks
 local flawHidden: { [BasePart]: number } = {}
-local markHolder: Folder? = nil
-local markFollow: RBXScriptConnection? = nil
+local decalHidden: { [Instance]: number } = {} -- decals and textures on those marks, same restore
+local markHolders: { Folder } = {}
+local markFollows: { RBXScriptConnection } = {}
 local builtKey = ""
 
 local function findPlacement(id: string): Types.Placement?
@@ -77,6 +83,11 @@ local function findPlacement(id: string): Types.Placement?
 	end
 	return nil
 end
+
+-- Counts snapshots received; a confirm compares it to tell whether its snapshot already arrived.
+local snapSeq = 0
+-- Ids a confirm settled before the server's snapshot arrived: repainted from it when it does.
+local awaitingSnapshot: { string } = {}
 
 local function findSurface(id: string): Types.Surface?
 	for _, s in snapshot.surfaces do
@@ -89,6 +100,27 @@ end
 
 local function exists(id: string): boolean
 	return findPlacement(id) ~= nil or findSurface(id) ~= nil
+end
+
+local function allExist(): boolean
+	for _, id in targetIds do
+		if not exists(id) then
+			return false
+		end
+	end
+	return #targetIds > 0
+end
+
+local function sameList(a: { string }, b: { string }): boolean
+	if #a ~= #b then
+		return false
+	end
+	for i, id in a do
+		if b[i] ~= id then
+			return false
+		end
+	end
+	return true
 end
 
 -- Items ---------------------------------------------------------------------------------------
@@ -202,63 +234,73 @@ local function surfaceParts(id: string): ({ BasePart }, Vector3?)
 	return out, normal
 end
 
+-- Includes surfaces a wall edit created (the snapshot carries their start looks).
 local function startOf(id: string): Types.StartSurface?
-	for _, s in ZoneClient.get().startSurfaces or {} do
-		if s.id == id then
-			return s
-		end
-	end
-	return nil
+	return ZoneClient.startLook(id)
 end
 
 local function unhideFlaws()
 	for part, prev in flawHidden do
 		if part.Parent then
-			part.LocalTransparencyModifier = prev
 			-- Cutaway listens for this and reapplies the wall's current alpha over `prev`
 			part:SetAttribute("PreviewHidden", nil)
+			if CollectionService:HasTag(part, "Ceiling") then
+				-- a ceiling stain follows the guard (shown in eye mode only), not the value from before
+				CeilingGuard.refresh(part)
+			else
+				part.LocalTransparencyModifier = prev
+			end
 		end
 	end
 	flawHidden = {}
+	for deco, prev in decalHidden do
+		if deco.Parent then
+			(deco :: any).LocalTransparencyModifier = prev
+		end
+	end
+	decalHidden = {}
 end
 
 local function clearMarks()
-	if markFollow then
-		markFollow:Disconnect()
-		markFollow = nil
+	for _, follow in markFollows do
+		follow:Disconnect()
 	end
-	if markHolder then
-		markHolder:Destroy()
-		markHolder = nil
+	markFollows = {}
+	for _, holder in markHolders do
+		holder:Destroy()
 	end
+	markHolders = {}
 end
 
--- Shows the surface as `reno` would look, or as it really is (nil). Only Color and Material change
--- on the server's parts, locally. The server's Flaw parts are hidden with LocalTransparencyModifier
--- while a preview shows, and the preview's own marks live in a client-owned holder.
-local function paintSurface(reno: Types.Reno?)
-	local s, start = findSurface(targetId), startOf(targetId)
+-- Shows one surface with `reno` on it. Only Color and Material change on the server's parts,
+-- locally. With marks, the server's Flaw parts are hidden with LocalTransparencyModifier and the
+-- preview's own marks live in a client-owned holder (a preview, not a plain repaint).
+local function paintOne(id: string, reno: Types.Reno, marks: boolean)
+	local s, start = findSurface(id), startOf(id)
 	if not (s and start) then
 		return
 	end
 	local look = Look.surface({
+		id = s.id,
 		kind = s.kind,
 		cond = s.cond,
 		flaw = s.flaw,
-		reno = if reno ~= nil then reno else s.reno,
+		reno = reno,
 		color = start.color,
 		material = start.material,
+		materialId = start.materialId,
 	})
-	local parts, normal = surfaceParts(targetId)
+	local parts, normal = surfaceParts(id)
 	local color = Color3.fromHex(look.color)
-	local material = (Enum.Material :: any)[look.material] or Enum.Material.SmoothPlastic
+	local material = (Enum.Material :: any)[Materials.partMaterial(look.material, look.materialId)]
+		or Enum.Material.SmoothPlastic
 	for _, part in parts do
 		part.Color = color
 		part.Material = material
+		-- a ceiling texture (popcorn, knockdown) is a material variant
+		part.MaterialVariant = Materials.variantName(look.materialId) or ""
 	end
-	clearMarks()
-	if reno == nil then
-		unhideFlaws()
+	if not marks then
 		return
 	end
 	for _, part in parts do
@@ -267,6 +309,13 @@ local function paintSurface(reno: Types.Reno?)
 				flawHidden[child] = child.LocalTransparencyModifier
 				child:SetAttribute("PreviewHidden", true)
 				child.LocalTransparencyModifier = 1
+				-- a ceiling stain is a decal; it does not follow its part's modifier
+				for _, deco in child:GetDescendants() do
+					if deco:IsA("Decal") or deco:IsA("Texture") then
+						decalHidden[deco] = (deco :: any).LocalTransparencyModifier;
+						(deco :: any).LocalTransparencyModifier = 1
+					end
+				end
 			end
 		end
 	end
@@ -283,7 +332,7 @@ local function paintSurface(reno: Types.Reno?)
 		end
 		scratch:Destroy()
 		holder.Parent = cam
-		markHolder = holder
+		table.insert(markHolders, holder)
 		-- the marks are not children of the wall's Full, so copy its cutaway alpha each frame
 		local full = parts[1]
 		local function follow()
@@ -294,7 +343,24 @@ local function paintSurface(reno: Types.Reno?)
 			end
 		end
 		follow()
-		markFollow = RunService.RenderStepped:Connect(follow)
+		table.insert(markFollows, RunService.RenderStepped:Connect(follow))
+	end
+end
+
+-- Paints every previewed surface: "after" with the previewed tier and its marks, "before" as the
+-- snapshot says, "settled" as the confirmed tier made it (what the server now has, even when the
+-- snapshot saying so has not arrived yet) with no preview marks.
+local function paintSurfaces(how: "after" | "before" | "settled")
+	clearMarks()
+	for _, id in targetIds do
+		local s = findSurface(id)
+		if s then
+			local reno = if how == "before" then s.reno else Ladder.apply(s.reno, tier, option)
+			paintOne(id, reno, how == "after")
+		end
+	end
+	if how ~= "after" then
+		unhideFlaws()
 	end
 end
 
@@ -310,10 +376,7 @@ local function showAfter()
 		end
 		hideReal()
 	else
-		local s = findSurface(targetId)
-		if s then
-			paintSurface(Ladder.apply(s.reno, tier, option))
-		end
+		paintSurfaces("after")
 	end
 end
 
@@ -324,7 +387,7 @@ local function showBefore()
 		end
 		restoreReal()
 	else
-		paintSurface(nil)
+		paintSurfaces("before")
 	end
 end
 
@@ -342,8 +405,10 @@ local function render(force: boolean?)
 	end
 end
 
--- Puts every local change back. Safe to call twice.
-local function restore()
+-- Puts every local change back. Safe to call twice. settled: the confirm succeeded, so surfaces keep
+-- the confirmed look instead of the snapshot's (which may still be the old one; the server's reply
+-- and its snapshot are not ordered).
+local function restore(settled: boolean?)
 	if not active then
 		return
 	end
@@ -355,15 +420,15 @@ local function restore()
 		destroyPreviewModel()
 		restoreReal()
 	else
-		paintSurface(nil)
+		paintSurfaces(if settled == true then "settled" else "before")
 	end
 end
 
 -- Ends the preview. "selected" hands the HUD back to the selected mode, "idle" drops the target
 -- too, "quiet" leaves the next mode to the caller.
-local function finish(how: "selected" | "idle" | "quiet")
+local function finish(how: "selected" | "idle" | "quiet", settled: boolean?)
 	local c = ctx
-	restore()
+	restore(settled)
 	if not c then
 		return
 	end
@@ -376,19 +441,20 @@ local function finish(how: "selected" | "idle" | "quiet")
 end
 
 local function deltaFor(): number
-	return LadderModel.optionCost(targetId, snapshot, ZoneClient.get(), tier, option) or 0
+	return LadderModel.optionCostMany(targetIds, snapshot, ZoneClient.get(), tier, option) or 0
 end
 
-local function begin(id: string, p: UiStore.Preview)
+local function begin(id: string, ids: { string }, p: UiStore.Preview)
 	if active then
 		restore()
 	end
-	if not exists(id) then
+	targetId, targetIds = id, table.clone(ids)
+	if not allExist() then
 		return
 	end
 	active = true
 	session += 1
-	targetId, tier, option = id, p.tier, p.option
+	tier, option = p.tier, p.option
 	isItem = findPlacement(id) ~= nil
 	pending, comparing = false, false
 	render()
@@ -406,8 +472,9 @@ local function onStore(state: UiStore.UiState)
 	if not (p and id) then
 		return
 	end
-	if not active or id ~= targetId then
-		begin(id, p)
+	local ids = state.targets or { id }
+	if not active or id ~= targetId or not sameList(ids, targetIds) then
+		begin(id, ids, p)
 	elseif p.tier ~= tier or p.option ~= option then
 		tier, option = p.tier, p.option
 		render()
@@ -422,8 +489,13 @@ local function confirm()
 	pending = true
 	local mine = session
 	local id, t, o = targetId, tier, option
+	local ids = table.clone(targetIds)
+	local seq0 = snapSeq
 	task.spawn(function()
 		local ok, result = pcall(function(): Types.Result
+			if #ids > 1 then
+				return c.remotes.RenovateMany:InvokeServer(ids, t, o)
+			end
 			return c.remotes.Renovate:InvokeServer(id, t, o)
 		end)
 		if session ~= mine or not active then
@@ -432,7 +504,13 @@ local function confirm()
 		pending = false
 		if ok and type(result) == "table" and result.ok then
 			Haptics.confirm()
-			finish("selected")
+			if snapSeq ~= seq0 then
+				-- the new snapshot already arrived: paint the server's own look, not our choice
+				finish("selected")
+			else
+				awaitingSnapshot = ids
+				finish("selected", true)
+			end
 		else
 			c.hud:shake("confirm")
 		end
@@ -478,6 +556,21 @@ end
 -- and deselect. A locked snapshot ends everything (Main sets mode locked).
 function RenovateController.setSnapshot(s: Types.Snapshot)
 	snapshot = s
+	snapSeq += 1
+	if #awaitingSnapshot > 0 then
+		-- the confirmed ids take the server's own look (hardwood is stored as found_oak, not the
+		-- option the player picked)
+		local ids = awaitingSnapshot
+		awaitingSnapshot = {}
+		if not active then
+			for _, sid in ids do
+				local surf = findSurface(sid)
+				if surf then
+					paintOne(sid, surf.reno, false)
+				end
+			end
+		end
+	end
 	if not active then
 		return
 	end
@@ -485,7 +578,7 @@ function RenovateController.setSnapshot(s: Types.Snapshot)
 		finish("quiet")
 		return
 	end
-	if not exists(targetId) then
+	if not allExist() then
 		finish("idle")
 		return
 	end

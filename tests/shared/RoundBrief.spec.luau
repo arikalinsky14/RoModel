@@ -144,4 +144,27 @@ return function(t: T.Api)
 		t.eq(c.zone, "bath")
 		t.eq(c.budget, 5000)
 	end)
+
+	t.test("the scope draw is spread evenly over kitchen, living and bath", function()
+		local counts: { [string]: number } = { kitchen = 0, living = 0, bath = 0 }
+		local n = 600
+		local rng = seeded(4242)
+		for _ = 1, n do
+			local scope = RoundBrief.drawScope(rng, Zones.available())
+			t.ok(counts[scope] ~= nil, "unknown scope " .. tostring(scope))
+			counts[scope] += 1
+		end
+		for id, c in counts do
+			-- a third each, within 20 percent of the mean
+			t.ok(c >= n / 3 * 0.8 and c <= n / 3 * 1.2, id .. " drawn " .. c)
+		end
+	end)
+
+	t.test("the brief carries the drawn scope as its zone and the scope's reference budget", function()
+		for seed = 1, 30 do
+			local b = RoundBrief.drawRound(seeded(seed), Zones.available(), refOf :: any)
+			local ref = refOf(b.zone)
+			t.ok(b.budget >= 500 and b.budget <= ref * 1.25 * 1.05 + 250, b.zone .. " budget " .. b.budget)
+		end
+	end)
 end

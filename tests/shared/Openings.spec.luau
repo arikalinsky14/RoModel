@@ -3,12 +3,9 @@ local T = require("../T")
 local Grid = require("../../src/shared/placement/Grid")
 local Openings = require("../../src/shared/zones/Openings")
 local Types = require("../../src/shared/Types")
-local TestZone = require("../../src/shared/zones/TestZone")
-local LivingZone = require("../../src/shared/zones/LivingZone")
-local BathZone = require("../../src/shared/zones/BathZone")
 local Recipe = require("../../src/shared/furniture/Recipe")
-local ZoneCheck = require("../../src/shared/zones/ZoneCheck")
 local Zones = require("../../src/shared/zones/Zones")
+local HouseCheck = require("../../src/shared/house/HouseCheck")
 
 local door: Types.Opening = { kind = "door", along = 2.0, width = 0.9, sill = 0, height = 2.0 }
 local window: Types.Opening = { kind = "window", along = 4.0, width = 1.0, sill = 1.0, height = 1.0 }
@@ -83,6 +80,23 @@ local function withOpenings(base: Types.ZoneDef, wallId: string, list: { Types.O
 end
 
 return function(t: T.Api)
+	t.test("split: a whole wall splits at room boundaries and ignores edge cuts", function()
+		local p = Openings.split(Openings.pieces(10, 0, 0, 2.4, nil), { 6, 3, 0, 10, 12 })
+		t.eq(#p, 3)
+		t.near(p[1].x1, 3)
+		t.near(p[2].x0, 3)
+		t.near(p[2].x1, 6)
+		t.near(p[3].x1, 10)
+		t.near(p[3].y1, 2.4)
+	end)
+
+	t.test("split: a piece beside a window is split only where the cut falls inside it", function()
+		local pieces =
+			Openings.pieces(10, 0, 0, 2.4, { { kind = "window", along = 2, width = 1, sill = 1, height = 1 } })
+		local p = Openings.split(pieces, { 5 })
+		t.eq(#p, #pieces + 1)
+	end)
+
 	t.test("pieces: no openings is one whole wall", function()
 		local p = Openings.pieces(5, 0.1, 0.1, 2.4, nil)
 		t.eq(#p, 1)
@@ -217,15 +231,15 @@ return function(t: T.Api)
 		t.eq((Grid.check(plain, fp, {}, flush("base", 13), nil, mountOf)), "ok")
 	end)
 
-	t.test("every zone has openings and its start items clear them", function()
-		local counts: { [string]: number } = { kitchen = 2, living = 3, bath = 1 }
+	t.test("every zone has the house's openings and its start items clear them", function()
+		-- 14 exterior openings: windows and doors of House1994 (every scope view shares them)
 		for _, id in Zones.available() do
 			local z = Zones.get(id)
 			local n = 0
 			for _, w in z.walls do
 				n += #(w.openings or {})
 			end
-			t.eq(n, counts[id], id .. " opening count")
+			t.eq(n, 14, id .. " opening count")
 			for _, p in z.startItems or {} do
 				local others: { Types.Placement } = {}
 				for _, o in z.startItems or {} do
@@ -237,63 +251,23 @@ return function(t: T.Api)
 				t.ok(not (reason == "overlap" and other == "opening"), id .. " " .. p.id .. " blocks an opening")
 			end
 		end
-		t.eq(ZoneCheck.problems(TestZone), {})
-		t.eq(ZoneCheck.problems(LivingZone), {})
-		t.eq(ZoneCheck.problems(BathZone), {})
+		t.eq(HouseCheck.problems(Zones.house), {})
 	end)
 
-	t.test("the living zone has its front door on the entry's south wall", function()
+	t.test("the house has its front door on the entry's south wall", function()
 		local found = false
-		for _, w in LivingZone.walls do
+		for _, w in Zones.get("living").walls do
 			for _, o in w.openings or {} do
-				if o.kind == "door" then
+				if o.kind == "door" and w.id == "ex_s_entry" then
 					found = true
-					t.eq(w.id, "E_S")
-					t.near(w.a.x + o.along - o.width / 2, 6.6)
-					t.near(w.a.x + o.along + o.width / 2, 7.5)
+					t.near(w.a.x + o.along - o.width / 2, 10.65)
+					t.near(w.a.x + o.along + o.width / 2, 11.55)
 				end
 			end
 		end
 		t.ok(found)
 	end)
 
-	t.test("ZoneCheck: bad openings are reported", function()
-		local function bad(list: { Types.Opening }): { string }
-			local z = table.clone(withOpenings(TestZone, "K_N", list))
-			z.startItems = {} -- only the openings are under test here
-			local out: { string } = {}
-			for _, msg in ZoneCheck.problems(z) do
-				if not string.find(msg, "fix ", 1, true) then -- the fixes name the items cleared above
-					table.insert(out, msg)
-				end
-			end
-			return out
-		end
-		t.eq(#bad({ { kind = "window", along = 2.7, width = 1.2, sill = 1.05, height = 1.0 } }), 0)
-		t.ok(#bad({ { kind = "window", along = 0.3, width = 1.2, sill = 1.05, height = 1.0 } }) > 0, "past the start")
-		t.ok(#bad({ { kind = "window", along = 5.3, width = 1.2, sill = 1.05, height = 1.0 } }) > 0, "past the end")
-		t.ok(#bad({ { kind = "window", along = 0.6, width = 1.2, sill = 1.05, height = 1.0 } }) > 0, "touches the end")
-		t.ok(#bad({ { kind = "window", along = 2.7, width = 1.2, sill = 1.5, height = 1.0 } }) > 0, "too tall")
-		t.ok(#bad({ { kind = "door", along = 2.7, width = 1.0, sill = 0.1, height = 2.0 } }) > 0, "door with sill")
-		t.ok(#bad({ { kind = "window", along = 2.7, width = 0, sill = 1, height = 1 } }) > 0, "zero width")
-		t.ok(#bad({
-			{ kind = "window", along = 2.0, width = 1.2, sill = 1.0, height = 1.0 },
-			{ kind = "window", along = 3.0, width = 1.2, sill = 1.0, height = 1.0 },
-		}) > 0, "overlap")
-		t.ok(#bad({
-			{ kind = "window", along = 1.5, width = 1.0, sill = 1.0, height = 1.0 },
-			{ kind = "window", along = 2.5, width = 1.0, sill = 1.0, height = 1.0 },
-		}) > 0, "no pier between")
-		t.eq(#bad({
-			{ kind = "window", along = 1.5, width = 1.0, sill = 1.0, height = 1.0 },
-			{ kind = "window", along = 3.5, width = 1.0, sill = 1.0, height = 1.0 },
-		}), 0)
-		local z = table.clone(withOpenings(TestZone, "KD_1", { window }))
-		z.startItems = {}
-		local found = false
-		for _, msg in ZoneCheck.problems(z) do
-			found = found or string.find(msg, "interior", 1, true) ~= nil
-		end
-		t.ok(found, "interior wall")
-	end)
+	-- The opening rules (kind, size, pier, past the ends, too tall, interior walls hold none) are
+	-- exercised through HouseCheck in House1994.spec ("exterior openings").
 end

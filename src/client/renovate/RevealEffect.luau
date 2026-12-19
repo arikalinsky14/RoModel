@@ -1,11 +1,14 @@
 --!strict
 -- Client-only surprise reveal. Walls: dark green-grey blotch Parts sit on the target wall for
--- HOLD seconds, then fade out to show the new drywall underneath. Floors (Floor_<roomId>): a
+-- HOLD seconds, then fade out to show the new drywall underneath. Floors (Floor_<pieceId>_<n>): a
 -- good find is a short warm shimmer, a bad one a dark stain pulse. Nothing here is replicated, and the
 -- caller decides when it plays (once per revealed id, see src/shared/ui/Report.luau). Uses Roblox
 -- globals.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+
+local WallFace = require(ReplicatedStorage.Shared.zones.WallFace)
 
 local RevealEffect = {}
 
@@ -28,18 +31,34 @@ local BLOTCHES: { { number } } = {
 	{ 0.88, 0.8, 0.14, 0.2, 0 },
 }
 
--- Only the part named Full: Stub shares the SurfaceId and would z-fight with it.
-local function fullPart(roomModel: Instance, surfaceId: string): BasePart?
-	for _, d in roomModel:GetDescendants() do
-		if d:IsA("BasePart") and d.Name == "Full" and d:GetAttribute("SurfaceId") == surfaceId then
-			return d
-		end
+-- A target names a surface piece exactly (`wall_x_a@bath`) or by its base id (`wall_x_a`, every
+-- piece of that face).
+local function matches(sid: any, target: string): boolean
+	if type(sid) ~= "string" then
+		return false
 	end
-	return nil
+	return sid == target or (string.find(target, "@", 1, true) == nil and WallFace.base(sid) == target)
 end
 
--- Adds the blotches to the interior face. The wall model's normal points away from its room,
--- so the interior face is at -normal.
+-- The solid wall parts of the surface: Full and Full_n (a run face has one slab per span and
+-- opening). Stub and Stub_n share the SurfaceId and would z-fight with the blotches, so they are
+-- left out.
+local function fullParts(roomModel: Instance, surfaceId: string): { BasePart }
+	local out: { BasePart } = {}
+	for _, d in roomModel:GetDescendants() do
+		if
+			d:IsA("BasePart")
+			and string.sub(d.Name, 1, 4) == "Full"
+			and matches(d:GetAttribute("SurfaceId"), surfaceId)
+		then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+
+-- Adds the blotches to the interior face. A run face slab carries its own normal (away from the
+-- room it faces), an exterior wall piece takes its model's; the interior face is at -normal.
 local function blotch(part: BasePart, made: { BasePart })
 	local size = part.Size
 	local alongX = size.X >= size.Z
@@ -47,13 +66,14 @@ local function blotch(part: BasePart, made: { BasePart })
 	local thick = if alongX then size.Z else size.X
 	local sign = 1
 	local model = part.Parent
-	if model then
-		local nx, nz = model:GetAttribute("NormalX"), model:GetAttribute("NormalZ")
-		if type(nx) == "number" and type(nz) == "number" then
-			local axis = if alongX then Vector3.zAxis else Vector3.xAxis
-			local worldAxis = part.CFrame:VectorToWorldSpace(axis)
-			sign = if worldAxis:Dot(Vector3.new(nx, 0, nz)) > 0 then -1 else 1
-		end
+	local nx, nz = part:GetAttribute("NormalX"), part:GetAttribute("NormalZ")
+	if type(nx) ~= "number" and model then
+		nx, nz = model:GetAttribute("NormalX"), model:GetAttribute("NormalZ")
+	end
+	if type(nx) == "number" and type(nz) == "number" then
+		local axis = if alongX then Vector3.zAxis else Vector3.xAxis
+		local worldAxis = part.CFrame:VectorToWorldSpace(axis)
+		sign = if worldAxis:Dot(Vector3.new(nx, 0, nz)) > 0 then -1 else 1
 	end
 	do
 		for _, b in BLOTCHES do
@@ -87,14 +107,20 @@ local FLOOR_FACE = 0.02
 local SHIMMER_TIME = 0.5 -- each half of the shimmer or pulse, seconds
 local PULSES = 2
 
--- The floor part carrying this SurfaceId (named Floor_<roomId>), nil when the room has none.
-local function floorPart(roomModel: Instance, surfaceId: string): BasePart?
+-- The floor parts carrying this SurfaceId (named Floor_<pieceId>_<n>, one per rectangle of the
+-- piece), empty when the room has none.
+local function floorParts(roomModel: Instance, surfaceId: string): { BasePart }
+	local out: { BasePart } = {}
 	for _, d in roomModel:GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Floor_" and d:GetAttribute("SurfaceId") == surfaceId then
-			return d
+		if
+			d:IsA("BasePart")
+			and string.sub(d.Name, 1, 6) == "Floor_"
+			and matches(d:GetAttribute("SurfaceId"), surfaceId)
+		then
+			table.insert(out, d)
 		end
 	end
-	return nil
+	return out
 end
 
 -- One overlay slab on the floor top that fades in and out PULSES times, then goes. Good is a
@@ -126,36 +152,49 @@ local function floorEffect(floor: BasePart, good: boolean)
 	end)
 end
 
--- Plays the reveal on the wall carrying `surfaceId` (for example "wall_K_W"). Returns false when
--- the room has no such wall or floor. `good` only matters for floors.
+-- Plays the reveal on the wall or floor carrying `surfaceId` (for example "wall_w_east_b_a", with
+-- or without its @room part). Every part of the surface plays. Returns false when the house has no
+-- such wall or floor. `good` only matters for floors.
 function RevealEffect.play(roomModel: Instance, surfaceId: string, good: boolean?): boolean
-	local floor = floorPart(roomModel, surfaceId)
-	if floor ~= nil then
-		floorEffect(floor, good == true)
+	local floors = floorParts(roomModel, surfaceId)
+	if #floors > 0 then
+		for _, floor in floors do
+			floorEffect(floor, good == true)
+		end
 		return true
 	end
-	local full = fullPart(roomModel, surfaceId)
-	if full == nil then
+	local fulls = fullParts(roomModel, surfaceId)
+	if #fulls == 0 then
 		return false
 	end
-	local made: { BasePart } = {}
-	blotch(full, made)
+	local made: { { part: BasePart, blotches: { BasePart } } } = {}
+	local all: { BasePart } = {}
+	for _, full in fulls do
+		local blotches: { BasePart } = {}
+		blotch(full, blotches)
+		table.insert(made, { part = full, blotches = blotches })
+		for _, p in blotches do
+			table.insert(all, p)
+		end
+	end
 	-- follow the cutaway: it fades Full through LocalTransparencyModifier, which children ignore
 	local follow = RunService.Heartbeat:Connect(function()
-		for _, p in made do
-			p.LocalTransparencyModifier = full.LocalTransparencyModifier
+		for _, m in made do
+			for _, p in m.blotches do
+				p.LocalTransparencyModifier = m.part.LocalTransparencyModifier
+			end
 		end
 	end)
 	task.delay(RevealEffect.HOLD, function()
 		local info = TweenInfo.new(RevealEffect.FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		for _, p in made do
+		for _, p in all do
 			if p.Parent ~= nil then
 				TweenService:Create(p, info, { Transparency = 1 }):Play()
 			end
 		end
 		task.delay(RevealEffect.FADE + 0.1, function()
 			follow:Disconnect()
-			for _, p in made do
+			for _, p in all do
 				p:Destroy()
 			end
 		end)
