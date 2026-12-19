@@ -7,6 +7,7 @@ local HouseGeo = require("../../src/shared/house/HouseGeo")
 local RoomGraph = require("../../src/shared/house/RoomGraph")
 local CellMap = require("../../src/shared/house/CellMap")
 local TourPath = require("../../src/shared/round/TourPath")
+local TourShot = require("../../src/shared/round/TourShot")
 
 local GRID = Units.GRID
 local SCOPES: { Types.ScopeId } = { "kitchen", "living", "bath" }
@@ -16,7 +17,20 @@ local function geoWith(edits: Types.WallEdits?): HouseGeo.Geo
 end
 
 local function scopeOf(geo: HouseGeo.Geo, id: Types.ScopeId): { string }
-	return HouseGeo.scopeRooms(geo, House.scopes[id].seeds)
+	-- the tour does not visit outdoor rooms yet (phase 7 task 3 routes it through the sliding door)
+	local outdoor: { [string]: boolean } = {}
+	for _, r in geo.zone.rooms do
+		if r.outdoor == true then
+			outdoor[r.id] = true
+		end
+	end
+	local out: { string } = {}
+	for _, room in HouseGeo.scopeRooms(geo, House.scopes[id].seeds) do
+		if not outdoor[room] then
+			table.insert(out, room)
+		end
+	end
+	return out
 end
 
 local function build(
@@ -455,6 +469,9 @@ return function(t: T.Api)
 		local all: { string } = {}
 		local tiny = 0
 		for _, r in geo.graph.rooms do
+			if r.outdoor == true then
+				continue -- the tour skips outdoor rooms for now
+			end
 			table.insert(all, r.id)
 			if #r.cells < 400 then
 				tiny += 1
@@ -510,6 +527,198 @@ return function(t: T.Api)
 		end
 		for _, id in path.skipped do
 			t.ok(not seen[id], "visited and skipped: " .. id)
+		end
+	end)
+
+	t.test("a small zone differs in its view: 3 of 4 slots start facing 45 degrees or more apart", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "bath")
+		local function opts(): TourPath.Options
+			return {
+				focus = TourShot.focusPoint(geo.zone.rooms, rooms),
+				obstacles = nil,
+				eagerClear = nil,
+				maxLength = TourPath.lengthFor(13),
+				minLength = TourPath.lengthFor(13),
+			}
+		end
+		for round = 1, 20 do
+			local yaws: { number } = {}
+			for slot = 0, 3 do
+				local p = build(geo, rooms, TourShot.seed(round, slot), opts())
+				local first = p.samples[1]
+				table.insert(yaws, math.atan2(first.dz, first.dx))
+			end
+			-- greedy: the most slots whose start yaws are pairwise 45 degrees or more apart
+			local picked: { number } = {}
+			for _, y in yaws do
+				local clash = false
+				for _, q in picked do
+					local d = math.abs(math.atan2(math.sin(y - q), math.cos(y - q)))
+					if d < math.rad(45) then
+						clash = true
+					end
+				end
+				if not clash then
+					table.insert(picked, y)
+				end
+			end
+			t.ok(#picked >= 3, "round " .. round .. ": only " .. #picked .. " distinct start facings in 4 slots")
+		end
+	end)
+
+	t.test("start facings follow the tour index, not the slot numbers", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "bath")
+		-- slot sets whose numbers are all alike mod 4 would have shared one quadrant by seed
+		local sets = { { 3, 7, 11, 15 }, { 2, 6, 10, 14 }, { 1, 5, 9, 13 }, { 0, 8, 12, 4 }, { 5, 2, 17, 9 } }
+		for n, slots in sets do
+			local yaws: { number } = {}
+			for index, slot in slots do
+				local p = build(geo, rooms, TourShot.seed(n, slot), {
+					focus = TourShot.focusPoint(geo.zone.rooms, rooms),
+					obstacles = nil,
+					eagerClear = nil,
+					maxLength = TourPath.lengthFor(13),
+					minLength = TourPath.lengthFor(13),
+					viewIndex = index - 1,
+				})
+				table.insert(yaws, math.atan2(p.samples[1].dz, p.samples[1].dx))
+			end
+			local picked = 0
+			local kept: { number } = {}
+			for _, y in yaws do
+				local clash = false
+				for _, q in kept do
+					if math.abs(math.atan2(math.sin(y - q), math.cos(y - q))) < math.rad(45) then
+						clash = true
+					end
+				end
+				if not clash then
+					picked += 1
+					table.insert(kept, y)
+				end
+			end
+			t.ok(picked >= 3, "set " .. n .. ": only " .. picked .. " distinct start facings")
+		end
+	end)
+
+	t.test("some walks glance up at the ceiling mid route, and never at the start or end", function()
+		local geo = geoWith()
+		local ups, level = 0, 0
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			for seed = 100, 130 do
+				local p = build(geo, rooms, seed, { focus = TourShot.focusPoint(geo.zone.rooms, rooms) })
+				local top = 0
+				for _, sm in p.samples do
+					top = math.max(top, sm.pitch)
+					t.ok(sm.pitch >= 0 and sm.pitch <= math.rad(45), "pitch in range")
+					t.near(sm.dx * sm.dx + sm.dz * sm.dz, 1, 1e-6, "unit look")
+				end
+				t.near(p.samples[1].pitch, 0, 1e-9)
+				t.near(p.samples[#p.samples].pitch, 0, 1e-9)
+				if top > math.rad(10) then
+					ups += 1
+				else
+					level += 1
+				end
+			end
+		end
+		t.ok(ups > 5 and level > 5, ups .. " look up, " .. level .. " stay level")
+	end)
+
+	t.test("walks keep to 0.7 m/s: a route that does not fit drops stand points, never rushes", function()
+		local geo = geoWith()
+		local over, total = 0, 0
+		for _, id in SCOPES do
+			local rooms = scopeOf(geo, id)
+			for seed = 100, 160 do
+				local p = build(geo, rooms, seed, {
+					focus = TourShot.focusPoint(geo.zone.rooms, rooms),
+					maxLength = TourPath.lengthFor(13),
+					minLength = TourPath.lengthFor(13),
+				})
+				local v = TourPath.cruiseSpeed(p, 13)
+				total += 1
+				if v > 0.7 + 0.02 then
+					over += 1
+				end
+				t.ok(v <= TourPath.MAX_SPEED, "never past the cap")
+			end
+		end
+		t.eq(over, 0, over .. " of " .. total .. " walks above 0.7 m/s")
+	end)
+
+	-- Phase 7: the kitchen walk may go out through the sliding door onto the deck.
+	local function deckRooms(geo: HouseGeo.Geo): { string }
+		return HouseGeo.scopeRooms(geo, House.scopes.kitchen.seeds)
+	end
+	local DOOR_X0, DOOR_X1 = (30 + 19) * GRID - 0.9, (30 + 19) * GRID + 0.9 -- the 1.8 m sliding door
+	local DECK_Z = House.cells.z * GRID
+
+	t.test("a kitchen walk with the deck goes through the sliding door and out onto it", function()
+		local geo = geoWith()
+		local rooms = deckRooms(geo)
+		t.ok(table.find(rooms, "deck") ~= nil, "the deck is in scope")
+		for seed = 1, 12 do
+			local path = build(geo, rooms, seed)
+			t.eq(#path.skipped, 0, "seed " .. seed .. " skips nothing")
+			t.ok(visitedRooms(geo, path).deck == true, "seed " .. seed .. " reaches the deck")
+			t.ok(table.find(path.rooms, "deck") ~= nil, "seed " .. seed .. " lists the deck")
+			-- every sample is inside the house floor or on the deck; the wall line is crossed only in the door span
+			local prev: TourPath.Sample? = nil
+			for i, smp in path.samples do
+				local room = roomOfPoint(geo, smp.x, smp.z)
+				t.ok(
+					room ~= nil or kindAt(geo, smp.x, smp.z) == CellMap.DOOR,
+					"seed " .. seed .. " sample " .. i .. " is in a room or a doorway"
+				)
+				if prev ~= nil and (prev.z < DECK_Z) ~= (smp.z < DECK_Z) then
+					local x = (prev.x + smp.x) / 2
+					t.ok(
+						x >= DOOR_X0 - 0.05 and x <= DOOR_X1 + 0.05,
+						"seed " .. seed .. " crosses at the door, x " .. x
+					)
+				end
+				if room == "deck" then
+					t.ok(smp.x > 30 * GRID and smp.x < 86 * GRID and smp.z < 77 * GRID, "inside the deck rect")
+				end
+				prev = smp
+			end
+		end
+	end)
+
+	t.test("a walk onto the deck lists the sliding door as a gate, one without the deck lists none", function()
+		local geo = geoWith()
+		local out = build(geo, deckRooms(geo), 3)
+		t.ok(#out.gates >= 1, "a gate")
+		t.ok(table.find(out.doors, out.gates[1].id) ~= nil, "the gate is a door passed")
+		local indoor = build(geo, { "kitchen" }, 3)
+		t.eq(#indoor.gates, 0)
+	end)
+
+	t.test("the deck walk is deterministic and the same scope without the deck is unchanged", function()
+		local geo = geoWith()
+		local a, b = build(geo, deckRooms(geo), 7), build(geo, deckRooms(geo), 7)
+		t.eq(#a.samples, #b.samples)
+		t.eq(a.rooms, b.rooms)
+		t.eq(a.doors, b.doors)
+		t.near(a.length, b.length, 1e-9)
+		local indoor = scopeOf(geo, "kitchen")
+		t.ok(table.find(indoor, "deck") == nil, "scopeOf drops the deck")
+		local c = build(geo, indoor, 7)
+		for _, id in c.rooms do
+			t.ok(id ~= "deck", "no deck without it in the list")
+		end
+	end)
+
+	t.test("a lone deck is a route of its own", function()
+		local geo = geoWith()
+		local path = build(geo, { "deck" }, 3)
+		t.eq(path.rooms, { "deck" })
+		for _, smp in path.samples do
+			t.eq(roomOfPoint(geo, smp.x, smp.z), "deck")
 		end
 	end)
 end

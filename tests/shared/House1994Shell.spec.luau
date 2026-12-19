@@ -51,7 +51,9 @@ return function(t: T.Api)
 		local map, g = build()
 		local seen: { [string]: boolean } = {}
 		for _, seed in Shell.seeds do
-			t.eq(CellMap.kindAt(map, seed.cell.x, seed.cell.z), "floor", seed.id .. " floor")
+			if seed.outdoor ~= true then
+				t.eq(CellMap.kindAt(map, seed.cell.x, seed.cell.z), "floor", seed.id .. " floor")
+			end
 			t.eq(RoomGraph.roomAt(g, seed.cell.x, seed.cell.z), seed.id, seed.id .. " room")
 			t.ok(not seen[seed.id], "unique " .. seed.id)
 			seen[seed.id] = true
@@ -136,7 +138,8 @@ return function(t: T.Api)
 			end
 		end
 		for _, seed in Shell.seeds do
-			t.ok(seen[seed.id] == true, "reachable " .. seed.id)
+			-- the deck (outdoor, phase 7) is reached through the sliding door, not a cell door
+			t.ok(seen[seed.id] == true or seed.outdoor == true, "reachable " .. seed.id)
 		end
 	end)
 
@@ -144,7 +147,9 @@ return function(t: T.Api)
 		local _, g = build()
 		local floor = 0
 		for _, r in g.rooms do
-			floor += #r.cells
+			if r.outdoor ~= true then
+				floor += #r.cells
+			end
 		end
 		local gross = Shell.cells.x * Shell.cells.z * GRID * GRID
 		t.ok(gross >= 130 and gross <= 160, "gross m2 " .. gross)

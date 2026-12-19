@@ -84,4 +84,18 @@ return function(t: T.Api)
 		t.near(at, 13)
 		t.near(walk, 13)
 	end)
+
+	t.test("walkRooms adds the deck only when an item stands on it", function()
+		local rooms: { any } = {
+			{ id = "kitchen", min = { x = 0, z = 0 }, size = { x = 1, z = 1 } },
+			{ id = "deck", min = { x = 0, z = 8.55 }, size = { x = 1, z = 3 }, outdoor = true },
+		}
+		local scope = { "kitchen", "deck" }
+		t.eq(TourShot.walkRooms(rooms, scope, {}, 8.55), { "kitchen" })
+		t.eq(TourShot.walkRooms(rooms, scope, { { x0 = 1, z0 = 2, x1 = 2, z1 = 3 } }, 8.55), { "kitchen" })
+		t.eq(TourShot.walkRooms(rooms, scope, { { x0 = 1, z0 = 9, x1 = 2, z1 = 9.5 } }, 8.55), { "kitchen", "deck" })
+		t.eq(TourShot.walkRooms(rooms, { "kitchen" }, { { x0 = 1, z0 = 9, x1 = 2, z1 = 9.5 } }, 8.55), { "kitchen" })
+		t.eq(TourShot.walkRooms(rooms, scope, {}, 8.55, true), { "kitchen", "deck" })
+		t.eq(TourShot.walkRooms(rooms, scope, {}, 8.55, false), { "kitchen" })
+	end)
 end

@@ -59,7 +59,8 @@ return function(t: T.Api)
 		local tabs = CatalogTabs.tabs(Catalog.items)
 		t.ok(table.find(tabs, "structure") ~= nil, "doors sit on the structure tab")
 		t.eq(table.find(tabs, "door"), nil, "no tab of their own")
-		for _, category in { "bedroom", "laundry", "closet" } do
+		t.ok(table.find(tabs, "bedroom") ~= nil, "bedroom items are sold, so bedroom has a tab")
+		for _, category in { "laundry", "closet" } do
 			t.eq(table.find(tabs, category), nil, category .. " has no sold items, so no tab")
 		end
 	end)
@@ -158,7 +159,8 @@ return function(t: T.Api)
 
 	t.test("rooms: a door fits any room; furniture categories still need their own", function()
 		for _, room in Zones.get("kitchen").rooms do
-			t.ok(RoomFit.fits("door", room), room.id)
+			-- the deck (phase 7) has no doorway: it takes patio and outdoor items only
+			t.eq(RoomFit.fits("door", room), room.outdoor ~= true, room.id)
 		end
 		t.ok(
 			not RoomFit.fits(

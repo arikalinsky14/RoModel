@@ -80,12 +80,27 @@ return function(t: T.Api)
 		tags("before_pieces")
 		local done = false
 		local t0 = os.clock()
+		-- start calls back only when it had something to load; another spec may have loaded them already
 		PieceLoader.start(function()
 			done = true
 		end)
-		while not done and os.clock() - t0 < 150 do
+		local function allThere(): boolean
+			local assets = ReplicatedStorage:FindFirstChild("Assets")
+			local folder = if assets then assets:FindFirstChild("Pieces") else nil
+			if folder == nil then
+				return false
+			end
+			for id in PieceAssets do
+				if folder:FindFirstChild(id) == nil then
+					return false
+				end
+			end
+			return true
+		end
+		while not done and not allThere() and os.clock() - t0 < 150 do
 			task.wait(0.5)
 		end
+		done = done or allThere()
 		local pieces = (ReplicatedStorage:FindFirstChild("Assets") :: Instance):FindFirstChild("Pieces") :: Instance
 		print(string.format("PERF piece_load done=%s pieces=%d seconds=%.1f", tostring(done), #pieces:GetChildren(), os.clock() - t0))
 		tags("after_pieces")

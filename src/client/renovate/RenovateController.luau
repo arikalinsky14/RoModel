@@ -274,6 +274,7 @@ local function paintOne(id: string, reno: Types.Reno, marks: boolean)
 		return
 	end
 	local look = Look.surface({
+		id = s.id,
 		kind = s.kind,
 		cond = s.cond,
 		flaw = s.flaw,

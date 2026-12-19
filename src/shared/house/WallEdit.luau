@@ -430,6 +430,21 @@ local function finish(
 	}
 end
 
+-- The indoor room at a cell. Outdoor rooms (the deck, phase 7) lie beside the grid and have no
+-- walls, so they count as no room at all.
+local function indoorRoomAt(geo: HouseGeo.Geo, x: number, z: number): string?
+	local id = RoomGraph.roomAt(geo.graph, x, z)
+	if id == nil then
+		return nil
+	end
+	for _, r in geo.graph.rooms do
+		if r.id == id then
+			return if r.outdoor == true then nil else id
+		end
+	end
+	return id
+end
+
 local function scopeOf(ctx: Context, geo: HouseGeo.Geo): { [string]: boolean }
 	return setOf(HouseGeo.scopeRooms(geo, ctx.seeds))
 end
@@ -553,7 +568,7 @@ local function addRun(
 			end
 			-- the cell and its two sides: every room they touch must be in scope, and each side must
 			-- be a room (a wall hard against another wall has no face to build)
-			local room = RoomGraph.roomAt(geo.graph, x, z)
+			local room = indoorRoomAt(geo, x, z)
 			if room == nil or not scope[room] then
 				return refuse("out_of_scope"), nil
 			end
@@ -565,7 +580,7 @@ local function addRun(
 			for x = x0, x1 do
 				local nx = if horizontal then x else x + side
 				local nz = if horizontal then z + side else z
-				local room = RoomGraph.roomAt(geo.graph, nx, nz)
+				local room = indoorRoomAt(geo, nx, nz)
 				if room ~= nil then
 					any = true
 					if not scope[room] then

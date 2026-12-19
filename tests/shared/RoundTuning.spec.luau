@@ -8,6 +8,7 @@ return function(t: T.Api)
 			lobby = 30,
 			brief = 12,
 			renovate = 480,
+			showcaseLead = 2,
 			showcasePerHouse = 15,
 			showcaseBefore = 3,
 			showcaseUnlock = 5,
@@ -20,6 +21,7 @@ return function(t: T.Api)
 			lobby = 5,
 			brief = 3,
 			renovate = 30,
+			showcaseLead = 1,
 			showcasePerHouse = 6,
 			showcaseBefore = 1,
 			showcaseUnlock = 2,
@@ -66,6 +68,7 @@ return function(t: T.Api)
 
 	t.test("showcase offsets satisfy before < unlock < length", function()
 		for _, l in { RoundTuning.normal, RoundTuning.fast } do
+			t.ok(l.showcaseLead > 0 and l.showcaseLead < l.showcasePerHouse)
 			t.ok(l.showcaseBefore > 0)
 			t.ok(l.showcaseBefore < l.showcaseUnlock)
 			t.ok(l.showcaseUnlock < l.showcasePerHouse)
@@ -101,5 +104,23 @@ return function(t: T.Api)
 		for _, phase in { "lobby", "brief", "showcase", "results" } do
 			t.eq(RoundTuning.plotsShared(phase, 999), true, phase)
 		end
-end)
+	end)
+
+	t.test("stale debug attributes are cleared unless a Studio test flag keeps them", function()
+		local set = { RoundFast = true, RenovateSeconds = true }
+		local function has(name: string): boolean
+			return set[name] == true
+		end
+		t.eq(RoundTuning.staleDebugAttributes(has, false, false), { "RoundFast", "RenovateSeconds" })
+		t.eq(RoundTuning.staleDebugAttributes(has, true, false), { "RoundFast", "RenovateSeconds" })
+		t.eq(RoundTuning.staleDebugAttributes(has, true, true), {})
+		-- a live server ignores the flag
+		t.eq(RoundTuning.staleDebugAttributes(has, false, true), { "RoundFast", "RenovateSeconds" })
+		t.eq(
+			RoundTuning.staleDebugAttributes(function()
+				return false
+			end, false, false),
+			{}
+		)
+	end)
 end

@@ -1091,6 +1091,7 @@ local decorItems: { CatalogItem } = {
 	{
 		id = "plant_fiddle",
 		category = "decor",
+		outdoor = "also",
 		name = "Fiddle leaf",
 		parts = {
 			{ piece = "pot_floor_round" },
@@ -1102,6 +1103,7 @@ local decorItems: { CatalogItem } = {
 	{
 		id = "plant_snake",
 		category = "decor",
+		outdoor = "also",
 		name = "Snake plant",
 		parts = {
 			{ piece = "pot_floor_round" },

@@ -102,6 +102,13 @@ local Palette = {
 		{ id = "dark_stain", color = "#5A4030", material = "WoodPlanks", materialId = "plank_oak" } :: SurfaceFinish,
 		{ id = "clear_coat", color = nil, material = "SmoothPlastic" } :: SurfaceFinish,
 	}),
+	-- Deck restains (phase 7): the deck's own refinish options, all on the deck_boards texture. Never
+	-- offered on indoor floors (Ladder.options with deck = true); a stain keeps the boards' wear flaw.
+	deckFinishes = index({
+		{ id = "deck_natural", color = "#B48A5C", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
+		{ id = "deck_walnut", color = "#6B4A33", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
+		{ id = "deck_grey", color = "#B8BEC4", material = "WoodPlanks", materialId = "deck_boards" } :: SurfaceFinish,
+	}),
 	-- Ceiling textures (phase 6 decision 2). Greybox materials until the texture art (task 12) lands.
 	-- Smooth keeps the surface colour (a scraped ceiling is painted drywall); rate is per m2.
 	ceilingFinishes = index({
@@ -118,6 +125,13 @@ local Palette = {
 		-- new smooth drywall, painted white
 		ceiling = index({
 			surfaceOption("drywall", "#F5F3EE", "SmoothPlastic", 30),
+		}),
+		-- new deck boards in three tones (phase 7): the only replace options of the deck. Indoor floor
+		-- options, hidden hardwood included, never apply to it.
+		deck = index({
+			surfaceOption("deck_cedar", "#B5835A", "WoodPlanks", 55, "deck_boards"),
+			surfaceOption("deck_redwood", "#8A4B33", "WoodPlanks", 65, "deck_boards"),
+			surfaceOption("deck_composite", "#4E5358", "WoodPlanks", 70, "deck_boards"),
 		}),
 		floor = index({
 			surfaceOption("carpet", "#8C8C88", "Carpet", 30, "carpet_oatmeal"),

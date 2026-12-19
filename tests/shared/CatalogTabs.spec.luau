@@ -20,6 +20,15 @@ return function(t: T.Api)
 		t.eq(CatalogTabs.tabs(items), { "kitchen", "bath", "decor", "structure" })
 	end)
 
+	t.test("the Patio tab shows only with an outdoor room in scope", function()
+		local withDeck = { { category = "decor" :: any }, { category = "deck" :: any } }
+		t.eq(CatalogTabs.tabs(withDeck), { "decor", "structure" })
+		t.eq(CatalogTabs.tabs(withDeck, false), { "decor", "structure" })
+		t.eq(CatalogTabs.tabs(withDeck, true), { "decor", "deck", "structure" })
+		t.eq(CatalogTabs.hasOutdoor({ { id = "k" }, { id = "deck", outdoor = true } }), true)
+		t.eq(CatalogTabs.hasOutdoor({ { id = "k" } }), false)
+	end)
+
 	t.test("the structure tab always exists and takes the door items", function()
 		t.eq(CatalogTabs.tabs({}), { "structure" })
 		t.eq(CatalogTabs.tabOf("door"), "structure")

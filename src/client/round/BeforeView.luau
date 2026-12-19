@@ -7,6 +7,10 @@
 -- of about SLICE seconds a frame (the caller calls it every frame until it returns true), the list
 -- of real parts that show() hides is collected in the same slices, and a clone that is let go is
 -- taken apart a few pieces a frame.
+-- Phase 6 task 15d: the cut to the house does almost nothing. The clone is built 3000 studs below
+-- the plot and put into the world right away, piece by piece in the same slices (so the engine
+-- takes it in over many frames); show() only lifts it into place with one PivotTo. The real plot's
+-- parts can be hidden ahead the same way (preHide), because the camera is on another house then.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -31,6 +35,10 @@ type Built = {
 	roomKids: number, -- child counts of the real Room and Furniture when `parts` was collected
 	furnitureKids: number,
 	watch: Watch,
+	lifted: boolean, -- the container stands at the plot (false: still down at HIDE_Y)
+	hiddenParts: { BasePart }, -- real parts hidden so far (all of `parts` once hiddenOn)
+	hideAt: number, -- next index of `parts` preHide writes
+	hiddenOn: boolean, -- every real part in the list is hidden
 }
 
 local BeforeView = {}
@@ -40,13 +48,14 @@ BeforeView.TEMPLATE = "StartHouse"
 
 local built: Built? = nil
 local staged: Built? = nil -- the next house's clone, built ahead of its turn and not yet in the world
-local hidden: { BasePart } = {} -- real parts currently hidden
+local HIDE_Y = -3000 -- studs below the plot where a clone waits until it is shown
 local SLICE = 0.004 -- seconds of work per frame while building ahead
 local sliceEnd: number? = nil -- set while a slice runs: pause() yields once it has passed
-local job: { plot: Model, co: thread }? = nil -- the clone being built ahead, a slice at a time
+local job: { plot: Model, co: thread, container: Model? }? = nil -- the clone being built ahead, a slice at a time
 local retiring: { Instance } = {} -- pieces of let go clones, destroyed a few a frame
 local retiringAt = 1
 local retireConn: RBXScriptConnection? = nil
+local warnedLate = false -- the unfinished clone warning is given once
 
 -- Yields the building coroutine when the frame's slice is spent. Outside a slice (a build the caller
 -- needs now) it does nothing.
@@ -126,15 +135,20 @@ end
 -- the start looks, built once, no plot identity), moved to this plot's origin. It has no roof: the
 -- tour looks from above. Items come from the scope's start zone, never the live (edited) one, so
 -- removed walls stand, added walls are gone and new ids keep no renovated paint.
-local function build(plot: Model, origin: CFrame): Built?
+local function build(plot: Model, origin: CFrame, onContainer: ((Model) -> ())?): Built?
 	local template = ReplicatedStorage:FindFirstChild(BeforeView.TEMPLATE)
 	if template == nil or not template:IsA("Model") then
 		warn("BeforeView: the start house is missing")
 		return nil
 	end
 	local zone = Zones.get(ZoneClient.id())
+	local down = CFrame.new(0, HIDE_Y, 0)
 	local container = Instance.new("Model")
 	container.Name = "BeforeView"
+	container.Parent = workspace -- empty for now; pieces are added in slices, far below the plot
+	if onContainer ~= nil then
+		onContainer(container)
+	end
 	local room = template:Clone()
 	room.Name = "Room"
 	local roof = room:FindFirstChild("Roof")
@@ -144,11 +158,24 @@ local function build(plot: Model, origin: CFrame): Built?
 	-- built at the world origin: wall attributes are room-local, only the parts move
 	for _, d in room:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.CFrame = origin * d.CFrame
+			d.CFrame = down * origin * d.CFrame
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Anchored = true
+			d.CanCollide = false
 		end
 		pause()
 	end
+	-- the room goes into the world a child at a time
+	local kids = room:GetChildren()
+	for _, kid in kids do
+		kid.Parent = nil
+	end
 	room.Parent = container
+	for _, kid in kids do
+		kid.Parent = room
+		pause()
+	end
 	local furniture = Instance.new("Folder")
 	furniture.Name = "Furniture"
 	furniture.Parent = container
@@ -163,18 +190,19 @@ local function build(plot: Model, origin: CFrame): Built?
 			local m = model :: Model
 			m.Name = p.id
 			m:SetAttribute("ItemId", p.itemId) -- LightController finds light items by this
-			m:PivotTo(World.placementCFrame(origin, p, fp, zone, Grid.elevation(p, Recipe.mountInfo, starts)))
+			m:PivotTo(down * World.placementCFrame(origin, p, fp, zone, Grid.elevation(p, Recipe.mountInfo, starts)))
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanQuery = false
+					d.CanTouch = false
+					d.Anchored = true
+					d.CanCollide = false
+				end
+			end
 			m.Parent = furniture
 		else
 			warn(string.format("BeforeView: could not build %s: %s", p.itemId, tostring(model)))
 		end
-	end
-	for _, d in container:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.CanQuery = false
-			d.CanTouch = false
-		end
-		pause()
 	end
 	local watch: Watch = { dirty = false, conns = {} }
 	for _, name in { "Room", "Furniture" } do
@@ -197,54 +225,71 @@ local function build(plot: Model, origin: CFrame): Built?
 		parts = parts,
 		roomKids = roomKids,
 		furnitureKids = furnitureKids,
+		lifted = false,
+		hiddenParts = {},
+		hideAt = 1,
+		hiddenOn = false,
 	}
 end
 
 -- on: hide the real plot's parts (the list collected while the clone was built, unless the plot's
--- Room or Furniture changed since); off: show them again.
-local function setReal(plot: Model, on: boolean, ready: Built?)
+-- Room or Furniture changed since; parts preHide already wrote are not written twice); off: show
+-- them again.
+local function setReal(b: Built, on: boolean)
+	local plot = b.plot
 	if on then
-		table.clear(hidden)
-		local list: { BasePart }
 		local room, furniture = plot:FindFirstChild("Room"), plot:FindFirstChild("Furniture")
-		if
-			ready ~= nil
-			and ready.plot == plot
-			and not ready.watch.dirty
-			and (if room then #room:GetChildren() else 0) == ready.roomKids
-			and (if furniture then #furniture:GetChildren() else 0) == ready.furnitureKids
-		then
-			list = ready.parts
-		else
+		local fresh = not b.watch.dirty
+			and (if room then #room:GetChildren() else 0) == b.roomKids
+			and (if furniture then #furniture:GetChildren() else 0) == b.furnitureKids
+		if b.hiddenOn and fresh then
+			return -- hidden ahead, nothing has changed since
+		end
+		local list: { BasePart } = b.parts
+		if not fresh then
 			sliceEnd = nil
 			list = realParts(plot)
+			b.parts = list
+			b.watch.dirty = false
+			b.roomKids = if room then #room:GetChildren() else 0
+			b.furnitureKids = if furniture then #furniture:GetChildren() else 0
 		end
+		table.clear(b.hiddenParts)
 		for _, p in list do
 			if p.Parent ~= nil then
-				table.insert(hidden, p)
+				p.LocalTransparencyModifier = 1
+				table.insert(b.hiddenParts, p)
 			end
 		end
-		for _, p in hidden do
-			p.LocalTransparencyModifier = 1
-		end
+		b.hideAt, b.hiddenOn = #list + 1, true
 	else
-		for _, p in hidden do
+		for _, p in b.hiddenParts do
 			-- wall stubs rest hidden while no cutaway runs (Cutaway.stop leaves them so)
 			local isStub = string.sub(p.Name, 1, 4) == "Stub"
 			p.LocalTransparencyModifier = if isStub then 1 else 0
 		end
-		table.clear(hidden)
+		table.clear(b.hiddenParts)
+		b.hideAt, b.hiddenOn = 1, false
 	end
 end
 
 local function release()
 	local b = built
 	if b then
-		setReal(b.plot, false)
+		setReal(b, false)
 		unwatch(b)
 		retire(b.container)
 		built = nil
 	end
+end
+
+-- Lets go of a half built clone: its container is already in the world, so take it out.
+local function dropJob()
+	local j = job
+	if j ~= nil and j.container ~= nil then
+		retire(j.container)
+	end
+	job = nil
 end
 
 -- Runs the clone being built ahead for `plot` to its end now (show() needs it).
@@ -254,11 +299,15 @@ local function finishJob(plot: Model)
 		return
 	end
 	sliceEnd = nil
+	if not warnedLate and RunService:IsStudio() then
+		warnedLate = true
+		warn("BeforeView: the clone was not finished ahead; finishing it in the cut frame")
+	end
 	while coroutine.status(j.co) ~= "dead" do
 		local ok, res = coroutine.resume(j.co)
 		if not ok then
 			warn("BeforeView: the clone could not be built ahead: " .. tostring(res))
-			job = nil
+			dropJob()
 			return
 		end
 		if coroutine.status(j.co) == "dead" then
@@ -284,17 +333,21 @@ function BeforeView.show(plot: Model, origin: CFrame): Model?
 			b, staged = s, nil
 		else
 			sliceEnd = nil
-			b = build(plot, origin)
+			b = build(plot, origin, nil)
 		end
 		built = b
 	end
 	if b == nil then
 		return nil
 	end
+	if not b.lifted then
+		b.container:PivotTo(CFrame.new(0, -HIDE_Y, 0) * b.container:GetPivot())
+		b.lifted = true
+	end
 	if b.container.Parent == nil then
 		b.container.Parent = workspace
 	end
-	setReal(b.plot, true, b)
+	setReal(b, true)
 	return b.room
 end
 
@@ -307,24 +360,26 @@ function BeforeView.prepare(plot: Model, origin: CFrame, deadline: number?): boo
 		return true
 	end
 	if job ~= nil and job.plot ~= plot then
-		job = nil -- the tour moved on: the half built clone is left to the garbage collector
+		dropJob() -- the tour moved on
 	end
 	if job == nil then
 		BeforeView.discard()
-		job = {
-			plot = plot,
-			co = coroutine.create(function(): Built?
-				return build(plot, origin)
-			end),
-		}
+		local record: { plot: Model, co: thread, container: Model? } =
+			{ plot = plot, co = coroutine.create(function() end) }
+		record.co = coroutine.create(function(): Built?
+			return build(plot, origin, function(container: Model)
+				record.container = container
+			end)
+		end)
+		job = record
 	end
-	local j = job :: { plot: Model, co: thread }
+	local j = job :: { plot: Model, co: thread, container: Model? }
 	sliceEnd = deadline or (os.clock() + SLICE)
 	local ok, res = coroutine.resume(j.co)
 	sliceEnd = nil
 	if not ok then
 		warn("BeforeView: the clone could not be built ahead: " .. tostring(res))
-		job = nil
+		dropJob()
 		return true
 	end
 	if coroutine.status(j.co) == "dead" then
@@ -348,10 +403,44 @@ function BeforeView.containerOf(plot: Model): Model?
 	return nil
 end
 
+-- Hides the real parts of `plot` ahead of its turn, a few a frame, once its clone is staged (the
+-- camera is on another house then). Call every frame until it returns true (done, or nothing to
+-- hide); `deadline` is an os.clock() time. show() skips the parts already hidden.
+function BeforeView.preHide(plot: Model, deadline: number): boolean
+	local b = staged
+	if b == nil or b.plot ~= plot or b.hiddenOn then
+		return true
+	end
+	local list = b.parts
+	local n = #list
+	while b.hideAt <= n do
+		local p = list[b.hideAt]
+		b.hideAt += 1
+		if p.Parent ~= nil then
+			p.LocalTransparencyModifier = 1
+			table.insert(b.hiddenParts, p)
+		end
+		if b.hideAt % 32 == 0 and os.clock() >= deadline then
+			return false
+		end
+	end
+	b.hiddenOn = true
+	return true
+end
+
+-- Puts back the real parts of `plot` that preHide hid, for a slot entered without its before view.
+function BeforeView.unhide(plot: Model)
+	local b = staged
+	if b ~= nil and b.plot == plot and (b.hiddenOn or b.hideAt > 1) then
+		setReal(b, false)
+	end
+end
+
 -- Frees a staged clone nobody used.
 function BeforeView.discard()
-	job = nil
+	dropJob()
 	if staged ~= nil then
+		setReal(staged, false) -- anything preHide hid comes back
 		unwatch(staged)
 		retire(staged.container)
 		staged = nil
@@ -362,7 +451,7 @@ end
 function BeforeView.hide()
 	local b = built
 	if b then
-		setReal(b.plot, false)
+		setReal(b, false)
 		b.container.Parent = nil
 	end
 end

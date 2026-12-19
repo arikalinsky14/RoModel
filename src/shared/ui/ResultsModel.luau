@@ -164,4 +164,16 @@ function ResultsModel.build(rows: { Types.ResultRow }, length: number, elapsed: 
 	return { act = act, rows = views, podium = podium }
 end
 
+-- The line for a hidden find the owner never revealed ("Missed: Hardwood"). Ids are surprise ids
+-- ("hardwood"); an id with no entry reads as itself with the first letter capitalised.
+local MISSED_NAMES: { [string]: string } = { hardwood = "Hardwood" }
+
+function ResultsModel.missedLabel(id: string): string
+	local name = MISSED_NAMES[id]
+	if name == nil then
+		name = string.upper(string.sub(id, 1, 1)) .. string.gsub(string.sub(id, 2), "_", " ")
+	end
+	return "Missed: " .. name
+end
+
 return ResultsModel

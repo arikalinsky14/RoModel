@@ -101,7 +101,7 @@ return function(t: T.Api)
 				items[p.id] = p
 			end
 			local fixes = zone.fixes or {}
-			t.ok(#fixes >= 3 and #fixes <= 4)
+			t.ok(#fixes >= 3 and #fixes <= 5)
 			for _, f in fixes do
 				local target = items[f.target]
 				if target ~= nil then
@@ -139,7 +139,11 @@ return function(t: T.Api)
 					t.ok(ok, f.id .. " has a sold item that fits")
 				else
 					local floor = string.sub(f.target, 1, 6) == "floor_"
-					local r = house:renovate(f.target, "replace", if floor then "plank" else "drywall")
+					local r = house:renovate(
+						f.target,
+						"replace",
+						if f.target == "floor_deck" then "deck_cedar" elseif floor then "plank" else "drywall"
+					)
 					t.ok(r.ok, f.id .. " replace surface: " .. tostring(r.reason))
 				end
 			end

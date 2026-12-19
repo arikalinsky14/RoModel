@@ -224,6 +224,7 @@ function HouseGeo.build(src: Source, edits: Types.WallEdits?): Geo
 				id = r.id,
 				name = if seed then seed.name else r.id,
 				category = if seed then seed.category else nil,
+				outdoor = if r.outdoor == true then true else nil,
 				min = { x = rc.x0 * GRID, z = rc.z0 * GRID },
 				size = { x = (rc.x1 - rc.x0 + 1) * GRID, z = (rc.z1 - rc.z0 + 1) * GRID },
 			})
@@ -428,7 +429,7 @@ function HouseGeo.surfaceInfo(src: Source, geo: Geo): { [string]: Types.SurfaceI
 			out[piece.id] = { room = room, area = cells * GRID * GRID }
 			-- the ceiling above it: same patch, same room split, same area (phase 6 decision 1).
 			-- Floor pieces are rooms only, so door thresholds (floor_door_*) never get one.
-			local ceiling = CeilingId.fromFloor(piece.id)
+			local ceiling = if piece.outdoor == true then nil else CeilingId.fromFloor(piece.id)
 			if ceiling ~= nil then
 				out[ceiling] = { room = room, area = cells * GRID * GRID }
 			end

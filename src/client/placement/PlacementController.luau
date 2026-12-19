@@ -419,7 +419,7 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 		-- the room under the point, the cell nearest it that keeps the clearance from every wall
 		local info = Recipe.mountInfo(itemId)
 		if info then
-			local cx, cz = PlaceMath.ceilingTarget(c.room, p, fp, rot, Grid.ceilingClearance(info))
+			local cx, cz = PlaceMath.ceilingTarget(c.room, p, fp, rot, Grid.ceilingClearance(info), info.outdoor)
 			if cx and cz then
 				setCell(cx, cz, rot, nil, nil)
 			end
@@ -435,7 +435,17 @@ local function moveToPoint(p: Vec2, explicit: boolean)
 		end
 		return
 	end
-	local cx, cz, r, w = PlaceMath.dragTarget(c.room, p, fp, rot, not snapSuppressed, wall)
+	local info = Recipe.mountInfo(itemId)
+	local cx, cz, r, w = PlaceMath.dragTarget(
+		c.room,
+		p,
+		fp,
+		rot,
+		not snapSuppressed,
+		wall,
+		if info then info.outdoor else nil,
+		Recipe.mountInfo
+	)
 	setCell(cx, cz, r, w, nil)
 end
 
@@ -568,7 +578,7 @@ local function rotateBy(delta: number)
 		setCell(cellX, cellZ, PlaceMath.stepRot(rot, delta), nil, nil)
 		return
 	end
-	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta)
+	local freed = PlaceMath.rotateFree(c.room, cand, fp, delta, Recipe.mountInfo)
 	setCell(freed.cellX, freed.cellZ, freed.rot, nil, nil)
 end
 
@@ -874,7 +884,7 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 				start = hit
 			end
 		end
-		local tx, tz = PlaceMath.ceilingTarget(c.room, start, fp, 0, Grid.ceilingClearance(info))
+		local tx, tz = PlaceMath.ceilingTarget(c.room, start, fp, 0, Grid.ceilingClearance(info), info.outdoor)
 		if tx and tz then
 			startSession(id, sw, tx, tz, 0, nil, nil, nil, nil, ts)
 			return
@@ -914,6 +924,17 @@ function PlacementController.begin(id: string, sw: number, ts: number?)
 						return
 					end
 				end
+			end
+		end
+	elseif info ~= nil and info.outdoor == "only" then
+		-- a patio item opens in the middle of the deck (an outdoor room of the scope), so the ghost starts valid
+		for _, room in c.room.rooms do
+			if room.outdoor == true then
+				local middle = { x = room.min.x + room.size.x / 2, z = room.min.z + room.size.z / 2 }
+				local dx, dz, dr =
+					PlaceMath.dragTarget(c.room, middle, fp, 0, false, nil, info.outdoor, Recipe.mountInfo)
+				startSession(id, sw, dx, dz, dr, nil, nil, nil, nil, ts)
+				return
 			end
 		end
 	end

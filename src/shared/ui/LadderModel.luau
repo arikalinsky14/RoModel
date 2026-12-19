@@ -144,7 +144,12 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 	elseif surface ~= nil then
 		kind = surface.kind
 		reno = surface.reno
-		ladderTarget = { kind = surface.kind, cond = surface.cond, reno = surface.reno } :: Ladder.Target
+		ladderTarget = {
+			kind = surface.kind,
+			cond = surface.cond,
+			reno = surface.reno,
+			deck = if Ladder.isDeck(surface.id) then true else nil,
+		} :: Ladder.Target
 		local cond = Ladder.surfaceEffective(surface.cond, surface.reno)
 		before = { { part = 1, cond = cond, paintedOver = false, flaw = surface.flaw } }
 	else
@@ -172,10 +177,13 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 
 	local buttons: { Button } = {}
 	for _, tier in Ladder.tiers(kind, hasFronts) do
-		if tier == "keep" and unchanged(reno) then
+		-- No Keep button (Ari 2026-12-19): Undo resets a change and leaving a target alone needs no
+		-- button. The server still accepts the "keep" tier.
+		if tier == "keep" then
 			continue
 		end
-		local reason, lockIcon = Ladder.check(ladderTarget, tier, (Ladder.options(kind, tier, itemId))[1])
+		local isDeck = ladderTarget.deck == true
+		local reason, lockIcon = Ladder.check(ladderTarget, tier, (Ladder.options(kind, tier, itemId, nil, isDeck))[1])
 		local locked = reason == "locked"
 		local cost: number? = nil
 		local fixes: { number } = {}
@@ -197,7 +205,8 @@ function LadderModel.build(targetId: string, snapshot: Budget.SnapshotLike, zone
 				kind,
 				tier,
 				itemId,
-				if tier == "refinish" and surface ~= nil then ceilingCurrent(zone, surface) else nil
+				if tier == "refinish" and surface ~= nil then ceilingCurrent(zone, surface) else nil,
+				isDeck
 			)
 			local candidates: { any } = if #options > 0 then options else { false }
 			for _, raw in candidates do
@@ -276,8 +285,10 @@ function LadderModel.fits(targetId: string, snapshot: Budget.SnapshotLike, tier:
 			if tier == "keep" and unchanged(s.reno) then
 				return false
 			end
-			local target = { kind = s.kind, cond = s.cond, reno = s.reno } :: Ladder.Target
-			return (Ladder.check(target, tier, (Ladder.options(s.kind, tier))[1])) == "ok"
+			local deck = Ladder.isDeck(s.id)
+			local target =
+				{ kind = s.kind, cond = s.cond, reno = s.reno, deck = if deck then true else nil } :: Ladder.Target
+			return (Ladder.check(target, tier, (Ladder.options(s.kind, tier, nil, nil, deck))[1])) == "ok"
 		end
 	end
 	return false
@@ -345,17 +356,38 @@ local function surfaceById(snapshot: Budget.SnapshotLike, id: string): Types.Sur
 end
 
 -- The kind shared by every target ("wall", "floor" or "ceiling"), nil when the list is empty, holds an item or
--- an unknown id, or mixes kinds. Multi-select is for surfaces of one kind only.
+-- an unknown id, or mixes kinds. Multi-select is for surfaces of one kind only; the deck floor and indoor
+-- floors do not mix either (their ladders differ, the server refuses the mix).
 function LadderModel.commonKind(targets: { string }, snapshot: Budget.SnapshotLike): ("wall" | "floor" | "ceiling")?
 	local kind: ("wall" | "floor" | "ceiling")? = nil
+	local deck: boolean? = nil
 	for _, id in targets do
 		local s = surfaceById(snapshot, id)
 		if s == nil or (kind ~= nil and kind ~= s.kind) then
 			return nil
 		end
+		local isDeck = s.kind == "floor" and Ladder.isDeck(s.id)
+		if deck ~= nil and deck ~= isDeck then
+			return nil
+		end
+		deck = isDeck
 		kind = s.kind :: "wall" | "floor" | "ceiling"
 	end
 	return kind
+end
+
+-- True when every target is the deck floor (commonKind already refuses a mix of deck and indoor floors).
+function LadderModel.isDeckTargets(targets: { string }, snapshot: Budget.SnapshotLike): boolean
+	if #targets == 0 then
+		return false
+	end
+	for _, id in targets do
+		local s = surfaceById(snapshot, id)
+		if s == nil or s.kind ~= "floor" or not Ladder.isDeck(s.id) then
+			return false
+		end
+	end
+	return true
 end
 
 -- The ceiling finish every target shows now, or nil when they differ or any is not a ceiling. The
@@ -476,7 +508,7 @@ function LadderModel.buildMany(targets: { string }, snapshot: Budget.SnapshotLik
 			works = works and b.works
 		end
 		local cost: number? = nil
-		local options = Ladder.options(kind, first.tier)
+		local options = Ladder.options(kind, first.tier, nil, nil, LadderModel.isDeckTargets(targets, snapshot))
 		local candidates: { any } = if #options > 0 then options else { false }
 		for _, raw in candidates do
 			local c = LadderModel.optionCostMany(targets, snapshot, zone, first.tier, if raw == false then nil else raw)

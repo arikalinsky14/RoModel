@@ -470,10 +470,10 @@ end
 
 -- Reads one Wall_<id> model into a WallState. Yields while Full and Stub replicate. Nil when the
 -- model is not a complete wall (it is warned about) or was removed meanwhile.
-local function readWall(child: Model, gen: number): WallState?
+local function readWall(child: Model, gen: number?, org: CFrame): WallState?
 	local full = child:FindFirstChild("Full") or child:WaitForChild("Full", WAIT_TIMEOUT)
 	local stub = child:FindFirstChild("Stub") or child:WaitForChild("Stub", WAIT_TIMEOUT)
-	if gen ~= generation or child.Parent == nil then
+	if (gen ~= nil and gen ~= generation) or child.Parent == nil then
 		return nil -- stopped, restarted or replaced while waiting
 	end
 	if not (full and stub and full:IsA("BasePart") and stub:IsA("BasePart")) then
@@ -487,8 +487,8 @@ local function readWall(child: Model, gen: number): WallState?
 		return nil
 	end
 	-- the wall's face line: the part centre pulled back by half its thickness
-	local localN = origin:VectorToObjectSpace(Vector3.new(nx, 0, nz))
-	local c = origin:PointToObjectSpace(full.Position)
+	local localN = org:VectorToObjectSpace(Vector3.new(nx, 0, nz))
+	local c = org:PointToObjectSpace(full.Position)
 	local half = Units.toMeters(full.Size.Z) / 2
 	local lnx, lnz = localN.X, localN.Z
 	-- HouseBuilder names the face midpoint, because a wall with openings has a Full piece that is not
@@ -502,7 +502,7 @@ local function readWall(child: Model, gen: number): WallState?
 	local alongX = math.abs(lnx) < math.abs(lnz) -- a wall facing z runs along x
 	local items: { Item } = {}
 	local function add(part: BasePart, kind: string)
-		local p = origin:PointToObjectSpace(part.Position)
+		local p = org:PointToObjectSpace(part.Position)
 		table.insert(items, {
 			part = part,
 			kind = kind,
@@ -611,7 +611,7 @@ local function reconcileOnce(gen: number)
 		end
 	end
 	for _, child in fresh do
-		local w = readWall(child, gen)
+		local w = readWall(child, gen, origin)
 		if gen ~= generation then
 			return
 		end
@@ -675,6 +675,58 @@ function Cutaway.setZone(zone: Types.ZoneDef)
 	end
 end
 
+-- Walls of a room read ahead of its start (Cutaway.prepare), kept for one start.
+type Ahead = { room: Model, origin: CFrame, todo: { Model }, at: number, states: { WallState } }
+local aheads: { [Model]: Ahead } = {}
+
+-- Reads the walls of `roomModel` for up to the time left until `deadline` (an os.clock() time), so
+-- the start of the cutaway on it, at a cut to a new house, has no wall to read. Call every frame
+-- until it returns true. Only walls that are already complete are read (nothing waits); the rest
+-- are read by start as always. The result is used by the next start on the same room and origin.
+function Cutaway.prepare(roomModel: Model, origin_: CFrame, deadline: number): boolean
+	local a = aheads[roomModel]
+	if a == nil or a.origin ~= origin_ then
+		local todo: { Model } = {}
+		for _, child in roomModel:GetChildren() do
+			if isWallModel(child) then
+				table.insert(todo, child :: Model)
+			end
+		end
+		a = { room = roomModel, origin = origin_, todo = todo, at = 1, states = {} }
+		aheads[roomModel] = a
+	end
+	local cur = a :: Ahead
+	while cur.at <= #cur.todo do
+		local child = cur.todo[cur.at]
+		cur.at += 1
+		if child.Parent == roomModel and child:FindFirstChild("Full") and child:FindFirstChild("Stub") then
+			local w = readWall(child, nil, origin_)
+			if w ~= nil then
+				table.insert(cur.states, w)
+			end
+		end
+		if os.clock() >= deadline then
+			return cur.at > #cur.todo
+		end
+	end
+	return true
+end
+
+-- Drops what prepare read (the tour moved on). Rooms in `keep` (the house about to be toured) keep theirs.
+function Cutaway.forgetPrepared(keep: { Instance }?)
+	for room in aheads do
+		if keep == nil or not table.find(keep, room) then
+			aheads[room] = nil
+		end
+	end
+end
+
+-- True while the running cutaway owns `room`: its walls are cut now, so a read ahead of that room
+-- would record the cut state (CastShadow off) as the original.
+function Cutaway.isRunningOn(room: Model): boolean
+	return roomRoot == room and disconnectPose ~= nil
+end
+
 -- Follows the Wall_ models of the room: every interior run and exterior wall, in scope or not (the
 -- house reads as one, so out of scope rooms keep the cutaway and are never greyed). It hides every
 -- stub at once, then follows the camera. Models that appear later (a wall edit, a round reset)
@@ -720,6 +772,19 @@ function Cutaway.start(roomModel: Model, origin_: CFrame, zone: Types.ZoneDef?)
 				end
 			end)
 		)
+	end
+	-- walls read ahead join now; the rest are read by the first reconcile below
+	local a = aheads[roomModel]
+	aheads[roomModel] = nil
+	if a ~= nil and a.origin == origin_ and a.at > #a.todo then
+		for _, w in a.states do
+			if w.model.Parent == roomModel then
+				apply(w)
+				hookFlaws(w)
+				table.insert(walls, w)
+			end
+		end
+		infosDirty = true
 	end
 	evaluate(true)
 	firstRead = true

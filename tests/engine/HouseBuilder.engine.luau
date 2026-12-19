@@ -103,11 +103,14 @@ local function checkCeilings(t: T.Api, room: Model, edits: any, label: string)
 	local wantCells = 0
 	for _, list in graph.floorPieces do
 		for _, piece in list do
-			for _, r in piece.rects do
-				for x = r.x0, r.x1 do
-					for z = r.z0, r.z1 do
-						want[Units.cellKey(x, z)] = 0
-						wantCells += 1
+			-- no ceiling over outdoor pieces (the deck, phase 7)
+			if piece.outdoor ~= true then
+				for _, r in piece.rects do
+					for x = r.x0, r.x1 do
+						for z = r.z0, r.z1 do
+							want[Units.cellKey(x, z)] = 0
+							wantCells += 1
+						end
 					end
 				end
 			end
@@ -160,6 +163,8 @@ local function checkCeilings(t: T.Api, room: Model, edits: any, label: string)
 	t.eq(twice, 0, label .. " cells covered twice")
 end
 
+local OUTDOOR_INSET = 0.4 -- metres: the deck rect tested for parts is this far inside its edge
+
 local function checkInvariants(t: T.Api, room: Model, edits: any, label: string)
 	local graph = RoomGraph.build(house, edits)
 	for _, p in floorsOf(room) do
@@ -171,8 +176,13 @@ local function checkInvariants(t: T.Api, room: Model, edits: any, label: string)
 	params.FilterDescendantsInstances = { room }
 	local bad: { string } = {}
 	for _, r in graph.rooms do
+		-- an outdoor room (the deck) is tested on its inset placement rect only: the exterior walls
+		-- (their thickness reaches into its first row), the roof overhang and the rail and posts of the
+		-- lot belong to the house, not to what stands on the deck. Indoor rooms stay strict.
+		local outdoor = r.outdoor == true
+		local inset = if outdoor then OUTDOOR_INSET else SHRINK
 		for _, rc in r.rects do
-			local sx, sz = (rc.x1 - rc.x0 + 1) * GRID - 2 * SHRINK, (rc.z1 - rc.z0 + 1) * GRID - 2 * SHRINK
+			local sx, sz = (rc.x1 - rc.x0 + 1) * GRID - 2 * inset, (rc.z1 - rc.z0 + 1) * GRID - 2 * inset
 			local cx, cz = (rc.x0 + rc.x1 + 1) / 2 * GRID, (rc.z0 + rc.z1 + 1) / 2 * GRID
 			local box = origin * CFrame.new(studs(cx), studs((Y_LO + Y_HI) / 2), studs(cz))
 			local size = Vector3.new(studs(sx), studs(Y_HI - Y_LO), studs(sz))
@@ -181,7 +191,13 @@ local function checkInvariants(t: T.Api, room: Model, edits: any, label: string)
 					or (hit.Parent ~= nil and hit.Parent:GetAttribute("Structure") == true)
 				-- frames stand FRAME_PROUD (3 cm) proud of the wall on both faces by design
 				local frame = hit:GetAttribute("Trim") == true
-				if not structure and not frame and hit.Name ~= "Flaw" then
+				local houseShell = outdoor
+					and (
+						(hit.Parent ~= nil and hit.Parent.Name == "Roof")
+						or (hit.Parent ~= nil and string.sub(hit.Parent.Name, 1, 8) == "Wall_ex_")
+						or string.sub(hit.Name, 1, 4) == "Deck"
+					)
+				if not structure and not frame and not houseShell and hit.Name ~= "Flaw" then
 					table.insert(bad, r.id .. ": " .. hit:GetFullName())
 				end
 			end
@@ -263,7 +279,7 @@ return function(t: T.Api)
 		local lot = room:FindFirstChild("Lot")
 		t.ok(lot ~= nil, "Lot folder")
 		if lot ~= nil then
-			for _, name in { "Lawn", "Driveway", "Path", "Street", "Garage", "FenceN", "Deck" } do
+			for _, name in { "Lawn", "Driveway", "Path", "Street", "Garage", "FenceN", "DeckRailN" } do
 				t.ok(lot:FindFirstChild(name) ~= nil, name)
 			end
 		end

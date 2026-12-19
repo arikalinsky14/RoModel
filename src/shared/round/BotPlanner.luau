@@ -47,10 +47,10 @@ export type Personality = {
 	order: { string }, -- which kind of work comes first
 }
 
-export type Op = "renovate" | "place" | "remove" | "replace" | "undo" | "editWall"
+export type Op = "renovate" | "place" | "remove" | "replace" | "undo" | "redo" | "editWall"
 export type Action = { at: number, op: Op, args: { any } }
 
-type Raw = { op: Op, args: { any }, quick: boolean? }
+export type Raw = { op: Op, args: { any }, quick: boolean? }
 
 local FIRST_MIN, FIRST_MAX = 8, 30
 local LAST_GAP = 15 -- nothing happens in the last 15 s
@@ -238,6 +238,7 @@ local function chooseCatalogItem(ctx: Ctx, avoid: string?, cats: { string }?): s
 			and item.dated ~= true
 			and item.mount ~= "doorway"
 			and item.mount ~= "ceiling" -- ceiling lights come only from addCeilingLight, one per room
+			and item.outdoor ~= "only" -- patio items go on the deck only (buyPatio)
 			and (cats == nil or table.find(cats, item.category) ~= nil)
 		then
 			table.insert(ids, item.id)
@@ -297,6 +298,18 @@ local function chooseReplacement(ctx: Ctx, oldId: string): string?
 		return nil
 	end
 	return pick(ctx.rng, ids)
+end
+
+-- The scope rooms a bot may buy indoor items for. Outdoor rooms (the deck) are skipped:
+-- bots furnish them only through buyPatio.
+local function indoorRooms(ctx: Ctx): { Types.RoomRect }
+	local out: { Types.RoomRect } = {}
+	for _, r in Scope.rooms(ctx.scratch:zone()) do
+		if r.outdoor ~= true then
+			table.insert(out, r)
+		end
+	end
+	return out
 end
 
 -- An item for a room: mostly its own category, otherwise light or decor, rarely anything.
@@ -449,7 +462,8 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 			})
 		end
 	end
-	local finishes = Ladder.options(kind, "refinish")
+	local isDeck = Ladder.isDeck(targetId)
+	local finishes = Ladder.options(kind, "refinish", nil, nil, isDeck)
 	if kind == "ceiling" then
 		-- a bot never textures a ceiling with popcorn, and a refinish to what is there is no change
 		local kept: { string } = {}
@@ -464,7 +478,7 @@ local function candidates(ctx: Ctx, targetId: string, upgrade: boolean): { { Raw
 	if #finishes > 0 then
 		add(0.4 + (1 - t) * 1.5, { renoRaw(targetId, "refinish", pick(rng, finishes)) })
 	end
-	local swaps = Ladder.options(kind, "replace")
+	local swaps = Ladder.options(kind, "replace", nil, nil, isDeck)
 	if #swaps > 0 then
 		add((1 - t) ^ 2 * 1.5 + (if upgrade then 0.5 else 0), { renoRaw(targetId, "replace", pick(rng, swaps)) })
 	end
@@ -720,7 +734,7 @@ local function addCeilingLight(ctx: Ctx): boolean
 			table.insert(entries, { w = 1, v = item.id })
 		end
 	end
-	local rooms = Scope.rooms(ctx.scratch:zone())
+	local rooms = indoorRooms(ctx)
 	if #entries == 0 or #rooms == 0 then
 		return false
 	end
@@ -774,7 +788,11 @@ end
 -- stands against a wall (wall items hang on it). The server (here the scratch house) decides where
 -- it fits. Never free-standing in open floor, except rugs.
 local function buy(ctx: Ctx): boolean
-	local room = pick(ctx.rng, Scope.rooms(ctx.scratch:zone()))
+	local rooms = indoorRooms(ctx)
+	if #rooms == 0 then
+		return false
+	end
+	local room = pick(ctx.rng, rooms)
 	local itemId = chooseForRoom(ctx, room)
 	local fp = Recipe.footprintOf(itemId)
 	if fp == nil then
@@ -831,6 +849,69 @@ local function buy(ctx: Ctx): boolean
 		end
 	end
 	return false
+end
+
+-- Patio items (phase 7). In a round whose scope holds an outdoor room (the kitchen scope's deck) a
+-- bot places 0 to 2 items there: patio items, or floor plants flagged outdoor "also". Positions
+-- are seeded cells inside the deck; the scratch house (Grid.check) decides what fits or overlaps.
+local PATIO_COUNT_CHANCE = { 0.3, 0.45, 0.25 } -- 0, 1, 2 items
+
+local function patioItems(): { string }
+	local ids: { string } = {}
+	for _, item in Catalog.items do
+		if item.outdoor ~= nil and item.dated ~= true and (item.mount or "floor") == "floor" then
+			table.insert(ids, item.id)
+		end
+	end
+	return ids
+end
+
+local function deckRooms(ctx: Ctx): { Types.RoomRect }
+	local decks: { Types.RoomRect } = {}
+	for _, r in Scope.rooms(ctx.scratch:zone()) do
+		if r.outdoor == true then
+			table.insert(decks, r)
+		end
+	end
+	return decks
+end
+
+local function buyPatio(ctx: Ctx)
+	local decks = deckRooms(ctx)
+	if #decks == 0 then
+		return
+	end
+	local pool = patioItems()
+	local roll = ctx.rng:NextNumber()
+	local count = if roll < PATIO_COUNT_CHANCE[1]
+		then 0
+		elseif roll < PATIO_COUNT_CHANCE[1] + PATIO_COUNT_CHANCE[2] then 1
+		else 2
+	for _ = 1, count do
+		local deck = pick(ctx.rng, decks)
+		local itemId = pick(ctx.rng, pool)
+		if spentNow(ctx) + Budget.itemPrice(itemId) > ctx.cap then
+			continue
+		end
+		local swatch = randomSwatch(ctx, itemId)
+		for _ = 1, 20 do
+			local mid = {
+				x = deck.min.x + deck.size.x * (0.1 + 0.8 * ctx.rng:NextNumber()),
+				z = deck.min.z + deck.size.z * (0.15 + 0.7 * ctx.rng:NextNumber()),
+			}
+			local cx, cz = Grid.snap(mid)
+			local rot = pick(ctx.rng, { 0, 6, 12, 18 })
+			local args = { itemId, swatch, cx, cz, rot, nil, nil, nil, nil }
+			if
+				attempt(ctx, { { op = "place", args = args } }, function(snap: Types.Snapshot): boolean
+					return snap.spent <= ctx.cap
+				end)
+			then
+				ctx.bought += 1
+				break
+			end
+		end
+	end
 end
 
 -- Wall edits (phase 5 decision 15) -----------------------------------------------------------
@@ -1108,6 +1189,15 @@ function BotPlanner.plan(
 		})
 	end
 
+	if #deckRooms(ctx) > 0 then
+		table.insert(intents, {
+			cat = "buy",
+			run = function()
+				buyPatio(ctx)
+			end,
+		})
+	end
+
 	local rank: { [string]: number } = {}
 	for i, c in p.order do
 		rank[c] = i
@@ -1164,6 +1254,84 @@ function BotPlanner.run(state: HouseState.State, actions: { Action }, fromT: num
 		end
 	end
 	return done
+end
+
+-- Probe kit (round autotest task 2) ---------------------------------------------------------
+-- Narrow doors into the planner's candidate searches for RoundProbe, which builds a plan that
+-- exercises every kind of action instead of a personality's taste. A kit owns one scratch house;
+-- each call that changes it returns the actions it added (empty when nothing stuck). Nothing
+-- here changes what `plan` draws.
+
+export type Kit = {
+	scratch: () -> HouseState.State,
+	-- apply actions to the scratch house; all stick or none do
+	apply: (seq: { Raw }) -> ({ Raw }, Types.Reason),
+	-- hang a ceiling light, or swap a start fixture for one (one draw of the planner's own choice)
+	ceilingLight: () -> { Raw },
+	-- stand a floor item against a wall in some scope room
+	placeFloor: (itemId: string) -> { Raw },
+	-- every (run, start cell) where a doorway could be cut now
+	doorSpots: () -> { { run: string, at: number } },
+}
+
+function BotPlanner.kit(zone: ZoneDef, rng: Rng, budget: number): Kit
+	local ctx = newCtx(zone, BotPlanner.personality(rng), rng, budget)
+	ctx.cap = budget * MAX_OVER
+	local function delta(fn: () -> ()): { Raw }
+		local before = #ctx.accepted
+		fn()
+		local out: { Raw } = {}
+		for i = before + 1, #ctx.accepted do
+			table.insert(out, ctx.accepted[i])
+		end
+		return out
+	end
+	local kit: Kit = {
+		scratch = function()
+			return ctx.scratch
+		end,
+		apply = function(seq)
+			local before = #ctx.accepted
+			local ok, _, reason = attempt(ctx, seq, nil)
+			if not ok then
+				return {}, reason
+			end
+			local out: { Raw } = {}
+			for i = before + 1, #ctx.accepted do
+				table.insert(out, ctx.accepted[i])
+			end
+			return out, "ok"
+		end,
+		ceilingLight = function()
+			return delta(function()
+				addCeilingLight(ctx)
+			end)
+		end,
+		placeFloor = function(itemId)
+			return delta(function()
+				local fp = Recipe.footprintOf(itemId)
+				local rooms = Scope.rooms(ctx.scratch:zone())
+				if fp == nil or #rooms == 0 then
+					return
+				end
+				local swatch = randomSwatch(ctx, itemId)
+				for _ = 1, 40 do
+					local room = pick(ctx.rng, rooms)
+					local cx, cz, rot, wall, face = wallCandidate(ctx, fp, room, itemId)
+					if cx ~= nil and cz ~= nil and rot ~= nil and wall ~= nil then
+						local args = { itemId, swatch, cx, cz, rot, wall, face, nil, randomTop(ctx, itemId) }
+						if attempt(ctx, { { op = "place", args = args } }, nil) then
+							return
+						end
+					end
+				end
+			end)
+		end,
+		doorSpots = function()
+			return doorSpots(ctx)
+		end,
+	}
+	return kit
 end
 
 return BotPlanner

@@ -10,6 +10,8 @@ Units.ROT_STEPS = 24
 -- Ceiling plane height of every house (House1994Shell.wallHeight; a spec keeps them equal). Ceiling
 -- items hang from it: their bottom is WALL_HEIGHT minus their height.
 Units.WALL_HEIGHT = 2.4
+-- Thickness of the deck railing and its posts; deck placement keeps this clear of the three rail sides.
+Units.DECK_RAIL = 0.08
 
 -- Cell helpers (phase 5). Cells are integer indices from the house origin; a cell's local
 -- position is its centre in metres. A cell key is one number, z * KEY_STRIDE + x.

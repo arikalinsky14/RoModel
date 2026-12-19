@@ -25,6 +25,7 @@ local BotService = {}
 local plans: { [number]: Plan } = {}
 local isBot: { [number]: boolean } = {}
 local pending: { PendingVote } = {}
+local held: { [number]: boolean } = {} -- bots that keep seat and votes but plan nothing (tests drive their house)
 local joined: { number } = {} -- bot slots in the order they were added
 local planRun = 0 -- bumped when a round's planning starts or ends, so stale planning stops
 
@@ -47,6 +48,21 @@ local function pickName(rng: Random): string?
 		return nil
 	end
 	return names[rng:NextInteger(1, #names)]
+end
+
+-- A held bot gets no plan in beginRenovate but still votes. removeAll and onDetach clear it.
+function BotService.hold(slot: number)
+	held[slot] = true
+end
+
+-- Bot slots with a plan ready, sorted.
+function BotService.planned(): { number }
+	local out: { number } = {}
+	for slot in plans do
+		table.insert(out, slot)
+	end
+	table.sort(out)
+	return out
 end
 
 -- Add one bot with an unused name. Returns its slot, or nil when no slot or name is left.
@@ -106,7 +122,7 @@ function BotService.beginRenovate(zone: Types.ZoneDef, budget: number, renovateS
 			if planRun ~= run then
 				return
 			end
-			if isBot[slot] then
+			if isBot[slot] and not held[slot] then
 				local personality = BotPlanner.personality(own :: any)
 				local ok, actions = pcall(BotPlanner.plan, zone, personality, own :: any, renovateSeconds, budget)
 				if ok and planRun == run and isBot[slot] then
@@ -184,6 +200,7 @@ end
 function BotService.onDetach(slot: number)
 	plans[slot] = nil
 	isBot[slot] = nil
+	held[slot] = nil
 	local at = table.find(joined, slot)
 	if at then
 		table.remove(joined, at)
@@ -209,6 +226,7 @@ function BotService.removeAll()
 	planRun += 1
 	table.clear(plans)
 	table.clear(isBot)
+	table.clear(held)
 	table.clear(joined)
 	table.clear(pending)
 end

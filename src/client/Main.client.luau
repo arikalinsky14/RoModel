@@ -19,6 +19,7 @@ local ZoneClient = require("./round/ZoneClient")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
+local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local Cutaway = require("./camera/Cutaway")
 local RoomMarks = require("./camera/RoomMarks")
 local RoofGuard = require("./camera/RoofGuard")
@@ -31,6 +32,7 @@ local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
 local RoundClient = require("./round/RoundClient")
+local AutoPlay = require("./dev/AutoPlay")
 local ShowcaseTour = require("./round/ShowcaseTour")
 local AvatarHider = require("./round/AvatarHider")
 local SelectionController = require("./selection/SelectionController")
@@ -110,6 +112,7 @@ if not ZoneClient.apply(roomId) and roomId ~= ZoneClient.id() then
 	warn("Main: unknown room " .. tostring(roomId) .. ", using " .. ZoneClient.id())
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
+ShowcaseTour.setOwnSlot(slot :: number)
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 
@@ -275,7 +278,16 @@ local function buildTree(phase: Types.RoundPhase?): any
 					local id = SelectionController.selected()
 					if id ~= nil and UiStore.get().mode == "selected" then
 						pendingReplace = id
-						hud:openCatalog()
+						local tab: string? = nil
+						for _, p in UiStore.get().snapshot.placements do
+							if p.id == id then
+								local base = Catalog.byId[p.itemId]
+								if base ~= nil then
+									tab = CatalogTabs.tabOf(base.category)
+								end
+							end
+						end
+						hud:openCatalog(tab)
 					end
 				end,
 			})
@@ -758,7 +770,8 @@ local function armedTap(x: number, y: number): boolean
 			itemId,
 			if kind == "ceiling"
 				then LadderModel.currentCeilingFinish(ids, UiStore.get().snapshot, ZoneClient.startLook)
-				else nil
+				else nil,
+			LadderModel.isDeckTargets(ids, UiStore.get().snapshot)
 		)
 		local option: string? = options[1]
 		local cur = state.preview
@@ -1027,3 +1040,6 @@ RunService.Heartbeat:Connect(function(dt: number)
 		clearInfo()
 	end
 end)
+
+-- Studio autopilot: does nothing unless Studio and Workspace attribute AutoPlay is true.
+AutoPlay.start()

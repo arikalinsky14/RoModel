@@ -216,6 +216,7 @@ local function copyRooms(rooms: { Types.RoomRect }): { Types.RoomRect }
 			id = r.id,
 			name = r.name,
 			category = r.category,
+			outdoor = r.outdoor,
 			min = { x = r.min.x, z = r.min.z },
 			size = { x = r.size.x, z = r.size.z },
 		})
@@ -473,18 +474,21 @@ local function rebuildSurfaces(
 				cond = "damaged",
 				flaw = "crack",
 			})
-			-- the ceiling above follows the floor piece it mirrors (same patch rule)
-			local ceilingId = CeilingId.fromFloor(piece.id) :: string
-			local patch = (CeilingId.parse(ceilingId) :: CeilingId.Parsed).patch
-			emit(ceilingId, "ceiling", patch, if from then CeilingId.fromFloor(from) else nil, {
-				id = ceilingId,
-				kind = "ceiling",
-				ref = patch,
-				color = STRIP_CEILING_LOOK.color,
-				material = STRIP_CEILING_LOOK.material,
-				cond = "good",
-				flaw = nil,
-			})
+			-- the ceiling above follows the floor piece it mirrors (same patch rule); outdoor
+			-- floor pieces have none
+			if piece.outdoor ~= true then
+				local ceilingId = CeilingId.fromFloor(piece.id) :: string
+				local patch = (CeilingId.parse(ceilingId) :: CeilingId.Parsed).patch
+				emit(ceilingId, "ceiling", patch, if from then CeilingId.fromFloor(from) else nil, {
+					id = ceilingId,
+					kind = "ceiling",
+					ref = patch,
+					color = STRIP_CEILING_LOOK.color,
+					material = STRIP_CEILING_LOOK.material,
+					cond = "good",
+					flaw = nil,
+				})
+			end
 		end
 	end
 	for id, piece in RoomGraph.allFacePieces(newGeo.graph) do
@@ -1039,13 +1043,17 @@ local function planRenovate(self: Internal, targetId: any, tier: any, option: an
 	if many and tier == "refinish" and current ~= nil and option == current then
 		return nil, nil -- already that finish: a batch leaves it as it is, no charge
 	end
-	local reason = Ladder.check({ kind = s.kind, cond = s.cond, reno = s.reno, current = current }, tier, option)
+	local reason = Ladder.check(
+		{ kind = s.kind, cond = s.cond, reno = s.reno, current = current, deck = Ladder.isDeck(s.id) },
+		tier,
+		option
+	)
 	if reason ~= "ok" then
 		return result(reason, targetId), nil
 	end
 	local after = copySurface(s)
 	local stored: any = option
-	if tier == "replace" and s.kind == "floor" then
+	if tier == "replace" and s.kind == "floor" and not Ladder.isDeck(s.id) then
 		-- a wood pick over a floor with hidden hardwood builds the refinished original instead
 		local opt = Palette.surfaceReplace.floor.byId[option]
 		if opt ~= nil and opt.wood == true and hasHiddenHardwood(self, s.id) then

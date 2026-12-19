@@ -108,7 +108,7 @@ local function roomFitIn(snapshot: Snapshot, zone: ZoneDef): number?
 			total += 1
 			local c = Grid.center(p, fp, zone)
 			local room = if c then Grid.roomAt(zone, c) else nil
-			if room ~= nil and RoomFit.fits(item.category, room) then
+			if room ~= nil and RoomFit.fits(item.category, room, item.outdoor) then
 				fit += 1
 			end
 		end

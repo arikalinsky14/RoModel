@@ -16,6 +16,7 @@ local DoorSwing = {}
 
 local HINGE_INSET = 0.02 -- metres: the hinge pin sits this far inside the leaf's edge (fallback)
 local HINGE_PIECE = "door_hinges_brass"
+local hiddenSlabs: { { part: Instance, parent: Instance } } = {} -- door slabs of the deck door taken out while the walk uses it
 local opened: { [Model]: { orig: CFrame, swung: CFrame } } = {} -- door model -> its pivots before and after the swing
 local FUZZ = 0.01 -- studs: a leaf this close to its swung pivot still counts as swung
 
@@ -92,6 +93,12 @@ end
 
 -- Puts every swung leaf back.
 function DoorSwing.restore()
+	for _, h in hiddenSlabs do
+		if h.part.Parent == nil and h.parent.Parent ~= nil then
+			h.part.Parent = h.parent
+		end
+	end
+	table.clear(hiddenSlabs)
 	for model, pivots in opened do
 		if model.Parent ~= nil then
 			model:PivotTo(pivots.orig)
@@ -128,6 +135,27 @@ function DoorSwing.apply(furniture: Instance?, origin: CFrame, path: TourPath.Pa
 		return 0
 	end
 	local count = #furniture:GetChildren()
+	-- the sliding door onto the deck is an opaque slab: take it out (this client only) so the walk
+	-- passes through an open doorway
+	local room = if furniture.Parent then furniture.Parent:FindFirstChild("Room") else nil
+	if room ~= nil and #path.gates > 0 then
+		for _, part in room:GetDescendants() do
+			if part:IsA("BasePart") and part:GetAttribute("Trim") == true and string.sub(part.Name, -5) == "_Door" then
+				local rel = origin:ToObjectSpace(part.CFrame).Position
+				local px, pz = Units.toMeters(rel.X), Units.toMeters(rel.Z)
+				for _, g in path.gates do
+					if math.abs(px - g.center.x) <= g.width / 2 and math.abs(pz - g.center.z) <= g.width / 2 then
+						local parent = part.Parent
+						if parent ~= nil then
+							table.insert(hiddenSlabs, { part = part, parent = parent })
+							part.Parent = nil
+						end
+						break
+					end
+				end
+			end
+		end
+	end
 	local doors: { TourDoors.Door } = {}
 	local models: { [string]: Model } = {}
 	local halfWidth: { [string]: number } = {}

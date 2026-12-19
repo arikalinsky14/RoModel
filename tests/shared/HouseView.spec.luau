@@ -145,7 +145,7 @@ return function(t: T.Api)
 		t.ok(Scope.hasRoom(kitchen, "kitchen") and Scope.hasRoom(kitchen, "dining"))
 		t.ok(not Scope.hasRoom(kitchen, "living"))
 		for _, r in Scope.rooms(kitchen) do
-			t.ok(r.id == "kitchen" or r.id == "dining", r.id)
+			t.ok(r.id == "kitchen" or r.id == "dining" or r.id == "deck", r.id)
 		end
 		t.ok(Scope.hasSurface(kitchen, "floor_kitchen"))
 		t.ok(not Scope.hasSurface(kitchen, "floor_living"))

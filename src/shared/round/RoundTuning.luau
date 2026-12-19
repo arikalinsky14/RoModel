@@ -6,6 +6,7 @@ export type Lengths = {
 	lobby: number,
 	brief: number,
 	renovate: number,
+	showcaseLead: number, -- the showcase phase starts this long before the first house, so clients can set it up
 	showcasePerHouse: number,
 	showcaseBefore: number, -- before view ends this long after a house starts
 	showcaseUnlock: number, -- voting opens this long after a house starts
@@ -16,17 +17,20 @@ local normal: Lengths = {
 	lobby = 30,
 	brief = 12,
 	renovate = 480,
+	showcaseLead = 2,
 	showcasePerHouse = 15,
 	showcaseBefore = 3,
 	showcaseUnlock = 5,
 	results = 40,
 }
 
--- Studio only, with Workspace attribute RoundFast = true.
+-- Studio only, with Workspace attribute RoundFast = true (also KeepDebugAttributes = true, or the
+-- server clears RoundFast on start).
 local fast: Lengths = {
 	lobby = 5,
 	brief = 3,
 	renovate = 30,
+	showcaseLead = 1,
 	showcasePerHouse = 6,
 	showcaseBefore = 1,
 	showcaseUnlock = 2,
@@ -81,6 +85,26 @@ end
 -- rooms the voter is there to see. Other plots keep their roof in the showcase.
 function RoundTuning.roofVisible(serverShown: boolean, toured: boolean): boolean
 	return serverShown and not toured
+end
+
+-- Studio debug attributes on Workspace that a saved place must never carry into a live server.
+RoundTuning.DEBUG_ATTRIBUTES = { "RoundFast", "RenovateSeconds" }
+RoundTuning.KEEP_FLAG = "KeepDebugAttributes" -- Studio only test flag: leave the attributes alone
+
+-- Names of the debug attributes to clear at server start. `has(name)` says whether the attribute is
+-- set; `isStudio` and `keep` (the KEEP_FLAG value) decide whether a Studio test run keeps them.
+-- A live server (not Studio) always clears them.
+function RoundTuning.staleDebugAttributes(has: (string) -> boolean, isStudio: boolean, keep: boolean): { string }
+	local out = {}
+	if isStudio and keep then
+		return out
+	end
+	for _, name in RoundTuning.DEBUG_ATTRIBUTES do
+		if has(name) then
+			table.insert(out, name)
+		end
+	end
+	return out
 end
 
 function RoundTuning.lengths(isFast: boolean): Lengths

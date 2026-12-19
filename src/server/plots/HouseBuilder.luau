@@ -53,7 +53,6 @@ local LAWN_COLOR = Color3.fromRGB(104, 138, 78)
 local ASPHALT = Color3.fromRGB(68, 68, 72)
 local CONCRETE = Color3.fromRGB(176, 174, 168)
 local FENCE_COLOR = Color3.fromRGB(150, 112, 78)
-local DECK_COLOR = Color3.fromRGB(140, 104, 72)
 local SIDING = Color3.fromRGB(205, 196, 176)
 local ROOF_COLOR = Color3.fromRGB(86, 78, 74)
 
@@ -219,6 +218,7 @@ local function paint(parts: { BasePart }, s: Types.StartSurface?, normal: Vector
 		return
 	end
 	local look = Look.surface({
+		id = s.id,
 		kind = s.kind,
 		cond = s.cond,
 		flaw = s.flaw,
@@ -240,9 +240,14 @@ local function rectsSig(rects: { Types.CellRect }): string
 	return table.concat(out, ";")
 end
 
-local function buildFloorPiece(st: State, id: string, rects: { Types.CellRect })
+local function buildFloorPiece(st: State, id: string, rects: { Types.CellRect }, outdoor: boolean)
 	local parts: { BasePart } = {}
 	for i, r in rects do
+		-- an outdoor rect that starts on the grid's north line begins past the exterior wall
+		local zStart = r.z0 * G
+		if outdoor and r.z0 == st.house.cells.z then
+			zStart += st.house.wallThickness
+		end
 		local p = box(
 			st.floors,
 			st.origin,
@@ -251,7 +256,7 @@ local function buildFloorPiece(st: State, id: string, rects: { Types.CellRect })
 			(r.x1 + 1) * G,
 			-FLOOR_T,
 			0,
-			r.z0 * G,
+			zStart,
 			(r.z1 + 1) * G,
 			FLOOR_COLOR,
 			Enum.Material.WoodPlanks
@@ -1263,7 +1268,7 @@ local function buildLot(st: State, root: Model)
 	if deck ~= nil then
 		local dz0 = deck.z + t
 		local dz1 = deck.z + deck.d
-		lb("Deck", deck.x, deck.x + deck.w, -0.14, -0.02, dz0, dz1, DECK_COLOR, Enum.Material.WoodPlanks)
+		-- the boards are the floor_deck floor piece (top at y 0), built with the other floors
 		local rt, rh = 0.06, 0.95
 		lb("DeckRailN", deck.x, deck.x + deck.w, rh - rt, rh, dz1 - rt, dz1, WHITE, Enum.Material.SmoothPlastic)
 		lb("DeckRailW", deck.x, deck.x + rt, rh - rt, rh, dz0, dz1, WHITE, Enum.Material.SmoothPlastic)
@@ -1278,9 +1283,10 @@ local function buildLot(st: State, root: Model)
 			WHITE,
 			Enum.Material.SmoothPlastic
 		)
-		for i, px in { deck.x, deck.x + deck.w - 0.08 } do
-			lb("DeckPostN" .. i, px, px + 0.08, -0.02, rh, dz1 - 0.08, dz1, WHITE, Enum.Material.SmoothPlastic)
-			lb("DeckPostS" .. i, px, px + 0.08, -0.02, rh, dz0, dz0 + 0.08, WHITE, Enum.Material.SmoothPlastic)
+		local pt = Units.DECK_RAIL
+		for i, px in { deck.x, deck.x + deck.w - pt } do
+			lb("DeckPostN" .. i, px, px + pt, 0, rh, dz1 - pt, dz1, WHITE, Enum.Material.SmoothPlastic)
+			lb("DeckPostS" .. i, px, px + pt, 0, rh, dz0, dz0 + pt, WHITE, Enum.Material.SmoothPlastic)
 		end
 	end
 	folder.Parent = root
@@ -1321,9 +1327,11 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 
 	-- floors and thresholds
 	local wanted: { [string]: { Types.CellRect } } = {}
+	local outdoorOf: { [string]: boolean? } = {}
 	for _, list in graph.floorPieces do
 		for _, piece in list do
 			wanted[piece.id] = piece.rects
+			outdoorOf[piece.id] = piece.outdoor
 		end
 	end
 	for id in st.floorSig do
@@ -1338,7 +1346,7 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 		local sig = rectsSig(rects) .. "#" .. surfaceSig(st.surfaces[id])
 		if st.floorSig[id] ~= sig then
 			destroyAll(st.floorParts[id])
-			buildFloorPiece(st, id, rects)
+			buildFloorPiece(st, id, rects, outdoorOf[id] == true)
 			st.floorSig[id] = sig
 			touched[id] = true
 		end
@@ -1346,7 +1354,7 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 	-- ceilings: one piece above every floor piece, same rectangles
 	local wantedCeilings: { [string]: { Types.CellRect } } = {}
 	for id, rects in wanted do
-		local ceilingId = CeilingId.fromFloor(id)
+		local ceilingId = if outdoorOf[id] == true then nil else CeilingId.fromFloor(id)
 		if ceilingId ~= nil then
 			wantedCeilings[ceilingId] = rects
 		end

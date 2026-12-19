@@ -1,7 +1,9 @@
 --!strict
 -- The renovation belt for the selected target, bottom left after the catalog button: Move and Rotate (items), the
--- ladder left to right, Remove apart. Every button is a panel with a secondaryIcon glyph; the armed
--- tier is accent (decision F8) and Remove keeps its glyph in the over colour. It only renders
+-- ladder left to right, Remove apart. Move and Rotate are panel buttons with a secondaryIcon glyph.
+-- Tier buttons (Remove included) are tiles in a tier colour (TierStyle) with a cream glyph; the armed
+-- tier keeps its colour and gains a 3 px accent ring and 1.08 scale (icons plan decisions 3 and 4,
+-- amending F8). Wall actions keep panel styling. It only renders
 -- LadderModel. Picking a tier arms it and writes UiStore.preview and mode "previewing"; showing the
 -- preview and sending Renovate belong to the renovate controller. No words except a tool name in a
 -- tag over a pressed button for about a second (decision F7); prices stay.
@@ -13,6 +15,8 @@ local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
 local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local IconNames = require(ReplicatedStorage.Shared.ui.IconNames)
+local TierStyle = require(ReplicatedStorage.Shared.ui.TierStyle)
 local WallModel = require(ReplicatedStorage.Shared.ui.WallModel)
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local ZoneClient = require("../../round/ZoneClient")
@@ -43,6 +47,11 @@ local LOCK_SLOP = 10
 local PULSE_SECONDS = 1
 local TAG_SECONDS = 1
 local TAG_H = 22
+local ARMED_SCALE = 1.08
+
+local function tierColor(theme: Theme.Tokens, tier: Types.Tier): Color3
+	return (theme :: any)[TierStyle.colorKey(tier)]
+end
 
 local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	keep = Icons.revert,
@@ -50,9 +59,26 @@ local TIER_ICON: { [string]: (Color3?) -> Frame } = {
 	repaint = Icons.roller,
 	refinish = Icons.sander,
 	reface = Icons.cabinetDoor,
-	replace = Icons.crate,
+	replace = Icons.catalog,
 	remove = Icons.sledgehammer,
 }
+
+-- Tier tile glyph: the uploaded mask drawn in one colour, else the drawn icon. Cached per tier so the
+-- Icon host sees a stable `make`.
+local DRAWN_TIER_ICON = TIER_ICON
+TIER_ICON = {}
+for tier, drawn in DRAWN_TIER_ICON do
+	TIER_ICON[tier] = function(color: Color3?): Frame
+		local ink = color or Theme.tokens().tileInk
+		-- Replace routes to the store, so it wears the catalog glyph
+		local key = if tier == "replace" then IconNames.hud.catalog else IconNames.toolKey(tier :: Types.Tier)
+		local img = Icons.image(key, ink, ink)
+		if img ~= nil then
+			return img
+		end
+		return drawn(color)
+	end
+end
 
 -- Structural actions of a selected wall face, in the same row as its surface tiers.
 local WALL_ICON: { [string]: (Color3?) -> Frame } = {
@@ -171,7 +197,8 @@ local function ToolBelt(props: Props)
 	local small = not Metrics.isBig(viewport.Y)
 	local size = Metrics.beltSize(viewport.Y)
 	local beltH = size + Metrics.LABEL_H
-	local tagEl = if tag ~= nil
+	-- the store dock covers the belt row: no tag over it (a Replace tag would sit behind the dock)
+	local tagEl = if tag ~= nil and not ui.drawerOpen
 		then e("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0, tag.x, 1, -(edges.bottomLeft.y - Metrics.PAD + beltH + 2 * Metrics.PAD + 2)),
@@ -332,7 +359,8 @@ local function ToolBelt(props: Props)
 			itemId,
 			if kind == "ceiling"
 				then LadderModel.currentCeilingFinish(targets, ui.snapshot, ZoneClient.startLook)
-				else nil
+				else nil,
+			LadderModel.isDeckTargets(targets, ui.snapshot)
 		)
 		if #options > 0 then
 			startPreview(
@@ -500,8 +528,11 @@ local function ToolBelt(props: Props)
 			size = size,
 			width = width,
 			make = TIER_ICON[b.tier],
-			bg = if isArmed then theme.accent else theme.panel,
-			fg = if isArmed then theme.accentInk else theme.secondaryIcon,
+			bg = if b.locked then theme.tierLocked else tierColor(theme, b.tier),
+			fg = theme.tileInk,
+			tile = true,
+			ring = if isArmed then theme.accent else nil,
+			scale = if isArmed then ARMED_SCALE else nil,
 			cost = b.cost,
 			locked = b.locked,
 			lockIcon = b.lockIcon,
@@ -586,8 +617,11 @@ local function ToolBelt(props: Props)
 			size = size,
 			width = width,
 			make = TIER_ICON.remove,
-			bg = theme.panel,
-			fg = theme.over,
+			bg = if rb.locked then theme.tierLocked else tierColor(theme, "remove"),
+			fg = theme.tileInk,
+			tile = true,
+			ring = if ui.armed == "remove" then theme.accent else nil,
+			scale = if ui.armed == "remove" then ARMED_SCALE else nil,
 			cost = rb.cost,
 			locked = rb.locked,
 			onPress = function()
@@ -629,7 +663,8 @@ local function ToolBelt(props: Props)
 				itemId,
 				if kind == "ceiling" and ui.target ~= nil
 					then LadderModel.currentCeilingFinish({ ui.target }, ui.snapshot, ZoneClient.startLook)
-					else nil
+					else nil,
+				ui.target ~= nil and LadderModel.isDeckTargets({ ui.target }, ui.snapshot)
 			)
 			> 0
 
@@ -641,7 +676,7 @@ local function ToolBelt(props: Props)
 		end,
 	}, {
 		Belt = e("ScrollingFrame", {
-			Visible = BeltLayout.beltVisible(ui.mode),
+			Visible = BeltLayout.beltVisible(ui.mode, ui.drawerOpen),
 			ref = scrollRef,
 			AnchorPoint = Vector2.new(0, 1),
 			-- the belt buttons line up with the catalog button; the cost labels sit above them

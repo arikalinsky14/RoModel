@@ -27,7 +27,7 @@ local root: Instance? = nil
 local eye = false
 local lit: { [string]: Lit } = {} -- by the model's Instance full name key (see keyOf)
 local conn: RBXScriptConnection? = nil
-type Known = { [Model]: { def: Types.LightDef, mount: string? } }
+type Known = { [Model]: { def: Types.LightDef, mount: string?, outdoor: boolean? } }
 -- The light items of one root, kept current by DescendantAdded and DescendantRemoving.
 type Entry = {
 	root: Instance,
@@ -90,7 +90,7 @@ local function clearAll()
 	end
 end
 
-local function add(key: string, model: Model, def: Types.LightDef, mount: string?)
+local function add(key: string, model: Model, def: Types.LightDef, mount: string?, outdoor: boolean?)
 	local part = anyPart(model)
 	if part == nil then
 		return
@@ -112,7 +112,16 @@ local function add(key: string, model: Model, def: Types.LightDef, mount: string
 	light.Color = color(def.color)
 	light.Range = def.range
 	light.Brightness = brightnessOf(def)
-	light.Shadows = false
+	-- an outdoor flame casts shadows so the dining wall stops it (no leak into the house); other lights stay off
+	light.Shadows = outdoor == true
+	if outdoor == true then
+		-- the flame and its ring sit around the light: they must not shadow it
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and (string.find(d.Name, "_flame") ~= nil or string.find(d.Name, "_ring") ~= nil) then
+				d.CastShadow = false
+			end
+		end
+	end
 	light.Parent = attachment
 	lit[key] = { model = model, attachment = attachment, light = light, def = def }
 end
@@ -126,7 +135,7 @@ local function consider(into: Known, inst: Instance)
 	local itemId = inst:GetAttribute("ItemId")
 	local item = if type(itemId) == "string" then Catalog.byId[itemId] else nil
 	if item ~= nil and item.light ~= nil then
-		into[inst] = { def = item.light, mount = item.mount }
+		into[inst] = { def = item.light, mount = item.mount, outdoor = item.outdoor == "only" }
 	end
 end
 
@@ -137,12 +146,12 @@ local function scan()
 		return
 	end
 	local candidates: { LightPick.Candidate } = {}
-	local found: { [string]: { model: Model, def: Types.LightDef, mount: string? } } = {}
+	local found: { [string]: { model: Model, def: Types.LightDef, mount: string?, outdoor: boolean? } } = {}
 	for model, info in known do
 		if model:IsDescendantOf(r) then
 			local key = keyOf(model)
 			local pos = lightPosition(model, info.mount)
-			found[key] = { model = model, def = info.def, mount = info.mount }
+			found[key] = { model = model, def = info.def, mount = info.mount, outdoor = info.outdoor }
 			table.insert(candidates, { id = key, x = pos.X, y = pos.Y, z = pos.Z })
 		else
 			known[model] = nil
@@ -170,7 +179,7 @@ local function scan()
 	for key in want do
 		local f = found[key]
 		if lit[key] == nil and f ~= nil then
-			add(key, f.model, f.def, f.mount)
+			add(key, f.model, f.def, f.mount, f.outdoor)
 		end
 	end
 end

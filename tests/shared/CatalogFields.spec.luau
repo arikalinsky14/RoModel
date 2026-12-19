@@ -11,6 +11,7 @@ local CATEGORIES = {
 	light = true,
 	decor = true,
 	door = true,
+	deck = true,
 	bedroom = true,
 	laundry = true,
 	closet = true,

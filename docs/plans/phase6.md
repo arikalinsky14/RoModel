@@ -66,6 +66,12 @@ land; the plan is written on Claude's defaults below (amend by number if Ari dif
     | dollhouse | tap floor while placing a ceiling item | ghost at ceiling height above that cell |
     | any | phase leaves renovate | idle, dollhouse |
 
+12. **Bath hall extension dropped (task 15d).** The idea was to extend bath tours into the hall so
+    the three bath walks differ more. The bath scope already includes the hall room, and the route
+    drops the hall whenever it does not fit the slot at 0.7 m/s, so an extra step would be dropped
+    by the same rule. Variety comes from seeded start facings (by tour index) and a mid route glance
+    instead.
+
 ## Shared contracts (task 1)
 
 - `Types.Mount` adds `"ceiling"`. `Types.Surface.kind` and `SurfaceInfo` kinds add `"ceiling"`.

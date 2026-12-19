@@ -176,7 +176,8 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 		color = if f ~= nil then f.color else nil
 		materialId = if f ~= nil then f.materialId else nil
 	elseif tier == "refinish" then
-		local f = Palette.floorFinishes.byId[id]
+		-- deck stains (phase 7) are floor finishes too; the ladder only offers them on the deck
+		local f = Palette.floorFinishes.byId[id] or Palette.deckFinishes.byId[id]
 		color = if f ~= nil then f.color else nil
 		materialId = if f ~= nil then f.materialId else nil
 	elseif tier == "replace" then
@@ -185,8 +186,34 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 			elseif kind == "ceiling" then Palette.surfaceReplace.ceiling
 			else Palette.surfaceReplace.floor
 		local f = list.byId[id]
+		if f == nil and kind == "floor" then
+			f = Palette.surfaceReplace.deck.byId[id]
+		end
 		color = if f ~= nil then f.color else nil
 		materialId = if f ~= nil then f.materialId else nil
+	end
+	-- knockdown and popcorn ceilings are drawn from shapes (big soft blobs against dense fine dots)
+	local style = if kind == "ceiling" then ChipLook.ceilingStyle(materialId) else nil
+	if style ~= nil then
+		local dots: { [string]: any } = { Round = e("UICorner", { CornerRadius = UDim.new(0, 6) }) }
+		for i, d in style.dots do
+			dots["D" .. i] = e("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(d.x, d.y),
+				Size = UDim2.fromScale(d.r * 2, d.r * 2),
+				BackgroundColor3 = hex(style.dotColor),
+				BackgroundTransparency = style.dotTransparency,
+				BorderSizePixel = 0,
+			}, { Round = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		end
+		return e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.66, 0.66),
+			BackgroundColor3 = hex(style.backdrop),
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+		}, dots)
 	end
 	-- a textured option shows its colour map tiled, so popcorn, knockdown and smooth read apart
 	local material = if materialId ~= nil then Materials.byId[materialId] else nil
@@ -229,7 +256,13 @@ local function OptionPicker(props: Props)
 	local current = if props.kind == "ceiling"
 		then LadderModel.currentCeilingFinish(props.targets, props.snapshot, ZoneClient.startLook)
 		else nil
-	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil, current)
+	local options = Ladder.options(
+		props.kind,
+		tier,
+		if placement ~= nil then placement.itemId else nil,
+		current,
+		LadderModel.isDeckTargets(props.targets, props.snapshot)
+	)
 	if #options == 0 then
 		return nil
 	end

@@ -149,7 +149,7 @@ return function(t: T.Api)
 							local room = if c then Grid.roomAt(live, c) else nil
 							if room ~= nil then
 								bought += 1
-								if RoomFit.fits(item.category, room) then
+								if RoomFit.fits(item.category, room, item.outdoor) then
 									fits += 1
 								end
 								if RoomFit.lightRoom(room) then

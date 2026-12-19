@@ -191,6 +191,9 @@ function Budget.surfaceCost(zone: ZoneDef, surface: Surface, all: { Surface }?):
 			else replace.floor
 		-- hardwood found under the floor charges the option the player picked (reno.pick)
 		local option = list.byId[(reno.pick and reno.replaced == Budget.FOUND_OAK and reno.pick) or reno.replaced]
+		if option == nil and surface.kind == "floor" and Ladder.isDeck(surface.id) then
+			option = replace.deck.byId[reno.replaced] -- the deck's boards (phase 7)
+		end
 		if option ~= nil then
 			total += pct(surfaceArea(zone, surface) * option.rate, 100)
 		end

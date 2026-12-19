@@ -34,6 +34,9 @@ local RADIUS = 6 -- cells searched for the nearest wall
 local SOFT_COST = 30 -- cost factor for cells inside an item footprint
 local STAND_CAP = 0.9 -- clearance beyond this does not make a stand point better
 local EASE = 0.08 -- fraction of the walk time spent speeding up, and again slowing down
+local TURN_IN = 1.6 -- metres over which the view turns from the seeded start facing to the route heading
+local GLANCE_WIDTH = 1.4 -- metres over which a mid-route glance (a turn of the head, maybe up) swells and fades
+local GLANCE_UP = math.rad(32) -- how far a glance up at the ceiling tilts the view
 local STAND_SPREAD = 1.4 -- metres: how far a seeded stand point may lie from the room middle
 
 export type Rect = { x0: number, z0: number, x1: number, z1: number } -- metres, item footprints
@@ -43,16 +46,20 @@ export type Options = {
 	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
 	maxLength: number?, -- metres: a longer route is rebuilt with fewer rooms (the focus room stays)
 	minLength: number?, -- metres: a shorter route lingers, walking back through its rooms by other lines
+	viewIndex: number?, -- the slot's place in the tour (same on every client): spreads the start facings; default from the seed
+	required: { string }?, -- rooms the length cap never drops (the deck after it changed): others go first
+	hardMax: number?, -- metres: a route that would collapse to under half of maxLength keeps its rooms if it fits this
 	tick: (() -> ())?, -- called often while building (never changes the result): a caller may yield here to spread the work over frames
 }
--- x, z metres; dx, dz the unit look direction; s metres walked
-export type Sample = { x: number, z: number, dx: number, dz: number, s: number }
+-- x, z metres; dx, dz the unit look direction; s metres walked; pitch radians up (0 level)
+export type Sample = { x: number, z: number, dx: number, dz: number, s: number, pitch: number }
 export type Path = {
 	samples: { Sample },
 	waypoints: { Types.Vec2 },
 	length: number,
 	rooms: { string }, -- scope rooms in visiting order
 	doors: { string }, -- doorway ids passed, in order
+	gates: { Types.Doorway }, -- the doorways onto an outdoor room the walk passes (the sliding door)
 	skipped: { string }, -- scope rooms no route reaches
 	turn: number, -- 1 or -1 (seeded): which way the look-around at the route's end turns
 }
@@ -167,16 +174,100 @@ end
 
 local function noTick() end
 
-local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?, eager: boolean?, tick: () -> ()): Grid
+-- The sliding door (and any exterior door) that opens onto an outdoor room, as a doorway between the
+-- indoor room it leaves and the outdoor room (phase 7). Pure geometry from the exterior walls.
+local function outdoorDoors(
+	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph, exterior: { [string]: Types.Wall } }
+): { Types.Doorway }
+	local out: { Types.Doorway } = {}
+	for _, w in geo.exterior do
+		for i, o in w.openings or {} do
+			if o.kind == "door" then
+				local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
+				local len = math.sqrt(dx * dx + dz * dz)
+				if len > 1e-6 then
+					local cx, cz = w.a.x + dx / len * o.along, w.a.z + dz / len * o.along
+					local outX, outZ = cellAt(cx + w.normal.x * 0.2, cz + w.normal.z * 0.2)
+					local inX, inZ = cellAt(cx - w.normal.x * 0.2, cz - w.normal.z * 0.2)
+					local outRoom = RoomGraph.roomAt(geo.graph, outX, outZ)
+					local inRoom = RoomGraph.roomAt(geo.graph, inX, inZ)
+					local info: Types.RoomInfo? = nil
+					for _, room in geo.graph.rooms do
+						if room.id == outRoom then
+							info = room
+						end
+					end
+					if info ~= nil and info.outdoor == true and inRoom ~= nil then
+						table.insert(out, {
+							id = w.id .. "#" .. i,
+							center = { x = cx, z = cz },
+							horizontal = w.normal.x == 0,
+							width = o.width,
+							rooms = { inRoom, outRoom :: string },
+							run = w.id,
+						})
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The grid covers the cell map and, below it, the outdoor rooms (the deck). The first outdoor row
+-- along the house is the wall line: it is passable only across a doorway onto the room.
+local function makeGrid(
+	graph: RoomGraph.Graph,
+	obstacles: { Rect }?,
+	eager: boolean?,
+	tick: () -> (),
+	gates: { Types.Doorway }
+): Grid
 	local map = graph.map
-	local w, h = map.w, map.h
+	local w, mapH = map.w, map.h
+	local h = mapH
+	for _, room in graph.rooms do
+		if room.outdoor == true and #gates > 0 then
+			for _, r in room.rects do
+				h = math.max(h, r.z1 + 1)
+			end
+		end
+	end
 	local pass: { boolean } = table.create(w * h, false)
 	local soft: { boolean } = table.create(w * h, false)
-	for i = 1, w * h do
+	for i = 1, w * mapH do
 		local k = map.kinds[i]
 		pass[i] = k == FLOOR or k == DOOR
 		if i % 4096 == 0 then
 			tick()
+		end
+	end
+	for _, room in graph.rooms do
+		if room.outdoor == true then
+			for _, r in room.rects do
+				for cz = r.z0, r.z1 do
+					for cx = r.x0, r.x1 do
+						local open = cz > mapH
+						if cz == mapH then
+							local x, z = (cx + 0.5) * GRID, (cz + 0.5) * GRID
+							for _, dw in gates do
+								local across = if dw.horizontal
+									then math.abs(x - dw.center.x)
+									else math.abs(z - dw.center.z)
+								local along = if dw.horizontal
+									then math.abs(z - dw.center.z)
+									else math.abs(x - dw.center.x)
+								if across <= dw.width / 2 and along <= GRID then
+									open = true
+								end
+							end
+						end
+						if open and cz < h and cx >= 0 and cx < w then
+							pass[cz * w + cx + 1] = true
+						end
+					end
+				end
+			end
 		end
 	end
 	if obstacles ~= nil then
@@ -501,8 +592,11 @@ local function startPoint(g: Grid, room: Types.RoomInfo, random: () -> number): 
 	return ok[math.floor(r * #ok) + 1]
 end
 
-local function doorList(geo: { zone: Types.ZoneDef }): { Types.Doorway }
+local function doorList(geo: { zone: Types.ZoneDef }, extra: { Types.Doorway }): { Types.Doorway }
 	local out: { Types.Doorway } = {}
+	for _, dw in extra do
+		table.insert(out, dw)
+	end
 	local doorways = geo.zone.doorways
 	if doorways ~= nil then
 		for _, dw in doorways do
@@ -621,7 +715,40 @@ local function normalise(dx: number, dz: number, fx: number, fz: number): (numbe
 	return dx / len, dz / len
 end
 
-local function makeSamples(pts: { Types.Vec2 }, focus: Types.Vec2?): ({ Sample }, number)
+-- Seeded look plan of one walk (a small room cannot vary its position much, so its view varies).
+type View = {
+	startYaw: number, -- radians, the heading the walk starts facing
+	glanceAt: number, -- 0 to 1 of the route length
+	glanceYaw: number, -- radians added to the heading at the middle of the glance
+	glancePitch: number, -- radians up at the middle of the glance (0 for a level glance)
+}
+
+local function wrapAngle(a: number): number
+	return math.atan2(math.sin(a), math.cos(a))
+end
+
+-- Start facings are spread over four quadrants by the place in the tour (`index`, consecutive houses
+-- land in different quadrants whatever their slot numbers; without one, the seed) with a seeded nudge
+-- of at most 20 degrees inside the quadrant, so two houses of four differ by 50 degrees or more.
+local function viewFor(seed: number | string, index: number?): View
+	local h = hashSeed(seed)
+	local r = rng(h * 7 + 13)
+	local quad = (if index ~= nil then math.floor(index) else h) % 4
+	local nudge = (math.floor(((r() * 9973) % 1) * 3) - 1) * math.rad(20)
+	local startYaw = wrapAngle(quad * math.pi / 2 + math.pi / 4 + nudge)
+	local at = 0.3 + r() * 0.35
+	local side = if r() < 0.5 then -1 else 1
+	local yaw = side * math.rad(25 + r() * 25)
+	local pitch = if r() < 0.4 then GLANCE_UP else 0
+	return { startYaw = startYaw, glanceAt = at, glanceYaw = yaw, glancePitch = pitch }
+end
+
+local function smooth01(x: number): number
+	local k = math.clamp(x, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+local function makeSamples(pts: { Types.Vec2 }, focus: Types.Vec2?, view: View): ({ Sample }, number)
 	local s: { number } = { 0 }
 	for i = 2, #pts do
 		s[i] = s[i - 1] + dist2(pts[i - 1], pts[i])
@@ -634,23 +761,43 @@ local function makeSamples(pts: { Types.Vec2 }, focus: Types.Vec2?): ({ Sample }
 	if focus ~= nil then
 		defX, defZ = normalise(focus.x - pts[1].x, focus.z - pts[1].z, 0, 1)
 	end
+	local glanceS = view.glanceAt * total
+	local heads: { number } = {} -- raw route heading per sample, before the view
 	for i = 1, #pts do
 		while j < #pts and s[j] < s[i] + LOOK_AHEAD do
 			j += 1
 		end
 		local ahead = pts[math.max(j, i + 1 <= #pts and i + 1 or i)]
 		local dx, dz = normalise(ahead.x - pts[i].x, ahead.z - pts[i].z, defX, defZ)
-		if i > 1 and dist2(ahead, pts[i]) < 1e-6 then
-			dx, dz = out[i - 1].dx, out[i - 1].dz
+		local stationary = i > 1 and dist2(ahead, pts[i]) < 1e-6
+		if stationary then
+			-- standing still: the route heading of the sample before, without its glance (not added twice)
+			local prevHead = heads[i - 1] :: number
+			dx, dz = math.cos(prevHead), math.sin(prevHead)
 		end
+		-- the seeded start facing turns into the route heading, then a glance to one side (maybe up)
+		local heading = math.atan2(dz, dx)
+		heads[i] = heading
+		local turnIn = smooth01(s[i] / TURN_IN)
+		local ang = view.startYaw + wrapAngle(heading - view.startYaw) * turnIn
+		local glance = 0
+		local gd = math.abs(s[i] - glanceS)
+		if gd < GLANCE_WIDTH / 2 then
+			glance = smooth01(1 - gd / (GLANCE_WIDTH / 2))
+		end
+		ang += view.glanceYaw * glance
+		local pitch = view.glancePitch * glance
+		dx = math.cos(ang)
+		dz = math.sin(ang)
 		if focus ~= nil then
 			local fx, fz = normalise(focus.x - pts[i].x, focus.z - pts[i].z, dx, dz)
 			local left = total - s[i]
 			local k = if total <= 0 then 1 else 1 - math.clamp(left / FACE_BLEND, 0, 1)
 			k = k * k * (3 - 2 * k)
 			dx, dz = normalise(dx + (fx - dx) * k, dz + (fz - dz) * k, fx, fz)
+			pitch *= 1 - k
 		end
-		out[i] = { x = pts[i].x, z = pts[i].z, dx = dx, dz = dz, s = s[i] }
+		out[i] = { x = pts[i].x, z = pts[i].z, dx = dx, dz = dz, s = s[i], pitch = pitch }
 	end
 	return out, total
 end
@@ -658,16 +805,23 @@ end
 -- Builds the walk. `geo` is a HouseGeo.Geo (the edited house); scopeRooms are room ids. nil when
 -- no scope room has floor. seed is the round id plus slot (number or string).
 local function buildOnce(
-	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph },
+	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph, exterior: { [string]: Types.Wall } },
 	scopeRooms: { string },
 	seed: number | string,
 	opts: Options?
 ): Path?
 	local options: Options = opts or { focus = nil, obstacles = nil, eagerClear = nil }
 	local tick = options.tick or noTick
-	local g = makeGrid(geo.graph, options.obstacles, options.eagerClear, tick)
+	-- doorways onto outdoor rooms exist for a scope that holds the outdoor room
+	local gates: { Types.Doorway } = {}
+	for _, dw in outdoorDoors(geo) do
+		if table.find(scopeRooms, dw.rooms[2]) ~= nil then
+			table.insert(gates, dw)
+		end
+	end
+	local g = makeGrid(geo.graph, options.obstacles, options.eagerClear, tick, gates)
 	local random = rng(seed)
-	local doors = doorList(geo)
+	local doors = doorList(geo, gates)
 
 	local infoOf: { [string]: Types.RoomInfo } = {}
 	for _, room in geo.graph.rooms do
@@ -832,6 +986,7 @@ local function buildOnce(
 	-- a short route lingers: laps through the rooms it visited, by other lines, until it is long
 	-- enough for the slot at cruise speed (at most 3 laps)
 	local minLength = options.minLength
+	local maxLen = options.maxLength
 	if minLength ~= nil and #visited > 0 then
 		local function polyLen(): number
 			local len = 0
@@ -852,13 +1007,30 @@ local function buildOnce(
 				end)
 			end
 			for _, id in order do
-				if polyLen() >= minLength then
-					break
-				end
-				local spread = { x = (random() - 0.5) * 3.6, z = (random() - 0.5) * 3.6 }
-				local at = standPoint(g, infoOf[id], wp[#wp], spread)
-				if dist2(at, wp[#wp]) > 0.5 and legTo(g, wp, at) then
-					cur = id
+				-- up to 3 stand points per room: a leg that would push the walk past maxLength (with the
+				-- way on to the focus) is dropped, so the walk keeps to cruise speed instead of rushing
+				for _ = 1, 3 do
+					if polyLen() >= minLength then
+						break
+					end
+					g.tick()
+					local spread = { x = (random() - 0.5) * 3.6, z = (random() - 0.5) * 3.6 }
+					local at = standPoint(g, infoOf[id], wp[#wp], spread)
+					if dist2(at, wp[#wp]) > 0.5 then
+						local trial = table.clone(wp)
+						if legTo(g, trial, at) then
+							local tail = if focus ~= nil then math.max(dist2(at, focus) - 1.8, 0) else 0
+							local len = 0
+							for i = 2, #trial do
+								len += dist2(trial[i - 1], trial[i])
+							end
+							if maxLen == nil or len + tail <= maxLen then
+								wp = trial
+								cur = id
+								break
+							end
+						end
+					end
 				end
 			end
 			if polyLen() - before < 0.1 then
@@ -914,6 +1086,45 @@ local function buildOnce(
 		end
 	end
 
+	-- still over maxLength with no doorway crossed (a one room walk): drop stand points. Keep the
+	-- start and the end, and between them the one waypoint that gives the longest walk that fits,
+	-- else walk straight from start to end (the camera slows down, it never rushes)
+	if maxLen ~= nil and #passed == 0 and #wp > 2 then
+		local function lenOf(list: { Types.Vec2 }): number
+			local len = 0
+			for i = 2, #list do
+				len += dist2(list[i - 1], list[i])
+			end
+			return len
+		end
+		if lenOf(wp) > maxLen then
+			local first, last = wp[1], wp[#wp]
+			local bestList: { Types.Vec2 } = {}
+			local found = false
+			local bestLen = -1
+			local stepBy = math.max(1, (#wp - 2) // 8)
+			for k = 2, #wp - 1, stepBy do
+				g.tick()
+				local trial: { Types.Vec2 } = { first }
+				if legTo(g, trial, wp[k]) and legTo(g, trial, last) then
+					local len = lenOf(trial)
+					if len <= maxLen and len > bestLen then
+						bestList, bestLen, found = trial, len, true
+					end
+				end
+			end
+			if not found then
+				local direct: { Types.Vec2 } = { first }
+				if legTo(g, direct, last) then
+					bestList, found = direct, true
+				end
+			end
+			if found then
+				wp = bestList
+			end
+		end
+	end
+
 	-- drop repeated waypoints
 	local clean: { Types.Vec2 } = {}
 	for _, p in wp do
@@ -922,20 +1133,27 @@ local function buildOnce(
 		end
 	end
 	local pts = if #clean >= 2 then densify(g, clean) else clean
-	local samples, total = makeSamples(pts, focus)
+	local passedGates: { Types.Doorway } = {}
+	for _, dw in gates do
+		if table.find(passed, dw.id) ~= nil then
+			table.insert(passedGates, dw)
+		end
+	end
+	local samples, total = makeSamples(pts, focus, viewFor(seed, if opts then opts.viewIndex else nil))
 	return {
 		samples = samples,
 		waypoints = clean,
 		length = total,
 		rooms = visited,
 		doors = passed,
+		gates = passedGates,
 		skipped = skipped,
 		turn = if random() < 0.5 then -1 else 1,
 	}
 end
 
 function TourPath.build(
-	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph },
+	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph, exterior: { [string]: Types.Wall } },
 	scopeRooms: { string },
 	seed: number | string,
 	opts: Options?
@@ -955,11 +1173,13 @@ function TourPath.build(
 			focusRoom = r
 		end
 	end
+	local required = if opts ~= nil and opts.required ~= nil then opts.required else {}
+	local full = path
 	while path.length > maxLength and #rooms > 1 do
 		local drop: string? = nil
 		for i = #path.rooms, 1, -1 do
 			local id = path.rooms[i]
-			if id ~= focusRoom and table.find(rooms, id) then
+			if id ~= focusRoom and table.find(rooms, id) and not table.find(required, id) then
 				drop = id
 				break
 			end
@@ -973,6 +1193,12 @@ function TourPath.build(
 			break
 		end
 		path = shorter
+	end
+	-- dropping rooms left almost nothing to walk (a bath without its hall): keep every room and let
+	-- the camera walk a little faster, up to the hard cap
+	local hardMax = if opts ~= nil then opts.hardMax else nil
+	if path ~= full and path.length < maxLength * 0.5 and hardMax ~= nil and full.length <= hardMax then
+		return full
 	end
 	return path
 end
@@ -1012,11 +1238,18 @@ function TourPath.at(path: Path, t: number, duration: number): Sample
 	local a, b = samples[lo], samples[hi]
 	local out: Sample
 	if a == b or b.s - a.s < 1e-9 then
-		out = { x = a.x, z = a.z, dx = a.dx, dz = a.dz, s = a.s }
+		out = { x = a.x, z = a.z, dx = a.dx, dz = a.dz, s = a.s, pitch = a.pitch }
 	else
 		local k = math.clamp((target - a.s) / (b.s - a.s), 0, 1)
 		local dx, dz = normalise(a.dx + (b.dx - a.dx) * k, a.dz + (b.dz - a.dz) * k, a.dx, a.dz)
-		out = { x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, dx = dx, dz = dz, s = target }
+		out = {
+			x = a.x + (b.x - a.x) * k,
+			z = a.z + (b.z - a.z) * k,
+			dx = dx,
+			dz = dz,
+			s = target,
+			pitch = a.pitch + (b.pitch - a.pitch) * k,
+		}
 	end
 	if t > eff and duration > eff then
 		-- look-around: yaw sweep from the final heading

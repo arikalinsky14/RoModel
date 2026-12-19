@@ -12,7 +12,7 @@ local CatalogTabs = {}
 CatalogTabs.STRUCTURE = "structure"
 
 -- Fixed tab order, left to right.
-CatalogTabs.ORDER = { "kitchen", "dining", "living", "bath", "light", "decor", "structure" }
+CatalogTabs.ORDER = { "kitchen", "dining", "living", "bedroom", "bath", "light", "decor", "deck", "structure" }
 
 -- The tab an item of this category sits on.
 function CatalogTabs.tabOf(category: Category): string
@@ -23,11 +23,24 @@ function CatalogTabs.tabOf(category: Category): string
 end
 
 type Item = { category: Category, dated: boolean? }
-type Room = { id: string, category: Category? }
+type Room = { id: string, category: Category?, outdoor: boolean? }
+
+-- The Patio tab (category deck) shows only when the round's scope has an outdoor room.
+CatalogTabs.OUTDOOR_TAB = "deck"
+
+-- True when any of the scope's rooms is outdoors (the deck).
+function CatalogTabs.hasOutdoor(rooms: { read Room }): boolean
+	for _, r in rooms do
+		if r.outdoor == true then
+			return true
+		end
+	end
+	return false
+end
 
 -- One tab per category with at least one sold (not dated) item, in ORDER, and the structure tab
--- (the Wall card needs no item).
-function CatalogTabs.tabs(items: { read Item }): { string }
+-- (the Wall card needs no item). The Patio tab needs `outdoor` (an outdoor room in scope).
+function CatalogTabs.tabs(items: { read Item }, outdoor: boolean?): { string }
 	local has: { [string]: boolean } = { [CatalogTabs.STRUCTURE] = true }
 	for _, item in items do
 		if item.dated ~= true then
@@ -36,7 +49,7 @@ function CatalogTabs.tabs(items: { read Item }): { string }
 	end
 	local out: { string } = {}
 	for _, c in CatalogTabs.ORDER do
-		if has[c] then
+		if has[c] and (c ~= CatalogTabs.OUTDOOR_TAB or outdoor == true) then
 			table.insert(out, c)
 		end
 	end

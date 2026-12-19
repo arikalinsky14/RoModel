@@ -22,6 +22,8 @@ lookup is retried once and never cached. `addTime` is refused in the showcase (`
 `setRenovate`, `fast` and `clear` are logged with the player name. When the last permitted
 player leaves, the overrides reset on their own.
 
+Server code (tests) calls `RoundService.debug(action, arg, who)`: the same parse and effects, no limiter or access check.
+
 Changes apply server wide and clients see them through the normal round state. A lobby waiting
 for a human refuses skip and addTime with `wrong_phase`.
 
@@ -29,4 +31,6 @@ Studio passes by agents: call the same remote from the Studio MCP in a play sess
 client script, for example:
 `game.ReplicatedStorage.Remotes.Debug:InvokeServer("skip")` or `("setRenovate", 120)`.
 The Workspace attributes `RoundFast` and `RenovateSeconds` still work in Studio; the menu wins
-once used.
+once used. The server clears both on start (so a saved place never ships fast rounds) unless it
+runs in Studio with the Workspace attribute `KeepDebugAttributes = true`; set that too when a
+Studio session needs the attributes to stay.
