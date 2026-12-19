@@ -16,11 +16,13 @@ now; final art is uploaded when the new glyphs land.
    `accent`. That is style 2.
 3. Belt tier buttons are style 3 tiles: the button background is the tier colour, both glyph layers are
    `tileInk` (cream). Tier colours, new theme tokens (same in both themes so colour means the same thing):
-   `tierCare` (Keep, Clean) `#2F6FA8` blue; `tierRefresh` (Repaint, Refinish, Reface) `#56708A` grey-blue;
-   `tierCostly` (Replace, Remove) `#B4432F` terracotta red, never orange, so it never reads as the orange
-   "tap this next" pulse; `tileInk` `#F2E8D8`.
+   `tierCare` (Keep, Clean) `#2F5A8C` blue; `tierRefresh` (Repaint, Refinish, Reface) `#3C4D5E` slate;
+   `tierCostly` (Replace, Remove) `#B0443A` brick, never orange, so it never reads as the orange
+   "tap this next" pulse; `tileInk` `#F2E8D8`; locked tiles use `tierLocked` `#4A5560` with the glyph at 38%
+   opacity. Tiles get a 1.5 px cream inner stroke at 0.78 transparency (separates slate from the dark panel).
+   (Amended 2026-12-19 to the research thread's contrast-checked values, hybrid/notes.md.)
 4. The armed tier keeps its tier colour and gets a 3 px accent ring plus 1.08 scale (it used to turn accent;
-   decision F8 amended). Locked (dimmed) tiles drop to 0.55 background transparency and 0.5 glyph transparency.
+   decision F8 amended). Locked tiles: see decision 3 (`tierLocked`, glyph 38%).
 5. Move and Rotate on the belt are not tiers: they stay panel buttons with duotone glyphs.
 6. Until an image exists for a name, `Icons.<fn>` keeps drawing the Frame icon it draws today (fallback), so
    nothing breaks before the upload. The asset table `src/shared/ui/IconAssets.luau` starts empty.
@@ -33,6 +35,14 @@ now; final art is uploaded when the new glyphs land.
    the image id. The script keeps `art/gui-icons/manifest.json` (file hash to asset id) so only changed PNGs
    upload, and regenerates `IconAssets.luau`. `--dry-run` builds and prints without network. The cloud proxy adds
    the API key header for apis.roblox.com; locally it reads `ROBLOX_API_KEY`.
+
+11. Final glyphs (2026-12-19): `/mnt/project-files/ui-research/gui-icons/hybrid/`. `tools/<tier>.svg` are tiles
+    (tier-colour rect, cream glyph, holes painted in the tier colour): the game image is the cream part only, one
+    mask, key `tool/<tier>`. `hud/dark/<name>.svg` and `hud/light/<name>.svg` are duotone (ink `#F2E8D8` or
+    `#3C4D5E`, accent `#E8833A`): two masks from the dark file, keys `hud/<name>` with `ink` and `accent`.
+    Masks come from colour classification of the rendered SVG, so holes and the tile come out transparent.
+    Alternatives live in `alt*` folders; the build reads a small `art/gui-icons/choices.json` (name to file) so
+    Ari's alt picks are a one-line change.
 
 ## Tasks
 
