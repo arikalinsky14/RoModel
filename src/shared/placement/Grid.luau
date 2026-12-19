@@ -232,17 +232,28 @@ local function coveredBy(corners: { Vec2 }, rects: { RoomRect }): boolean
 end
 
 -- An outdoor room's rect for placement: the house-side edge (the edge on the grid's north line,
--- where the exterior wall stands) moves in by the wall thickness so nothing sits inside the wall.
-local function deckRect(r: RoomRect, zone: WallGeo): RoomRect
+-- where the exterior wall stands) moves in by the wall thickness so nothing sits inside the wall,
+-- and the three railing sides move in by the rail and post thickness (Units.DECK_RAIL) so nothing
+-- clips the rail.
+function Grid.placeRect(r: RoomRect, zone: WallGeo): RoomRect
+	if r.outdoor ~= true then
+		return r
+	end
 	local t = zone.wallThickness or 0
 	local gridDepth = if zone.size then zone.size.z else r.min.z
-	if t > 0 and r.min.z <= gridDepth + EPS and r.size.z > t then
-		local inset = table.clone(r)
-		inset.min = { x = r.min.x, z = r.min.z + t }
-		inset.size = { x = r.size.x, z = r.size.z - t }
-		return inset
+	local rail = Units.DECK_RAIL
+	local x0, x1 = r.min.x + rail, r.min.x + r.size.x - rail
+	local z0, z1 = r.min.z, r.min.z + r.size.z - rail
+	if t > 0 and math.abs(r.min.z - gridDepth) <= EPS and r.size.z > t then
+		z0 += t
 	end
-	return r
+	if x1 <= x0 or z1 <= z0 then
+		return r
+	end
+	local inset = table.clone(r)
+	inset.min = { x = x0, z = z0 }
+	inset.size = { x = x1 - x0, z = z1 - z0 }
+	return inset
 end
 
 -- True only when the whole footprint lies inside one and the same room. A room may be several
@@ -256,7 +267,7 @@ function Grid.inBounds(corners: { Vec2 }, zone: WallGeo, outdoor: boolean?): boo
 		if (r.outdoor == true) ~= (outdoor == true) then
 			continue
 		end
-		local rect = if outdoor == true then deckRect(r, zone) else r
+		local rect = if outdoor == true then Grid.placeRect(r, zone) else r
 		local all = true
 		for _, p in corners do
 			if not inRect(p, rect) then

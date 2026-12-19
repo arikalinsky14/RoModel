@@ -266,7 +266,7 @@ return function(t: T.Api)
 		local lot = room:FindFirstChild("Lot")
 		t.ok(lot ~= nil, "Lot folder")
 		if lot ~= nil then
-			for _, name in { "Lawn", "Driveway", "Path", "Street", "Garage", "FenceN", "Deck" } do
+			for _, name in { "Lawn", "Driveway", "Path", "Street", "Garage", "FenceN", "DeckRailN" } do
 				t.ok(lot:FindFirstChild(name) ~= nil, name)
 			end
 		end
