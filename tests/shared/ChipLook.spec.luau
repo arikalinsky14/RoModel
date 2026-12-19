@@ -3,6 +3,12 @@ local T = require("../T")
 local ChipLook = require("../../src/shared/ui/ChipLook")
 
 return function(t: T.Api)
+	-- Keep first: nothing has called ChipLook.backdrop yet, so this fails if ceilingStyle only exists after it.
+	t.test("ceilingStyle works before any backdrop call", function()
+		t.ok(ChipLook.ceilingStyle("knockdown_ceiling") ~= nil)
+		t.ok(ChipLook.ceilingStyle("popcorn_ceiling") ~= nil)
+	end)
+
 	t.test("ceiling chips show the texture larger than other surfaces", function()
 		for _, size in { 40, 60, 90 } do
 			t.ok(ChipLook.tilePixels("ceiling", size) > ChipLook.tilePixels("wall", size), "size " .. size)

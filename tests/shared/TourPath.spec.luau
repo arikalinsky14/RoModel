@@ -567,6 +567,42 @@ return function(t: T.Api)
 		end
 	end)
 
+	t.test("start facings follow the tour index, not the slot numbers", function()
+		local geo = geoWith()
+		local rooms = scopeOf(geo, "bath")
+		-- slot sets whose numbers are all alike mod 4 would have shared one quadrant by seed
+		local sets = { { 3, 7, 11, 15 }, { 2, 6, 10, 14 }, { 1, 5, 9, 13 }, { 0, 8, 12, 4 }, { 5, 2, 17, 9 } }
+		for n, slots in sets do
+			local yaws: { number } = {}
+			for index, slot in slots do
+				local p = build(geo, rooms, TourShot.seed(n, slot), {
+					focus = TourShot.focusPoint(geo.zone.rooms, rooms),
+					obstacles = nil,
+					eagerClear = nil,
+					maxLength = TourPath.lengthFor(13),
+					minLength = TourPath.lengthFor(13),
+					viewIndex = index - 1,
+				})
+				table.insert(yaws, math.atan2(p.samples[1].dz, p.samples[1].dx))
+			end
+			local picked = 0
+			local kept: { number } = {}
+			for _, y in yaws do
+				local clash = false
+				for _, q in kept do
+					if math.abs(math.atan2(math.sin(y - q), math.cos(y - q))) < math.rad(45) then
+						clash = true
+					end
+				end
+				if not clash then
+					picked += 1
+					table.insert(kept, y)
+				end
+			end
+			t.ok(picked >= 3, "set " .. n .. ": only " .. picked .. " distinct start facings")
+		end
+	end)
+
 	t.test("some walks glance up at the ceiling mid route, and never at the start or end", function()
 		local geo = geoWith()
 		local ups, level = 0, 0

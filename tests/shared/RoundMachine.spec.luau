@@ -130,6 +130,14 @@ return function(t: T.Api)
 		t.eq(m:currentShow(start + LEAD - 1), nil)
 	end)
 
+	t.test("a showcase with no houses has no lead", function()
+		local m, c = make()
+		toShowcase(m, c)
+		local start = c.t
+		t.eq(#m:beginShowcase({}, identity), 0)
+		t.eq(m:endsAt(), start)
+	end)
+
 	t.test("shuffle is Fisher-Yates and does not mutate input", function()
 		local m, c = make()
 		toShowcase(m, c)

@@ -46,6 +46,7 @@ export type Options = {
 	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
 	maxLength: number?, -- metres: a longer route is rebuilt with fewer rooms (the focus room stays)
 	minLength: number?, -- metres: a shorter route lingers, walking back through its rooms by other lines
+	viewIndex: number?, -- the slot's place in the tour (same on every client): spreads the start facings; default from the seed
 	tick: (() -> ())?, -- called often while building (never changes the result): a caller may yield here to spread the work over frames
 }
 -- x, z metres; dx, dz the unit look direction; s metres walked; pitch radians up (0 level)
@@ -636,13 +637,13 @@ local function wrapAngle(a: number): number
 	return math.atan2(math.sin(a), math.cos(a))
 end
 
--- Start facings are spread over four quadrants by the seed (consecutive seeds, that is slots of one
--- round, land in different quadrants) with a seeded nudge of at most 20 degrees inside the quadrant,
--- so two slots of four differ by 50 degrees or more unless the seeds are a multiple of 4 apart.
-local function viewFor(seed: number | string): View
+-- Start facings are spread over four quadrants by the place in the tour (`index`, consecutive houses
+-- land in different quadrants whatever their slot numbers; without one, the seed) with a seeded nudge
+-- of at most 20 degrees inside the quadrant, so two houses of four differ by 50 degrees or more.
+local function viewFor(seed: number | string, index: number?): View
 	local h = hashSeed(seed)
 	local r = rng(h * 7 + 13)
-	local quad = h % 4
+	local quad = (if index ~= nil then math.floor(index) else h) % 4
 	local nudge = (math.floor(((r() * 9973) % 1) * 3) - 1) * math.rad(20)
 	local startYaw = wrapAngle(quad * math.pi / 2 + math.pi / 4 + nudge)
 	local at = 0.3 + r() * 0.35
@@ -671,17 +672,22 @@ local function makeSamples(pts: { Types.Vec2 }, focus: Types.Vec2?, view: View):
 		defX, defZ = normalise(focus.x - pts[1].x, focus.z - pts[1].z, 0, 1)
 	end
 	local glanceS = view.glanceAt * total
+	local heads: { number } = {} -- raw route heading per sample, before the view
 	for i = 1, #pts do
 		while j < #pts and s[j] < s[i] + LOOK_AHEAD do
 			j += 1
 		end
 		local ahead = pts[math.max(j, i + 1 <= #pts and i + 1 or i)]
 		local dx, dz = normalise(ahead.x - pts[i].x, ahead.z - pts[i].z, defX, defZ)
-		if i > 1 and dist2(ahead, pts[i]) < 1e-6 then
-			dx, dz = out[i - 1].dx, out[i - 1].dz
+		local stationary = i > 1 and dist2(ahead, pts[i]) < 1e-6
+		if stationary then
+			-- standing still: the route heading of the sample before, without its glance (not added twice)
+			local prevHead = heads[i - 1] :: number
+			dx, dz = math.cos(prevHead), math.sin(prevHead)
 		end
 		-- the seeded start facing turns into the route heading, then a glance to one side (maybe up)
 		local heading = math.atan2(dz, dx)
+		heads[i] = heading
 		local turnIn = smooth01(s[i] / TURN_IN)
 		local ang = view.startYaw + wrapAngle(heading - view.startYaw) * turnIn
 		local glance = 0
@@ -1031,7 +1037,7 @@ local function buildOnce(
 		end
 	end
 	local pts = if #clean >= 2 then densify(g, clean) else clean
-	local samples, total = makeSamples(pts, focus, viewFor(seed))
+	local samples, total = makeSamples(pts, focus, viewFor(seed, if opts then opts.viewIndex else nil))
 	return {
 		samples = samples,
 		waypoints = clean,

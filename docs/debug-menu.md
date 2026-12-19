@@ -29,4 +29,6 @@ Studio passes by agents: call the same remote from the Studio MCP in a play sess
 client script, for example:
 `game.ReplicatedStorage.Remotes.Debug:InvokeServer("skip")` or `("setRenovate", 120)`.
 The Workspace attributes `RoundFast` and `RenovateSeconds` still work in Studio; the menu wins
-once used.
+once used. The server clears both on start (so a saved place never ships fast rounds) unless it
+runs in Studio with the Workspace attribute `KeepDebugAttributes = true`; set that too when a
+Studio session needs the attributes to stay.

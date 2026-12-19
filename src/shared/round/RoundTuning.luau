@@ -24,7 +24,8 @@ local normal: Lengths = {
 	results = 40,
 }
 
--- Studio only, with Workspace attribute RoundFast = true.
+-- Studio only, with Workspace attribute RoundFast = true (also KeepDebugAttributes = true, or the
+-- server clears RoundFast on start).
 local fast: Lengths = {
 	lobby = 5,
 	brief = 3,

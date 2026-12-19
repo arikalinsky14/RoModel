@@ -480,11 +480,12 @@ function RoundService.start(remotes: Remotes.Remotes)
 	remotesRef = remotes
 	-- A place saved from Studio can carry RoundFast or RenovateSeconds; clear them so it never ships
 	-- fast rounds. A Studio test sets KeepDebugAttributes = true to keep them.
-	local keep = RunService:IsStudio() and workspace:GetAttribute(RoundTuning.KEEP_FLAG) == true
+	local studio = RunService:IsStudio()
+	local keep = studio and workspace:GetAttribute(RoundTuning.KEEP_FLAG) == true
 	for _, name in
 		RoundTuning.staleDebugAttributes(function(n: string): boolean
 			return workspace:GetAttribute(n) ~= nil
-		end, RunService:IsStudio(), keep)
+		end, studio, keep)
 	do
 		workspace:SetAttribute(name, nil)
 	end

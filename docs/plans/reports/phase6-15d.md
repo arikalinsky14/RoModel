@@ -55,3 +55,26 @@ Knockdown and popcorn are drawn from shapes instead of the texture image, so no 
 - Nothing here was run in Studio. The riskiest change is the clone far below with a `PivotTo` lift (item 1); if it misbehaves, the fallback is the 15c behaviour: build at the plot and parent at show.
 - The 2 s lead changes the server schedule (all `ShowSlot` times, phase end). Votes and bots read the same list, so they follow.
 - Files outside the brief list touched: `src/shared/round/RoundMachine.luau`, `src/shared/round/RoundTuning.luau`, `src/client/camera/Cutaway.luau`, `src/client/round/TourCamera.luau`, `src/client/Main.client.luau`, `tests/shared/RoundMachine.spec.luau`, `tests/shared/RoundTuning.spec.luau`.
+
+## Round 2
+
+Review fixes. `SELENE_CONFIG=.cache/selene-cloud.toml SKIP_ART=1 bash scripts/check.sh` passes. Not run in Studio.
+
+Must-fix:
+1. `ChipLook`: `Dot`, `Style`, the blob table, `popcornDots` and `ceilingStyle` are at module top level. New spec "ceilingStyle works before any backdrop call" is the first test in the file (Lune caches the module, so it only proves the point while no earlier test calls `backdrop`).
+2. `BeforeView.unhide(plot)` (new) restores what `preHide` hid on the staged clone. `ShowcaseTour.reconcile` calls it when a slot is entered with `wantBefore` false. `BeforeView.show` now calls `discard()` when the staged clone belongs to another plot.
+3. `prepareSlot` skips the real room read ahead when `Cutaway.isRunningOn(room)` (new) is true, so the own house during the lead is not read while cut.
+
+Should-fix:
+4. `TourPath.Options.viewIndex` (new): the start quadrant is `viewIndex % 4` (fallback: the seed hash). `ShowcaseTour` passes the slot's place in the show. New spec with slot sets that are all alike mod 4: 3 of 4 start facings 45 degrees or more apart.
+5. Clone parts get `Anchored = true`, `CanCollide = false` (room and furniture).
+6. Prepare steps reordered: 7 clone walls, 8 real walls, 9 hide. `preHide` only runs in the last 1 s (`HIDE_AHEAD`) before the slot starts.
+7. `docs/debug-menu.md` and `RoundTuning` comment mention `KeepDebugAttributes`.
+8. During the lead the slice is `LEAD_SLICE` = 10 ms. `finishJob` warns once, Studio only, when a clone had to be finished in the cut frame.
+9. Decision 12 in `docs/plans/phase6.md`: bath hall extension dropped, with the reason.
+
+Nits: a showcase with no houses has no lead (`RoundMachine.beginShowcase`, spec added); `clearTour(keep)` calls `Cutaway.forgetPrepared(keepRooms)`, which drops aheads of rooms not being adopted; the `BeforeView.prepare` record and coroutine are built once; `TourPath` stationary samples use the raw route heading of the previous sample (`heads`), so the glance is not added twice; `popcornDots` cached; `RoundService` calls `IsStudio` once.
+
+Files outside the brief list: `src/client/camera/Cutaway.luau` (`isRunningOn`, `forgetPrepared(keep)`), `src/shared/round/RoundMachine.luau`, `tests/shared/RoundMachine.spec.luau`, `src/server/round/RoundService.luau`.
+
+Unsure: the step reorder means walls are read before the hide window, so with a very short lead (fast rounds, 1 s) the hide step for a non-own house 1 may start at the lead start; fine, but unchecked in Studio.

@@ -141,7 +141,8 @@ function RoundMachine.beginShowcase(self: Impl, slots: { number }, shuffle: (n: 
 		order[i], order[j] = order[j], order[i]
 	end
 	local L = self._lengths
-	local start = self._showStart + L.showcaseLead -- the first house starts after the lead
+	-- the first house starts after the lead (no houses, no lead: nothing to prepare)
+	local start = self._showStart + (if #order > 0 then L.showcaseLead else 0)
 	local show: { ShowSlot } = {}
 	for i, slot in order do
 		local startsAt = start + (i - 1) * L.showcasePerHouse

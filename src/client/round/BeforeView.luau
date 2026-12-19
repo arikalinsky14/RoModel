@@ -55,6 +55,7 @@ local job: { plot: Model, co: thread, container: Model? }? = nil -- the clone be
 local retiring: { Instance } = {} -- pieces of let go clones, destroyed a few a frame
 local retiringAt = 1
 local retireConn: RBXScriptConnection? = nil
+local warnedLate = false -- the unfinished clone warning is given once
 
 -- Yields the building coroutine when the frame's slice is spent. Outside a slice (a build the caller
 -- needs now) it does nothing.
@@ -160,6 +161,8 @@ local function build(plot: Model, origin: CFrame, onContainer: ((Model) -> ())?)
 			d.CFrame = down * origin * d.CFrame
 			d.CanQuery = false
 			d.CanTouch = false
+			d.Anchored = true
+			d.CanCollide = false
 		end
 		pause()
 	end
@@ -192,6 +195,8 @@ local function build(plot: Model, origin: CFrame, onContainer: ((Model) -> ())?)
 				if d:IsA("BasePart") then
 					d.CanQuery = false
 					d.CanTouch = false
+					d.Anchored = true
+					d.CanCollide = false
 				end
 			end
 			m.Parent = furniture
@@ -294,6 +299,10 @@ local function finishJob(plot: Model)
 		return
 	end
 	sliceEnd = nil
+	if not warnedLate and RunService:IsStudio() then
+		warnedLate = true
+		warn("BeforeView: the clone was not finished ahead; finishing it in the cut frame")
+	end
 	while coroutine.status(j.co) ~= "dead" do
 		local ok, res = coroutine.resume(j.co)
 		if not ok then
@@ -417,6 +426,14 @@ function BeforeView.preHide(plot: Model, deadline: number): boolean
 	end
 	b.hiddenOn = true
 	return true
+end
+
+-- Puts back the real parts of `plot` that preHide hid, for a slot entered without its before view.
+function BeforeView.unhide(plot: Model)
+	local b = staged
+	if b ~= nil and b.plot == plot and (b.hiddenOn or b.hideAt > 1) then
+		setReal(b, false)
+	end
 end
 
 -- Frees a staged clone nobody used.

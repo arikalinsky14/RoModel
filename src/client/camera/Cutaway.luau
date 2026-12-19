@@ -712,9 +712,19 @@ function Cutaway.prepare(roomModel: Model, origin_: CFrame, deadline: number): b
 	return true
 end
 
--- Drops what prepare read (the tour moved on).
-function Cutaway.forgetPrepared()
-	table.clear(aheads)
+-- Drops what prepare read (the tour moved on). Rooms in `keep` (the house about to be toured) keep theirs.
+function Cutaway.forgetPrepared(keep: { Instance }?)
+	for room in aheads do
+		if keep == nil or not table.find(keep, room) then
+			aheads[room] = nil
+		end
+	end
+end
+
+-- True while the running cutaway owns `room`: its walls are cut now, so a read ahead of that room
+-- would record the cut state (CastShadow off) as the original.
+function Cutaway.isRunningOn(room: Model): boolean
+	return roomRoot == room and disconnectPose ~= nil
 end
 
 -- Follows the Wall_ models of the room: every interior run and exterior wall, in scope or not (the
