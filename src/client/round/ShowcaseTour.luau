@@ -36,6 +36,11 @@ local ShowcaseTour = {}
 
 local show: { Types.ShowSlot } = {}
 local active = false
+-- Streaming (perf audit): another player's plot may not have arrived yet when the tour starts. A plot
+-- counts as gone (owner left) only after it was seen and vanished, or after STREAM_GRACE seconds.
+local STREAM_GRACE = 30
+local tourBeganAt = 0
+local seen: { [number]: boolean } = {}
 local conn: RBXScriptConnection? = nil
 local compare = false
 local tourSlot: number? = nil
@@ -70,7 +75,11 @@ local beforeGeo: { scope: Types.ScopeId, geo: HouseGeo.Geo }? = nil
 local function plotOf(slot: number): Model?
 	local plots = workspace:FindFirstChild("Plots")
 	local p = if plots then plots:FindFirstChild("Plot_" .. slot) else nil
-	return if p and p:IsA("Model") then p else nil
+	if p ~= nil and p:IsA("Model") then
+		seen[slot] = true
+		return p
+	end
+	return nil
 end
 
 local function originOf(slot: number): CFrame
@@ -626,7 +635,10 @@ end
 -- True while a tour runs and this slot's plot is gone (owner left), so the vote bar can treat
 -- the house as inactive.
 function ShowcaseTour.isGone(slot: number): boolean
-	return active and plotOf(slot) == nil
+	if not active or plotOf(slot) ~= nil then
+		return false
+	end
+	return seen[slot] == true or os.clock() - tourBeganAt > STREAM_GRACE
 end
 
 -- Starts or updates the tour. Safe to call again with a new list.
@@ -636,6 +648,8 @@ function ShowcaseTour.begin(list: { Types.ShowSlot })
 		return
 	end
 	active = true
+	tourBeganAt = os.clock()
+	table.clear(seen)
 	conn = RunService.Heartbeat:Connect(reconcile)
 	reconcile()
 end
