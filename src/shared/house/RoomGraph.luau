@@ -457,6 +457,36 @@ function RoomGraph.build(layout: CellMap.Layout, edits: Types.WallEdits): Graph
 		end
 	end
 
+	-- outdoor rooms (phase 7): seeds with a rect beside the grid. Each is one room with one patch
+	-- and one floor piece `floor_<seedId>`, untouched by wall edits (no run can reach them).
+	for _, seed in layout.seeds do
+		local rect = seed.rect
+		if seed.outdoor == true and rect ~= nil then
+			local keys: { number } = {}
+			local pid = "floor_" .. seed.id
+			for z = rect.z0, rect.z1 do
+				for x = rect.x0, rect.x1 do
+					local key = Units.cellKey(x, z)
+					table.insert(keys, key)
+					roomOf[key] = seed.id
+					patchOf[key] = pid
+				end
+			end
+			table.insert(rooms, {
+				id = seed.id,
+				seeds = { seed.id },
+				origins = { seed.id },
+				cells = keys,
+				rects = { table.clone(rect) },
+				outdoor = true,
+			})
+			table.insert(patches, { id = pid, origins = { seed.id }, cells = keys, rects = { table.clone(rect) } })
+			floorPieces[seed.id] = {
+				{ patch = pid, id = pid, rects = { table.clone(rect) }, outdoor = true },
+			}
+		end
+	end
+
 	return {
 		map = map,
 		rooms = rooms,
@@ -577,15 +607,16 @@ function RoomGraph.roomsBorderingRun(graph: Graph, runId: string): { string }
 	return out
 end
 
+-- Cells north of the grid (z >= map.h) belong to outdoor rooms only.
 function RoomGraph.roomAt(graph: Graph, x: number, z: number): string?
-	if x < 0 or z < 0 or x >= graph.map.w or z >= graph.map.h then
+	if x < 0 or z < 0 or x >= graph.map.w then
 		return nil
 	end
 	return graph.roomOf[Units.cellKey(x, z)]
 end
 
 function RoomGraph.patchAt(graph: Graph, x: number, z: number): string?
-	if x < 0 or z < 0 or x >= graph.map.w or z >= graph.map.h then
+	if x < 0 or z < 0 or x >= graph.map.w then
 		return nil
 	end
 	return graph.patchOf[Units.cellKey(x, z)]

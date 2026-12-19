@@ -30,6 +30,7 @@ local OATMEAL = "#B9A98A"
 local VINYL = "#D8CDB4"
 local KITCHEN_FLOOR = "#C8B79A"
 local DINING_CARPET = "#9A8B6E"
+local DECK_GREY = "#8E8A82" -- weathered boards
 
 local function dmg(part: number, cond: Types.Condition, flaw: Types.Flaw): Types.PieceDamage
 	return { part = part, cond = cond, flaw = flaw }
@@ -213,6 +214,8 @@ local floors: { [string]: Finish } = {
 	hall_main = fin(OATMEAL, "Carpet", "good", nil),
 	ensuite = fin(MAUVE, "CeramicTiles", "good", nil),
 	laundry = fin(VINYL, "SmoothPlastic", "good", nil),
+	-- phase 7: the back deck (outdoor room); no ceiling surface
+	deck = fin(DECK_GREY, "WoodPlanks", "worn", "grime", "deck_boards"),
 }
 
 -- Wall colours by room, then the phase 4 faces that carry wear (keyed by wall piece id).
@@ -266,6 +269,9 @@ local IVORY = "#EDE6D3"
 local smoothCeilings: { [string]: boolean } = { kitchen = true, bath = true, ensuite = true, laundry = true }
 local ceilingFlaw: { [string]: Types.Flaw } = { bath = "stain" }
 for _, seed in Shell.seeds do
+	if seed.outdoor == true then
+		continue -- no ceiling over the deck
+	end
 	local smooth = smoothCeilings[seed.id] == true
 	surface(
 		"ceiling_" .. seed.id,
@@ -308,14 +314,17 @@ end
 local scopes: { [Types.ScopeId]: Types.ScopeDef } = {
 	kitchen = {
 		scopeId = "kitchen",
-		seeds = { "kitchen", "dining" },
-		reference = 9000,
+		seeds = { "kitchen", "dining", "deck" },
+		-- 9000 plus 1000 for the deck (phase 7): 25.2 m2 of boards, about $40 a m2 to restain or
+		-- replace them, plus a few patio items
+		reference = 10000,
 		icon = "",
 		fixes = {
 			{ id = "door", target = "k3", part = 2, icon = "door" },
 			{ id = "top", target = "k5", part = 4, icon = "counter" },
 			{ id = "floor", target = "floor_dining", icon = "floor" },
 			{ id = "stain", target = "wall_w_east_b_a", icon = "stain" },
+			{ id = "deck", target = "floor_deck", icon = "floor" },
 		},
 	},
 	living = {

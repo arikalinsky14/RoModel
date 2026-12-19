@@ -64,6 +64,10 @@ return function(t: T.Api)
 			local floors, ceilings = 0, 0
 			for room, list in geo.graph.floorPieces do
 				for _, piece in list do
+					if piece.outdoor == true then
+						t.eq(info[CeilingId.fromFloor(piece.id) :: string], nil, "no ceiling over the deck")
+						continue
+					end
 					floors += 1
 					local cid = CeilingId.fromFloor(piece.id) :: string
 					local c = info[cid]
