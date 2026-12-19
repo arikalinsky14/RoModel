@@ -7,7 +7,8 @@
 -- plan (phase 5 decision 15: kitchen and dining, or living and entry, are one room in the house's
 -- live geometry, built from the WallEdits in its snapshot, +0.15), and (phase 6 decision 9) up to +0.06
 -- for repainted, refinished or replaced ceilings and up to +0.06 for lit rooms (a placed ceiling light
--- or lamp), each reaching its full plus at two. It is 0 for a house with nothing bought,
+-- or lamp), each reaching its full plus at two, and (task 16a) up to -0.06 for popcorn ceilings left
+-- in scope rooms (a dated finish, full minus at two). It is 0 for a house with nothing bought,
 -- fewer than two paints and walls as they were, and stays within [-0.35, 0.65].
 -- noise is uniform in [-0.75, 0.75]. The rng is passed in. No Roblox globals.
 
@@ -19,6 +20,8 @@ local Palette = require("../reno/Palette")
 local RoomFit = require("./RoomFit")
 local HouseGeo = require("../house/HouseGeo")
 local Zones = require("../zones/Zones")
+local Scope = require("../zones/Scope")
+local Ladder = require("../reno/Ladder")
 local Units = require("../Units")
 
 type Snapshot = Types.Snapshot
@@ -182,6 +185,7 @@ function BotVoter.openPlan(snapshot: Snapshot, zone: ZoneDef): boolean
 end
 
 local CEILING_PLUS = 0.06 -- at most, for updated ceilings
+local DATED_MINUS = 0.06 -- at most, off for popcorn ceilings left in scope rooms
 local LIT_PLUS = 0.06 -- at most, for lit rooms
 local FULL_PLUS = 2 -- updated ceilings or lit rooms that earn the whole plus
 
@@ -192,6 +196,26 @@ function BotVoter.updatedCeilings(snapshot: Snapshot): number
 		local r = s.reno
 		if s.kind == "ceiling" and (r.paint ~= nil or r.finish ~= nil or r.replaced ~= nil) then
 			n += 1
+		end
+	end
+	return n
+end
+
+-- Ceilings in a scope room still showing popcorn: the dated texture nobody sensible keeps. A
+-- ceiling the player refinished or replaced shows its new finish and does not count.
+function BotVoter.popcornCeilings(snapshot: Snapshot, zone: ZoneDef): number
+	local starts: { [string]: Types.StartSurface } = {}
+	for _, st in zone.startSurfaces or {} do
+		starts[st.id] = st
+	end
+	local n = 0
+	for _, s in snapshot.surfaces do
+		if s.kind == "ceiling" and (zone.surfaceInfo == nil or Scope.hasSurface(zone, s.id)) then
+			local st = starts[s.id]
+			local finish = Ladder.ceilingFinish(s.reno, if st then st.material else nil, if st then st.materialId else nil)
+			if finish == "popcorn" then
+				n += 1
+			end
 		end
 	end
 	return n
@@ -227,10 +251,17 @@ function BotVoter.litTerm(snapshot: Snapshot, zone: ZoneDef): number
 	return LIT_PLUS * math.min(1, BotVoter.litRooms(snapshot, zone) / FULL_PLUS)
 end
 
+-- The content minus for popcorn ceilings left in scope rooms (dated): 0, -0.03, -0.06 for none,
+-- one, two or more, the size of the updated ceiling plus.
+function BotVoter.popcornTerm(snapshot: Snapshot, zone: ZoneDef): number
+	return -DATED_MINUS * math.min(1, BotVoter.popcornCeilings(snapshot, zone) / FULL_PLUS)
+end
+
 function BotVoter.content(snapshot: Snapshot, zone: ZoneDef): number
 	local live = liveZone(snapshot, zone)
 	local x = 0
 	x += BotVoter.ceilingTerm(snapshot)
+	x += BotVoter.popcornTerm(snapshot, live)
 	x += BotVoter.litTerm(snapshot, zone)
 	if openPlanIn(live) then
 		x += OPEN_PLUS

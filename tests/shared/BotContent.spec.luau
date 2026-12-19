@@ -257,7 +257,9 @@ return function(t: T.Api)
 		end)
 
 		t.test(zoneId .. ": content term is zero untouched and negative when everything is misfit", function()
-			t.eq(BotVoter.content(HouseState.new(zone, zone):snapshot(), zone), 0)
+			-- untouched, the only term is the popcorn dock (the start house keeps its dated ceilings)
+			local fresh = HouseState.new(zone, zone):snapshot()
+			t.eq(BotVoter.content(fresh, zone), BotVoter.popcornTerm(fresh, zone))
 			-- a house of lone mismatched items: take the first room with a category and buy an
 			-- item of a different category from the catalog into it
 			local misfit = HouseState.new(zone, zone)

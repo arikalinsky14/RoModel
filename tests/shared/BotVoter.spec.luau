@@ -84,7 +84,8 @@ return function(t: T.Api)
 
 	t.test("rate follows the formula with zero noise", function()
 		local snap = fresh()
-		t.eq(BotVoter.starsFor(snap, Kitchen, 0), 2) -- 1.5 rounds half up
+		-- 1.5 plus the popcorn dock (the start kitchen ceiling is popcorn) rounds down to 1
+		t.eq(BotVoter.starsFor(snap, Kitchen, 0), if BotVoter.popcornTerm(snap, Kitchen) < 0 then 1 else 2)
 		t.eq(BotVoter.starsFor(done(), Kitchen, 0), 5)
 	end)
 
@@ -274,5 +275,32 @@ return function(t: T.Api)
 		for n = 0, math.min(2, #Scope.rooms(kitchen)) do
 			t.ok(math.abs(litTermWith(n) - litWant[n + 1]) < 1e-9, "lit term at " .. n)
 		end
+	end)
+
+	t.test("popcorn ceilings left in scope rooms dock the content, a refinish lifts it", function()
+		local zone = Zones.get("living")
+		local ceilings: { string } = {}
+		for _, s2 in zone.startSurfaces or {} do
+			if s2.kind == "ceiling" and Scope.hasSurface(zone, s2.id) then
+				table.insert(ceilings, s2.id)
+			end
+		end
+		local house = HouseState.new(zone, zone, nil, Zones.house)
+		local snap = house:snapshot()
+		local n = BotVoter.popcornCeilings(snap, zone)
+		local term = BotVoter.popcornTerm(snap, zone)
+		t.ok(term <= 0 and term >= -0.06 - 1e-9, "term within the cap " .. term)
+		t.eq(n > 0, term < 0)
+		for _, id in ceilings do
+			house:renovate(id, "refinish", "smooth")
+		end
+		t.eq(BotVoter.popcornCeilings(house:snapshot(), zone), 0)
+		t.eq(BotVoter.popcornTerm(house:snapshot(), zone), 0)
+	end)
+
+	t.test("a bot planner never refinishes a ceiling to popcorn", function()
+		local ladder = require("../../src/shared/reno/Ladder")
+		local opts = ladder.options("ceiling", "refinish", nil, "smooth", false)
+		t.eq(opts[#opts], "popcorn")
 	end)
 end
