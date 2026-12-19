@@ -11,6 +11,7 @@ local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
+local ChipLook = require(ReplicatedStorage.Shared.ui.ChipLook)
 local Materials = require(ReplicatedStorage.Shared.reno.Materials)
 local Palette = require(ReplicatedStorage.Shared.reno.Palette)
 local ZoneClient = require("../../round/ZoneClient")
@@ -194,12 +195,13 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.66, 0.66),
-			BackgroundColor3 = hex(color),
+			BackgroundColor3 = hex(ChipLook.backdrop(kind, color)),
 			BorderSizePixel = 0,
 			Image = "rbxassetid://" .. tostring(material.colorMap),
 			ImageColor3 = if color ~= nil then hex(color) else Color3.new(1, 1, 1),
+			ImageTransparency = ChipLook.imageTransparency(kind),
 			ScaleType = Enum.ScaleType.Tile,
-			TileSize = UDim2.fromOffset(math.max(math.floor(size * 0.3), 8), math.max(math.floor(size * 0.3), 8)),
+			TileSize = UDim2.fromOffset(ChipLook.tilePixels(kind, size), ChipLook.tilePixels(kind, size)),
 		}, { Round = e("UICorner", { CornerRadius = UDim.new(0, 6) }) })
 	end
 	return e("Frame", {
