@@ -149,7 +149,8 @@ local BASELINE = {
 	runs = 423721937,
 	scopes = 2001827490,
 	seeds = 1821458852,
-	surfaces = 1633070838,
+	-- popcorn on every start ceiling (kitchen, bath and laundry were smooth)
+	surfaces = 1116958044,
 }
 
 return function(t: T.Api)

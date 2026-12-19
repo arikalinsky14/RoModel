@@ -1,0 +1,37 @@
+--!strict
+local T = require("../T")
+local LongPress = require("../../src/shared/ui/LongPress")
+
+return function(t: T.Api)
+	t.test("a held press shows the name and swallows one tap", function()
+		local p = LongPress.new()
+		local token = p.press(0, 0)
+		t.eq(p.fire(token), true)
+		p.cancel()
+		t.eq(p.consumeTap(), true)
+		t.eq(p.consumeTap(), false)
+	end)
+
+	t.test("a quick tap picks", function()
+		local p = LongPress.new()
+		local token = p.press(0, 0)
+		p.cancel()
+		t.eq(p.fire(token), false)
+		t.eq(p.consumeTap(), false)
+	end)
+
+	t.test("a finger that travels is a scroll, not a hold", function()
+		local p = LongPress.new()
+		local token = p.press(0, 0)
+		t.eq(p.move(3, 3), false)
+		t.eq(p.move(30, 0), true)
+		t.eq(p.fire(token), false)
+	end)
+
+	t.test("a new press forgets an unused hold", function()
+		local p = LongPress.new()
+		p.fire(p.press(0, 0))
+		p.press(0, 0)
+		t.eq(p.consumeTap(), false)
+	end)
+end

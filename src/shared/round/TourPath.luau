@@ -3,8 +3,10 @@
 -- Roblox globals, no randomness beyond the seed.
 --
 -- build(geo, scopeRooms, seed, opts) plans a route over the cell map of the (edited) house: it
--- enters through a doorway into the scope, visits every scope room in a seeded order, passes each
--- doorway through its centre and, with a focus point, ends facing it. The route keeps at least
+-- enters through a doorway into the scope, visits every scope room in a seeded order and passes
+-- each doorway through its centre. Every room is walked to its deep side (far from the doorway
+-- used), the first one from there, and the walk ends at the last one looking back across it (at the
+-- focus point when that lies in the room). The route keeps at least
 -- CLEARANCE metres from walls and from item footprints where the room allows (it takes the
 -- clearest line when it does not), is smoothed with centripetal Catmull-Rom and never leaves
 -- floor or doorway cells. The same (geo, rooms, seed, opts) always gives the same path, so every
@@ -29,7 +31,9 @@ TourPath.MAX_SPEED = 1.2 -- the fastest cruise a long route may get
 TourPath.MIN_SPEED = 0.35 -- the slowest a short route is stretched to fill its slot
 TourPath.LOOK_RATE = math.rad(20) -- radians per second of the look-around after a short route ends
 local LOOK_AHEAD = 0.8
-local FACE_BLEND = 1.2 -- metres before the end where the view turns to the focus
+local FACE_BLEND = 1.5 -- metres before the end where the view turns back across the room
+local DEEP = 0.85 -- a deep point lies at least this share of the room's farthest reach from the doorway
+local NEAR_SHARE = 0.4 -- a one room walk starts within this share of that reach from its doorway
 local RADIUS = 6 -- cells searched for the nearest wall
 local SOFT_COST = 30 -- cost factor for cells inside an item footprint
 local STAND_CAP = 0.9 -- clearance beyond this does not make a stand point better
@@ -37,18 +41,17 @@ local EASE = 0.08 -- fraction of the walk time spent speeding up, and again slow
 local TURN_IN = 1.6 -- metres over which the view turns from the seeded start facing to the route heading
 local GLANCE_WIDTH = 1.4 -- metres over which a mid-route glance (a turn of the head, maybe up) swells and fades
 local GLANCE_UP = math.rad(32) -- how far a glance up at the ceiling tilts the view
-local STAND_SPREAD = 1.4 -- metres: how far a seeded stand point may lie from the room middle
 
 export type Rect = { x0: number, z0: number, x1: number, z1: number } -- metres, item footprints
 export type Options = {
-	focus: Types.Vec2?, -- metres: the spot the walk ends facing (biggest change)
+	focus: Types.Vec2?, -- metres: the spot the walk ends facing when it is in the last room
 	obstacles: { Rect }?,
 	eagerClear: boolean?, -- tests: compute every cell's clearance up front (same paths, slower)
 	maxLength: number?, -- metres: a longer route is rebuilt with fewer rooms (the focus room stays)
 	minLength: number?, -- metres: a shorter route lingers, walking back through its rooms by other lines
 	viewIndex: number?, -- the slot's place in the tour (same on every client): spreads the start facings; default from the seed
 	required: { string }?, -- rooms the length cap never drops (the deck after it changed): others go first
-	hardMax: number?, -- metres: a route that would collapse to under half of maxLength keeps its rooms if it fits this
+	hardMax: number?, -- metres: rooms are only dropped past this (the camera walks faster before it walks less deep)
 	tick: (() -> ())?, -- called often while building (never changes the result): a caller may yield here to spread the work over frames
 }
 -- x, z metres; dx, dz the unit look direction; s metres walked; pitch radians up (0 level)
@@ -526,6 +529,71 @@ local function standPoint(g: Grid, room: Types.RoomInfo, near: Types.Vec2?, spre
 	return best
 end
 
+-- A seeded floor cell of the room picked by distance from `from` (the doorway used): on the deep
+-- side (at least DEEP of the farthest reach), or with `near` close to the doorway, where a one room
+-- walk starts. Cells keep CLEARANCE and stay off items where the room has such cells.
+local function deepPoint(
+	g: Grid,
+	room: Types.RoomInfo,
+	from: Types.Vec2,
+	random: () -> number,
+	near: boolean?
+): Types.Vec2
+	local cells: { Types.Vec2 } = {}
+	local clears: { number } = {}
+	local best = 0
+	for _, r in room.rects do
+		for cz = r.z0, r.z1 do
+			g.tick()
+			for cx = r.x0, r.x1 do
+				local i = idxOf(g, cx, cz)
+				if g.pass[i] and not g.soft[i] then
+					local c = clearIdx(g, i)
+					table.insert(cells, { x = (cx + 0.5) * GRID, z = (cz + 0.5) * GRID })
+					table.insert(clears, c)
+					best = math.max(best, c)
+				end
+			end
+		end
+	end
+	if #cells == 0 then
+		return standPoint(g, room, nil, nil)
+	end
+	local need = math.min(TourPath.CLEARANCE, best)
+	local reach = 0
+	for k, c in cells do
+		if clears[k] >= need - 1e-9 then
+			reach = math.max(reach, dist2(c, from))
+		end
+	end
+	local ok: { Types.Vec2 } = {}
+	for k, c in cells do
+		if clears[k] >= need - 1e-9 then
+			local d = dist2(c, from)
+			if (near == true and d <= reach * NEAR_SHARE) or (near ~= true and d >= reach * DEEP - 1e-9) then
+				table.insert(ok, c)
+			end
+		end
+	end
+	if #ok == 0 then
+		return standPoint(g, room, nil, nil)
+	end
+	-- the generator's first output is linear in the seed: scramble it so neighbouring seeds spread out
+	local r = (random() * 9973) % 1
+	return ok[math.floor(r * #ok) + 1]
+end
+
+local function roomCentre(room: Types.RoomInfo): Types.Vec2
+	local sx, sz, n = 0, 0, 0
+	for _, r in room.rects do
+		local cells = (r.x1 - r.x0 + 1) * (r.z1 - r.z0 + 1)
+		sx += (r.x0 + r.x1 + 1) / 2 * cells
+		sz += (r.z0 + r.z1 + 1) / 2 * cells
+		n += cells
+	end
+	return { x = sx / math.max(n, 1) * GRID, z = sz / math.max(n, 1) * GRID }
+end
+
 -- Where a doorway meets room `roomId` on one side: a point past the door cells, in that room.
 local function approachPoint(g: Grid, dw: Types.Doorway, roomId: string): Types.Vec2?
 	for _, sign in { -1, 1 } do
@@ -763,6 +831,8 @@ local function makeSamples(pts: { Types.Vec2 }, focus: Types.Vec2?, view: View):
 	end
 	local glanceS = view.glanceAt * total
 	local heads: { number } = {} -- raw route heading per sample, before the view
+	local blend = math.min(FACE_BLEND, total / 2)
+	local turned: number? = nil -- the last turn back angle, so an about face keeps to one side
 	for i = 1, #pts do
 		while j < #pts and s[j] < s[i] + LOOK_AHEAD do
 			j += 1
@@ -792,10 +862,19 @@ local function makeSamples(pts: { Types.Vec2 }, focus: Types.Vec2?, view: View):
 		if focus ~= nil then
 			local fx, fz = normalise(focus.x - pts[i].x, focus.z - pts[i].z, dx, dz)
 			local left = total - s[i]
-			local k = if total <= 0 then 1 else 1 - math.clamp(left / FACE_BLEND, 0, 1)
-			k = k * k * (3 - 2 * k)
-			dx, dz = normalise(dx + (fx - dx) * k, dz + (fz - dz) * k, fx, fz)
-			pitch *= 1 - k
+			local k = if total <= 0 then 1 else smooth01(1 - left / blend)
+			if k > 0 then
+				local delta = wrapAngle(math.atan2(fz, fx) - ang)
+				local last = turned
+				if last ~= nil and math.abs(delta - last) > math.pi then
+					delta += if last > 0 then 2 * math.pi else -2 * math.pi
+				end
+				turned = delta
+				local back: number = ang + delta * k
+				dx = math.cos(back)
+				dz = math.sin(back)
+				pitch *= 1 - k
+			end
 		end
 		out[i] = { x = pts[i].x, z = pts[i].z, dx = dx, dz = dz, s = s[i], pitch = pitch }
 	end
@@ -878,6 +957,8 @@ local function buildOnce(
 	local skipped: { string } = {}
 	local cur: string
 	local pos: Types.Vec2
+	local lastDoor: Types.Vec2? = nil -- centre of the doorway the walk last came through
+	local tailStart = 1 -- waypoints before the last leg to a deep point (lingering goes in between)
 
 	local function crossDoor(hop: Hop): boolean
 		local a = approachPoint(g, hop.door, hop.from)
@@ -893,33 +974,53 @@ local function buildOnce(
 		table.insert(wp, { x = hop.door.center.x, z = hop.door.center.z })
 		table.insert(wp, b)
 		table.insert(passed, hop.door.id)
+		lastDoor = { x = hop.door.center.x, z = hop.door.center.z }
 		return true
 	end
 
+	local entry: Hop? = nil
 	if #entries > 0 then
-		local pick = entries[math.floor(random() * #entries) + 1]
-		local start = startPoint(g, infoOf[pick.to], random)
-		wp = { start }
-		cur = pick.to
-		pos = start
+		entry = entries[math.floor(random() * #entries) + 1]
+		cur = (entry :: Hop).to
 	else
-		-- no doorway into the scope: start in the first room (by seed) at its stand point
+		-- no doorway into the scope: start in the first room (by seed)
 		cur = pending[math.floor(random() * #pending) + 1]
+	end
+	-- with another room to go to, the walk starts on the far side of this one, looking across it
+	local exit: Types.Vec2? = nil
+	local exitHops = math.huge
+	for _, id in pending do
+		if id ~= cur then
+			local seq = hops(doors, cur, id)
+			if seq ~= nil and #seq > 0 and #seq < exitHops then
+				exitHops, exit = #seq, seq[1].door.center
+			end
+		end
+	end
+	if exit ~= nil then
+		pos = deepPoint(g, infoOf[cur], exit, random)
+		wp = { pos }
+	elseif entry ~= nil then
+		-- one room: from beside its doorway to its deep side
+		local door = entry.door.center
+		pos = deepPoint(g, infoOf[cur], door, random, true)
+		wp = { pos }
+		legTo(g, wp, deepPoint(g, infoOf[cur], door, random))
+	else
 		pos = startPoint(g, infoOf[cur], random)
 		wp = { pos }
+		legTo(g, wp, deepPoint(g, infoOf[cur], pos, random))
 	end
+	pos = wp[#wp]
+	table.insert(visited, cur)
+	table.remove(pending, table.find(pending, cur) :: number)
 
 	local function enterRoom(id: string)
 		table.insert(visited, id)
-		local spread = { x = (random() - 0.5) * STAND_SPREAD, z = (random() - 0.5) * STAND_SPREAD }
-		local at = standPoint(g, infoOf[id], pos, spread)
-		if dist2(at, wp[#wp]) > GRID then
-			legTo(g, wp, at)
-		end
+		tailStart = #wp
+		legTo(g, wp, deepPoint(g, infoOf[id], lastDoor or pos, random))
 		pos = wp[#wp]
 	end
-	enterRoom(cur)
-	table.remove(pending, table.find(pending, cur) :: number)
 
 	while #pending > 0 do
 		g.tick()
@@ -941,9 +1042,10 @@ local function buildOnce(
 		if bestSeq == nil or bestRoom == nil then
 			-- cut off: try the cell grid, else give the room up
 			local id = if pending[1] == focusRoom and #pending > 1 then pending[2] else pending[1]
-			local at = standPoint(g, infoOf[id], pos, nil)
+			local at = deepPoint(g, infoOf[id], pos, random)
 			local trial = table.clone(wp)
 			if legTo(g, trial, at) then
+				tailStart = #wp
 				wp = trial
 				pos = wp[#wp]
 				table.insert(visited, id)
@@ -1004,58 +1106,33 @@ local function buildOnce(
 		end
 		return n
 	end
-	-- a short route lingers: laps through the rooms it visited, by other lines, until it is long
-	-- enough for the slot at cruise speed (at most 3 laps)
+	-- a short route lingers: on the way to its last deep point it swings by other spots of the last
+	-- room, until it is long enough for the slot at cruise speed. It still ends on the deep side.
 	local minLength = options.minLength
 	local maxLen = options.maxLength
-	if minLength ~= nil and #visited > 0 then
-		local function polyLen(): number
+	if minLength ~= nil and #visited > 0 and #wp > 1 then
+		local function lenOf(list: { Types.Vec2 }): number
 			local len = 0
-			for i = 2, #wp do
-				len += dist2(wp[i - 1], wp[i])
+			for i = 2, #list do
+				len += dist2(list[i - 1], list[i])
 			end
 			return len
 		end
-		local lap = 0
-		while polyLen() < minLength and lap < 3 do
-			lap += 1
-			g.tick()
-			local before = polyLen()
-			local order = table.clone(visited)
-			if lap % 2 == 1 then
-				table.sort(order, function(a: string, b: string): boolean
-					return a > b
-				end)
-			end
-			for _, id in order do
-				-- up to 3 stand points per room: a leg that would push the walk past maxLength (with the
-				-- way on to the focus) is dropped, so the walk keeps to cruise speed instead of rushing
-				for _ = 1, 6 do
-					if polyLen() >= minLength then
-						break
-					end
-					g.tick()
-					local spread = { x = (random() - 0.5) * 3.6, z = (random() - 0.5) * 3.6 }
-					local at = standPoint(g, infoOf[id], wp[#wp], spread)
-					if dist2(at, wp[#wp]) > 0.5 then
-						local trial = table.clone(wp)
-						if legTo(g, trial, at) and reversals(trial) <= 1 then
-							local tail = if focus ~= nil then math.max(dist2(at, focus) - 1.8, 0) else 0
-							local len = 0
-							for i = 2, #trial do
-								len += dist2(trial[i - 1], trial[i])
-							end
-							if maxLen == nil or len + tail <= maxLen then
-								wp = trial
-								cur = id
-								break
-							end
-						end
-					end
-				end
-			end
-			if polyLen() - before < 0.1 then
+		local deep = wp[#wp]
+		local head = table.move(wp, 1, math.clamp(tailStart, 1, #wp - 1), 1, {})
+		for _ = 1, 12 do
+			if lenOf(wp) >= minLength then
 				break
+			end
+			g.tick()
+			local spread = { x = (random() - 0.5) * 3.6, z = (random() - 0.5) * 3.6 }
+			local at = standPoint(g, infoOf[cur], head[#head], spread)
+			local trial = table.clone(head)
+			if dist2(at, head[#head]) > 0.5 and legTo(g, trial, at) and legTo(g, trial, deep) then
+				local len = lenOf(trial)
+				if len > lenOf(wp) and reversals(trial) <= 1 and (maxLen == nil or len <= maxLen) then
+					wp = trial
+				end
 			end
 		end
 	end
@@ -1075,39 +1152,9 @@ local function buildOnce(
 			end
 			if ok and reversals(wp) <= 1 then
 				cur = focusRoom
+				legTo(g, wp, deepPoint(g, infoOf[cur], lastDoor or pos, random))
 			else
 				wp, passed = trial, trialPassed
-			end
-		end
-	end
-
-	-- final stance: about 1.8 m from the focus in the last room when it has one
-	if focus ~= nil and focusRoom ~= nil and focusRoom == cur then
-		local room = infoOf[focusRoom]
-		local best: Types.Vec2? = nil
-		local bestScore = math.huge
-		for _, r in room.rects do
-			for cz = r.z0, r.z1 do
-				g.tick()
-				for cx = r.x0, r.x1 do
-					local i = idxOf(g, cx, cz)
-					if g.pass[i] and not g.soft[i] then
-						local p = { x = (cx + 0.5) * GRID, z = (cz + 0.5) * GRID }
-						local score = math.abs(dist2(p, focus) - 1.8)
-							+ math.max(TourPath.CLEARANCE - clearIdx(g, i), 0) * 20
-						if score < bestScore - 1e-9 then
-							bestScore, best = score, p
-						end
-					end
-				end
-			end
-		end
-		if best ~= nil then
-			-- a stance that would turn the walk around a second time is skipped: the view turns to
-			-- the focus on its own over the last metre
-			local trial = table.clone(wp)
-			if legTo(g, trial, best) and reversals(trial) <= 1 then
-				wp = trial
 			end
 		end
 	end
@@ -1165,7 +1212,12 @@ local function buildOnce(
 			table.insert(passedGates, dw)
 		end
 	end
-	local samples, total = makeSamples(pts, focus, viewFor(seed, if opts then opts.viewIndex else nil))
+	-- the walk ends looking back across its last room: at the focus when it is there
+	local face = focus
+	if #visited > 0 and (face == nil or (focusRoom ~= nil and focusRoom ~= cur)) then
+		face = roomCentre(infoOf[cur])
+	end
+	local samples, total = makeSamples(pts, face, viewFor(seed, if opts then opts.viewIndex else nil))
 	return {
 		samples = samples,
 		waypoints = clean,
@@ -1200,8 +1252,10 @@ function TourPath.build(
 		end
 	end
 	local required = if opts ~= nil and opts.required ~= nil then opts.required else {}
-	local full = path
-	while path.length > maxLength and #rooms > 1 do
+	-- depth over pace: up to hardMax the camera walks faster rather than leaving a room out
+	local hardMax = if opts ~= nil then opts.hardMax else nil
+	local limit = if hardMax ~= nil then math.max(hardMax, maxLength) else maxLength
+	while path.length > limit and #rooms > 1 do
 		local drop: string? = nil
 		for i = #path.rooms, 1, -1 do
 			local id = path.rooms[i]
@@ -1219,12 +1273,6 @@ function TourPath.build(
 			break
 		end
 		path = shorter
-	end
-	-- dropping rooms left almost nothing to walk (a bath without its hall): keep every room and let
-	-- the camera walk a little faster, up to the hard cap
-	local hardMax = if opts ~= nil then opts.hardMax else nil
-	if path ~= full and path.length < maxLength * 0.5 and hardMax ~= nil and full.length <= hardMax then
-		return full
 	end
 	return path
 end

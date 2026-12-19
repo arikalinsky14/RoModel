@@ -7,6 +7,7 @@ local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
 local StoreModel = require(ReplicatedStorage.Shared.ui.StoreModel)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Theme = require("../Theme")
+local NameHint = require("../NameHint")
 
 local Parts = {}
 
@@ -198,6 +199,9 @@ export type DotsOpts = {
 	gap: number, -- list padding, negative overlaps the hit areas
 	bind: (fn: () -> ()) -> () -> (),
 	onSelect: (index: number) -> (),
+	-- shows each colour's name on hover, long press and focus
+	names: { string }?,
+	tag: NameHint.Tag?,
 }
 
 export type Dots = {
@@ -258,9 +262,19 @@ function Parts.dots(opts: DotsOpts): Dots
 		rings[i] = ring
 		disc.Parent = dot
 		dot.Parent = root
+		local swallow: (() -> boolean)? = nil
+		local name = if opts.names ~= nil then opts.names[i] else nil
+		if opts.tag ~= nil and name ~= nil then
+			local consume, detach = opts.tag.attach(dot, name)
+			swallow = consume
+			table.insert(unbinds, detach)
+		end
 		table.insert(
 			conns,
 			dot.Activated:Connect(function()
+				if swallow ~= nil and swallow() then
+					return
+				end
 				set(i)
 				opts.onSelect(i)
 			end)

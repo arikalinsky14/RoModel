@@ -138,18 +138,16 @@ return function(t: T.Api)
 		end
 	end)
 
-	t.test("start data: texture per room, ivory, worn, one stain in the bath", function()
+	t.test("start data: popcorn everywhere, ivory, worn, one stain in the bath", function()
 		local looks: { [string]: Types.StartSurface } = {}
 		for _, s in House.startSurfaces do
 			if s.kind == "ceiling" then
 				looks[s.id] = s
 			end
 		end
-		for _, id in { "living", "entry", "hall", "bed_2", "bed_3", "bed_main" } do
-			t.eq(looks["ceiling_" .. id].material, "Pebble", id)
-		end
-		for _, id in { "kitchen", "bath", "laundry" } do
-			t.eq(looks["ceiling_" .. id].material, "SmoothPlastic", id)
+		for id, s in looks do
+			t.eq(s.material, "Pebble", id)
+			t.eq(s.materialId, "popcorn_ceiling", id)
 		end
 		local flawed = 0
 		for id, s in looks do
@@ -188,17 +186,18 @@ return function(t: T.Api)
 	end)
 
 	t.test("a mixed refinish batch skips the ceiling already at that finish, one undo step", function()
-		-- kitchen ceiling starts smooth, dining starts popcorn: a batch to smooth charges dining only
+		-- the kitchen ceiling is scraped first: a batch to smooth then charges dining only
 		local single = opened("kitchen")
 		t.eq(single:renovate("ceiling_dining", "refinish", "smooth").ok, true)
 		local onlyDining = single:snapshot().spent
 		t.ok(onlyDining > 0, "dining costs")
 		local s = opened("kitchen")
+		t.eq(s:renovate("ceiling_kitchen", "refinish", "smooth").ok, true)
+		local onlyKitchen = s:snapshot().spent
 		t.eq(s:renovateMany({ "ceiling_kitchen", "ceiling_dining" }, "refinish", "smooth").ok, true)
-		t.eq(s:snapshot().spent, onlyDining)
-		t.eq(surfaceOf(s:snapshot().surfaces, "ceiling_kitchen").reno.finish, nil)
+		t.eq(s:snapshot().spent, onlyKitchen + onlyDining)
 		s:undo()
-		t.eq(s:snapshot().spent, 0)
+		t.eq(s:snapshot().spent, onlyKitchen)
 		t.eq(surfaceOf(s:snapshot().surfaces, "ceiling_dining").reno.finish, nil)
 	end)
 

@@ -3,7 +3,8 @@
 -- (a Furniture child whose recipe mounts in a doorway) the walk passes through about its hinge,
 -- on this client only, and restore() puts the leaves back. TourDoors decides which doors open and
 -- which way. Server data is never touched: the part moves are local and the models are re-posed
--- from the pivots remembered here.
+-- from the pivots remembered here. While the walk runs, update() fades a swung leaf the camera is
+-- close to (TourDoors.fade), so an open door never fills the view.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
@@ -14,29 +15,11 @@ local Units = require(ReplicatedStorage.Shared.Units)
 
 local DoorSwing = {}
 
-local HINGE_INSET = 0.02 -- metres: the hinge pin sits this far inside the leaf's edge (fallback)
-local HINGE_PIECE = "door_hinges_brass"
 local hiddenSlabs: { { part: Instance, parent: Instance } } = {} -- door slabs of the deck door taken out while the walk uses it
-local opened: { [Model]: { orig: CFrame, swung: CFrame } } = {} -- door model -> its pivots before and after the swing
+-- door model -> its pivots before and after the swing, where its leaf stands and how faded it is
+type Opened = { orig: CFrame, swung: CFrame, leaf: TourDoors.Leaf, fade: number }
+local opened: { [Model]: Opened } = {}
 local FUZZ = 0.01 -- studs: a leaf this close to its swung pivot still counts as swung
-
--- The hinge pin of a hinged door in metres, in the door's own frame: x at the hinge piece and z at
--- its depth offset, so the leaf turns about the pin and does not drift off the casing. Falls back to
--- the leaf's edge when the recipe has no hinge piece.
-local function hingeOf(itemId: string, halfW: number): (number, number)
-	local item = Catalog.byId[itemId]
-	if item ~= nil then
-		for _, part in item.parts do
-			if part.piece == HINGE_PIECE then
-				local at = part.at
-				if at ~= nil then
-					return at.x, at.z
-				end
-			end
-		end
-	end
-	return -halfW + HINGE_INSET, 0
-end
 
 -- The hinged door items of a Furniture folder, listed once and kept current by ChildAdded and
 -- ChildRemoved, so apply() at a house change does not walk the folder (task 15c). warm() lists a
@@ -91,6 +74,25 @@ function DoorSwing.warm(furniture: Instance?)
 	end
 end
 
+local function setFade(model: Model, o: Opened, fade: number)
+	if fade == o.fade then
+		return
+	end
+	o.fade = fade
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = fade
+		end
+	end
+end
+
+-- Fades the swung leaves near the camera at (x, z), room-local metres. Call every frame of a walk.
+function DoorSwing.update(x: number, z: number)
+	for model, o in opened do
+		setFade(model, o, TourDoors.fade(TourDoors.distance(x, z, o.leaf)))
+	end
+end
+
 -- Puts every swung leaf back.
 function DoorSwing.restore()
 	for _, h in hiddenSlabs do
@@ -100,6 +102,7 @@ function DoorSwing.restore()
 	end
 	table.clear(hiddenSlabs)
 	for model, pivots in opened do
+		setFade(model, pivots, 0) -- only leaves this faded: a house hidden by the before view stays so
 		if model.Parent ~= nil then
 			model:PivotTo(pivots.orig)
 		end
@@ -160,12 +163,15 @@ function DoorSwing.apply(furniture: Instance?, origin: CFrame, path: TourPath.Pa
 	local models: { [string]: Model } = {}
 	local halfWidth: { [string]: number } = {}
 	local itemOf: { [string]: string } = {}
+	local yawOf: { [string]: number } = {}
+	local spot: { [string]: TourDoors.Door } = {}
 	for _, cand in candidates(furniture).list do
 		local m = cand.model
 		if m.Parent == furniture then
 			local rel = origin:ToObjectSpace(m:GetPivot())
 			local id = m:GetFullName()
 			local z = rel.ZVector
+			yawOf[id] = math.atan2(z.X, z.Z)
 			table.insert(doors, {
 				id = id,
 				x = Units.toMeters(rel.Position.X),
@@ -173,6 +179,7 @@ function DoorSwing.apply(furniture: Instance?, origin: CFrame, path: TourPath.Pa
 				nx = z.X,
 				nz = z.Z,
 			})
+			spot[id] = doors[#doors]
 			models[id] = m
 			halfWidth[id] = cand.halfW
 			itemOf[id] = cand.itemId
@@ -184,11 +191,13 @@ function DoorSwing.apply(furniture: Instance?, origin: CFrame, path: TourPath.Pa
 	local plan = TourDoors.plan(path.samples :: any, doors)
 	for id, angle in plan do
 		local model = models[id]
-		local hx, hz = hingeOf(itemOf[id], halfWidth[id])
+		local hx, hz = TourDoors.hinge(itemOf[id], halfWidth[id])
 		local hinge = Vector3.new(Units.toStuds(hx), 0, Units.toStuds(hz))
 		local pivot = model:GetPivot()
 		local swung = pivot * CFrame.new(hinge) * CFrame.Angles(0, angle, 0) * CFrame.new(-hinge)
-		opened[model] = { orig = pivot, swung = swung }
+		local d = spot[id]
+		local leaf = TourDoors.leaf(d.x, d.z, yawOf[id], hx, hz, halfWidth[id], angle)
+		opened[model] = { orig = pivot, swung = swung, leaf = leaf, fade = 0 }
 		model:PivotTo(swung)
 	end
 	return count

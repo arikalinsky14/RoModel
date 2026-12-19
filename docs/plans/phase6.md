@@ -21,8 +21,8 @@ land; the plan is written on Claude's defaults below (amend by number if Ari dif
    Prices per m2 in phase 4 bands (repaint 8, refinish smooth 18, knockdown 14, popcorn 10, replace
    30; placeholders, tuned at Gate B). Multi-select and RenovateMany (16e) work on ceilings.
    Scope: a ceiling piece is in scope when its room is in scope (decision 5a origins).
-3. **Start house ceilings:** popcorn in living, entry, hall, bedrooms; smooth in kitchen, bath,
-   laundry, garage; colour builder white aged to ivory (worn). One water stain flaw (`stain`) on a
+3. **Start house ceilings:** popcorn in every interior room (owner playtest: the dated default to
+   switch away from); colour builder white aged to ivory (worn). One water stain flaw (`stain`) on a
    ceiling in the bath scope as an optional fix target. New random bad surprise "Water stain on the
    ceiling" in the surprise pools (random per round, same for all players).
 4. **Seeing ceilings: eye mode.** The dollhouse stays as it is and hides every ceiling (like the

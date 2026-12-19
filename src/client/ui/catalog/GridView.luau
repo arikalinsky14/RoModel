@@ -11,6 +11,7 @@ local StoreModel = require(ReplicatedStorage.Shared.ui.StoreModel)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Icons = require("../Icons")
 local Theme = require("../Theme")
+local NameHint = require("../NameHint")
 local Parts = require("./Parts")
 
 local GridView = {}
@@ -36,6 +37,8 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 	root.BorderSizePixel = 0
 	root.Size = UDim2.fromScale(1, 1)
 	root.Parent = deps.parent
+	local tag = NameHint.tag(root)
+	local detaches: { () -> () } = {}
 
 	local function divider(name: string): Frame
 		local d = Instance.new("Frame")
@@ -108,6 +111,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	gridLayout.Parent = scroll
 	scroll.Parent = root
+	table.insert(conns, scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(tag.hide))
 	deps.bind(function()
 		scroll.ScrollBarImageColor3 = Theme.tokens().secondaryIcon
 	end)
@@ -267,12 +271,16 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		nameLabel.Text = item.name
 		priceLabel.Text = Money.format(Budget.itemPrice(id))
 		local colors: { Color3 } = {}
+		local names: { string } = {}
 		for _, sw in item.swatches do
 			table.insert(colors, Parts.swatchColor(sw))
+			table.insert(names, sw.name)
 		end
 		mainDots = Parts.dots({
 			parent = info,
 			name = "Swatches",
+			names = names,
+			tag = tag,
 			order = 3,
 			colors = colors,
 			selected = deps.choice.swatch[id] or 1,
@@ -289,12 +297,16 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		local tops = item.topSwatches
 		if tops ~= nil then
 			local topColors: { Color3 } = {}
+			local topNames: { string } = {}
 			for _, top in tops do
 				table.insert(topColors, Parts.topColor(top))
+				table.insert(topNames, top.name)
 			end
 			topDots = Parts.dots({
 				parent = info,
 				name = "TopSwatches",
+				names = topNames,
+				tag = tag,
 				order = 4,
 				colors = topColors,
 				selected = deps.choice.top[id] or 1,
@@ -387,9 +399,15 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		end)
 		local tile: Tile = { button = button, stroke = stroke, pic = pic, price = price }
 		tiles[id] = tile
+		local item = itemById[id]
+		local swallow, detach = tag.attach(button, if item ~= nil then item.name else "Wall")
+		table.insert(detaches, detach)
 		table.insert(
 			conns,
 			button.Activated:Connect(function()
+				if swallow() then
+					return
+				end
 				activate(id)
 			end)
 		)
@@ -498,6 +516,7 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 		end
 		local prev = selectedTab
 		selectedTab = cat
+		tag.hide()
 		local built, buildErr = pcall(buildTab, cat)
 		if not built then
 			warn("CatalogDock: catalog tab " .. cat .. " failed to build: " .. tostring(buildErr))
@@ -590,6 +609,10 @@ function GridView.new(deps: Parts.ViewDeps): Parts.View
 			end
 			table.clear(conns)
 			clearDots()
+			for _, detach in detaches do
+				detach()
+			end
+			tag.destroy()
 			-- thumbnails belong to the dock: leave the tiles before they are destroyed
 			for _, id in used do
 				deps.thumbs.thumb(id).Parent = nil

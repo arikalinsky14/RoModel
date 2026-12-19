@@ -4,6 +4,9 @@
 -- held Q or E yaw are read here. Drag amounts come from InputObject.Position differences, because
 -- Delta stays 0,0 for MouseMovement while MouseBehavior is Default. The pose eases toward its target in about 0.12 s. Room-local meters convert to world
 -- through the plot origin and Units.toStuds.
+-- Entering and leaving eye mode never jumps: the camera blends from the pose it has to the live
+-- pose of the new mode (PoseBlend). onEyeChanged fires when the camera gets under or out of the
+-- ceiling during that move, onEyeShadeChanged already when it starts.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Units = require(ReplicatedStorage.Shared.Units)
 local CameraMath = require(ReplicatedStorage.Shared.camera.CameraMath)
+local PoseBlend = require(ReplicatedStorage.Shared.camera.PoseBlend)
 local Zones = require(ReplicatedStorage.Shared.zones.Zones)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 
@@ -40,6 +44,11 @@ local eyeCurrent: CameraMath.Eye? = nil
 local eyeListeners: { [number]: (on: boolean) -> () } = {}
 local hintListeners: { [number]: () -> () } = {}
 local hinted = false
+-- The running move between the two modes: from the pose on screen when it started (t 0..1).
+local move: { from: PoseBlend.Pose, t: number, room: CameraMath.Bounds }? = nil
+local revealed = false -- what eye listeners were last told (ceilings shown)
+local shaded = false -- what shade listeners were last told (ceilings cast shadows)
+local shadeListeners: { [number]: (on: boolean) -> () } = {}
 local listeners: { [number]: () -> () } = {}
 local nextListenerId = 0
 local connections: { RBXScriptConnection } = {}
@@ -74,40 +83,39 @@ local function toWorld(p: Types.Vec3): Vector3
 	return origin * Vector3.new(Units.toStuds(p.x), Units.toStuds(p.y), Units.toStuds(p.z))
 end
 
-local function poseCFrame(s: CameraMath.State): CFrame
-	local eye, look = CameraMath.pose(s)
-	return CFrame.lookAt(toWorld(eye), toWorld(look))
+-- The pose on screen: the mode's eased pose, blended from where a running move started.
+local function shownPose(): PoseBlend.Pose?
+	local e, s = eyeCurrent, current
+	local live: PoseBlend.Pose
+	if e then
+		live = PoseBlend.ofEye(e)
+	elseif s then
+		live = PoseBlend.ofState(s)
+	else
+		return nil
+	end
+	local m = move
+	return if m then PoseBlend.blend(m.from, live, m.t) else live
 end
 
-local function eyeCFrame(e: CameraMath.Eye): CFrame
-	local eye, look = CameraMath.eyePose(e)
-	return CFrame.lookAt(toWorld(eye), toWorld(look))
+local function poseCFrame(p: PoseBlend.Pose): CFrame
+	return CFrame.lookAt(toWorld(p), toWorld(PoseBlend.look(p)))
 end
 
 local function applyPose()
-	local cam = camera()
-	if not cam then
-		return
-	end
-	local e, s = eyeCurrent, current
-	if e then
-		cam.CFrame = eyeCFrame(e)
-	elseif s then
-		cam.CFrame = poseCFrame(s)
+	local cam, p = camera(), shownPose()
+	if cam and p then
+		cam.CFrame = poseCFrame(p)
 	end
 end
 
 -- True when something else (a character spawn, a respawn) moved the camera off our pose.
 local function poseDrifted(cam: Camera): boolean
-	local e, s = eyeCurrent, current
-	local want: CFrame
-	if e then
-		want = eyeCFrame(e)
-	elseif s then
-		want = poseCFrame(s)
-	else
+	local p = shownPose()
+	if not p then
 		return false
 	end
+	local want = poseCFrame(p)
 	local have = cam.CFrame
 	return (have.Position - want.Position).Magnitude > POSE_EPS or have.LookVector:Dot(want.LookVector) < 0.99999
 end
@@ -127,8 +135,8 @@ local function setTarget(s: CameraMath.State)
 	target = s
 end
 
-local function fireEye(on: boolean)
-	for _, fn in eyeListeners do
+local function tell(list: { [number]: (on: boolean) -> () }, on: boolean)
+	for _, fn in list do
 		local ok, err = pcall(fn, on)
 		if not ok then
 			warn("DollhouseCamera eye listener failed: " .. tostring(err))
@@ -136,16 +144,50 @@ local function fireEye(on: boolean)
 	end
 end
 
-local function leaveEye()
+-- Brings the two eye listeners in line with the pose on screen.
+local function syncEye()
+	local eyeMode = eyeTarget ~= nil
+	local low = false
+	local m, p = move, shownPose()
+	if m and p then
+		low = PoseBlend.low(p, m.room, Units.WALL_HEIGHT)
+	end
+	local show = PoseBlend.reveal(revealed, eyeMode, m ~= nil, low)
+	local shade = eyeMode or show
+	if shade and not shaded then
+		shaded = true
+		tell(shadeListeners, true)
+	end
+	if show ~= revealed then
+		revealed = show
+		tell(eyeListeners, show)
+	end
+	if not shade and shaded then
+		shaded = false
+		tell(shadeListeners, false)
+	end
+end
+
+-- Ends a running move at once (stop, reframe, idle spin cut to their pose).
+local function endMove()
+	move = nil
+	applyPose()
+	syncEye()
+end
+
+-- smooth false cuts straight to the dollhouse pose.
+local function leaveEye(smooth: boolean)
 	local e = eyeTarget
 	if not e then
 		return
 	end
+	local from, bounds = shownPose(), e.bounds
 	local back = CameraMath.leaveEye(e)
 	eyeTarget, eyeCurrent = nil, nil
 	target, current = back, back
+	move = if smooth and from then { from = from, t = 0, room = bounds } else nil
 	applyPose()
-	fireEye(false)
+	syncEye()
 	fire()
 end
 
@@ -157,9 +199,11 @@ local function tryEnterEye()
 	end
 	local e = CameraMath.enterEyeNear(t, z) -- the nearest scope room when the focus is outside all
 	if e then
+		local from = shownPose()
 		eyeTarget, eyeCurrent = e, e
+		move = if from then { from = from, t = 0, room = e.bounds } else nil
 		applyPose()
-		fireEye(true)
+		syncEye()
 		fire()
 	end
 end
@@ -167,7 +211,7 @@ end
 local function setEye(e: CameraMath.Eye)
 	if CameraMath.eyeLeaves(e) then
 		eyeTarget = e
-		leaveEye()
+		leaveEye(true)
 	else
 		eyeTarget = e
 	end
@@ -252,8 +296,7 @@ local function zoomFactor(factor: number)
 		setTarget(zoomed)
 		if factor < 1 and room ~= nil and CameraMath.nearestScopeRoom(room, zoomed.focus.x, zoomed.focus.z) ~= nil then
 			if zoomed.distance < CameraMath.EYE_ENTER then
-				-- the dollhouse pose is where the zoom ends, so leaving returns to a sensible view
-				current = zoomed
+				-- enters from target; the move starts at the pose on screen (still easing in)
 				tryEnterEye()
 			elseif not hinted and zoomed.distance < EYE_HINT_DISTANCE then
 				hinted = true
@@ -276,6 +319,24 @@ local function step(dt: number)
 		cam.CameraType = Enum.CameraType.Scriptable -- respawn can reset it
 	end
 	local reapply = cam ~= nil and poseDrifted(cam)
+	local m = move
+	if m then
+		-- a long frame must not skip the move
+		m.t += math.min(dt, 1 / 20) / PoseBlend.SECONDS
+		if m.t >= 1 then
+			move = nil
+		end
+	end
+	-- after the mode's pose eased (or stood still): draw the move and tell the listeners
+	local function finish(changed: boolean)
+		if changed or m ~= nil then
+			applyPose()
+			syncEye()
+			fire()
+		elseif reapply then
+			applyPose()
+		end
+	end
 	if eyeTarget then
 		-- eye mode: WASD walks inside the room, Q and E turn, the pose eases like the dollhouse
 		if controlEnabled and UserInputService:GetFocusedTextBox() == nil then
@@ -314,17 +375,11 @@ local function step(dt: number)
 		local et, ec = eyeTarget, eyeCurrent
 		if et and ec then
 			if CameraMath.eyeSettled(ec, et) then
-				if ec ~= et then
-					eyeCurrent = et
-					applyPose()
-					fire()
-				elseif reapply then
-					applyPose()
-				end
+				eyeCurrent = et
+				finish(ec ~= et)
 			else
 				eyeCurrent = CameraMath.easeEye(ec, et, 1 - math.exp(-dt / EASE_TAU))
-				applyPose()
-				fire()
+				finish(true)
 			end
 		end
 		return
@@ -383,18 +438,12 @@ local function step(dt: number)
 		end
 	end
 	if CameraMath.settled(c, t) then
-		if c ~= t then
-			current = t
-			applyPose()
-			fire()
-		elseif reapply then
-			applyPose()
-		end
+		current = t
+		finish(c ~= t)
 		return
 	end
 	current = CameraMath.ease(c, t, 1 - math.exp(-dt / EASE_TAU))
-	applyPose()
-	fire()
+	finish(true)
 end
 
 local function onInputBegan(input: InputObject, processed: boolean)
@@ -452,12 +501,9 @@ function DollhouseCamera.stop()
 	lastMouse = nil
 	table.clear(keysDown)
 	orbiting = false
-	local wasEye = eyeTarget ~= nil
-	eyeTarget, eyeCurrent = nil, nil
+	eyeTarget, eyeCurrent, move = nil, nil, nil
 	room, panBounds, target, current = nil, nil, nil, nil
-	if wasEye then
-		fireEye(false)
-	end
+	syncEye()
 end
 
 -- origin_ is the world CFrame of room-local (0, 0) on the floor surface (the PlotOrigin attribute).
@@ -516,7 +562,7 @@ function DollhouseCamera.setRoom(zone: Types.ZoneDef)
 			if rect and CameraMath.scopeRoomAt(zone, e.pos.x, e.pos.z) ~= nil then
 				eyeTarget = CameraMath.eyeInRoom(e, rect)
 			else
-				leaveEye()
+				leaveEye(true)
 			end
 		end
 	end
@@ -527,9 +573,8 @@ end
 function DollhouseCamera.reframe()
 	local z = room
 	if z then
-		if eyeTarget then
-			leaveEye()
-		end
+		leaveEye(false)
+		endMove()
 		setTarget(CameraMath.default(z))
 	end
 end
@@ -588,8 +633,9 @@ end
 -- brief. stop() clears it, so a restarted camera starts without a spin.
 function DollhouseCamera.orbit(on: boolean)
 	orbiting = on
-	if on and eyeTarget then
-		leaveEye()
+	if on then
+		leaveEye(false)
+		endMove()
 	end
 end
 
@@ -610,12 +656,13 @@ function DollhouseCamera.setKeysEnabled(fn: () -> boolean)
 	keysEnabled = fn
 end
 
--- True while the camera is in eye mode.
+-- True while the camera is in eye mode (from the start of the move into it).
 function DollhouseCamera.isEye(): boolean
 	return eyeTarget ~= nil
 end
 
--- fn(true) on entering eye mode, fn(false) on leaving it (zooming out, stop, reframe, idle spin).
+-- fn(true) when the camera gets under the ceiling on the way into eye mode, fn(false) when it gets
+-- out on the way back (at once on stop, reframe and idle spin).
 -- Returns a function that disconnects the listener. Survives stop() like onChanged.
 function DollhouseCamera.onEyeChanged(fn: (on: boolean) -> ()): () -> ()
 	nextListenerId += 1
@@ -623,6 +670,17 @@ function DollhouseCamera.onEyeChanged(fn: (on: boolean) -> ()): () -> ()
 	eyeListeners[id] = fn
 	return function()
 		eyeListeners[id] = nil
+	end
+end
+
+-- fn(true) as soon as a move into eye mode starts, fn(false) once no ceiling is shown any more.
+-- Ceilings cast shadows in between, so the lighting has settled before they are seen.
+function DollhouseCamera.onEyeShadeChanged(fn: (on: boolean) -> ()): () -> ()
+	nextListenerId += 1
+	local id = nextListenerId
+	shadeListeners[id] = fn
+	return function()
+		shadeListeners[id] = nil
 	end
 end
 
@@ -647,19 +705,13 @@ function DollhouseCamera.onChanged(fn: () -> ()): () -> ()
 	end
 end
 
--- Eye and look-at point in world space (the current, eased pose).
+-- Eye and look-at point in world space (the pose on screen).
 function DollhouseCamera.getPose(): (Vector3, Vector3)
-	local e = eyeCurrent
-	if e then
-		local eyeP, lookP = CameraMath.eyePose(e)
-		return toWorld(eyeP), toWorld(lookP)
-	end
-	local s = current
-	if not s then
+	local p = shownPose()
+	if not p then
 		return Vector3.zero, Vector3.zero
 	end
-	local eye, look = CameraMath.pose(s)
-	return toWorld(eye), toWorld(look)
+	return toWorld(p), toWorld(PoseBlend.look(p))
 end
 
 -- Camera focus in room-local meters (the current, eased pose).

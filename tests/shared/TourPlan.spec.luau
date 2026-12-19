@@ -12,6 +12,10 @@ local TourDoors = require("../../src/shared/round/TourDoors")
 local TourPath = require("../../src/shared/round/TourPath")
 local TourPlan = require("../../src/shared/round/TourPlan")
 local TourShot = require("../../src/shared/round/TourShot")
+local Recipe = require("../../src/shared/furniture/Recipe")
+local Grid = require("../../src/shared/placement/Grid")
+
+local RoomGraph = require("../../src/shared/house/RoomGraph")
 
 local GRID = Units.GRID
 local WALK = 13 -- a 15 s slot: 2 s overhead, then the walk
@@ -44,6 +48,40 @@ local function maxZ(p: TourPath.Path): number
 		m = math.max(m, s.z)
 	end
 	return m
+end
+
+-- the start house's hinged doors of a zone, as DoorSwing reads them off the placed models
+type StartDoor = { door: TourDoors.Door, yaw: number, itemId: string, halfW: number }
+local function startDoors(scope: Types.ScopeId): { StartDoor }
+	local zone = Zones.get(scope)
+	local out: { StartDoor } = {}
+	for _, p in zone.startItems or {} do
+		local info = Recipe.mountInfo(p.itemId)
+		local fp = Recipe.footprintOf(p.itemId)
+		if info and fp and info.mount == "doorway" then
+			local at = Grid.center(p, fp, zone)
+			assert(at ~= nil, "door centre")
+			local yaw = Grid.angle(p.rot)
+			local door = { id = p.id, x = at.x, z = at.z, nx = math.sin(yaw), nz = math.cos(yaw) }
+			table.insert(out, { door = door, yaw = yaw, itemId = p.itemId, halfW = fp.x / 2 })
+		end
+	end
+	return out
+end
+
+-- degrees of a 100 degree wide view the leaf spans, seen from a sample
+local function leafSpan(s: TourPath.Sample, leaf: TourDoors.Leaf): number
+	local look = math.atan2(s.dz, s.dx)
+	local lo, hi = math.huge, -math.huge
+	for i = 0, 40 do
+		local k = i / 40
+		local a = math.atan2(leaf.az + (leaf.bz - leaf.az) * k - s.z, leaf.ax + (leaf.bx - leaf.ax) * k - s.x)
+		local rel = math.atan2(math.sin(a - look), math.cos(a - look))
+		if math.abs(rel) <= math.rad(50) then
+			lo, hi = math.min(lo, rel), math.max(hi, rel)
+		end
+	end
+	return if hi > lo then math.deg(hi - lo) else 0
 end
 
 return function(t: T.Api)
@@ -189,5 +227,103 @@ return function(t: T.Api)
 				t.ok(n <= 1, "round " .. round .. " index " .. index .. ": " .. n .. " reversals")
 			end
 		end
+	end)
+
+	t.test("every room is walked to its deep side, not just past the threshold", function()
+		for _, scope in { "kitchen", "living", "bath" } :: { Types.ScopeId } do
+			for round = 1, 8 do
+				for index = 0, 3 do
+					local path = live(geo, scope, round, index, TourPlan.startRects(Zones.get(scope)), false)
+					t.eq(
+						#path.rooms,
+						#HouseGeo.scopeRooms(geo, House.scopes[scope].seeds) - (if scope == "kitchen" then 1 else 0)
+					)
+					for _, room in geo.graph.rooms do
+						if table.find(path.rooms, room.id) == nil then
+							continue
+						end
+						local doors: { Types.Doorway } = {}
+						for _, id in path.doors do
+							local dw = (geo.zone.doorways :: { [string]: Types.Doorway })[id]
+							if dw ~= nil and table.find(dw.rooms, room.id) ~= nil then
+								table.insert(doors, dw)
+							end
+						end
+						t.ok(#doors > 0, room.id .. " is entered by a door")
+						local function off(x: number, z: number): number
+							local best = math.huge
+							for _, dw in doors do
+								best = math.min(best, math.sqrt((x - dw.center.x) ^ 2 + (z - dw.center.z) ^ 2))
+							end
+							return best
+						end
+						local reach = 0
+						for _, r in room.rects do
+							for _, x in { r.x0 * GRID + 0.35, (r.x1 + 1) * GRID - 0.35 } do
+								for _, z in { r.z0 * GRID + 0.35, (r.z1 + 1) * GRID - 0.35 } do
+									reach = math.max(reach, off(x, z))
+								end
+							end
+						end
+						local deepest = 0
+						for _, s in path.samples do
+							if
+								RoomGraph.roomAt(geo.graph, math.floor(s.x / GRID), math.floor(s.z / GRID)) == room.id
+							then
+								deepest = math.max(deepest, off(s.x, s.z))
+							end
+						end
+						t.ok(
+							deepest >= 0.7 * reach,
+							string.format(
+								"%s %d/%d: %s only %.1f of %.1f m deep",
+								scope,
+								round,
+								index,
+								room.id,
+								deepest,
+								reach
+							)
+						)
+					end
+				end
+			end
+		end
+	end)
+
+	t.test("an open door leaf never fills the view on the start house", function()
+		local swungSeen = 0
+		for _, scope in { "kitchen", "living", "bath" } :: { Types.ScopeId } do
+			local doors = startDoors(scope)
+			local list: { TourDoors.Door } = {}
+			for _, d in doors do
+				table.insert(list, d.door)
+			end
+			for round = 1, 8 do
+				for index = 0, 3 do
+					local path = live(geo, scope, round, index, TourPlan.startRects(Zones.get(scope)), false)
+					local plan = TourDoors.plan(path.samples, list)
+					for _, d in doors do
+						local angle = plan[d.door.id]
+						if angle == nil then
+							continue
+						end
+						swungSeen += 1
+						local hx, hz = TourDoors.hinge(d.itemId, d.halfW)
+						local leaf = TourDoors.leaf(d.door.x, d.door.z, d.yaw, hx, hz, d.halfW, angle)
+						for i, s in path.samples do
+							if TourDoors.fade(TourDoors.distance(s.x, s.z, leaf)) < 0.5 then
+								local span = leafSpan(s, leaf)
+								t.ok(
+									span <= 50,
+									string.format("%s %s sample %d: leaf spans %.0f", scope, d.door.id, i, span)
+								)
+							end
+						end
+					end
+				end
+			end
+		end
+		t.ok(swungSeen > 0, "some door swung")
 	end)
 end

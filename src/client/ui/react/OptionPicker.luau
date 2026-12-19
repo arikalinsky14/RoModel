@@ -1,11 +1,16 @@
 --!strict
 -- The option row above the belt while a tier with options is previewing: paint dots, finish
 -- chips, front thumbnails, floor and wall material chips. Tapping an option updates
--- UiStore.preview. Where options cost different amounts, the cost sits under each one. No words.
+-- UiStore.preview. Where options cost different amounts, the cost sits under each one. The only
+-- words are one option name: the chosen one, or the one hovered, long pressed or focused. A close
+-- button at the bottom right leaves the preview with nothing changed.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local SafeEdges = require(ReplicatedStorage.Shared.ui.SafeEdges)
+local BeltLayout = require(ReplicatedStorage.Shared.ui.BeltLayout)
+local LongPress = require(ReplicatedStorage.Shared.ui.LongPress)
+local OptionNames = require(ReplicatedStorage.Shared.ui.OptionNames)
 local Catalog = require(ReplicatedStorage.Shared.furniture.Catalog)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
@@ -19,10 +24,16 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Metrics = require("./Metrics")
 local Theme = require("../Theme")
 local UiStore = require("../UiStore")
+local InputActions = require("../../input/InputActions")
+local RenovateController = require("../../renovate/RenovateController")
+local Icons = require("../Icons")
+local Icon = require("./Icon")
 local useEdges = require("./useEdges")
 local useTheme = require("./useTheme")
 
 local e = React.createElement
+local useState: any = React.useState
+local useRef: any = React.useRef
 
 local GAP = 8
 
@@ -243,6 +254,13 @@ end
 local function OptionPicker(props: Props)
 	local theme = useTheme()
 	local edges = useEdges()
+	-- the option whose name is asked for (hover, long press, focus); nil shows the chosen one
+	local peek, setPeek = useState(nil :: string?)
+	local press = useRef(nil :: LongPress.LongPress?)
+	if press.current == nil then
+		press.current = LongPress.new()
+	end
+	local hold = press.current :: LongPress.LongPress
 	local tier = props.preview.tier
 	local placement: Types.Placement? = nil
 	if props.kind == "item" then
@@ -282,7 +300,11 @@ local function OptionPicker(props: Props)
 	local chipW = props.size
 	local rowH = props.size + (if differ then Metrics.COST_H else 0)
 	local contentW = #options * (chipW + GAP) - GAP
-	local width = math.min(contentW + 16, props.maxWidth)
+	local width, scrollW = BeltLayout.pickerWidth(contentW + 16, props.maxWidth)
+	local function unpeek()
+		hold.cancel()
+		setPeek(nil)
+	end
 	local children: { [string]: any } = {
 		Layout = e("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -336,7 +358,41 @@ local function OptionPicker(props: Props)
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(chipW, rowH),
+			[React.Event.InputBegan] = function(_rbx: GuiObject, input: InputObject)
+				if input.UserInputType ~= Enum.UserInputType.Touch then
+					return
+				end
+				local token = hold.press(input.Position.X, input.Position.Y)
+				task.delay(LongPress.HOLD, function()
+					if hold.fire(token) then
+						setPeek(id)
+					end
+				end)
+			end,
+			[React.Event.InputChanged] = function(_rbx: GuiObject, input: InputObject)
+				if input.UserInputType == Enum.UserInputType.Touch then
+					hold.move(input.Position.X, input.Position.Y)
+				end
+			end,
+			[React.Event.InputEnded] = function(_rbx: GuiObject, input: InputObject)
+				if input.UserInputType == Enum.UserInputType.Touch then
+					unpeek()
+				end
+			end,
+			[React.Event.MouseEnter] = function()
+				if InputActions.preferred() == "KeyboardAndMouse" then
+					setPeek(id)
+				end
+			end,
+			[React.Event.MouseLeave] = unpeek,
+			[React.Event.SelectionGained] = function()
+				setPeek(id)
+			end,
+			[React.Event.SelectionLost] = unpeek,
 			[React.Event.Activated] = function()
+				if hold.consumeTap() then
+					return -- a long press only asks for the name
+				end
 				UiStore.set({
 					preview = { tier = tier, option = id, delta = costs[id] },
 					mode = "previewing",
@@ -344,6 +400,11 @@ local function OptionPicker(props: Props)
 			end,
 		}, kids)
 	end
+
+	local named = if peek ~= nil and table.find(options, peek) ~= nil then peek else props.preview.option
+	local name = if named ~= nil
+		then OptionNames.get(props.kind, tier, named, if placement ~= nil then placement.itemId else nil)
+		else nil
 
 	return e("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
@@ -354,10 +415,43 @@ local function OptionPicker(props: Props)
 		BorderSizePixel = 0,
 	}, {
 		Round = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+		Name = e("TextLabel", {
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(10, 2),
+			Size = UDim2.new(1, -20, 0, Metrics.NAME_H),
+			FontFace = Theme.fontBold,
+			Text = name or "",
+			TextSize = 14,
+			TextColor3 = theme.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		}),
+		Close = e("TextButton", {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.fromScale(1, 1),
+			Size = UDim2.fromOffset(BeltLayout.CLOSE, BeltLayout.CLOSE),
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			[React.Event.Activated] = function()
+				RenovateController.cancelPreview()
+			end,
+		}, {
+			Cross = e(Icon, {
+				make = Icons.cross,
+				color = theme.ink,
+				size = 24,
+				anchor = Vector2.new(0.5, 0.5),
+				position = UDim2.fromScale(0.5, 0.5),
+			}),
+		}),
 		Scroll = e("ScrollingFrame", {
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, Metrics.NAME_H),
+			Size = UDim2.new(0, scrollW, 1, -Metrics.NAME_H),
+			[React.Change.CanvasPosition] = unpeek,
 			CanvasSize = UDim2.fromOffset(contentW + 16, 0),
 			ScrollingDirection = Enum.ScrollingDirection.X,
 			ScrollBarThickness = 3,

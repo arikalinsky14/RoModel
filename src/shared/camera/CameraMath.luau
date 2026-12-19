@@ -18,7 +18,7 @@ export type State = { yaw: number, pitch: number, distance: number, focus: Types
 export type Bounds = { x0: number, z0: number, x1: number, z1: number }
 -- Eye mode: the camera stands at pos inside room `bounds` at EYE_HEIGHT and looks along yaw and
 -- pitch (degrees, positive looks up). zoom is the virtual zoom distance: zooming out past
--- EYE_ENTER leaves. returnPitch is the dollhouse pitch to go back to.
+-- EYE_LEAVE leaves. returnPitch is the dollhouse pitch to go back to.
 export type Eye = {
 	yaw: number,
 	pitch: number,
@@ -43,8 +43,9 @@ CameraMath.PAN_MARGIN = 1
 -- Eye mode (phase 6 decision 4): zooming in under EYE_ENTER meters inside a scope room drops the
 -- camera to EYE_HEIGHT meters; pitch (degrees, positive looks up) stays within the two limits.
 CameraMath.EYE_ENTER = 4
--- Leaving needs a wider zoom than entering, so a zoom hovering near EYE_ENTER cannot flicker.
-CameraMath.EYE_LEAVE = 5.5
+-- Leaving needs a wider zoom than entering, so a zoom hovering near EYE_ENTER cannot flicker. The
+-- eye zoom starts at EYE_ENTER and never goes under it, so two wheel notches out always leave.
+CameraMath.EYE_LEAVE = 4.6
 CameraMath.EYE_HEIGHT = 1.6
 CameraMath.EYE_MIN_PITCH = -60
 CameraMath.EYE_MAX_PITCH = 70
@@ -428,7 +429,7 @@ function CameraMath.enterEye(s: State, rect: Types.RoomRect): Eye?
 	return {
 		yaw = s.yaw,
 		pitch = 0,
-		zoom = s.distance,
+		zoom = CameraMath.EYE_ENTER,
 		pos = clampFocus(b, s.focus.x, s.focus.z),
 		roomId = rect.id,
 		bounds = b,
@@ -475,13 +476,13 @@ function CameraMath.eyeMove(e: Eye, dRight: number, dForward: number): Eye
 	return out
 end
 
--- Zoom in eye mode: below 1 zooms in (down to MIN_DISTANCE), above 1 out. See eyeLeaves.
+-- Zoom in eye mode: below 1 zooms in (down to EYE_ENTER), above 1 out. See eyeLeaves.
 function CameraMath.eyeZoom(e: Eye, factor: number): Eye
 	if not finite(factor) or factor <= 0 then
 		return e
 	end
 	local out = table.clone(e)
-	out.zoom = clamp(e.zoom * factor, CameraMath.MIN_DISTANCE, CameraMath.MAX_DISTANCE)
+	out.zoom = clamp(e.zoom * factor, CameraMath.EYE_ENTER, CameraMath.MAX_DISTANCE)
 	return out
 end
 

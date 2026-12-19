@@ -12,7 +12,8 @@ local Metrics = {}
 Metrics.LABEL_H = HudLayout.LABEL_H -- cost labels above a belt button face
 Metrics.PAD = 8 -- room around the belt row
 Metrics.COST_H = 14 -- option cost label under a picker chip
-Metrics.PICKER_PAD = 12 -- picker frame padding added to its row height
+Metrics.NAME_H = 18 -- the option name line at the top of the picker
+Metrics.PICKER_PAD = 12 + Metrics.NAME_H -- added to the picker's row height
 
 -- True on the Big layout (viewport height at or above the shared Small cut).
 function Metrics.isBig(viewportY: number): boolean

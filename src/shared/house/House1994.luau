@@ -263,27 +263,19 @@ for _, seed in Shell.seeds do
 end
 
 -- Ceilings (phase 6 decision 3): one per floor patch, `ceiling_<seedId>`, white aged to ivory
--- (worn). Textured rooms are popcorn (the RM_popcorn_ceiling variant, Pebble is its fallback), the wet and service
--- rooms smooth drywall. The bath ceiling carries a water stain.
+-- (worn) popcorn in every room (the RM_popcorn_ceiling variant, Pebble is its fallback): the dated
+-- default the player switches away from. The bath ceiling carries a water stain.
 local IVORY = "#EDE6D3"
-local smoothCeilings: { [string]: boolean } = { kitchen = true, bath = true, ensuite = true, laundry = true }
 local ceilingFlaw: { [string]: Types.Flaw } = { bath = "stain" }
 for _, seed in Shell.seeds do
 	if seed.outdoor == true then
 		continue -- no ceiling over the deck
 	end
-	local smooth = smoothCeilings[seed.id] == true
 	surface(
 		"ceiling_" .. seed.id,
 		"ceiling",
 		seed.id,
-		fin(
-			IVORY,
-			if smooth then "SmoothPlastic" else "Pebble",
-			"worn",
-			ceilingFlaw[seed.id],
-			if smooth then nil else "popcorn_ceiling"
-		)
+		fin(IVORY, "Pebble", "worn", ceilingFlaw[seed.id], "popcorn_ceiling")
 	)
 end
 

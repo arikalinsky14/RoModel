@@ -44,6 +44,16 @@ function BeltLayout.pickerMaxWidth(areaW: number, small: boolean, left: number?,
 	return math.max(MIN_W, areaW - (left or HudLayout.beltLeft(small)) - right)
 end
 
+BeltLayout.CLOSE = 44 -- the picker's close button, a touch target
+local PICKER_MIN_W = 160
+
+-- Picker panel width: its chips plus side padding and the close button, never wider than maxW
+-- (the chips scroll then). Returns the panel width and the width left for the chip row.
+function BeltLayout.pickerWidth(chipsW: number, maxW: number): (number, number)
+	local width = math.min(math.max(chipsW + BeltLayout.CLOSE, PICKER_MIN_W), maxW)
+	return width, width - BeltLayout.CLOSE
+end
+
 -- Phase 5 wall tool. Its action row (the Wall card of the structure tab arms it) hides in a preview
 -- and while the catalog drawer is open over the belt.
 function BeltLayout.catalogShown(mode: string): boolean

@@ -36,6 +36,7 @@ export type Context = {
 }
 
 local BLUEPRINT = Theme.world.blueprint
+local HIDE_STEP = "RenovatePreviewHide"
 
 local RenovateController = {}
 
@@ -67,9 +68,11 @@ local pending = false
 local session = 0
 local previewModel: Model? = nil
 local previewHighlight: Highlight? = nil
-local hidden: { [BasePart]: number } = {}
--- surfaces: server Flaw parts hidden locally, and the client-owned holder of preview marks
-local flawHidden: { [BasePart]: number } = {}
+-- parts and decals, each with its modifier from before
+local hidden: { [Instance]: number } = {}
+-- surfaces: server Flaw parts (and their decals) hidden locally, and the client-owned holder of
+-- preview marks
+local flawHidden: { [Instance]: number } = {}
 local markHolders: { Folder } = {}
 local markFollows: { RBXScriptConnection } = {}
 local builtKey = ""
@@ -124,6 +127,18 @@ end
 
 -- Items ---------------------------------------------------------------------------------------
 
+-- A decal keeps drawing when only its part is hidden (the ceiling water stain is a decal), so
+-- decals take the modifier too.
+local function hideOne(inst: Instance, into: { [Instance]: number })
+	if inst:IsA("BasePart") or inst:IsA("Decal") then
+		local any = inst :: any
+		if into[inst] == nil then
+			into[inst] = any.LocalTransparencyModifier
+		end
+		any.LocalTransparencyModifier = 1
+	end
+end
+
 local function hideReal()
 	local c = ctx
 	if not c then
@@ -132,18 +147,15 @@ local function hideReal()
 	local model = c.furniture:FindFirstChild(targetId)
 	if model then
 		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and hidden[d] == nil then
-				hidden[d] = d.LocalTransparencyModifier
-				d.LocalTransparencyModifier = 1
-			end
+			hideOne(d, hidden)
 		end
 	end
 end
 
 local function restoreReal()
-	for part, prev in hidden do
-		if part.Parent then
-			part.LocalTransparencyModifier = prev
+	for inst, prev in hidden do
+		if inst.Parent then
+			(inst :: any).LocalTransparencyModifier = prev
 		end
 	end
 	hidden = {}
@@ -204,6 +216,20 @@ local function buildItemPreview()
 	end
 end
 
+-- The cutaway rewrites the modifier of wall mounted items as the camera turns, which would bring
+-- the old, dirty model back over the preview, so hidden things are hidden again each frame.
+local function keepHidden()
+	if not active then
+		return
+	end
+	if isItem and previewModel and previewModel.Parent ~= nil and not comparing then
+		hideReal()
+	end
+	for inst in flawHidden do
+		(inst :: any).LocalTransparencyModifier = 1
+	end
+end
+
 -- Surfaces ------------------------------------------------------------------------------------
 
 local function surfaceParts(id: string): ({ BasePart }, Vector3?)
@@ -239,8 +265,14 @@ local function startOf(id: string): Types.StartSurface?
 end
 
 local function unhideFlaws()
+	-- decals first: a ceiling stain's refresh below sets its decal and must have the last word
+	for decal, prev in flawHidden do
+		if decal:IsA("Decal") then
+			decal.LocalTransparencyModifier = prev
+		end
+	end
 	for part, prev in flawHidden do
-		if part.Parent then
+		if part:IsA("BasePart") and part.Parent then
 			-- Cutaway listens for this and reapplies the wall's current alpha over `prev`
 			part:SetAttribute("PreviewHidden", nil)
 			if CollectionService:HasTag(part, "Ceiling") then
@@ -298,10 +330,12 @@ local function paintOne(id: string, reno: Types.Reno, marks: boolean)
 	end
 	for _, part in parts do
 		for _, child in part:GetChildren() do
-			if child:IsA("BasePart") and child.Name == "Flaw" and flawHidden[child] == nil then
-				flawHidden[child] = child.LocalTransparencyModifier
+			if child:IsA("BasePart") and child.Name == "Flaw" then
 				child:SetAttribute("PreviewHidden", true)
-				child.LocalTransparencyModifier = 1
+				hideOne(child, flawHidden)
+				for _, d in child:GetDescendants() do
+					hideOne(d, flawHidden)
+				end
 			end
 		end
 	end
@@ -578,6 +612,7 @@ function RenovateController.setSnapshot(s: Types.Snapshot)
 end
 
 function RenovateController.stop()
+	RunService:UnbindFromRenderStep(HIDE_STEP)
 	finish("quiet")
 	for _, d in conns do
 		d()
@@ -598,6 +633,7 @@ function RenovateController.start(context: Context)
 	local hud = context.hud
 	table.insert(conns, hud.onConfirm.connect(confirm))
 	table.insert(conns, hud.onCancel.connect(cancel))
+	RunService:BindToRenderStep(HIDE_STEP, Enum.RenderPriority.Last.Value + 1, keepHidden)
 	table.insert(
 		conns,
 		hud.onCompare.connect(function(down: boolean)

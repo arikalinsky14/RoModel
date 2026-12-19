@@ -13,6 +13,7 @@ local StoreModel = require(ReplicatedStorage.Shared.ui.StoreModel)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Icons = require("../Icons")
 local Theme = require("../Theme")
+local NameHint = require("../NameHint")
 local Parts = require("./Parts")
 
 local CardsView = {}
@@ -53,6 +54,7 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 	root.BorderSizePixel = 0
 	root.Size = UDim2.fromScale(1, 1)
 	root.Parent = deps.parent
+	local hint = NameHint.tag(root)
 
 	-- Header -------------------------------------------------------------------------------
 
@@ -339,6 +341,7 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 
 	local function updateDots()
 		clearDots()
+		hint.hide()
 		local id = state.selected
 		if state.screen ~= "items" or id == nil or id == WALL then
 			return
@@ -348,14 +351,18 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 			return
 		end
 		local colors: { Color3 } = {}
+		local names: { string } = {}
 		for _, sw in item.swatches do
 			table.insert(colors, Parts.swatchColor(sw))
+			table.insert(names, sw.name)
 		end
 		table.insert(
 			headerDots,
 			Parts.dots({
 				parent = dotsHolder,
 				name = "Swatches",
+				names = names,
+				tag = hint,
 				order = 1,
 				colors = colors,
 				selected = deps.choice.swatch[id] or 1,
@@ -373,14 +380,18 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 		local tops = item.topSwatches
 		if tops ~= nil then
 			local topColors: { Color3 } = {}
+			local topNames: { string } = {}
 			for _, top in tops do
 				table.insert(topColors, Parts.topColor(top))
+				table.insert(topNames, top.name)
 			end
 			table.insert(
 				headerDots,
 				Parts.dots({
 					parent = dotsHolder,
 					name = "TopSwatches",
+					names = topNames,
+					tag = hint,
 					order = 2,
 					colors = topColors,
 					selected = deps.choice.top[id] or 1,
@@ -552,6 +563,7 @@ function CardsView.new(deps: Parts.ViewDeps): Parts.View
 			end
 			table.clear(conns)
 			clearDots()
+			hint.destroy()
 			-- thumbnails belong to the dock: leave the cards before they are destroyed
 			for _, id in used do
 				deps.thumbs.thumb(id).Parent = nil

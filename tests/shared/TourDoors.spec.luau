@@ -23,4 +23,19 @@ return function(t: T.Api)
 		local pts = { { x = 5.2, z = 5.5 }, { x = 6, z = 7 } }
 		t.near(TourDoors.plan(pts, { door }).dr_a, TourDoors.ANGLE)
 	end)
+
+	t.test("the leaf turns about its hinge and fades out near the camera", function()
+		-- a door facing +z at (5, 5), hinge at x -0.3, swung 90 degrees
+		local shut = TourDoors.leaf(5, 5, 0, -0.3, 0, 0.3, 0)
+		t.near(shut.ax, 4.7)
+		t.near(shut.bx, 5.3)
+		local open = TourDoors.leaf(5, 5, 0, -0.3, 0, 0.3, TourDoors.ANGLE)
+		t.near(open.bx, 4.7)
+		t.near(open.bz, 4.4)
+		t.near(TourDoors.distance(5.7, 4.7, open), 1)
+		t.eq(TourDoors.fade(TourDoors.GONE), 1)
+		t.eq(TourDoors.fade(TourDoors.CLEAR), 0)
+		t.eq(TourDoors.fade(0), 1)
+		t.eq(TourDoors.fade(5), 0)
+	end)
 end

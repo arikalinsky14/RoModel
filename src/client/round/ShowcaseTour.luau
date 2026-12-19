@@ -69,6 +69,7 @@ type Prep = { slot: number, step: number, job: thread?, ready: boolean }
 local prepared: Prep? = nil
 local frameEnd = 0 -- os.clock() deadline of this frame's slice work, set once at the top of reconcile; every step shares it
 local sliceEnd: number? = nil -- set while a prepare slice runs: the path build yields once it has passed
+local ownSlot: number? = nil -- the viewer's own plot: the dollhouse orbits it between tours, roof off
 local lightsOf: { [number]: { Instance } } = {} -- plots (and before clones) whose light items were listed ahead (LightController.warm)
 local beforeGeo: { scope: Types.ScopeId, geo: HouseGeo.Geo }? = nil
 
@@ -427,6 +428,15 @@ local function cutawayOn(room: Model?, origin: CFrame, zone: Types.ZoneDef)
 	end
 end
 
+-- The dollhouse orbits the viewer's own house in every phase but the tour itself: its roof stays
+-- off on this client too, or the orbit would look at shingles instead of rooms.
+local function hideOwnRoof()
+	local slot = ownSlot
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = if plots and slot ~= nil then plots:FindFirstChild("Plot_" .. slot) else nil
+	RoofGuard.setToured(plot)
+end
+
 -- keep: the slot whose prebuilt paths survive (the slot about to be toured), nil for none
 local function clearTour(keep: number?)
 	Cutaway.stop() -- first: it owns the real room's transparency while it runs
@@ -449,7 +459,7 @@ local function clearTour(keep: number?)
 		end
 		Cutaway.forgetPrepared(keepRooms)
 	end
-	RoofGuard.setToured(nil)
+	hideOwnRoof()
 	BeforeView.destroy()
 	if keep == nil then
 		BeforeView.discard()
@@ -586,6 +596,8 @@ local function reconcile()
 	end
 	if wantBefore and not beforeOn then
 		Cutaway.stop()
+		DoorSwing.restore() -- before the real house is hidden, so restoring never shows a part of it
+		applied = nil
 		beforeOn = true
 		-- the before house is the start house, whatever the plot's edits
 		local clone = BeforeView.show(plot, origin)
@@ -620,11 +632,18 @@ local function reconcile()
 	end
 	if walking then
 		syncWalk(plot, origin, slot, entry)
+		local cam = workspace.CurrentCamera
+		if cam then
+			local at = origin:PointToObjectSpace(cam.CFrame.Position)
+			DoorSwing.update(Units.toMeters(at.X), Units.toMeters(at.Z))
+		end
 	end
 end
 
 -- The viewer's own slot (the lead before the first house keeps looking at it).
-function ShowcaseTour.setOwnSlot(_slot: number) end
+function ShowcaseTour.setOwnSlot(slot: number)
+	ownSlot = slot
+end
 
 -- Called when the tour has no plot left to frame: the caller puts the camera on the player's own
 -- house. Runs once per such stretch.
@@ -650,6 +669,7 @@ function ShowcaseTour.begin(list: { Types.ShowSlot })
 	active = true
 	tourBeganAt = os.clock()
 	table.clear(seen)
+	hideOwnRoof() -- the lead orbits the own house
 	conn = RunService.Heartbeat:Connect(reconcile)
 	reconcile()
 end
@@ -666,6 +686,7 @@ function ShowcaseTour.finish(): boolean
 		end
 		clearTour(nil)
 	end
+	hideOwnRoof()
 	compare = false
 	atHome = false
 	return was

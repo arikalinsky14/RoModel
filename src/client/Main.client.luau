@@ -35,6 +35,7 @@ local RoundClient = require("./round/RoundClient")
 local AutoPlay = require("./dev/AutoPlay")
 local ShowcaseTour = require("./round/ShowcaseTour")
 local AvatarHider = require("./round/AvatarHider")
+local LobbyTour = require("./round/LobbyTour")
 local SelectionController = require("./selection/SelectionController")
 local WallToolController = require("./wall/WallToolController")
 local GuiHit = require("./ui/GuiHit")
@@ -113,6 +114,7 @@ if not ZoneClient.apply(roomId) and roomId ~= ZoneClient.id() then
 end
 local plot = workspace:WaitForChild("Plots"):WaitForChild("Plot_" .. tostring(slot))
 ShowcaseTour.setOwnSlot(slot :: number)
+LobbyTour.setHouse(plot, origin)
 local roomModel = plot:WaitForChild("Room") :: Model
 local furniture = plot:WaitForChild("Furniture") :: Folder
 
@@ -154,6 +156,11 @@ LightController.setViewed(plot) -- the own house is on view until a tour takes o
 CeilingGuard.start()
 -- Eye mode (phase 6 decision 4): ceilings of the own house show, the cutaway rests, the roof stays
 -- hidden. Leaving (zoom out, new zone, idle spin) puts all three back.
+DollhouseCamera.onEyeShadeChanged(function(on: boolean)
+	if not ShowcaseTour.isActive() then
+		CeilingGuard.setShaded(plot, on) -- shadows lead the ceilings, so no light leaks as they appear
+	end
+end)
 DollhouseCamera.onEyeChanged(function(on: boolean)
 	-- while the showcase owns the guard (ShowcaseTour active, the toured house shows its ceilings)
 	-- a late eye leave must not hide the own plot's ceilings under it: only enter or leave
@@ -573,6 +580,8 @@ local function applyPhase(phase: Types.RoundPhase?)
 	phaseApplied = true
 	lastPhase = phase
 	inRenovate = renovating
+	-- walk-throughs while waiting: ends (and restores the dollhouse) before the phase sets up
+	LobbyTour.setPhase(phase)
 	AvatarHider.setHidden(not renovating) -- no owners or bots to spot while houses are on show
 	if renovating then
 		reactHandle.root:render(buildTree(phase))
@@ -663,6 +672,7 @@ ZoneClient.onChanged(function(zone: Types.ZoneDef)
 		DollhouseCamera.orbit(not inRenovate)
 		Cutaway.start(roomModel, origin, zone)
 		RoomMarks.start(zone, origin)
+		LobbyTour.zoneChanged()
 	end)
 end)
 
