@@ -39,6 +39,11 @@ export type ToolButtonProps = {
 	locked: boolean?,
 	lockIcon: string?,
 	pulse: boolean?,
+	-- Tier tile (icons plan decision 3): no panel stroke, a 1.5 px inner cream stroke, locked glyph at 38% opacity.
+	tile: boolean?,
+	-- Armed ring colour (3 px) and face scale, for the armed tier tile.
+	ring: Color3?,
+	scale: number?,
 	onActivated: (button: GuiObject) -> (),
 	onPress: (() -> ())?,
 	onInputBegan: ((_rbx: GuiObject, input: InputObject) -> ())?,
@@ -47,6 +52,9 @@ export type ToolButtonProps = {
 	onMouseEnter: (() -> ())?,
 	onMouseLeave: (() -> ())?,
 }
+
+-- Locked tile glyph is 38% opaque (icons plan decision 3).
+local LOCKED_GLYPH_TRANSPARENCY = 0.62
 
 local function ToolButton(props: ToolButtonProps)
 	local theme = useTheme()
@@ -57,15 +65,16 @@ local function ToolButton(props: ToolButtonProps)
 		if not props.pulse or scale == nil then
 			return function() end
 		end
+		local base = props.scale or 1
 		local info = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-		local tween = TweenService:Create(scale, info, { Scale = 1.12 })
+		local tween = TweenService:Create(scale, info, { Scale = base * 1.12 })
 		tween:Play()
 		return function()
 			tween:Cancel()
 			tween:Destroy()
-			scale.Scale = 1
+			scale.Scale = base
 		end
-	end, { props.pulse } :: { any })
+	end, { props.pulse, props.scale } :: { any })
 
 	local locked = props.locked == true
 	local width = props.width
@@ -79,19 +88,40 @@ local function ToolButton(props: ToolButtonProps)
 			LayoutOrder = 1,
 			Size = UDim2.fromOffset(props.size, props.size),
 			BackgroundColor3 = props.bg,
-			BackgroundTransparency = if locked then 0.55 else 0,
+			BackgroundTransparency = if locked and props.tile ~= true then 0.55 else 0,
 			BorderSizePixel = 0,
 		}, {
 			Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
 			Stroke = e("UIStroke", {
-				Color = if props.pulse then theme.accent else theme.stroke,
-				Thickness = if props.pulse then 4 else 2,
-				Transparency = if props.pulse then 0 else theme.strokeTransparency,
+				Color = if props.pulse then theme.accent elseif props.ring ~= nil then props.ring else theme.stroke,
+				Thickness = if props.pulse then 4 elseif props.ring ~= nil then 3 else 2,
+				Transparency = if props.pulse or props.ring ~= nil
+					then 0
+					elseif props.tile == true then 1
+					else theme.strokeTransparency,
 			}),
-			Scale = e("UIScale", { ref = scaleRef }),
+			Scale = e("UIScale", { ref = scaleRef, Scale = props.scale or 1 }),
+			Inner = if props.tile == true
+				then e("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.new(1, -3, 1, -3),
+					BackgroundTransparency = 1,
+					BorderSizePixel = 0,
+				}, {
+					Corner = e("UICorner", { CornerRadius = Theme.cornerRadius }),
+					Stroke = e("UIStroke", {
+						Color = theme.tileInk,
+						Thickness = 1.5,
+						Transparency = 0.78,
+						ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+					}),
+				})
+				else nil,
 			Glyph = e(Icon, {
 				make = props.make,
-				color = if locked then theme.muted else props.fg,
+				color = if props.tile == true then props.fg elseif locked then theme.muted else props.fg,
+				transparency = if props.tile == true and locked then LOCKED_GLYPH_TRANSPARENCY else nil,
 				size = math.floor(props.size * 0.6),
 				anchor = Vector2.new(0.5, 0.5),
 				position = UDim2.fromScale(0.5, 0.5),

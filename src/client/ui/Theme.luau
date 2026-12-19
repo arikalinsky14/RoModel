@@ -27,6 +27,11 @@ export type Tokens = {
 	trackTransparency: number,
 	tagBg: Color3,
 	tagInk: Color3,
+	tierCare: Color3,
+	tierRefresh: Color3,
+	tierCostly: Color3,
+	tierLocked: Color3,
+	tileInk: Color3,
 }
 
 local function build(set: ThemeTokens.Set): Tokens
@@ -50,6 +55,11 @@ local function build(set: ThemeTokens.Set): Tokens
 		trackTransparency = set.trackTransparency,
 		tagBg = Color3.fromHex(set.tagBg),
 		tagInk = Color3.fromHex(set.tagInk),
+		tierCare = Color3.fromHex(set.tierCare),
+		tierRefresh = Color3.fromHex(set.tierRefresh),
+		tierCostly = Color3.fromHex(set.tierCostly),
+		tierLocked = Color3.fromHex(set.tierLocked),
+		tileInk = Color3.fromHex(set.tileInk),
 	}
 end
 

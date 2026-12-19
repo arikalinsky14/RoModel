@@ -1,0 +1,177 @@
+{
+  "hud_broken_accent.png": {
+    "assetId": 125517157280218,
+    "decalId": 93888737546052,
+    "sha256": "1a24d53b80dc66cdc37203900fbe09d7aa49de6f7a6ea108f94bd09ed69fe3fa"
+  },
+  "hud_broken_ink.png": {
+    "assetId": 121191831340113,
+    "decalId": 127677366139044,
+    "sha256": "38989e3718a59f782ce0efca4b0b88a69292ab6d36b4cc5fc31652364974c4e4"
+  },
+  "hud_cancel_accent.png": {
+    "assetId": 113056759049424,
+    "decalId": 103596457338032,
+    "sha256": "5fbd3d3d4af9a67b6a30455aac38b15a66e53b473a1aabf93036a45625e388fa"
+  },
+  "hud_cancel_ink.png": {
+    "assetId": 81111385336706,
+    "decalId": 128563990850076,
+    "sha256": "42869cf3362a42a3e823232691a3c4361ae9453a2f9e21fe662500d3730a4bc6"
+  },
+  "hud_catalog_accent.png": {
+    "assetId": 123380826617936,
+    "decalId": 116237528340330,
+    "sha256": "09e3bc0fba8b96ffedb18d1e95c8b5663dfece7326fa80307b9af398836e9700"
+  },
+  "hud_catalog_ink.png": {
+    "assetId": 80074365988360,
+    "decalId": 116026287816769,
+    "sha256": "94dce52be93f1b8bf562bdc45bf26b081fb82d8e400b4353e14600553e5e2c22"
+  },
+  "hud_compare_accent.png": {
+    "assetId": 86458627109081,
+    "decalId": 136798105937776,
+    "sha256": "b557e3b144dec2763725d5ecc953db128b953fd6c85b82d8521c0b33f6c5f61f"
+  },
+  "hud_compare_ink.png": {
+    "assetId": 94156153989143,
+    "decalId": 109279882833537,
+    "sha256": "5fb54dd05d9022dee5745ced4b1d44338b683072d01cdcabe729204d9ab8d15b"
+  },
+  "hud_confirm_accent.png": {
+    "assetId": 123918855964600,
+    "decalId": 112688439058345,
+    "sha256": "1fb1b3256b571e55b47816eadd11c0e15ffb59a03008169b810c86aa15c083ed"
+  },
+  "hud_confirm_ink.png": {
+    "assetId": 103019667866013,
+    "decalId": 122410170674269,
+    "sha256": "ba4d19b30aa6d1057fc24e793290a556fd0e0c690dea1b26d58ad34e564e148d"
+  },
+  "hud_damaged_accent.png": {
+    "assetId": 108363844679043,
+    "decalId": 128168125989149,
+    "sha256": "ee561efe6346b4cbec8a6544c426fef9e292ec0c4388a91ec49a2e7bc1b5e2e4"
+  },
+  "hud_damaged_ink.png": {
+    "assetId": 108338176855255,
+    "decalId": 102458683238221,
+    "sha256": "369a6821fdfd9a26f0650458320cb3c10922a17fe4f7d8a3289b897450b0c8b7"
+  },
+  "hud_keep_accent.png": {
+    "assetId": 104900493913126,
+    "decalId": 112882047440564,
+    "sha256": "6abc34b979d77b16149ec09e3456bbd31ae5216e15392350c424135090ee1e7a"
+  },
+  "hud_keep_ink.png": {
+    "assetId": 112853550275042,
+    "decalId": 106584950023037,
+    "sha256": "281a01a3a666e7602023be43511ee4df3e75bd03f7e56966ac9383a35da9bfce"
+  },
+  "hud_more_accent.png": {
+    "assetId": 115520672273868,
+    "decalId": 82735491068617,
+    "sha256": "3726060130dd0a87879bfd4ba72a4d2cd26b50babe377868ab969747a088e7d9"
+  },
+  "hud_more_ink.png": {
+    "assetId": 121309249420031,
+    "decalId": 126508584804560,
+    "sha256": "d4df7921431a52d52b348318d6efd7073ef0b5383af348e7bb9b33c002fd393c"
+  },
+  "hud_redo_accent.png": {
+    "assetId": 109309665780384,
+    "decalId": 134819711379588,
+    "sha256": "b7ee2cb8b581fbb15f15d43a042421a4282ee2388466efa49f8d867a6f2590c2"
+  },
+  "hud_redo_ink.png": {
+    "assetId": 78474756705111,
+    "decalId": 118645535160717,
+    "sha256": "26ccad7a1f54fdf3e8bc4246e258645e16d3a3d0fd48e79b11ef92fd79941105"
+  },
+  "hud_rotate_accent.png": {
+    "assetId": 117742875747526,
+    "decalId": 96642808657222,
+    "sha256": "cca195ae2edf09a82fd04ce67768afca7a04cb3f101ebb5bd45f3b2d95107334"
+  },
+  "hud_rotate_ink.png": {
+    "assetId": 130216136551125,
+    "decalId": 74400132993741,
+    "sha256": "00eafe9d52c2ac1702ae531ed2d645bc978b8cf2a973fc5ae5c6964876260d08"
+  },
+  "hud_star_accent.png": {
+    "assetId": 89903795231548,
+    "decalId": 111334880152362,
+    "sha256": "5f9f3621aa021535fe96083e603f926e52ae04ab0db277ecbebfbadb831b7fb7"
+  },
+  "hud_star_ink.png": {
+    "assetId": 90381965422064,
+    "decalId": 88963275658563,
+    "sha256": "21ce948a52bc322850af6db91df262d16ab3f9bb31899df554da6ef382cc2123"
+  },
+  "hud_undo_accent.png": {
+    "assetId": 137171018326078,
+    "decalId": 112402635166735,
+    "sha256": "088fe9d8f4f9339e0a0360fe9d058d3f078ac0bfad96eb23b1dc08aa102c3c32"
+  },
+  "hud_undo_ink.png": {
+    "assetId": 97506190927897,
+    "decalId": 90766388153861,
+    "sha256": "38beb267f36cf04f98b8bf22c82b3f36c16c88f768bea5d4f4db99a4addf2a52"
+  },
+  "hud_view_accent.png": {
+    "assetId": 107576779744464,
+    "decalId": 76234785136873,
+    "sha256": "81985bba98b81d1d917be83a07234e9b6e4f65a828559214b1bb07a8599eb35b"
+  },
+  "hud_view_ink.png": {
+    "assetId": 122897205216284,
+    "decalId": 99558366722883,
+    "sha256": "cf3044c1a1847dcb5467ed51df6730d32778d10a9d0325ce48534d1d80ad9040"
+  },
+  "hud_worn_accent.png": {
+    "assetId": 92552344829579,
+    "decalId": 131970568412405,
+    "sha256": "e715ff6fc6ec71a03053c4fa3e3402cf86869b170d6ed65e322d228a895dc541"
+  },
+  "hud_worn_ink.png": {
+    "assetId": 136105833408155,
+    "decalId": 81315103100885,
+    "sha256": "5a3706e5ae4ec0152c4766c67de4493ec170077a599cdbd99c0465153e0abd51"
+  },
+  "tool_clean_ink.png": {
+    "assetId": 102568583503140,
+    "decalId": 133116644780540,
+    "sha256": "f61ee68cd026f54907ee72978215481673e21df18850bcbd7bb809ee41dbca91"
+  },
+  "tool_keep_ink.png": {
+    "assetId": 73278197387099,
+    "decalId": 81325409568161,
+    "sha256": "4fdce5451d598b31f1bf7fea08c82604bd18534ebc2f29bd4b29c9b388a7e50d"
+  },
+  "tool_reface_ink.png": {
+    "assetId": 81818927388101,
+    "decalId": 135787763571747,
+    "sha256": "5cc1f8644db572db41c67b3c69cfc9d5f6d1755ca1c72f40ed04a5b2ee979423"
+  },
+  "tool_refinish_ink.png": {
+    "assetId": 123887036276563,
+    "decalId": 117190192433858,
+    "sha256": "18e124354accff9090d054b451b19639ce3b0b94f2bea04d44976e93b7e76a1c"
+  },
+  "tool_remove_ink.png": {
+    "assetId": 107183248728606,
+    "decalId": 136587792555986,
+    "sha256": "86f9e1c5c2e02c93cf87cedce39b5a3d168ec483d86629f85fae936188032f73"
+  },
+  "tool_repaint_ink.png": {
+    "assetId": 115165504378024,
+    "decalId": 73728640709875,
+    "sha256": "2cee46a9d7a7de1bc0beb71e03bd4e6956b9269850fbc5041d5df499259e4c65"
+  },
+  "tool_replace_ink.png": {
+    "assetId": 82308496370557,
+    "decalId": 127957201223743,
+    "sha256": "980fbc299ec7c6c0a478fd78aea20a89ebdee6cecde9f37671b8688c459a83b5"
+  }
+}
