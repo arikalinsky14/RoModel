@@ -3,6 +3,7 @@
 -- start house stands on the toured plot and the zone's start items are built at their start poses.
 -- While shown, the real Room and Furniture parts are hidden with LocalTransparencyModifier. One clone
 -- at a time, built once per house; hide() keeps it (unparented), destroy() frees it.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assembler = require(ReplicatedStorage.Shared.furniture.Assembler)
@@ -25,6 +26,7 @@ local BeforeView = {}
 BeforeView.TEMPLATE = "StartHouse"
 
 local built: Built? = nil
+local staged: Built? = nil -- the next house's clone, built ahead of its turn and not yet in the world
 local hidden: { BasePart } = {} -- real parts currently hidden
 
 -- The room comes from the server's unedited start house (ReplicatedStorage.StartHouse, painted with
@@ -65,6 +67,7 @@ local function build(plot: Model, origin: CFrame): Built?
 		if ok then
 			local m = model :: Model
 			m.Name = p.id
+			m:SetAttribute("ItemId", p.itemId) -- LightController finds light items by this
 			m:PivotTo(World.placementCFrame(origin, p, fp, zone, Grid.elevation(p, Recipe.mountInfo, starts)))
 			m.Parent = furniture
 		else
@@ -87,8 +90,13 @@ local function setReal(plot: Model, on: boolean)
 			local root = plot:FindFirstChild(name)
 			if root then
 				for _, d in root:GetDescendants() do
-					-- roof parts belong to RoofGuard (hidden on the toured plot either way)
-					if d:IsA("BasePart") and d:FindFirstAncestor("Roof") == nil then
+					-- roof parts belong to RoofGuard and ceilings to CeilingGuard (each hides them on the
+					-- toured plot on its own); touching their transparency here would show them again
+					if
+						d:IsA("BasePart")
+						and d:FindFirstAncestor("Roof") == nil
+						and not CollectionService:HasTag(d, "Ceiling")
+					then
 						table.insert(hidden, d)
 					end
 				end
@@ -126,7 +134,12 @@ function BeforeView.show(plot: Model, origin: CFrame): Model?
 		b = nil
 	end
 	if b == nil then
-		b = build(plot, origin)
+		local s = staged
+		if s ~= nil and s.plot == plot then
+			b, staged = s, nil
+		else
+			b = build(plot, origin)
+		end
 		built = b
 	end
 	if b == nil then
@@ -137,6 +150,24 @@ function BeforeView.show(plot: Model, origin: CFrame): Model?
 	end
 	setReal(b.plot, true)
 	return b.room
+end
+
+-- Builds the clone of `plot` ahead of its turn (the tour does this while the house before it
+-- ends), so show() only has to put it in the world. One clone is staged at a time.
+function BeforeView.prepare(plot: Model, origin: CFrame)
+	if (built ~= nil and built.plot == plot) or (staged ~= nil and staged.plot == plot) then
+		return
+	end
+	BeforeView.discard()
+	staged = build(plot, origin)
+end
+
+-- Frees a staged clone nobody used.
+function BeforeView.discard()
+	if staged ~= nil then
+		staged.container:Destroy()
+		staged = nil
+	end
 end
 
 -- Back to the real house. Keeps the clone for the next show of the same house.

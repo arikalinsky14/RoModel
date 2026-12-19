@@ -96,6 +96,7 @@ export type Reno = {
 	finish: string?, -- Palette item or surface finish id
 	front: string?, -- Palette.fronts id (items with fronts only)
 	replaced: string?, -- surfaces only: Palette.surfaceReplace id
+	pick: string?, -- server only (never in a snapshot): the wood option the player picked when replaced is "found_oak"
 }
 export type RoomRect = { id: string, name: string, min: Vec2, size: Vec2, category: Category? }
 export type Placement = {
@@ -163,6 +164,7 @@ export type StartSurface = {
 	ref: string,
 	color: string,
 	material: string,
+	materialId: string?, -- a Materials entry (its MaterialVariant) the start look wears, e.g. popcorn_ceiling
 	cond: Condition,
 	flaw: Flaw?,
 }

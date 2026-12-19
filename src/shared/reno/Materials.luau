@@ -56,6 +56,9 @@ local list: { Material } = {
 	mat("asphalt_street", "Asphalt", 12), -- 3.36 m
 	mat("fence_cedar", "WoodPlanks", 8), -- 16 vertical boards, 2.24 m
 	mat("deck_boards", "WoodPlanks", 8), -- 16 boards along x, 2.24 m
+	-- Phase 6 task 11b: ceiling textures (bake_ceiling.py).
+	mat("popcorn_ceiling", "SmoothPlastic", 4),
+	mat("knockdown_ceiling", "SmoothPlastic", 6),
 }
 
 local byId: { [string]: Material } = {}
@@ -83,6 +86,17 @@ function Materials.variantName(id: string?): string?
 		return m.variant
 	end
 	return nil
+end
+
+-- The Enum.Material name a part must wear for its variant to show: a MaterialVariant only applies
+-- when the part's Material equals the variant's BaseMaterial (popcorn and knockdown ceilings fall
+-- back to Pebble and Concrete in the greybox, but their variants are SmoothPlastic). Without a
+-- variant the greybox material stays.
+function Materials.partMaterial(material: string, id: string?): string
+	if Materials.variantName(id) ~= nil then
+		return Materials.base(id) :: string
+	end
+	return material
 end
 
 -- One Rojo model per material that has a colour map: file name (without .model.json) to the

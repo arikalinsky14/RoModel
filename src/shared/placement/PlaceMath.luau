@@ -295,9 +295,10 @@ function PlaceMath.dragTarget(
 end
 
 -- Where a ceiling item goes for the point p (the ray's hit on the ceiling plane, or its floor
--- projection): the room under p, the cell nearest p where the footprint grown by `clearance` on
--- every side stays inside the room (Grid.check's wall distance). Returns cellX and cellZ, or nil
--- when p is not over a room (the nearest room takes it) or the room is too small.
+-- projection): the room PlaceMath.pickRoom gives for p (the room under p, else the nearest one),
+-- then the cell nearest p where the footprint grown by `clearance` on every side stays inside
+-- that room (Grid.check's wall distance). Returns cellX and cellZ, or nil for a NaN or infinite
+-- p, no room, or a room too small for the grown footprint.
 function PlaceMath.ceilingTarget(
 	zone: ZoneDef,
 	p: Vec2,

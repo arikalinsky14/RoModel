@@ -12,7 +12,9 @@ local React = require(ReplicatedStorage.Packages.React)
 local Gestures = require(ReplicatedStorage.Shared.input.Gestures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
+local CeilingId = require(ReplicatedStorage.Shared.zones.CeilingId)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
+local Scope = require(ReplicatedStorage.Shared.zones.Scope)
 local ZoneClient = require("./round/ZoneClient")
 local Store = require(ReplicatedStorage.Shared.ui.Store)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -20,9 +22,11 @@ local CatalogTabs = require(ReplicatedStorage.Shared.ui.CatalogTabs)
 local Cutaway = require("./camera/Cutaway")
 local RoomMarks = require("./camera/RoomMarks")
 local RoofGuard = require("./camera/RoofGuard")
+local CeilingGuard = require("./camera/CeilingGuard")
 local DollhouseCamera = require("./camera/DollhouseCamera")
 local InputActions = require("./input/InputActions")
 local ArmedOutline = require("./selection/ArmedOutline")
+local LightController = require("./lighting/LightController")
 local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
@@ -143,6 +147,33 @@ end)
 Cutaway.start(roomModel, origin, ZoneClient.get())
 RoomMarks.start(ZoneClient.get(), origin)
 RoofGuard.start(plot, roomModel)
+LightController.setViewed(plot) -- the own house is on view until a tour takes over
+CeilingGuard.start()
+-- Eye mode (phase 6 decision 4): ceilings of the own house show, the cutaway rests, the roof stays
+-- hidden. Leaving (zoom out, new zone, idle spin) puts all three back.
+DollhouseCamera.onEyeChanged(function(on: boolean)
+	-- while the showcase owns the guard (ShowcaseTour active, the toured house shows its ceilings)
+	-- a late eye leave must not hide the own plot's ceilings under it: only enter or leave
+	-- outside the showcase touches the guard
+	if not ShowcaseTour.isActive() then
+		CeilingGuard.setShown(plot, on)
+	end
+	Cutaway.setSuspended(on)
+	if not ShowcaseTour.isActive() then
+		LightController.setEye(on) -- the tour sets the light eye itself while it walks
+	end
+	PlacementController.setEye(on)
+	if not on then
+		-- a ceiling cannot be seen or tapped outside eye mode: its selection, label and ladder go
+		for _, id in SelectionController.selectedAll() do
+			if string.sub(id, 1, #CeilingId.PREFIX) == CeilingId.PREFIX then
+				SelectionController.clear()
+				break
+			end
+		end
+	end
+	SelectionController.refreshVisibility()
+end)
 -- Wall edits change the rooms: every module that reads them takes the rebuilt live zone. (The wall
 -- models themselves are picked up by Cutaway's own ChildAdded watch.)
 ZoneClient.onGeometry(function(zone: Types.ZoneDef)
@@ -180,6 +211,7 @@ do
 	player:GetAttributeChangedSignal("Theme"):Connect(applyTheme)
 end
 local hud = Hud.new()
+-- the first time eye mode is within reach the camera itself nudges toward the room (DollhouseCamera)
 -- keep the handle so later tasks can render into it and unmount it
 -- the item whose replacement the next catalog pick chooses (set by the belt's Replace)
 local pendingReplace: string? = nil
@@ -340,7 +372,12 @@ SelectionController.start({
 WallToolController.start({
 	hud = hud,
 	remotes = remotes,
-	camera = DollhouseCamera,
+	camera = {
+		screenToRoom = DollhouseCamera.screenToRoom,
+		isEye = function(): boolean
+			return DollhouseCamera.isEye()
+		end,
+	},
 	origin = origin,
 	furniture = furniture,
 	selection = SelectionController,
@@ -541,6 +578,10 @@ local function applyPhase(phase: Types.RoundPhase?)
 		return
 	end
 	if phase == "showcase" then
+		-- leave eye mode first, while the tour is not yet active: the eye leave hides the own
+		-- plot's ceilings, and once the tour runs the showcase owns CeilingGuard (see the eye
+		-- listener), so a leave after this point would be skipped and leave them shown
+		DollhouseCamera.orbit(true)
 		-- the tour camera and the before view take over (task 11)
 		local st = RoundClient.state()
 		if st and st.show then
@@ -550,6 +591,7 @@ local function applyPhase(phase: Types.RoundPhase?)
 		-- results and lobby: the dollhouse camera goes back to the player's own house, orbiting
 		DollhouseCamera.start(ZoneClient.get(), origin)
 		Cutaway.start(roomModel, origin, ZoneClient.get())
+		LightController.setViewed(plot)
 	end
 	-- leaving renovate (or never in it): drop placement, preview, selection, armed tier and card
 	RenovateController.endQuiet()
@@ -571,6 +613,7 @@ ShowcaseTour.setHome(function()
 	DollhouseCamera.setControlEnabled(false)
 	DollhouseCamera.orbit(true)
 	Cutaway.start(roomModel, origin, ZoneClient.get())
+	LightController.setViewed(plot)
 end)
 RoundClient.onChanged(function(s: Types.RoundPublic)
 	if s.phase == "showcase" and s.show then
@@ -684,6 +727,21 @@ local function armedTap(x: number, y: number): boolean
 	if kind == nil then
 		return true
 	end
+	-- a target outside the scope is never added or previewed (the server would refuse it anyway)
+	local zone = ZoneClient.get()
+	if kind == "item" then
+		local inScope = false
+		for _, p in state.snapshot.placements do
+			if p.id == id then
+				inScope = Scope.hasItem(zone, p)
+			end
+		end
+		if not inScope then
+			return true
+		end
+	elseif not Scope.hasSurface(zone, id) then
+		return true
+	end
 	-- keep the option picked so far when it applies to this kind of target, else the first one
 	local function previewOn(ids: { string }, sample: string)
 		local itemId: string? = nil
@@ -692,7 +750,14 @@ local function armedTap(x: number, y: number): boolean
 				itemId = p.itemId
 			end
 		end
-		local options = Ladder.options(kind, tier, itemId)
+		local options = Ladder.options(
+			kind,
+			tier,
+			itemId,
+			if kind == "ceiling"
+				then LadderModel.currentCeilingFinish(ids, UiStore.get().snapshot, ZoneClient.startLook)
+				else nil
+		)
 		local option: string? = options[1]
 		local cur = state.preview
 		if cur ~= nil and cur.option ~= nil and table.find(options, cur.option) ~= nil then

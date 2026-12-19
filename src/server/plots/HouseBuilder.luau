@@ -6,6 +6,9 @@
 --   Foundation            one slab under the house, the plot's replication focus
 --   Floors/               Floor_<pieceId>_<i>, one Part per greedy rectangle of a floor piece
 --                         Threshold_<doorId>, one Part per doorway, painted as the larger neighbour
+--   Ceilings/             Ceiling_<pieceId>_<i>, one thin slab per greedy rectangle of a ceiling piece
+--                         (the floor patches again), underside at wallHeight, tagged "Ceiling" (the
+--                         client hides them in the dollhouse, see CeilingGuard)
 --   Wall_<runId>          a model per interior run (Full, Full_n, Stub, Stub_n, Trim), the contract
 --                         Cutaway reads; a run face is a half cell thick slab per face piece span,
 --                         so each face takes its own colour. Runs with no stub are named Run_<id>.
@@ -31,6 +34,7 @@ local Grid = require(Shared.placement.Grid)
 local CellMap = require(Shared.house.CellMap)
 local RoomGraph = require(Shared.house.RoomGraph)
 local HouseGeo = require(Shared.house.HouseGeo)
+local CeilingId = require(Shared.zones.CeilingId)
 local Look = require(Shared.reno.Look)
 local SurfacePainter = require(Shared.reno.SurfacePainter)
 local Materials = require(Shared.reno.Materials)
@@ -61,6 +65,8 @@ local DOOR_THICK = 0.05
 local GLASS_TRANSPARENCY = 0.6
 local FROSTED_TRANSPARENCY = 0.08
 
+local CEILING_T = 0.05 -- ceiling slab thickness, metres; the underside is at wallHeight
+local CEILING_COLOR = Color3.fromRGB(245, 243, 238)
 local FLOOR_T = 0.05 -- floor slab thickness, metres; the top is at the origin
 local FOUND_DEPTH = 0.3
 local LAWN_TOP = -0.1
@@ -85,6 +91,9 @@ type State = {
 	floors: Folder,
 	floorSig: { [string]: string },
 	floorParts: { [string]: { BasePart } },
+	ceilings: Folder,
+	ceilingSig: { [string]: string },
+	ceilingParts: { [string]: { BasePart } },
 	thresholdSig: { [string]: string },
 	thresholdParts: { [string]: { BasePart } },
 	thresholdPiece: { [string]: string? },
@@ -179,7 +188,7 @@ local function surfaceSig(s: Types.StartSurface?): string
 	if s == nil then
 		return "-"
 	end
-	return ("%s/%s/%s/%s"):format(s.color, s.material, s.cond, tostring(s.flaw))
+	return ("%s/%s/%s/%s/%s"):format(s.color, s.material, s.cond, tostring(s.flaw), tostring(s.materialId))
 end
 
 local function editsSig(e: Types.WallEdits): string
@@ -216,6 +225,7 @@ local function paint(parts: { BasePart }, s: Types.StartSurface?, normal: Vector
 		reno = {},
 		color = s.color,
 		material = s.material,
+		materialId = s.materialId,
 	})
 	SurfacePainter.apply(parts, look, if normal ~= nil then { normal = normal } else nil)
 end
@@ -251,6 +261,34 @@ local function buildFloorPiece(st: State, id: string, rects: { Types.CellRect })
 	end
 	paint(parts, st.surfaces[id], nil)
 	st.floorParts[id] = parts
+end
+
+-- Ceilings ----------------------------------------------------------------------------------------
+
+local function buildCeilingPiece(st: State, id: string, rects: { Types.CellRect })
+	local parts: { BasePart } = {}
+	local h = st.house.wallHeight
+	for i, r in rects do
+		local p = box(
+			st.ceilings,
+			st.origin,
+			("Ceiling_%s_%d"):format(id, i),
+			r.x0 * G,
+			(r.x1 + 1) * G,
+			h,
+			h + CEILING_T,
+			r.z0 * G,
+			(r.z1 + 1) * G,
+			CEILING_COLOR,
+			Enum.Material.SmoothPlastic
+		)
+		p.CastShadow = false
+		p:SetAttribute("SurfaceId", id)
+		CollectionService:AddTag(p, "Ceiling")
+		table.insert(parts, p)
+	end
+	paint(parts, st.surfaces[id], nil)
+	st.ceilingParts[id] = parts
 end
 
 -- One bounding rectangle of door cells per door id.
@@ -1305,6 +1343,31 @@ local function sync(st: State, root: Model, graph: RoomGraph.Graph, edits: Types
 			touched[id] = true
 		end
 	end
+	-- ceilings: one piece above every floor piece, same rectangles
+	local wantedCeilings: { [string]: { Types.CellRect } } = {}
+	for id, rects in wanted do
+		local ceilingId = CeilingId.fromFloor(id)
+		if ceilingId ~= nil then
+			wantedCeilings[ceilingId] = rects
+		end
+	end
+	for id in st.ceilingSig do
+		if wantedCeilings[id] == nil then
+			destroyAll(st.ceilingParts[id])
+			st.ceilingParts[id] = nil
+			st.ceilingSig[id] = nil
+			touched[id] = true
+		end
+	end
+	for id, rects in wantedCeilings do
+		local sig = rectsSig(rects) .. "#" .. surfaceSig(st.surfaces[id])
+		if st.ceilingSig[id] ~= sig then
+			destroyAll(st.ceilingParts[id])
+			buildCeilingPiece(st, id, rects)
+			st.ceilingSig[id] = sig
+			touched[id] = true
+		end
+	end
 	local doors = doorRects(graph.map)
 	for doorId in st.thresholdSig do
 		if doors[doorId] == nil then
@@ -1409,6 +1472,8 @@ function HouseBuilder.build(
 	local at = origin or CFrame.new()
 	local floors = Instance.new("Folder")
 	floors.Name = "Floors"
+	local ceilings = Instance.new("Folder")
+	ceilings.Name = "Ceilings"
 	local st: State = {
 		house = house,
 		origin = at,
@@ -1416,6 +1481,9 @@ function HouseBuilder.build(
 		floors = floors,
 		floorSig = {},
 		floorParts = {},
+		ceilings = ceilings,
+		ceilingSig = {},
+		ceilingParts = {},
 		thresholdSig = {},
 		thresholdParts = {},
 		thresholdPiece = {},
@@ -1437,6 +1505,7 @@ function HouseBuilder.build(
 		box(model, at, "Foundation", -t, w + t, -FOUND_DEPTH, -FLOOR_T, -t, d + t, CONCRETE, Enum.Material.Concrete)
 	foundation:SetAttribute("Foundation", true)
 	floors.Parent = model
+	ceilings.Parent = model
 	local graph = RoomGraph.build(house, edits)
 	sync(st, model, graph, edits)
 	for _, wall in house.exterior do

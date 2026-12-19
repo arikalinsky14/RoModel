@@ -3,6 +3,7 @@
 -- collinear edges merged. Cells are integer (x, z); corners are the cell corners, so a cell (x, z)
 -- spans corners (x, z) to (x + 1, z + 1). No Roblox globals, so Lune tests cover it.
 
+local Types = require("../Types")
 export type Cells = { [string]: boolean }
 export type Corner = { x: number, z: number }
 export type Segment = { x0: number, z0: number, x1: number, z1: number }
@@ -174,6 +175,36 @@ function CellOutline.loops(cells: Cells): { { Corner } }
 		end
 	end
 	return loops
+end
+
+export type Rect = { min: { x: number, z: number }, size: { x: number, z: number } }
+
+-- The cells of a room rect in grid cells of `grid` metres.
+local function rectCells(cells: Cells, r: Rect, grid: number)
+	local x0, z0 = math.floor(r.min.x / grid + 0.5), math.floor(r.min.z / grid + 0.5)
+	local x1 = math.floor((r.min.x + r.size.x) / grid + 0.5) - 1
+	local z1 = math.floor((r.min.z + r.size.z) / grid + 0.5) - 1
+	CellOutline.addRect(cells, x0, z0, x1, z1)
+end
+
+-- The cells a scope outline goes round: the scope rooms plus the walls and doorways between them
+-- (so the scope is one area), never a room outside the scope. Returned closed, not a bounding box.
+function CellOutline.scopeCells(scope: { Types.RoomRect }, all: { Types.RoomRect }, grid: number): Cells
+	local cells: Cells = {}
+	for _, r in scope do
+		rectCells(cells, r, grid)
+	end
+	local blocked: Cells = {}
+	for _, r in all do
+		local one: Cells = {}
+		rectCells(one, r, grid)
+		for k in one do
+			if not cells[k] then
+				blocked[k] = true
+			end
+		end
+	end
+	return CellOutline.close(cells, 1, blocked)
 end
 
 -- The boundary of the set as merged segments (one per straight stretch).

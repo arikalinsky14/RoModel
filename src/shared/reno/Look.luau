@@ -39,6 +39,7 @@ export type SurfaceInput = {
 	reno: Reno?,
 	color: string,
 	material: string,
+	materialId: string?, -- the start look's MaterialVariant id (popcorn ceilings)
 }
 -- Placeholder flaw visuals, code only. darken is the share moved toward GRIME; band, strip and
 -- blotch say which extra shape the applier adds; tiltDeg and dropM move the piece itself.
@@ -240,7 +241,7 @@ end
 function Look.surface(surface: SurfaceInput): SurfaceLook
 	local reno: Reno = surface.reno or {}
 	local color, material = surface.color, surface.material
-	local materialId: string? = nil
+	local materialId: string? = surface.materialId
 	if reno.replaced ~= nil then
 		local group = if surface.kind == "wall"
 			then Palette.surfaceReplace.wall

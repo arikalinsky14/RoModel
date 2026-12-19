@@ -3,11 +3,20 @@
 -- material go on the parts themselves; a stain or a painted-over patch is one thin plain Part
 -- named "Flaw", kept out of selection rays. Uses Roblox globals.
 
+local CollectionService = game:GetService("CollectionService")
+
 local Look = require("./Look")
+local Units = require("../Units")
+local MaterialDecalAssets = require("./MaterialDecalAssets")
 local Materials = require("./Materials")
 
 local STAIN_COLOR = "#2E2620"
 local FLAW_NAME = "Flaw"
+local CEILING_STAIN = "ceiling_stain"
+-- Decal.Texture wants the Decal asset the upload created (MaterialDecalAssets, generated from
+-- art/out/uploads.json decalId), not the Image id MaterialAssets holds for MaterialVariant maps;
+-- the Image id fails to load as a Decal texture.
+local CEILING_STAIN_SIZE = 1.2 -- metres, one patch per ceiling piece
 
 local SurfacePainter = {}
 
@@ -49,6 +58,34 @@ local function addMark(part: BasePart, look: Look.SurfaceLook, opts: Options?)
 		axis, thick = "Y", size.Y
 	end
 	if axis == "Y" then
+		-- a ceiling slab: the water stain is a decal on its underside (named Flaw, so a repaint clears it)
+		local asset = (MaterialDecalAssets :: { [string]: number })[CEILING_STAIN]
+		if wantsStain and asset ~= nil and CollectionService:HasTag(part, "Ceiling") then
+			-- a small Flaw part under the slab carries the decal, so it keeps its size on any slab
+			local flaw = Instance.new("Part")
+			flaw.Name = FLAW_NAME
+			local edge = math.min(Units.toStuds(CEILING_STAIN_SIZE), size.X, size.Z)
+			flaw.Size = Vector3.new(edge, 0.01, edge)
+			-- the patch wears the slab's own colour, material and texture, so only the stain's alpha
+			-- shows and the patch has no edge of its own
+			flaw.Color = part.Color
+			flaw.Material = part.Material
+			flaw.MaterialVariant = part.MaterialVariant
+			flaw.Anchored = true
+			flaw.CanTouch = false
+			flaw.CanCollide = false
+			flaw.CanQuery = false
+			flaw.CastShadow = false
+			flaw.CFrame = part.CFrame * CFrame.new(0, -(size.Y / 2 + 0.006), 0)
+			local decal = Instance.new("Decal")
+			decal.Name = "Stain"
+			decal.Face = Enum.NormalId.Bottom
+			decal.Texture = "rbxassetid://" .. tostring(asset)
+			decal.Transparency = 0
+			decal.Parent = flaw
+			CollectionService:AddTag(flaw, "Ceiling")
+			flaw.Parent = part
+		end
 		return
 	end
 	local normalLocal = if axis == "Z" then Vector3.zAxis else Vector3.xAxis
@@ -78,7 +115,7 @@ end
 
 function SurfacePainter.apply(parts: { BasePart }, look: Look.SurfaceLook, opts: Options?)
 	local color = Color3.fromHex(look.color)
-	local material = materialOf(look.material)
+	local material = materialOf(Materials.partMaterial(look.material, look.materialId))
 	for i, part in parts do
 		part.Color = color
 		part.Material = material

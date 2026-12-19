@@ -3,6 +3,7 @@
 -- rank per player and mirrors the answer to the player attribute DebugAllowed, which only decides
 -- whether the client draws the Debug section. The Debug remote checks again on every call.
 local Players = game:GetService("Players")
+local GroupService = game:GetService("GroupService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -22,7 +23,21 @@ local function rankOf(player: Player): number
 	end
 	local function lookup(): (boolean, any)
 		return pcall(function()
-			return player:GetRankInGroupAsync(DebugAccess.GROUP_ID)
+			-- GroupService:GetRolesInGroupAsync lists the player's roles in the group (empty when not a
+			-- member); the highest Rank among them is the member's rank.
+			local roles: any = GroupService:GetRolesInGroupAsync(player.UserId, DebugAccess.GROUP_ID)
+			local best = 0
+			if type(roles) == "table" then
+				if type(roles.Rank) == "number" then
+					best = roles.Rank
+				end
+				for _, role in roles do
+					if type(role) == "table" and type(role.Rank) == "number" and role.Rank > best then
+						best = role.Rank
+					end
+				end
+			end
+			return best
 		end)
 	end
 	local ok, rank = lookup()

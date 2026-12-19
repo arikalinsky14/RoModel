@@ -179,7 +179,7 @@ return function(t: T.Api)
 	end)
 
 	t.test("pieces match the plan table", function()
-		t.eq(#Pieces.list, 293)
+		t.eq(#Pieces.list, 307)
 		t.eq(Pieces.byId["door_shaker_45"].price, 330)
 		t.eq(Pieces.byId["frame_base90"].sockets.DoorSocketR, { x = 0.225, y = 0.10, z = -0.30 })
 	end)

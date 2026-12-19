@@ -243,6 +243,7 @@ local function syncSurfaces(session: Session, snapshot: Types.Snapshot)
 				reno = sf.reno,
 				color = start.color,
 				material = start.material,
+				materialId = start.materialId,
 			})
 			SurfacePainter.apply(shown.parts, look, if shown.normal then { normal = shown.normal } else nil)
 			shown.reno = {

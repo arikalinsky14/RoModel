@@ -11,6 +11,7 @@ local Ladder = require(ReplicatedStorage.Shared.reno.Ladder)
 local Look = require(ReplicatedStorage.Shared.reno.Look)
 local LadderModel = require(ReplicatedStorage.Shared.ui.LadderModel)
 local Money = require(ReplicatedStorage.Shared.ui.Money)
+local Materials = require(ReplicatedStorage.Shared.reno.Materials)
 local Palette = require(ReplicatedStorage.Shared.reno.Palette)
 local ZoneClient = require("../../round/ZoneClient")
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -164,15 +165,19 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 		})
 	end
 	local color: string? = nil
+	local materialId: string? = nil
 	if tier == "refinish" and kind == "wall" then
 		local f = Palette.wallFinishes.byId[id]
 		color = if f ~= nil then f.color else nil
+		materialId = if f ~= nil then f.materialId else nil
 	elseif tier == "refinish" and kind == "ceiling" then
 		local f = Palette.ceilingFinishes.byId[id]
 		color = if f ~= nil then f.color else nil
+		materialId = if f ~= nil then f.materialId else nil
 	elseif tier == "refinish" then
 		local f = Palette.floorFinishes.byId[id]
 		color = if f ~= nil then f.color else nil
+		materialId = if f ~= nil then f.materialId else nil
 	elseif tier == "replace" then
 		local list = if kind == "wall"
 			then Palette.surfaceReplace.wall
@@ -180,6 +185,22 @@ local function swatch(kind: string, tier: string, id: string, size: number, targ
 			else Palette.surfaceReplace.floor
 		local f = list.byId[id]
 		color = if f ~= nil then f.color else nil
+		materialId = if f ~= nil then f.materialId else nil
+	end
+	-- a textured option shows its colour map tiled, so popcorn, knockdown and smooth read apart
+	local material = if materialId ~= nil then Materials.byId[materialId] else nil
+	if material ~= nil and material.colorMap ~= nil then
+		return e("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.66, 0.66),
+			BackgroundColor3 = hex(color),
+			BorderSizePixel = 0,
+			Image = "rbxassetid://" .. tostring(material.colorMap),
+			ImageColor3 = if color ~= nil then hex(color) else Color3.new(1, 1, 1),
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(math.max(math.floor(size * 0.3), 8), math.max(math.floor(size * 0.3), 8)),
+		}, { Round = e("UICorner", { CornerRadius = UDim.new(0, 6) }) })
 	end
 	return e("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -203,7 +224,10 @@ local function OptionPicker(props: Props)
 			end
 		end
 	end
-	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil)
+	local current = if props.kind == "ceiling"
+		then LadderModel.currentCeilingFinish(props.targets, props.snapshot, ZoneClient.startLook)
+		else nil
+	local options = Ladder.options(props.kind, tier, if placement ~= nil then placement.itemId else nil, current)
 	if #options == 0 then
 		return nil
 	end
