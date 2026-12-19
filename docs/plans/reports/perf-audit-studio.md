@@ -14,3 +14,33 @@ as a normal playtest (one client; the MCP offers no Local Server). The server he
 
 Not covered: real second human client (bots only), mobile memory numbers, and a visual check of
 the tour's first step. Nothing failed. No code was changed.
+
+## Recheck (commit 0df11e1)
+
+**Result: FAIL on steps 1 and 4. Do not merge as is.** Same setup as above (one human client,
+bots, debug menu `fast` on, `rojo build` place), over two rounds.
+
+| Step | Result |
+|---|---|
+| 1. Renovate: client holds only its own plot | FAIL. Round 1 (30 s) and round 2 (45 s, sampled from 43 s to 4 s left): the client held Plot_0 to Plot_3 the whole time. |
+| 2. Last 25 s of renovate: other plots arrive | Cannot be judged, they never left. |
+| 3. Tour visits every house from the first step | PASS. Sampled from the start of showcase: Plot_3 (t=0), Plot_0 (t=6), Plot_2 (t=12), Plot_1 (t=18). In a second run the stars were dimmed only for the first second or two of a house (before unlock); no house stayed inactive. |
+| 4. Next renovate drops other plots | FAIL. Round 2 renovate still held all 4. |
+| 5. Own plot placing and camera | PASS. A kitchen cabinet `Place` succeeded (+6 descendants), dollhouse camera and HUD normal. |
+| 6. PlotService warnings | PASS. No "streaming plot failed" warning. Only asset content load errors, unrelated to PlotService. |
+
+### Cause and a tested fix
+
+`workspace.StreamOutBehavior` is `Default`, which only streams out under low memory. Once a plot
+has reached a client it stays, even after it is no longer persistent for that player.
+
+As a test I set `StreamOutBehavior = Opportunistic` in my throwaway Studio window only (no file
+changed) and played again: round 2 renovate held only Plot_0 (43 s left), all 4 were back by 25 s
+left, and the tour visited all four houses. Suggested change: set `StreamOutBehavior` to
+`Opportunistic` on Workspace in `default.project.json`, then recheck.
+
+### Correction to the first check above
+
+Its step 4 PASS was wrong evidence. The plot count fell to 1 in the lobby because the bot plots
+were removed there, not because anything streamed out. Its step 1 sample was from round 1, before
+the other plots had ever reached the client. Neither showed that stream-out works.
