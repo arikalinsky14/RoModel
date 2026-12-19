@@ -35,3 +35,13 @@ cross-section, 0.5 x 0.35 x 0.05, rounded edges and ends, slight sag, one fold g
 shading. Origin base centre, base y 0, footprint 0.5 x 0.35 centred, recipe offset (0, 0, 0). 1284 tris (was 1928).
 Same piece id and slot. Other textiles FBX restored via git checkout (unchanged). Preview and its decor y0 updated.
 Concern: fold groove is subtle (1.1 cm deep) and barely shows in the flat-lit Workbench render.
+
+## Round 3 (review M1, S3: fit sofa seat decor rects)
+- throw_fold: 0.45 x 0.25 x 0.05 (was 0.5 x 0.35), same id, slot, base y 0, centred. 1284 tris. Item footprint 0.448 x 0.250.
+- throw_pillow_pair: two pillows side by side, both leaning back (70 degrees from flat, thickness 0.10, yaw +-3), same
+  piece ids (throw_pillow_flat is now the left leaning pillow, throw_pillow_lean the right) and slots, recipe offsets 0.
+  Footprint 0.883 x 0.230 (x by z), height 0.421, centred, back toward +z. 768 tris each, 1536 per item.
+- Curtain FBX restored via git checkout (geometry unchanged). items.json regenerated. preview.png re-rendered (800, Workbench;
+  EEVEE unavailable in the container). Close-up checked: throw sits flat on the seat block, pillows read as leaning.
+- Concern: pillow height 0.42 vs the 0.45 target (depth cap 0.25 limits tilt). Catalog item sizes in CatalogB4.luau and the
+  decorTop rects need updating to the new footprints (not touched here).

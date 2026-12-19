@@ -39,7 +39,7 @@ def sweep_rings(bm, rings):
 
 
 # throw blanket -----------------------------------------------------------------------------------
-TW, TD, TT = 0.50, 0.35, 0.05  # width, depth, thickness of the folded throw (lies flat on a seat)
+TW, TD, TT = 0.45, 0.25, 0.05  # width, depth, thickness of the folded throw (lies flat on a seat)
 TRC = TT / 2  # edge radius
 
 
@@ -83,10 +83,10 @@ F.piece("throw_fold", "fabric", throw_body, smooth=55)
 
 
 # throw pillows -----------------------------------------------------------------------------------
-PS = 0.45
+PS = 0.43
 
 
-def pillow(bm, cx, cz, base_y, tilt_deg, yaw_deg, thick=0.13, cuts=7):
+def pillow(bm, cx, cz, base_y, tilt_deg, yaw_deg, thick=0.10, cuts=7):
     """Puffy square cushion (superellipsoid) of side PS, tilted about x then yawed, resting on y = base_y."""
     res = bmesh.ops.create_cube(bm, size=2.0)
     bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
@@ -109,11 +109,11 @@ def pillow(bm, cx, cz, base_y, tilt_deg, yaw_deg, thick=0.13, cuts=7):
 
 
 def pillow_flat(bm):
-    pillow(bm, -0.03, -0.08, 0.0, 0.0, 8.0)
+    pillow(bm, -0.225, 0.0, 0.0, 70.0, 3.0)
 
 
 def pillow_lean(bm):
-    pillow(bm, 0.05, 0.20, 0.0, 62.0, -10.0)
+    pillow(bm, 0.225, 0.0, 0.0, 70.0, -3.0)
 
 
 F.piece("throw_pillow_flat", "fabric", pillow_flat, smooth=60)
@@ -180,10 +180,10 @@ def looks(metal):
 
 
 F.item("throw_blanket", "decor", [("throw_fold", (Rel(0.0), None, Rel(0.0)))], looks(BRASS)[:4] + looks(BRASS)[4:], kind="decor",
-       note="surface item; folded throw lying flat, 0.5 x 0.35 x 0.05, base at y 0")
-F.item("throw_pillow_pair", "decor", [("throw_pillow_flat", (Rel(-0.0083), None, Rel(-0.025))),
-                                            ("throw_pillow_lean", (Rel(-0.0083), None, Rel(-0.025)))], looks(BRASS), kind="decor",
-       note="surface item; one cushion flat, one leaning on the back (+z)")
+       note="surface item; folded throw lying flat, 0.45 x 0.25 x 0.05, base at y 0")
+F.item("throw_pillow_pair", "decor", [("throw_pillow_flat", (Rel(0.0), None, Rel(0.0))),
+                                            ("throw_pillow_lean", (Rel(0.0), None, Rel(0.0)))], looks(BRASS), kind="decor",
+       note="surface item; two cushions side by side, both leaning back (+z)")
 for w in ("160", "240"):
     F.item("curtains_" + w, "decor", ["curtain_rod_" + w, "curtain_panels_" + w],
            [("Oatmeal", {"fabric": OAT, "metal": BRASS}), ("Rust", {"fabric": RUST, "metal": BLACK}),
