@@ -31,6 +31,7 @@ local PlacementController = require("./placement/PlacementController")
 local RenovateController = require("./renovate/RenovateController")
 local RevealEffect = require("./renovate/RevealEffect")
 local RoundClient = require("./round/RoundClient")
+local AutoPlay = require("./dev/AutoPlay")
 local ShowcaseTour = require("./round/ShowcaseTour")
 local AvatarHider = require("./round/AvatarHider")
 local SelectionController = require("./selection/SelectionController")
@@ -1027,3 +1028,6 @@ RunService.Heartbeat:Connect(function(dt: number)
 		clearInfo()
 	end
 end)
+
+-- Studio autopilot: does nothing unless Studio and Workspace attribute AutoPlay is true.
+AutoPlay.start()
