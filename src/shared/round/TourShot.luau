@@ -60,7 +60,37 @@ function TourShot.obstacle(cx: number, cz: number, fx: number, fz: number, yaw: 
 	return { x0 = cx - hx, z0 = cz - hz, x1 = cx + hx, z1 = cz + hz }
 end
 
--- The centre of the largest indoor scope room (ties by id; the tour skips outdoor rooms until task 3), nil when none of them exists.
+-- The rooms the walk visits: the scope rooms, outdoor rooms (the deck) only when something stands on
+-- one. `obstacles` are the item footprints (metres); `gridDepth` is where the outdoor rooms begin.
+function TourShot.walkRooms(
+	rooms: { Types.RoomRect },
+	scopeRooms: { string },
+	obstacles: { Rect },
+	gridDepth: number
+): { string }
+	local used = false
+	for _, o in obstacles do
+		if math.max(o.z0, o.z1) > gridDepth then
+			used = true
+			break
+		end
+	end
+	local out: { string } = {}
+	for _, id in scopeRooms do
+		local outdoor = false
+		for _, r in rooms do
+			if r.id == id and r.outdoor == true then
+				outdoor = true
+			end
+		end
+		if used or not outdoor then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- The centre of the largest indoor scope room (ties by id; the walk ends facing the house, not the deck), nil when none of them exists.
 function TourShot.focusPoint(rooms: { Types.RoomRect }, scopeRooms: { string }): Types.Vec2?
 	local best: Types.RoomRect? = nil
 	for _, r in rooms do

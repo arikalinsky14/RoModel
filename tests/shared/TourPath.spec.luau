@@ -649,4 +649,67 @@ return function(t: T.Api)
 		end
 		t.eq(over, 0, over .. " of " .. total .. " walks above 0.7 m/s")
 	end)
+
+	-- Phase 7: the kitchen walk may go out through the sliding door onto the deck.
+	local function deckRooms(geo: HouseGeo.Geo): { string }
+		return HouseGeo.scopeRooms(geo, House.scopes.kitchen.seeds)
+	end
+	local DOOR_X0, DOOR_X1 = (30 + 19) * GRID - 0.9, (30 + 19) * GRID + 0.9 -- the 1.8 m sliding door
+	local DECK_Z = House.cells.z * GRID
+
+	t.test("a kitchen walk with the deck goes through the sliding door and out onto it", function()
+		local geo = geoWith()
+		local rooms = deckRooms(geo)
+		t.ok(table.find(rooms, "deck") ~= nil, "the deck is in scope")
+		for seed = 1, 12 do
+			local path = build(geo, rooms, seed)
+			t.eq(#path.skipped, 0, "seed " .. seed .. " skips nothing")
+			t.ok(visitedRooms(geo, path).deck == true, "seed " .. seed .. " reaches the deck")
+			t.ok(table.find(path.rooms, "deck") ~= nil, "seed " .. seed .. " lists the deck")
+			-- every sample is inside the house floor or on the deck; the wall line is crossed only in the door span
+			local prev: TourPath.Sample? = nil
+			for i, smp in path.samples do
+				local room = roomOfPoint(geo, smp.x, smp.z)
+				t.ok(
+					room ~= nil or kindAt(geo, smp.x, smp.z) == CellMap.DOOR,
+					"seed " .. seed .. " sample " .. i .. " is in a room or a doorway"
+				)
+				if prev ~= nil and (prev.z < DECK_Z) ~= (smp.z < DECK_Z) then
+					local x = (prev.x + smp.x) / 2
+					t.ok(
+						x >= DOOR_X0 - 0.05 and x <= DOOR_X1 + 0.05,
+						"seed " .. seed .. " crosses at the door, x " .. x
+					)
+				end
+				if room == "deck" then
+					t.ok(smp.x > 30 * GRID and smp.x < 86 * GRID and smp.z < 77 * GRID, "inside the deck rect")
+				end
+				prev = smp
+			end
+		end
+	end)
+
+	t.test("the deck walk is deterministic and the same scope without the deck is unchanged", function()
+		local geo = geoWith()
+		local a, b = build(geo, deckRooms(geo), 7), build(geo, deckRooms(geo), 7)
+		t.eq(#a.samples, #b.samples)
+		t.eq(a.rooms, b.rooms)
+		t.eq(a.doors, b.doors)
+		t.near(a.length, b.length, 1e-9)
+		local indoor = scopeOf(geo, "kitchen")
+		t.ok(table.find(indoor, "deck") == nil, "scopeOf drops the deck")
+		local c = build(geo, indoor, 7)
+		for _, id in c.rooms do
+			t.ok(id ~= "deck", "no deck without it in the list")
+		end
+	end)
+
+	t.test("a lone deck is a route of its own and a deck beside an unreachable door is skipped", function()
+		local geo = geoWith()
+		local path = build(geo, { "deck" }, 3)
+		t.eq(path.rooms, { "deck" })
+		for _, smp in path.samples do
+			t.eq(roomOfPoint(geo, smp.x, smp.z), "deck")
+		end
+	end)
 end

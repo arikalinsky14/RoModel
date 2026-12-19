@@ -171,16 +171,100 @@ end
 
 local function noTick() end
 
-local function makeGrid(graph: RoomGraph.Graph, obstacles: { Rect }?, eager: boolean?, tick: () -> ()): Grid
+-- The sliding door (and any exterior door) that opens onto an outdoor room, as a doorway between the
+-- indoor room it leaves and the outdoor room (phase 7). Pure geometry from the exterior walls.
+local function outdoorDoors(
+	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph, exterior: { [string]: Types.Wall } }
+): { Types.Doorway }
+	local out: { Types.Doorway } = {}
+	for _, w in geo.exterior do
+		for i, o in w.openings or {} do
+			if o.kind == "door" then
+				local dx, dz = w.b.x - w.a.x, w.b.z - w.a.z
+				local len = math.sqrt(dx * dx + dz * dz)
+				if len > 1e-6 then
+					local cx, cz = w.a.x + dx / len * o.along, w.a.z + dz / len * o.along
+					local outX, outZ = cellAt(cx + w.normal.x * 0.2, cz + w.normal.z * 0.2)
+					local inX, inZ = cellAt(cx - w.normal.x * 0.2, cz - w.normal.z * 0.2)
+					local outRoom = RoomGraph.roomAt(geo.graph, outX, outZ)
+					local inRoom = RoomGraph.roomAt(geo.graph, inX, inZ)
+					local info: Types.RoomInfo? = nil
+					for _, room in geo.graph.rooms do
+						if room.id == outRoom then
+							info = room
+						end
+					end
+					if info ~= nil and info.outdoor == true and inRoom ~= nil then
+						table.insert(out, {
+							id = w.id .. "#" .. i,
+							center = { x = cx, z = cz },
+							horizontal = w.normal.x == 0,
+							width = o.width,
+							rooms = { inRoom, outRoom :: string },
+							run = w.id,
+						})
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The grid covers the cell map and, below it, the outdoor rooms (the deck). The first outdoor row
+-- along the house is the wall line: it is passable only across a doorway onto the room.
+local function makeGrid(
+	graph: RoomGraph.Graph,
+	obstacles: { Rect }?,
+	eager: boolean?,
+	tick: () -> (),
+	gates: { Types.Doorway }
+): Grid
 	local map = graph.map
-	local w, h = map.w, map.h
+	local w, mapH = map.w, map.h
+	local h = mapH
+	for _, room in graph.rooms do
+		if room.outdoor == true then
+			for _, r in room.rects do
+				h = math.max(h, r.z1 + 1)
+			end
+		end
+	end
 	local pass: { boolean } = table.create(w * h, false)
 	local soft: { boolean } = table.create(w * h, false)
-	for i = 1, w * h do
+	for i = 1, w * mapH do
 		local k = map.kinds[i]
 		pass[i] = k == FLOOR or k == DOOR
 		if i % 4096 == 0 then
 			tick()
+		end
+	end
+	for _, room in graph.rooms do
+		if room.outdoor == true then
+			for _, r in room.rects do
+				for cz = r.z0, r.z1 do
+					for cx = r.x0, r.x1 do
+						local open = cz > mapH
+						if cz == mapH then
+							local x, z = (cx + 0.5) * GRID, (cz + 0.5) * GRID
+							for _, dw in gates do
+								local across = if dw.horizontal
+									then math.abs(x - dw.center.x)
+									else math.abs(z - dw.center.z)
+								local along = if dw.horizontal
+									then math.abs(z - dw.center.z)
+									else math.abs(x - dw.center.x)
+								if across <= dw.width / 2 and along <= GRID then
+									open = true
+								end
+							end
+						end
+						if open and cz < h and cx >= 0 and cx < w then
+							pass[cz * w + cx + 1] = true
+						end
+					end
+				end
+			end
 		end
 	end
 	if obstacles ~= nil then
@@ -505,8 +589,11 @@ local function startPoint(g: Grid, room: Types.RoomInfo, random: () -> number): 
 	return ok[math.floor(r * #ok) + 1]
 end
 
-local function doorList(geo: { zone: Types.ZoneDef }): { Types.Doorway }
+local function doorList(geo: { zone: Types.ZoneDef }, extra: { Types.Doorway }): { Types.Doorway }
 	local out: { Types.Doorway } = {}
+	for _, dw in extra do
+		table.insert(out, dw)
+	end
 	local doorways = geo.zone.doorways
 	if doorways ~= nil then
 		for _, dw in doorways do
@@ -715,16 +802,23 @@ end
 -- Builds the walk. `geo` is a HouseGeo.Geo (the edited house); scopeRooms are room ids. nil when
 -- no scope room has floor. seed is the round id plus slot (number or string).
 local function buildOnce(
-	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph },
+	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph, exterior: { [string]: Types.Wall } },
 	scopeRooms: { string },
 	seed: number | string,
 	opts: Options?
 ): Path?
 	local options: Options = opts or { focus = nil, obstacles = nil, eagerClear = nil }
 	local tick = options.tick or noTick
-	local g = makeGrid(geo.graph, options.obstacles, options.eagerClear, tick)
+	-- doorways onto outdoor rooms exist for a scope that holds the outdoor room
+	local gates: { Types.Doorway } = {}
+	for _, dw in outdoorDoors(geo) do
+		if table.find(scopeRooms, dw.rooms[2]) ~= nil then
+			table.insert(gates, dw)
+		end
+	end
+	local g = makeGrid(geo.graph, options.obstacles, options.eagerClear, tick, gates)
 	local random = rng(seed)
-	local doors = doorList(geo)
+	local doors = doorList(geo, gates)
 
 	local infoOf: { [string]: Types.RoomInfo } = {}
 	for _, room in geo.graph.rooms do
@@ -732,8 +826,7 @@ local function buildOnce(
 	end
 	local pending: { string } = {}
 	for _, id in scopeRooms do
-		-- outdoor rooms (the deck, phase 7) have no door cells to route through yet
-		if infoOf[id] ~= nil and infoOf[id].outdoor ~= true and not table.find(pending, id) then
+		if infoOf[id] ~= nil and not table.find(pending, id) then
 			table.insert(pending, id)
 		end
 	end
@@ -1050,7 +1143,7 @@ local function buildOnce(
 end
 
 function TourPath.build(
-	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph },
+	geo: { zone: Types.ZoneDef, graph: RoomGraph.Graph, exterior: { [string]: Types.Wall } },
 	scopeRooms: { string },
 	seed: number | string,
 	opts: Options?

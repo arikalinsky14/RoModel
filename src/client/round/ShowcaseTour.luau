@@ -145,7 +145,9 @@ local function buildPath(
 	if def == nil then
 		return false
 	end
-	local rooms = HouseGeo.scopeRooms(geo, def.seeds)
+	local scoped = HouseGeo.scopeRooms(geo, def.seeds)
+	-- the deck joins the walk only when something stands on it (the sliding door then opens the way)
+	local rooms = TourShot.walkRooms(geo.zone.rooms, scoped, obstacles, geo.zone.size.z)
 	local focus = TourShot.focusPoint(geo.zone.rooms, rooms)
 	-- 0.7 m/s over the walk: a short route lingers, a long one drops its farthest rooms (not faster);
 	-- only a route that cannot shrink further (one room, or the focus room) walks above 0.7, up to 1.2
